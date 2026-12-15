@@ -69,7 +69,7 @@ Scopes: `footage:read`, `projects:write`, `renders:write`, `posts:write`, `posts
 Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanleitung, To-do-Liste für Max, auf „weiter" warten.
 
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
-2. **Tägliche Ideen** – IdeaGenerator + Edge Function + Cron, ViralSource, Ideen-Screen.
+2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 06:00, ViralSource (kuratierte Tabelle), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** – resumable Upload, Render-Worker (FFmpeg, 9:16, Whisper-Untertitel), Editor-UI mit Realtime-Fortschritt.
 4. **Veröffentlichen & Tracking** – Publisher (Teilen/Export, Upload-Post), Plattform-Verbindung, Planen, posts-Log.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
@@ -85,6 +85,7 @@ Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanl
 - Mobile-first, saubere Lade-/Fehler-/Leer-Zustände, Barrierefreiheit (Kontrast ≥ 4.5:1 – Test in `src/theme/contrast.test.ts`, Labels/Rollen an allen Bedienelementen).
 - Alle UI-Texte in `apps/mobile/src/i18n/de.ts` (locker-professionell, Du-Form), nie hartcodiert. `en.ts` muss dieselben Schlüssel haben (Test erzwingt das).
 - Benötigt Max etwas (Konto, Key, Domain): am Phasenende als nummerierte To-do-Liste mit exakten Klickpfaden.
+- Max will keine Start-/Öffnen-Anleitungen: nach jeder Änderung die aktuelle Version selbst für ihn in Microsoft Edge öffnen.
 - Expo ändert APIs pro SDK: vor Expo-/RN-Code die versionierte Doku prüfen (siehe `apps/mobile/AGENTS.md`).
 
 ## 8. Definition of Done pro Phase
@@ -119,14 +120,15 @@ Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanl
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, TextField, ChipGroup, StateViews)
-  src/features/         auth/, profile/ (Logik + Komponenten je Feature)
+  src/features/         auth/, profile/, ideas/ (Logik + Komponenten je Feature)
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Farben (WCAG-geprüft), useTheme
   e2e/                  Playwright-Tests
   public/               PWA-Manifest, Icons, Cloudflare _headers
 services/render-worker/ Platzhalter (Phase 3)
-supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails)
+supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
+  functions/            generate-daily-ideas/, _shared/ideas (IdeaGenerator, ViralSource, Pipeline)
 docs/                   ARCHITECTURE.md, DECISIONS.md
 .github/workflows/      ci.yml, deploy.yml
 ```

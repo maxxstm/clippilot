@@ -3,7 +3,7 @@
 Mobile App (iOS, Android, PWA) für Creator: täglich 3 Video-Ideen für die eigene Zielgruppe, automatischer Schnitt,
 Posting auf mehreren Plattformen, Tracking und eine API für Hermes-Agents. Details: [CLAUDE.md](CLAUDE.md).
 
-**Stand:** Phase 1 (Fundament) – Login, Onboarding, Profil, Navigation, Datenbank mit RLS, PWA, CI/CD.
+**Stand:** Phase 2 – tägliche Ideen (KI oder Demo), Beispiel-Links, Ideen-Screen; dazu Login, Onboarding, Profil, RLS, PWA, CI/CD.
 
 ## Setup in 5 Schritten
 
@@ -58,6 +58,9 @@ GitHub → Repo → Settings → Secrets and variables → Actions:
 | Secret   | `CLOUDFLARE_ACCOUNT_ID`         | Cloudflare → Workers & Pages → rechte Spalte „Account ID"                                                                |
 
 Fehlt etwas, überspringt der Workflow den Schritt mit einer Warnung.
+
+Einmalig für den täglichen Cron (Supabase → SQL Editor):
+`select vault.create_secret('https://<project-ref>.supabase.co/functions/v1', 'clippilot_functions_url');`
 
 ## Struktur
 

@@ -42,3 +42,15 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 | vitest                                                                                                           | Schnelle Unit-Tests für reine Logik.                                    |
 | @playwright/test, serve                                                                                          | Web-Smoke-Tests gegen den Produktions-Build (D-017).                    |
 | supabase (CLI)                                                                                                   | Lokaler Stack, Migrationen, pgTAP-Tests, Typgenerierung (D-006).        |
+
+## Phase 2 – Tägliche Ideen
+
+- **D-021 – Geteilte Ideen-Logik in `supabase/functions/_shared/ideas`.** Reines TypeScript mit `.ts`-Imports, läuft in Deno (Edge Function) und unter Vitest (Node). Zod kommt über `deno.json`-Import-Map bzw. `node_modules`.
+- **D-022 – `IdeaGenerator`: Gemini als erste LLM-Implementierung, Demo-Generator als kostenloser Fallback.** Ohne `GEMINI_API_KEY` oder bei ungültiger LLM-Antwort liefert ein vorlagenbasierter Generator 3 gültige Ideen (`generator = 'demo'`/`'demo-fallback'`), damit die App nie leer bleibt. Modell per `GEMINI_MODEL` änderbar. Claude-Implementierung folgt, sobald ein Budget freigegeben ist.
+- **D-023 – Auth der Edge Function `generate-daily-ideas`: Cron-Secret oder Nutzer-JWT** (`verify_jwt = false`, eigene Prüfung). Cron erzeugt für alle Nutzer mit abgeschlossenem Onboarding, ein Nutzer nur für sich. Idempotent pro Tag (Unique-Constraint), daher max. ein LLM-Aufruf pro Nutzer und Tag – das ist zugleich das Rate-Limit.
+- **D-024 – Start-Referenzen sind Hashtag-/Explore-Seiten, keine erfundenen Video-Links.** Konkrete virale Videos müssen kuratiert werden (Admin-Pflege bzw. eigene Links der Nutzer); `TODO(phase-2)` in der Migration. Eigene Referenzen eines Nutzers haben Vorrang.
+- **D-025 – Cron-Secret wird per Migration zufällig im Supabase Vault erzeugt.** Kein manuelles Secret-Handling; die Edge Function prüft es über `verify_cron_secret()` (nur service_role). Einzige manuelle Einstellung: Vault-Secret `clippilot_functions_url`.
+- **D-026 – Cron täglich 05:00 UTC** (06:00 MEZ, 07:00 MESZ); Ideen-Datum in `Europe/Berlin`. Neue Nutzer bekommen ihre ersten Ideen sofort nach dem Onboarding (App ruft die Function einmal auf).
+- **D-027 – Deep Links:** Instagram (`instagram://media|tag|user`), YouTube (`vnd.youtube://<id>`), TikTok nur per https-App-Link. Native: erst App-Schema, sonst https; Web: neuer Tab (Universal Links öffnen auf dem Handy die App).
+- **D-028 – `expo-clipboard`** für „Skript/Caption kopieren" – offizielles Expo-Modul für alle Plattformen.
+- **D-029 – Lokaler Test der Edge Function auch per Deno direkt** (`deno run -A supabase/functions/generate-daily-ideas/index.ts`), falls die lokale Edge Runtime keinen Internetzugang hat.

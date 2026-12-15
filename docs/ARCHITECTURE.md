@@ -46,9 +46,21 @@ Schema in `supabase/migrations/20261215120000_initial_schema.sql`, Überblick in
 RLS auf allen Tabellen, `(select auth.uid())`-Policies, explizite GRANTs, zusammengesetzte FKs gegen
 Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_role (D-011 – D-014). Tests: `supabase/tests/rls.test.sql`.
 
-## Adapter (Zielbild, Umsetzung ab Phase 2)
+## Tägliche Ideen (Phase 2)
 
-Alles Externe liegt hinter einem Interface in `apps/mobile/src/adapters` bzw. in Edge Functions unter `supabase/functions/_shared/adapters`:
+```
+pg_cron 05:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
+App nach Onboarding → supabase.functions.invoke('generate-daily-ideas') (Nutzer-JWT, nur eigene Ideen)
+Edge Function → Profile laden → ViralSource.findForNiche() → IdeaGenerator.generate() (Zod-geprüft, Fallback Demo)
+             → daily_ideas (3, idempotent pro Tag) + idea_references (je bis zu 3)
+```
+
+App: Tab „Heute" zeigt die 3 Karten (Annehmen/Verwerfen, optimistisch), `/idea/[id]` zeigt Hook, Skript, Shot-Liste,
+Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → App, sonst Web).
+
+## Adapter
+
+Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functions/_shared/`):
 
 | Interface       | Erste Implementierung                      | Später                              |
 | --------------- | ------------------------------------------ | ----------------------------------- |
