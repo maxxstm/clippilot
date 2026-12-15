@@ -1,0 +1,23 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = Number(process.env.E2E_PORT ?? 8081);
+
+/** Web-Smoke-Tests gegen den statischen Web-Build (dist/). Vorher: npm run build:web */
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 60_000,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    locale: 'de-DE',
+    trace: 'retain-on-failure',
+    ...(process.env.PLAYWRIGHT_CHROME_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL } : {}),
+  },
+  projects: [{ name: 'mobile-chrome', use: { ...devices['Pixel 7'] } }],
+  webServer: {
+    command: `npx serve -s dist -l ${PORT} --no-clipboard`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+  },
+});
