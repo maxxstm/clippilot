@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(20);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -75,6 +75,9 @@ insert into public.projects (id, user_id) values ('30000000-0000-0000-0000-00000
 select throws_ok(
   $$insert into public.render_jobs (user_id, project_id, status) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a', 'done')$$,
   '42501', null, 'Render-Jobs können nur als queued eingereiht werden');
+
+select throws_ok($$select public.verify_cron_secret('x')$$, '42501', null, 'Cron-Secret-Prüfung nur für service_role');
+select throws_ok($$select public.invoke_daily_ideas()$$, '42501', null, 'Cron-Auslöser nicht für Clients');
 
 select * from finish();
 rollback;

@@ -499,5 +499,12 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // Edge Functions. generate-daily-ideas prüft Auth selbst (Cron-Secret ODER Nutzer-JWT), siehe docs/DECISIONS.md D-023.
+  "functions": {
+    "generate-daily-ideas": {
+      "verify_jwt": false
+    }
   }
 }
