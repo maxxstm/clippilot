@@ -49,7 +49,7 @@ Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_rol
 ## Tägliche Ideen (Phase 2)
 
 ```
-pg_cron 05:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
+pg_cron 04:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
 App nach Onboarding → supabase.functions.invoke('generate-daily-ideas') (Nutzer-JWT, nur eigene Ideen)
 Edge Function → Profile laden → ViralSource.findForNiche() → IdeaGenerator.generate() (Zod-geprüft, Fallback Demo)
              → daily_ideas (3, idempotent pro Tag) + idea_references (je bis zu 3)

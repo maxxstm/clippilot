@@ -66,8 +66,8 @@ end;
 $$;
 revoke all on function public.invoke_daily_ideas() from public, anon, authenticated;
 
--- Täglich 05:00 UTC (06:00 MEZ / 07:00 MESZ)
-select cron.schedule('clippilot-daily-ideas', '0 5 * * *', 'select public.invoke_daily_ideas()');
+-- Täglich 04:00 UTC: Ideen sind ganzjährig spätestens um 06:00 deutscher Zeit da (05:00 MEZ / 06:00 MESZ)
+select cron.schedule('clippilot-daily-ideas', '0 4 * * *', 'select public.invoke_daily_ideas()');
 
 -- Kuratierte Start-Referenzen (global, user_id null).
 -- TODO(phase-2): Hashtag-/Suchseiten als Startpunkt; durch konkrete virale Videos ersetzen (D-024).
