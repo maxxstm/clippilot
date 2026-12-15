@@ -1,0 +1,10 @@
+node_modules
+dist
+.expo
+coverage
+playwright-report
+test-results
+package-lock.json
+apps/mobile/src/lib/database.types.ts
+supabase/.temp
+supabase/config.jsonc
