@@ -503,7 +503,17 @@
 
   // Edge Functions. generate-daily-ideas prüft Auth selbst (Cron-Secret ODER Nutzer-JWT), siehe docs/DECISIONS.md D-023.
   "functions": {
+    // Alle Functions prüfen selbst (Nutzer-JWT, Cron-Secret bzw. signierter OAuth-State), D-023
     "generate-daily-ideas": {
+      "verify_jwt": false
+    },
+    "transcribe": {
+      "verify_jwt": false
+    },
+    "instagram-oauth": {
+      "verify_jwt": false
+    },
+    "publish-instagram": {
       "verify_jwt": false
     }
   }

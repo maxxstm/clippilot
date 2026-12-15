@@ -68,3 +68,11 @@ Einmalig für den täglichen Cron (Supabase → SQL Editor):
 
 Siehe [CLAUDE.md §10](CLAUDE.md#10-struktur), Architektur in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 Entscheidungen in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Instagram verbinden (einmalig)
+
+1. developers.facebook.com → „Meine Apps“ → „App erstellen“ → Anwendungsfall „Instagram-Nachrichten und -Inhalte verwalten“.
+2. In der App: Instagram → „API-Einrichtung mit Instagram-Login“ → dein Instagram-Konto (Creator oder Business) als Tester hinzufügen und die Einladung in Instagram annehmen (Einstellungen → App und Websites → Tester-Einladungen).
+3. Unter „Business-Login einrichten“ als Weiterleitungs-URL eintragen: `https://<project-ref>.supabase.co/functions/v1/instagram-oauth`.
+4. Instagram-App-ID und App-Geheimcode in ClipPilot unter Einstellungen → App-Schlüssel eintragen, dann „Instagram verbinden“.
+5. Function-Secret `APP_ORIGINS` auf die App-Adresse setzen (z. B. `https://clippilot.pages.dev`), damit der Rücksprung erlaubt ist.

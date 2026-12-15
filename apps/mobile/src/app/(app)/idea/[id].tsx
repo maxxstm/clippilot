@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
+import { useCreateProject } from '@/features/editor/api';
 import { useIdea, useSetIdeaStatus } from '@/features/ideas/api';
 import { CopyButton } from '@/features/ideas/CopyButton';
 import { captionWithHashtags, parseShotList, type IdeaStatus } from '@/features/ideas/model';
@@ -28,6 +29,7 @@ export default function IdeaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const idea = useIdea(id);
   const setStatus = useSetIdeaStatus();
+  const createProject = useCreateProject();
 
   if (idea.isPending) return <LoadingState />;
   if (idea.isError) return <ErrorState onRetry={() => void idea.refetch()} />;
@@ -101,9 +103,26 @@ export default function IdeaDetailScreen() {
       </Section>
 
       <View style={styles.actions}>
+        <Button
+          label={t('ideas.createVideo')}
+          loading={createProject.isPending}
+          testID="create-video"
+          onPress={() =>
+            createProject.mutate(data.id, {
+              onSuccess: (projectId) => {
+                if (status === 'new') setStatus.mutate({ id: data.id, status: 'accepted' });
+                router.push({ pathname: '/project/[id]', params: { id: projectId } });
+              },
+            })
+          }
+        />
         {status === 'new' ? (
           <>
-            <Button label={t('ideas.accept')} onPress={() => setStatus.mutate({ id: data.id, status: 'accepted' })} />
+            <Button
+              label={t('ideas.accept')}
+              variant="secondary"
+              onPress={() => setStatus.mutate({ id: data.id, status: 'accepted' })}
+            />
             <Button
               variant="ghost"
               label={t('ideas.dismiss')}

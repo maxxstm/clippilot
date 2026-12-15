@@ -1,0 +1,193 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FunctionsHttpError } from '@supabase/supabase-js';
+
+import { useAuth } from '@/features/auth/AuthProvider';
+import { captionWithHashtags } from '@/features/ideas/model';
+import type { Json } from '@/lib/database.types';
+import { requireSupabase } from '@/lib/supabase';
+
+import { BrowserRenderEngine, RenderError, speechTrack, type RenderProgress } from './renderEngine';
+import { normalizeLocal } from './subtitles';
+import { totalDuration, type Subtitle, type Timeline } from './timeline';
+import { encodeWav, toBase64 } from './wav';
+
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+export function useProjects() {
+  const { session } = useAuth();
+  return useQuery({
+    queryKey: ['projects', session?.user.id],
+    enabled: Boolean(session),
+    queryFn: async () => {
+      const { data, error } = await requireSupabase()
+        .from('projects')
+        .select('id, title, status, output_path, rendered_at, created_at, caption')
+        .neq('status', 'archived')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useProject(id: string | undefined) {
+  return useQuery({
+    queryKey: ['project', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data, error } = await requireSupabase()
+        .from('projects')
+        .select('*')
+        .eq('id', id as string)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCreateProject() {
+  const { session } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ideaId?: string) => {
+      const db = requireSupabase();
+      let title = '';
+      let caption = '';
+      if (ideaId) {
+        const { data: idea } = await db
+          .from('daily_ideas')
+          .select('title, caption, hashtags')
+          .eq('id', ideaId)
+          .maybeSingle();
+        if (idea) {
+          title = idea.title;
+          caption = captionWithHashtags(idea);
+        }
+      }
+      const { data, error } = await db
+        .from('projects')
+        .insert({ user_id: session?.user.id as string, idea_id: ideaId ?? null, title, caption })
+        .select('id')
+        .single();
+      if (error) throw error;
+      return data.id;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['projects'] }),
+  });
+}
+
+export function useSaveProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: { id: string; title: string; caption: string; timeline: Timeline }) => {
+      const { error } = await requireSupabase()
+        .from('projects')
+        .update({ title: p.title, caption: p.caption, timeline_json: p.timeline as unknown as NonNullable<Json> })
+        .eq('id', p.id);
+      if (error) throw error;
+    },
+    onSettled: (_d, _e, p) => {
+      void qc.invalidateQueries({ queryKey: ['projects'] });
+      void qc.invalidateQueries({ queryKey: ['project', p.id] });
+    },
+  });
+}
+
+export function useArchiveProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await requireSupabase().from('projects').update({ status: 'archived' }).eq('id', id);
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['projects'] }),
+  });
+}
+
+export type RenderStep = RenderProgress | { phase: 'upload'; ratio: number };
+
+/** Rendert im Browser, lädt das fertige Video hoch und protokolliert den Job. */
+export async function renderAndUpload(
+  args: {
+    userId: string;
+    projectId: string;
+    title: string;
+    caption: string;
+    timeline: Timeline;
+    files: Map<string, File>;
+    previousPath: string | null;
+  },
+  onProgress: (p: RenderStep) => void,
+): Promise<{ path: string; blob: Blob }> {
+  const db = requireSupabase();
+  const { data: job } = await db
+    .from('render_jobs')
+    .insert({ user_id: args.userId, project_id: args.projectId })
+    .select('id')
+    .single();
+  const setJob = async (patch: { status: string; progress?: number; output_path?: string; error?: string }) => {
+    if (job) await db.from('render_jobs').update(patch).eq('id', job.id);
+  };
+  await setJob({ status: 'processing' });
+  await db.from('projects').update({ status: 'rendering' }).eq('id', args.projectId);
+  try {
+    const blob = await new BrowserRenderEngine().render(args.timeline, args.files, onProgress);
+    if (blob.size > MAX_UPLOAD_BYTES) throw new RenderError('failed');
+    onProgress({ phase: 'upload', ratio: 0 });
+    const path = `${args.userId}/${args.projectId}/${Date.now()}.mp4`;
+    const { error: upError } = await db.storage.from('renders').upload(path, blob, { contentType: 'video/mp4' });
+    if (upError) throw upError;
+    const { error } = await db
+      .from('projects')
+      .update({
+        status: 'ready',
+        output_path: path,
+        rendered_at: new Date().toISOString(),
+        title: args.title,
+        caption: args.caption,
+        timeline_json: args.timeline as unknown as NonNullable<Json>,
+      })
+      .eq('id', args.projectId);
+    if (error) throw error;
+    await setJob({ status: 'done', progress: 100, output_path: path });
+    if (args.previousPath) await db.storage.from('renders').remove([args.previousPath]);
+    return { path, blob };
+  } catch (err) {
+    await setJob({ status: 'failed', error: String((err as Error)?.message ?? err).slice(0, 500) });
+    await db
+      .from('projects')
+      .update({ status: args.previousPath ? 'ready' : 'draft' })
+      .eq('id', args.projectId);
+    throw err;
+  }
+}
+
+export class TranscribeError extends Error {
+  constructor(public readonly code: 'no_transcriber' | 'failed') {
+    super(code);
+  }
+}
+
+/** Automatische Untertitel: Tonspur (16 kHz mono) → Edge Function → Abschnitte. */
+export async function transcribeTimeline(t: Timeline, files: Map<string, File>): Promise<Subtitle[]> {
+  const samples = await speechTrack(t, files);
+  const wav = encodeWav(samples, 16000);
+  const { data, error } = await requireSupabase().functions.invoke<{ segments: Subtitle[] }>('transcribe', {
+    body: { audioBase64: toBase64(wav), mimeType: 'audio/wav', duration: totalDuration(t), language: 'de' },
+  });
+  if (error) {
+    if (error instanceof FunctionsHttpError && (error.context as Response).status === 412)
+      throw new TranscribeError('no_transcriber');
+    throw new TranscribeError('failed');
+  }
+  return normalizeLocal(data?.segments ?? [], totalDuration(t));
+}
+
+export async function signedVideoUrl(path: string): Promise<string> {
+  const { data, error } = await requireSupabase()
+    .storage.from('renders')
+    .createSignedUrl(path, 60 * 60);
+  if (error || !data) throw error ?? new Error('sign_failed');
+  return data.signedUrl;
+}

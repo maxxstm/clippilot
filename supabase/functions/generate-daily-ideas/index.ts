@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
+import { getAppSecret } from '../_shared/secrets.ts';
 import { generateForUser, type IdeasRepository, type ProfileRow, type RunResult } from '../_shared/ideas/pipeline.ts';
 import type { ViralSource } from '../_shared/ideas/types.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
@@ -77,10 +78,12 @@ Deno.serve(async (req) => {
   if (profileError) return json({ error: 'profiles_failed' }, 500);
 
   let viralCache: ViralRow[] | null = null;
-  const generator = createIdeaGenerator((k) => Deno.env.get(k));
+  // Schlüssel aus Function-Secrets oder aus den App-Einstellungen (Vault, D-035)
+  const geminiKey = await getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k));
+  const generator = createIdeaGenerator((k) => (k === 'GEMINI_API_KEY' ? geminiKey : Deno.env.get(k)));
   const results: RunResult[] = [];
 
-  const youtubeKey = Deno.env.get('YOUTUBE_API_KEY');
+  const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
 
   for (const row of (profiles ?? []) as ProfileRow[]) {
     const table = new TableViralSource(async () => {

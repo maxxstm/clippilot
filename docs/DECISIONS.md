@@ -25,23 +25,34 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-019 – Storage-Bucket, Rate-Limits, Idempotency-Keys noch nicht angelegt.** Gehören zu Phase 3 (Upload) bzw. Phase 5 (Agent-API).
 - **D-020 – Farbpalette mit automatischem Kontrasttest** (`src/theme/contrast.test.ts`, WCAG AA ≥ 4.5:1) für hell und dunkel.
 
+## Phase 3–4 – Editor, Posten, Einstellungen
+
+- **D-034 – Rendern im Browser statt auf einem Server** (Max: kostenlos, erstes Video diese Woche). `BrowserRenderEngine` nutzt WebCodecs über mediabunny: H.264 + AAC, 1080×1920, 30 fps, 4 Mbit/s, Untertitel werden auf ein Canvas gezeichnet, Querformat wird mittig auf 9:16 zugeschnitten. Rohclips verlassen das Gerät nicht (schnell, datensparsam, keine 50-MB-Upload-Grenze für 4K-Clips); hochgeladen wird nur das fertige Video in den privaten Bucket `renders`. Max. 90 s, damit die Datei unter dem 50-MB-Limit des Free-Plans bleibt. Nach einem Neuladen der Seite müssen Clips neu gewählt werden (Zuordnung über Name + Größe). Server-Rendering (FFmpeg-Worker) kann später dieselbe `RenderEngine`-Schnittstelle erfüllen, z. B. für Hermes-Agents.
+- **D-035 – App-Schlüssel in der App pflegbar** (Max). Werte liegen verschlüsselt im Supabase Vault (`app:<name>`), Clients sehen nur Name + letzte 4 Zeichen (`app_secrets`). Setzen/Löschen über `set_app_secret`/`delete_app_secret` nur für Admins (`app_admins`), Lesen im Klartext nur `service_role` (`get_app_secret`). Edge Functions nehmen zuerst Function-Secrets (Env), dann den Vault. Erster registrierter Nutzer wird automatisch Admin (Bootstrap); weitere Admins per SQL.
+- **D-036 – Posten:** Instagram über die „Instagram API mit Instagram-Login" (kein Facebook-Seiten-Zwang, Creator- oder Business-Konto nötig; im Entwicklungsmodus für Konten mit App-Rolle ohne App-Review). OAuth-State ist HMAC-signiert, Rücksprung nur auf `APP_ORIGINS` oder localhost. Tokens liegen getrennt in `social_tokens` (nur service_role), werden 7 Tage vor Ablauf erneuert. Reels werden per signierter Storage-URL übergeben, der Status wird vom Client alle 5 s abgefragt (keine langen Function-Laufzeiten). TikTok und YouTube stellen API-Uploads nicht geprüfter Apps nur privat ein, daher bis zum Audit: Teilen-Menü (Web Share API mit Datei, sonst Download) + Caption in die Zwischenablage + „Als gepostet markieren" fürs Log.
+- **D-037 – Automatische Untertitel per Gemini** (`Transcriber`-Adapter, Edge Function `transcribe`). Der Browser schickt nur eine 16-kHz-Mono-WAV-Spur des Schnitts (≈ 32 KB/s); Zeiten beziehen sich direkt aufs fertige Video. Ohne Key: manuelle Untertitel.
+- **D-038 – Alle Edge Functions mit `verify_jwt = false` und eigener Prüfung** (Nutzer-JWT per `auth.getUser`, Cron-Secret bzw. signierter OAuth-State), wie D-023.
+
 ## Abhängigkeiten (je ein Satz Begründung)
 
-| Paket                                                                                                            | Warum                                                                   |
-| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| expo, react, react-native, react-dom, react-native-web                                                           | Basis für iOS/Android/Web aus einem Codebase.                           |
-| expo-router, expo-linking, expo-constants, react-native-screens, react-native-safe-area-context, expo-status-bar | Dateibasiertes Routing inkl. Deep Links; von Expo Router vorausgesetzt. |
-| @supabase/supabase-js                                                                                            | Offizieller Client für Auth und Datenbank.                              |
-| @react-native-async-storage/async-storage                                                                        | Session-Speicher auf iOS/Android (Web nutzt localStorage).              |
-| react-native-url-polyfill                                                                                        | Von supabase-js auf React Native benötigte URL-API.                     |
-| @tanstack/react-query                                                                                            | Server-State mit Caching, Lade- und Fehlerzuständen.                    |
-| zod                                                                                                              | Validierung von Formularen und Umgebungsvariablen (später LLM-JSON).    |
-| i18next, react-i18next, expo-localization                                                                        | Zentrale Übersetzungen und Gerätesprache (D-005).                       |
-| @expo/vector-icons                                                                                               | Tab- und Status-Icons ohne eigene Assets.                               |
-| eslint, eslint-config-expo, eslint-config-prettier, prettier                                                     | Lint/Format nach Expo-Standard ohne Regelkonflikte.                     |
-| vitest                                                                                                           | Schnelle Unit-Tests für reine Logik.                                    |
-| @playwright/test, serve                                                                                          | Web-Smoke-Tests gegen den Produktions-Build (D-017).                    |
-| supabase (CLI)                                                                                                   | Lokaler Stack, Migrationen, pgTAP-Tests, Typgenerierung (D-006).        |
+| Paket                                                                                                            | Warum                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| expo, react, react-native, react-dom, react-native-web                                                           | Basis für iOS/Android/Web aus einem Codebase.                                     |
+| expo-router, expo-linking, expo-constants, react-native-screens, react-native-safe-area-context, expo-status-bar | Dateibasiertes Routing inkl. Deep Links; von Expo Router vorausgesetzt.           |
+| @supabase/supabase-js                                                                                            | Offizieller Client für Auth und Datenbank.                                        |
+| @react-native-async-storage/async-storage                                                                        | Session-Speicher auf iOS/Android (Web nutzt localStorage).                        |
+| react-native-url-polyfill                                                                                        | Von supabase-js auf React Native benötigte URL-API.                               |
+| @tanstack/react-query                                                                                            | Server-State mit Caching, Lade- und Fehlerzuständen.                              |
+| zod                                                                                                              | Validierung von Formularen und Umgebungsvariablen (später LLM-JSON).              |
+| i18next, react-i18next, expo-localization                                                                        | Zentrale Übersetzungen und Gerätesprache (D-005).                                 |
+| @expo/vector-icons                                                                                               | Tab- und Status-Icons ohne eigene Assets.                                         |
+| eslint, eslint-config-expo, eslint-config-prettier, prettier                                                     | Lint/Format nach Expo-Standard ohne Regelkonflikte.                               |
+| vitest                                                                                                           | Schnelle Unit-Tests für reine Logik.                                              |
+| @playwright/test, serve                                                                                          | Web-Smoke-Tests gegen den Produktions-Build (D-017).                              |
+| supabase (CLI)                                                                                                   | Lokaler Stack, Migrationen, pgTAP-Tests, Typgenerierung (D-006).                  |
+| mediabunny                                                                                                       | Videoschnitt im Browser über WebCodecs, ohne Server und ohne FFmpeg-WASM (D-034). |
+| @mediabunny/aac-encoder                                                                                          | AAC-Ton auch in Browsern ohne eingebauten AAC-Encoder (Firefox, Linux).           |
+| @types/node (dev)                                                                                                | Typen für den E2E-Test, der das gerenderte Video mit ffprobe prüft.               |
 
 ## Phase 2 – Tägliche Ideen
 

@@ -1,14 +1,64 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppText } from '@/components/AppText';
+import { Badge } from '@/components/Badge';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
-import { EmptyState } from '@/components/StateViews';
+import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
+import { useCreateProject, useProjects } from '@/features/editor/api';
 
-// TODO(phase-3): Upload, Clip-Verwaltung und Render-Start. Siehe docs/DECISIONS.md D-010.
+type Status = 'draft' | 'rendering' | 'ready' | 'failed' | 'archived';
+
 export default function EditorScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const projects = useProjects();
+  const create = useCreateProject();
+
+  const newVideo = () =>
+    create.mutate(undefined, { onSuccess: (id) => router.push({ pathname: '/project/[id]', params: { id } }) });
+
   return (
     <Screen edges={['left', 'right']}>
-      <EmptyState icon="film-outline" title={t('editor.emptyTitle')} body={t('editor.emptyBody')} />
+      <Button label={t('editor.newVideo')} onPress={newVideo} loading={create.isPending} testID="new-video" />
+      {projects.isPending ? (
+        <LoadingState />
+      ) : projects.isError ? (
+        <ErrorState onRetry={() => void projects.refetch()} />
+      ) : !projects.data.length ? (
+        <EmptyState icon="film-outline" title={t('editor.emptyTitle')} body={t('editor.emptyBody')} />
+      ) : (
+        <View style={styles.list}>
+          {projects.data.map((p) => (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={p.title || t('editor.untitled')}
+              onPress={() => router.push({ pathname: '/project/[id]', params: { id: p.id } })}
+            >
+              <Card>
+                <View style={styles.row}>
+                  <Badge
+                    label={t(`editor.status.${p.status as Status}`)}
+                    tone={p.status === 'ready' ? 'success' : p.status === 'failed' ? 'muted' : 'primary'}
+                  />
+                  <AppText variant="muted">
+                    {new Date(p.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
+                  </AppText>
+                </View>
+                <AppText variant="label">{p.title || t('editor.untitled')}</AppText>
+              </Card>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { gap: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+});

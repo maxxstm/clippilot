@@ -31,10 +31,10 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 | i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                         |
 | Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                       |
 | Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                    |
-| Video-Rendering | FFmpeg-Worker (Node, Docker) in `services/render-worker`, Queue = Tabelle `render_jobs` (ab Phase 3)                       |
+| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker     |
 | Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)               |
 | Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031)           |
-| Veröffentlichen | `Publisher`-Adapter: Teilen/Export → Upload-Post → direkte APIs (ab Phase 4)                                               |
+| Veröffentlichen | Instagram direkt (Instagram-Login-API, Edge Functions); TikTok/YouTube per Teilen-Menü bis zum Plattform-Audit (D-036)     |
 | Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                        |
 | CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                |
 
@@ -66,12 +66,12 @@ Scopes: `footage:read`, `projects:write`, `renders:write`, `posts:write`, `posts
 
 ## 6. Phasenplan
 
-Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanleitung, To-do-Liste für Max, auf „weiter" warten.
+Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durchbauen bis zum echten Posten. Ziel: erstes Video diese Woche über die App veröffentlichen.
 
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mcpaiopgxzddlwluyyzi` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
-3. **Editor** – resumable Upload, Render-Worker (FFmpeg, 9:16, Whisper-Untertitel), Editor-UI mit Realtime-Fortschritt.
-4. **Veröffentlichen & Tracking** – Publisher (Teilen/Export, Upload-Post), Plattform-Verbindung, Planen, posts-Log.
+3. **Editor** ✅ – Clips wählen (bleiben auf dem Gerät), Reihenfolge, Trimmen, Untertitel (manuell + automatisch per Gemini), Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
+4. **Veröffentlichen & Tracking** ✅ (ohne Planen) – Instagram verbinden + Reel posten, TikTok/YouTube per Teilen-Menü, Post-Log; App-Schlüssel und Verbindungen in den Einstellungen (D-035). Offen: Planen, TikTok/YouTube-API nach Audit.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
 
@@ -120,15 +120,16 @@ Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanl
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, TextField, ChipGroup, StateViews)
-  src/features/         auth/, profile/, ideas/ (Logik + Komponenten je Feature)
+  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), publish/, settings/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Farben (WCAG-geprüft), useTheme
   e2e/                  Playwright-Tests
   public/               PWA-Manifest, Icons, Cloudflare _headers
-services/render-worker/ Platzhalter (Phase 3)
+services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, _shared/ideas (IdeaGenerator, ViralSource, Pipeline)
+  functions/            generate-daily-ideas/, transcribe/, instagram-oauth/, publish-instagram/,
+                        _shared/ideas, _shared/media (Transcriber), _shared/social (Instagram, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md
 .github/workflows/      ci.yml, deploy.yml
 ```

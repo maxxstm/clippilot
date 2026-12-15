@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(35);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -11,6 +11,8 @@ insert into auth.users (id, email) values
 select is((select count(*)::int from public.profiles where user_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')), 2, 'Trigger legt Profile bei Registrierung an');
 
 -- Testdaten als Superuser
+delete from public.app_admins;
+insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-00000000000a');
 insert into public.viral_references (niche, url, platform) values ('fitness', 'https://www.instagram.com/reel/x', 'instagram');
 insert into public.daily_ideas (id, user_id, idea_date, position, title)
   values ('10000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', current_date, 1, 'Idee B');
@@ -78,6 +80,48 @@ select throws_ok(
 
 select throws_ok($$select public.verify_cron_secret('x')$$, '42501', null, 'Cron-Secret-Prüfung nur für service_role');
 select throws_ok($$select public.invoke_daily_ideas()$$, '42501', null, 'Cron-Auslöser nicht für Clients');
+
+-- Phase 3–5: Editor, Posten, Tokens, Storage
+select throws_ok('select * from public.social_tokens', '42501', null, 'OAuth-Tokens sind für Clients unsichtbar');
+select throws_ok(
+  $$insert into public.social_accounts (user_id, platform, provider) values ('00000000-0000-0000-0000-00000000000a', 'instagram', 'instagram')$$,
+  '42501', null, 'Konten verbinden nur über OAuth (service_role)');
+
+insert into public.render_jobs (id, user_id, project_id) values ('40000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a');
+select lives_ok(
+  $$update public.render_jobs set status = 'done', progress = 100 where id = '40000000-0000-0000-0000-00000000000a'$$,
+  'Browser-Render-Job darf vom Nutzer abgeschlossen werden');
+select is((select status from public.render_jobs where id = '40000000-0000-0000-0000-00000000000a'), 'done', 'Render-Status wurde gesetzt');
+
+select lives_ok(
+  $$update public.projects set caption = 'Hallo', output_path = '00000000-0000-0000-0000-00000000000a/x.mp4' where id = '30000000-0000-0000-0000-00000000000a'$$,
+  'Projekt-Caption und Video speicherbar');
+
+select throws_ok(
+  $$insert into public.posts (user_id, platform, method, status) values ('00000000-0000-0000-0000-00000000000a', 'instagram', 'api', 'published')$$,
+  '42501', null, 'API-Posts kann nur der Server anlegen');
+
+select lives_ok(
+  $$insert into storage.objects (bucket_id, name, owner_id) values ('renders', '00000000-0000-0000-0000-00000000000a/v.mp4', '00000000-0000-0000-0000-00000000000a')$$,
+  'Video in eigenen Ordner hochladbar');
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name, owner_id) values ('renders', '00000000-0000-0000-0000-00000000000b/v.mp4', '00000000-0000-0000-0000-00000000000a')$$,
+  '42501', null, 'kein Upload in fremden Ordner');
+
+set local role anon;
+select is((select count(*)::int from storage.objects where bucket_id = 'renders'), 0, 'anon sieht keine Videos');
+
+-- App-Schlüssel: A ist erster Nutzer = Admin, B nicht
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok($$select public.set_app_secret('gemini_api_key', 'geheim1234')$$, '42501', null, 'Nicht-Admin kann keine App-Schlüssel setzen');
+select is((select count(*)::int from public.app_secrets), 0, 'Nicht-Admin sieht keine Schlüssel-Metadaten');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select lives_ok($$select public.set_app_secret('gemini_api_key', 'geheim1234')$$, 'Admin setzt App-Schlüssel');
+select is((select hint from public.app_secrets where name = 'gemini_api_key'), '1234', 'nur die letzten 4 Zeichen sind sichtbar');
+select throws_ok($$select public.get_app_secret('gemini_api_key')$$, '42501', null, 'Klartext nur für service_role');
+reset role;
+select is(public.get_app_secret('gemini_api_key'), 'geheim1234', 'service_role liest den Schlüssel aus dem Vault');
 
 select * from finish();
 rollback;
