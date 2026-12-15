@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+import type { Tables } from '@/lib/database.types';
+
+export const shotSchema = z.object({
+  shot: z.string(),
+  description: z.string(),
+  durationSeconds: z.number().nullable().optional(),
+});
+export type Shot = z.infer<typeof shotSchema>;
+
+export type IdeaStatus = 'new' | 'accepted' | 'dismissed' | 'produced';
+export type IdeaReference = Pick<
+  Tables<'idea_references'>,
+  'id' | 'url' | 'platform' | 'creator_handle' | 'why_it_works'
+>;
+export type Idea = Tables<'daily_ideas'> & { idea_references: IdeaReference[] };
+
+/** shot_list kommt als JSON aus der DB – ungültige Einträge werden still verworfen. */
+export function parseShotList(value: unknown): Shot[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((v) => {
+    const r = shotSchema.safeParse(v);
+    return r.success ? [r.data] : [];
+  });
+}
+
+export function captionWithHashtags(idea: Pick<Idea, 'caption' | 'hashtags'>): string {
+  return idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption;
+}
+
+export function isDemo(ideas: Pick<Idea, 'generator'>[]): boolean {
+  return ideas.length > 0 && ideas.every((i) => i.generator.startsWith('demo'));
+}

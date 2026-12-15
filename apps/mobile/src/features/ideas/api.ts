@@ -1,0 +1,79 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useAuth } from '@/features/auth/AuthProvider';
+import { requireSupabase } from '@/lib/supabase';
+
+import { berlinDate } from './date';
+import type { Idea, IdeaStatus } from './model';
+
+const SELECT = '*, idea_references(id, url, platform, creator_handle, why_it_works)';
+
+export const todayIdeasKey = (userId: string | undefined, date: string) => ['ideas', userId, date] as const;
+
+export function useTodayIdeas() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const date = berlinDate();
+  return useQuery({
+    queryKey: todayIdeasKey(userId, date),
+    enabled: Boolean(userId),
+    queryFn: async (): Promise<Idea[]> => {
+      const { data, error } = await requireSupabase()
+        .from('daily_ideas')
+        .select(SELECT)
+        .eq('idea_date', date)
+        .order('position');
+      if (error) throw error;
+      return (data ?? []) as Idea[];
+    },
+  });
+}
+
+export function useIdea(id: string | undefined) {
+  return useQuery({
+    queryKey: ['idea', id],
+    enabled: Boolean(id),
+    queryFn: async (): Promise<Idea | null> => {
+      const { data, error } = await requireSupabase()
+        .from('daily_ideas')
+        .select(SELECT)
+        .eq('id', id as string)
+        .maybeSingle();
+      if (error) throw error;
+      return data as Idea | null;
+    },
+  });
+}
+
+/** Erzeugt die heutigen Ideen sofort (Edge Function, idempotent) – z. B. direkt nach dem Onboarding. */
+export function useGenerateIdeas() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await requireSupabase().functions.invoke('generate-daily-ideas', { body: {} });
+      if (error) throw error;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['ideas'] }),
+  });
+}
+
+export function useSetIdeaStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: IdeaStatus }) => {
+      const { error } = await requireSupabase().from('daily_ideas').update({ status }).eq('id', id);
+      if (error) throw error;
+    },
+    onMutate: async ({ id, status }) => {
+      // Optimistisches Update für schnelles Feedback
+      queryClient.setQueriesData<Idea[]>({ queryKey: ['ideas'] }, (old) =>
+        old?.map((i) => (i.id === id ? { ...i, status } : i)),
+      );
+      queryClient.setQueryData<Idea | null>(['idea', id], (old) => (old ? { ...old, status } : old));
+    },
+    onSettled: (_d, _e, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: ['ideas'] });
+      void queryClient.invalidateQueries({ queryKey: ['idea', id] });
+    },
+  });
+}
