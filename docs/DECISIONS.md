@@ -1,0 +1,44 @@
+# Entscheidungen (ADR-Light)
+
+Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
+
+## Phase 1 – Fundament
+
+- **D-001 – npm-Workspaces statt pnpm/Turborepo.** Expo unterstützt npm-Monorepos ohne Zusatzkonfiguration; ein Tool weniger, Node bringt npm mit. Workspaces: `apps/*`. `services/render-worker` kommt in Phase 3 dazu.
+- **D-002 – Expo SDK 58, Expo Router, Routen in `apps/mobile/src/app`.** Aktuelles SDK; `src/` trennt Routen von Logik. Typed Routes sind aus, damit `tsc` in CI ohne vorherigen `expo start` deterministisch läuft.
+- **D-003 – Web-Output `single` (SPA).** Auth läuft auf dem Web ohnehin clientseitig; statisches Vorrendern bringt für eine eingeloggte App nichts. Cloudflare Pages liefert ohne `404.html` automatisch `index.html` für alle Pfade (SPA-Fallback).
+- **D-004 – Deploy per GitHub Actions + Wrangler (Direct Upload) statt Cloudflare-Git-Integration.** Deploy nur nach grüner CI, Build-Variablen an einer Stelle (GitHub), kein zweites Build-System. `deploy.yml` überspringt Schritte mit Warnung, solange Secrets fehlen.
+- **D-005 – i18next + react-i18next + expo-localization.** Verbreiteter Standard, Interpolation/Plural, Typisierung der Schlüssel. Deutsch ist Standard; Englisch nur bei englischer Gerätesprache. `en.ts` ist gegen `de.ts` typisiert.
+- **D-006 – Supabase CLI 3 (`config.jsonc`), Postgres 17, CLI als devDependency.** Gleiche Version lokal und in CI; kein globales Install nötig.
+- **D-007 – Status-Felder als `text` + `CHECK` statt Postgres-Enums.** Werte lassen sich per Migration ändern, ohne `ALTER TYPE`-Einschränkungen.
+- **D-008 – Login per Magic Link UND 6-stelligem Code (gleiche E-Mail).** Installierte PWAs (v. a. iOS) öffnen Links im Browser statt in der App, die Session landet dann im falschen Kontext. Mit dem Code bleibt man in der App. Die E-Mail-Vorlage (`supabase/templates/magic_link.html`) enthält beides und muss im gehosteten Projekt ins Dashboard übernommen werden.
+- **D-009 – PKCE-Flow, `detectSessionInUrl: false`, eigene Route `auth/callback`.** Expliziter Code-Tausch funktioniert gleich auf Web und Native (`clippilot://auth/callback`) und vermeidet doppelte Verarbeitung.
+- **D-010 – Platzhalter-Screens Heute/Editor/Veröffentlichen** mit `TODO(phase-2|3|4)` und leerem Zustand. Echte Logik folgt in den jeweiligen Phasen.
+- **D-011 – `viral_references.user_id` ist nullable.** `null` = globaler, kuratierter Eintrag (lesbar für alle eingeloggten Nutzer, schreibbar nur per service_role); eigene Einträge möglich.
+- **D-012 – Zusammengesetzte Fremdschlüssel `(id, user_id)`.** Verhindert, dass Zeilen auf Daten anderer Nutzer zeigen (z. B. Referenz an fremde Idee), zusätzlich zu RLS.
+- **D-013 – Schreibrechte nach Rolle.** Agent-Posts (`source = 'agent'`), `agent_runs` und Status-Updates von `render_jobs` nur per service_role (Edge Functions/Worker). `api_keys.key_hash` per Spalten-Grant für Clients nicht lesbar.
+- **D-014 – Explizite GRANTs, `anon` hat keinen Tabellenzugriff.** Unabhängig von Supabase-Defaults für neue Tabellen.
+- **D-015 – `projects.asset_ids uuid[]` statt Join-Tabelle.** Reicht für die Clip-Zuordnung; Reihenfolge/Trim steckt in `timeline_json`. In Phase 3 neu bewerten.
+- **D-016 – Kein Service Worker in Phase 1.** Manifest + Icons machen die App installierbar (Android/Chrome, iOS „Zum Home-Bildschirm"). Offline-Caching erst, wenn es echten Nutzen bringt.
+- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Smoke-Tests laufen in CI ohne Backend; der volle Login-/Onboarding-Flow läuft lokal gegen Supabase + Mailpit (`E2E_MAILPIT_URL`).
+- **D-018 – Migrationen werden nach grüner CI auf `main` automatisch per `supabase db push` angewendet.** Ein Weg in die Produktion, keine manuellen SQL-Änderungen im Dashboard.
+- **D-019 – Storage-Bucket, Rate-Limits, Idempotency-Keys noch nicht angelegt.** Gehören zu Phase 3 (Upload) bzw. Phase 5 (Agent-API).
+- **D-020 – Farbpalette mit automatischem Kontrasttest** (`src/theme/contrast.test.ts`, WCAG AA ≥ 4.5:1) für hell und dunkel.
+
+## Abhängigkeiten (je ein Satz Begründung)
+
+| Paket                                                                                                            | Warum                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| expo, react, react-native, react-dom, react-native-web                                                           | Basis für iOS/Android/Web aus einem Codebase.                           |
+| expo-router, expo-linking, expo-constants, react-native-screens, react-native-safe-area-context, expo-status-bar | Dateibasiertes Routing inkl. Deep Links; von Expo Router vorausgesetzt. |
+| @supabase/supabase-js                                                                                            | Offizieller Client für Auth und Datenbank.                              |
+| @react-native-async-storage/async-storage                                                                        | Session-Speicher auf iOS/Android (Web nutzt localStorage).              |
+| react-native-url-polyfill                                                                                        | Von supabase-js auf React Native benötigte URL-API.                     |
+| @tanstack/react-query                                                                                            | Server-State mit Caching, Lade- und Fehlerzuständen.                    |
+| zod                                                                                                              | Validierung von Formularen und Umgebungsvariablen (später LLM-JSON).    |
+| i18next, react-i18next, expo-localization                                                                        | Zentrale Übersetzungen und Gerätesprache (D-005).                       |
+| @expo/vector-icons                                                                                               | Tab- und Status-Icons ohne eigene Assets.                               |
+| eslint, eslint-config-expo, eslint-config-prettier, prettier                                                     | Lint/Format nach Expo-Standard ohne Regelkonflikte.                     |
+| vitest                                                                                                           | Schnelle Unit-Tests für reine Logik.                                    |
+| @playwright/test, serve                                                                                          | Web-Smoke-Tests gegen den Produktions-Build (D-017).                    |
+| supabase (CLI)                                                                                                   | Lokaler Stack, Migrationen, pgTAP-Tests, Typgenerierung (D-006).        |

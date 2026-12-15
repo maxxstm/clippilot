@@ -1,0 +1,65 @@
+# ClipPilot
+
+Mobile App (iOS, Android, PWA) für Creator: täglich 3 Video-Ideen für die eigene Zielgruppe, automatischer Schnitt,
+Posting auf mehreren Plattformen, Tracking und eine API für Hermes-Agents. Details: [CLAUDE.md](CLAUDE.md).
+
+**Stand:** Phase 1 (Fundament) – Login, Onboarding, Profil, Navigation, Datenbank mit RLS, PWA, CI/CD.
+
+## Setup in 5 Schritten
+
+Voraussetzungen: Node 22 (`.nvmrc`), Docker Desktop (für Supabase lokal), Git.
+
+1. **Klonen und installieren**
+   ```bash
+   git clone <repo-url> clippilot && cd clippilot
+   npm install
+   ```
+2. **Supabase lokal starten** (erster Start lädt Docker-Images, dauert ein paar Minuten)
+   ```bash
+   npm run db:start
+   ```
+   Am Ende stehen `API_URL`, `PUBLISHABLE_KEY` und `MAILPIT_URL` in der Ausgabe.
+3. **Umgebung anlegen**
+   ```bash
+   cp .env.example apps/mobile/.env
+   ```
+   In `apps/mobile/.env` `EXPO_PUBLIC_SUPABASE_ANON_KEY` auf den `PUBLISHABLE_KEY` aus Schritt 2 setzen.
+4. **App starten**
+   ```bash
+   npm run web        # Browser: http://localhost:8081
+   npm run dev        # Expo-Menü: QR-Code für Expo Go, i/a für Simulatoren
+   ```
+5. **Einloggen:** E-Mail eingeben → Mail im lokalen Postfach öffnen (Mailpit: http://127.0.0.1:54324) →
+   Link anklicken oder 6-stelligen Code eingeben → Onboarding durchlaufen.
+
+## Prüfen
+
+```bash
+npm run check                     # Typecheck, Lint, Format, Unit-Tests
+npm run db:test                   # RLS-Tests gegen die lokale Datenbank
+npm run build:web                 # Web-Build nach apps/mobile/dist
+npm run test:e2e -w apps/mobile   # Playwright-Smoke-Tests (nach build:web)
+E2E_MAILPIT_URL=http://127.0.0.1:54324 npm run test:e2e -w apps/mobile   # inkl. Login + Onboarding
+```
+
+## Deployment (Cloudflare Pages + Supabase)
+
+Läuft automatisch über `.github/workflows/deploy.yml`, sobald CI auf `main` grün ist. Benötigte Einträge unter
+GitHub → Repo → Settings → Secrets and variables → Actions:
+
+| Typ      | Name                            | Woher                                                                                                                    |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Secret   | `SUPABASE_ACCESS_TOKEN`         | supabase.com → Account → Access Tokens                                                                                   |
+| Secret   | `SUPABASE_DB_PASSWORD`          | beim Anlegen des Supabase-Projekts gewählt                                                                               |
+| Variable | `SUPABASE_PROJECT_REF`          | Supabase → Project Settings → General → Project ID                                                                       |
+| Variable | `EXPO_PUBLIC_SUPABASE_URL`      | Supabase → Project Settings → Data API → Project URL                                                                     |
+| Variable | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys → Publishable key                                                                 |
+| Secret   | `CLOUDFLARE_API_TOKEN`          | Cloudflare → My Profile → API Tokens → Vorlage „Edit Cloudflare Workers" oder eigenes Token mit „Cloudflare Pages: Edit" |
+| Secret   | `CLOUDFLARE_ACCOUNT_ID`         | Cloudflare → Workers & Pages → rechte Spalte „Account ID"                                                                |
+
+Fehlt etwas, überspringt der Workflow den Schritt mit einer Warnung.
+
+## Struktur
+
+Siehe [CLAUDE.md §10](CLAUDE.md#10-struktur), Architektur in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+Entscheidungen in [docs/DECISIONS.md](docs/DECISIONS.md).

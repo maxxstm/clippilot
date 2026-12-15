@@ -1,0 +1,132 @@
+# CLAUDE.md – ClipPilot
+
+> Einzige Quelle der Wahrheit für dieses Repo. Bei jeder Architekturänderung aktualisieren.
+> Entscheidungen mit Begründung: `docs/DECISIONS.md`. Aufbau: `docs/ARCHITECTURE.md`.
+
+## 1. Vision
+
+App, die Creatoren und Unternehmern täglich das Content-Leben abnimmt:
+
+- **Tägliche Ideen:** pro Tag und Nutzer 3 individuelle Video-Vorschläge passend zur Zielgruppe – mit Hook, vollständigem Skript, Drehumgebung, Shot-Liste, Caption, Hashtags, Plattformen, Posting-Zeit und 1–3 viralen Beispielvideos (Deep Link in Instagram/TikTok/YouTube).
+- **Editor:** Clips hochladen, serverseitig automatisch schneiden (Schnitt, Untertitel, 9:16), direkt auf mehreren Plattformen veröffentlichen.
+- **Tracking:** jedes veröffentlichte Video mit Plattform, Zeitpunkt, Status und Quelle (Mensch oder Agent).
+- **Hermes-Agent-Schnittstelle:** sichere API (REST, später MCP) für Footage, Renders, Post-Planung und Post-Log.
+
+Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
+
+## 2. Rahmenbedingungen (verbindlich)
+
+- **Kostenlos starten:** nur Free-Tiers und Open Source. Keine kostenpflichtigen Dienste ohne Rückfrage.
+- **24/7 ohne Store:** zuerst PWA (Web-Build), automatisch aus GitHub deployt. Store-Launch erst in Phase 6.
+- **Austauschbare Anbieter:** alles Externe (Posting-API, Beispielvideo-Quelle, LLM, Render-Backend, Storage) hinter eigenem Interface/Adapter.
+- **Keine Secrets im Repo:** `.env.example` pflegen; echte Werte nur lokal (`apps/mobile/.env`) und in GitHub/Cloudflare/Supabase-Secrets.
+- **Sicherheit zuerst:** RLS auf jeder Tabelle, Agent-API-Keys nur gehasht, Scopes pro Key, Rate-Limits.
+
+## 3. Tech-Stack
+
+| Bereich         | Wahl                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web |
+| State/Data      | TanStack Query, Zod                                                                                                        |
+| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                         |
+| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                       |
+| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                    |
+| Video-Rendering | FFmpeg-Worker (Node, Docker) in `services/render-worker`, Queue = Tabelle `render_jobs` (ab Phase 3)                       |
+| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)               |
+| Beispielvideos  | `ViralSource`-Adapter, Start: Tabelle `viral_references` (ab Phase 2)                                                      |
+| Veröffentlichen | `Publisher`-Adapter: Teilen/Export → Upload-Post → direkte APIs (ab Phase 4)                                               |
+| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                        |
+| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                |
+
+## 4. Datenmodell (Überblick)
+
+Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutzer sehen nur eigene Daten). Generierte Typen: `apps/mobile/src/lib/database.types.ts`.
+
+| Tabelle            | Zweck                                                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`         | Nische, Zielgruppe (Beschreibung, Alter, Interessen, Schmerzpunkte), Tonalität, Plattformen, Frequenz, Sprache, `onboarding_completed_at`. Wird per Trigger bei Registrierung angelegt. |
+| `daily_ideas`      | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
+| `idea_references`  | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
+| `viral_references` | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
+| `media_assets`     | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
+| `projects`         | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
+| `render_jobs`      | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
+| `social_accounts`  | verbundene Plattformen                                                                                                                                                                  |
+| `posts`            | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent); Agent-Posts nur per service_role                                                                                           |
+| `api_keys`         | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
+| `agent_runs`       | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
+
+Integrität über Nutzergrenzen: zusammengesetzte Fremdschlüssel `(id, user_id)`.
+
+## 5. Hermes-Agent-API (Design, Umsetzung Phase 5)
+
+Supabase Edge Functions unter `/agent/v1`, `Authorization: Bearer <api_key>`, jede Aktion → `agent_runs`.
+`GET /footage`, `POST /projects`, `POST /renders`, `GET /renders/:id`, `POST /posts`, `GET /posts`, `GET /ideas/today`.
+Scopes: `footage:read`, `projects:write`, `renders:write`, `posts:write`, `posts:read`, `ideas:read`. Idempotency-Keys für POST. Danach OpenAPI + optional MCP-Server.
+
+## 6. Phasenplan
+
+Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanleitung, To-do-Liste für Max, auf „weiter" warten.
+
+1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
+2. **Tägliche Ideen** – IdeaGenerator + Edge Function + Cron, ViralSource, Ideen-Screen.
+3. **Editor** – resumable Upload, Render-Worker (FFmpeg, 9:16, Whisper-Untertitel), Editor-UI mit Realtime-Fortschritt.
+4. **Veröffentlichen & Tracking** – Publisher (Teilen/Export, Upload-Post), Plattform-Verbindung, Planen, posts-Log.
+5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
+6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
+
+## 7. Arbeitsregeln
+
+- Vor jeder Phase kurzer Plan (≤ 10 Zeilen), dann umsetzen. Keine Rückfragen, wenn die Antwort hier steht. Lücken: sinnvoll entscheiden, in `docs/DECISIONS.md` festhalten.
+- Kleine Commits (Conventional Commits), ein Branch pro Phase (`phase/1-foundation`, …), am Ende PR-Beschreibung.
+- Nach jeder Änderung `npm run check` (Typecheck, Lint, Format, Tests) – Fehler selbst beheben, bevor „fertig" gemeldet wird. Bei Schema-Änderungen zusätzlich `npm run db:test`.
+- Keine Platzhalter-Logik ohne `TODO(phase-x)` + Eintrag in `docs/DECISIONS.md`.
+- Keine unnötigen Abhängigkeiten; jede neue Library mit einem Satz Begründung in `docs/DECISIONS.md`. Expo-Pakete mit `npx expo install` hinzufügen.
+- Mobile-first, saubere Lade-/Fehler-/Leer-Zustände, Barrierefreiheit (Kontrast ≥ 4.5:1 – Test in `src/theme/contrast.test.ts`, Labels/Rollen an allen Bedienelementen).
+- Alle UI-Texte in `apps/mobile/src/i18n/de.ts` (locker-professionell, Du-Form), nie hartcodiert. `en.ts` muss dieselben Schlüssel haben (Test erzwingt das).
+- Benötigt Max etwas (Konto, Key, Domain): am Phasenende als nummerierte To-do-Liste mit exakten Klickpfaden.
+- Expo ändert APIs pro SDK: vor Expo-/RN-Code die versionierte Doku prüfen (siehe `apps/mobile/AGENTS.md`).
+
+## 8. Definition of Done pro Phase
+
+- Läuft lokal und als deployte Web-App
+- CI grün
+- README und `docs/` aktuell
+- Kurze Testanleitung („So prüfst du es in 2 Minuten")
+- Offene Punkte und Einschränkungen ehrlich benannt
+
+## 9. Befehle (aus dem Repo-Root)
+
+| Zweck                                | Befehl                                                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Abhängigkeiten                       | `npm install`                                                                                   |
+| Supabase lokal starten/stoppen       | `npm run db:start` / `npm run db:stop` (Docker nötig)                                           |
+| DB neu aufsetzen (alle Migrationen)  | `npm run db:reset`                                                                              |
+| Neue Migration                       | `npm run db:new -- <name>`                                                                      |
+| RLS-/DB-Tests (pgTAP)                | `npm run db:test`                                                                               |
+| DB-Typen generieren                  | `npm run db:types`                                                                              |
+| App starten (Expo, alle Plattformen) | `npm run dev`                                                                                   |
+| Nur Web                              | `npm run web`                                                                                   |
+| Typecheck / Lint / Format            | `npm run typecheck` / `npm run lint` / `npm run format`                                         |
+| Unit-Tests                           | `npm run test`                                                                                  |
+| Alles prüfen                         | `npm run check`                                                                                 |
+| Web-Build (`apps/mobile/dist`)       | `npm run build:web`                                                                             |
+| Web-Smoke-Tests (nach Build)         | `npm run test:e2e -w apps/mobile` (voller Login-Flow: `E2E_MAILPIT_URL=http://127.0.0.1:54324`) |
+
+## 10. Struktur
+
+```
+apps/mobile/            Expo-App
+  src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
+  src/components/       UI-Bausteine (Screen, Button, TextField, ChipGroup, StateViews)
+  src/features/         auth/, profile/ (Logik + Komponenten je Feature)
+  src/i18n/             de.ts (Quelle), en.ts, Setup
+  src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
+  src/theme/            Farben (WCAG-geprüft), useTheme
+  e2e/                  Playwright-Tests
+  public/               PWA-Manifest, Icons, Cloudflare _headers
+services/render-worker/ Platzhalter (Phase 3)
+supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails)
+docs/                   ARCHITECTURE.md, DECISIONS.md
+.github/workflows/      ci.yml, deploy.yml
+```
