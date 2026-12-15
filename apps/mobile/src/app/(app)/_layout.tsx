@@ -1,0 +1,28 @@
+import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { useTheme } from '@/theme/useTheme';
+
+export default function AppLayout() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.text },
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="profile"
+        options={{
+          title: t('profile.title'),
+          headerBackTitle: t('common.back'),
+        }}
+      />
+    </Stack>
+  );
+}
