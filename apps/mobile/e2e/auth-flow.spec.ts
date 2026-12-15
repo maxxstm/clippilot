@@ -1,32 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+import { latestCode, latestMail, MAILPIT } from './helpers';
+
 /**
  * Kompletter Flow gegen den lokalen Supabase-Stack (supabase start):
  * Login per Code aus Mailpit → Onboarding → Tabs → Profil.
  * Läuft nur, wenn E2E_MAILPIT_URL gesetzt ist (z. B. http://127.0.0.1:54324).
  */
-const MAILPIT = process.env.E2E_MAILPIT_URL;
-
 test.skip(!MAILPIT, 'E2E_MAILPIT_URL nicht gesetzt – lokaler Supabase-Stack nötig');
-
-type Api = import('@playwright/test').APIRequestContext;
-
-async function latestMail(request: Api, email: string): Promise<{ Text?: string; HTML?: string }> {
-  for (let i = 0; i < 20; i++) {
-    const list = await (await request.get(`${MAILPIT}/api/v1/search?query=to:${encodeURIComponent(email)}`)).json();
-    const id = list.messages?.[0]?.ID;
-    if (id) return (await request.get(`${MAILPIT}/api/v1/message/${id}`)).json();
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('Keine E-Mail in Mailpit gefunden');
-}
-
-async function latestCode(request: Api, email: string): Promise<string> {
-  const msg = await latestMail(request, email);
-  const match = /\b(\d{6})\b/.exec(msg.Text ?? msg.HTML ?? '');
-  if (!match?.[1]) throw new Error('Kein Code in der E-Mail');
-  return match[1];
-}
 
 test('Login per Magic Link landet im Onboarding', async ({ page, request }) => {
   const email = `e2e-link-${Date.now()}@example.com`;
@@ -71,8 +52,8 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   await page.getByRole('radio', { name: 'Locker' }).click();
   await page.getByRole('button', { name: 'Los geht’s' }).click();
 
-  // App mit Tabs
-  await expect(page.getByText('Noch keine Ideen')).toBeVisible();
+  // App mit Tabs (Ideen-Erzeugung läuft ggf. noch)
+  await expect(page.getByRole('tab', { name: 'Heute' })).toBeVisible();
   await page.getByRole('tab', { name: 'Einstellungen' }).click();
   await expect(page.getByText(`Angemeldet als ${email}`)).toBeVisible();
   await page.getByRole('button', { name: 'Zielgruppenprofil bearbeiten' }).click();

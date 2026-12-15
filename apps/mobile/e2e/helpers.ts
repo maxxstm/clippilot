@@ -1,0 +1,40 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+export const MAILPIT = process.env.E2E_MAILPIT_URL;
+
+export async function latestMail(request: APIRequestContext, email: string): Promise<{ Text?: string; HTML?: string }> {
+  for (let i = 0; i < 20; i++) {
+    const list = await (await request.get(`${MAILPIT}/api/v1/search?query=to:${encodeURIComponent(email)}`)).json();
+    const id = list.messages?.[0]?.ID;
+    if (id) return (await request.get(`${MAILPIT}/api/v1/message/${id}`)).json();
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('Keine E-Mail in Mailpit gefunden');
+}
+
+export async function latestCode(request: APIRequestContext, email: string): Promise<string> {
+  const msg = await latestMail(request, email);
+  const match = /\b(\d{6})\b/.exec(msg.Text ?? msg.HTML ?? '');
+  if (!match?.[1]) throw new Error('Kein Code in der E-Mail');
+  return match[1];
+}
+
+export async function loginWithCode(page: Page, request: APIRequestContext, email: string) {
+  await page.goto('/');
+  await page.getByLabel('E-Mail-Adresse').fill(email);
+  await page.getByRole('button', { name: 'Login-Link senden' }).click();
+  await expect(page.getByText('Schau in dein Postfach')).toBeVisible();
+  await page.getByLabel('Code aus der E-Mail').fill(await latestCode(request, email));
+  await page.getByRole('button', { name: 'Code bestätigen' }).click();
+}
+
+export async function completeOnboarding(page: Page, niche = 'Fitness für Berufstätige') {
+  await expect(page.getByText('Schritt 1 von 3')).toBeVisible();
+  await page.getByLabel('Nische').fill(niche);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByLabel('Wer ist deine Zielgruppe?').fill('Angestellte mit wenig Zeit');
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('checkbox', { name: 'Instagram' }).click();
+  await page.getByRole('checkbox', { name: 'TikTok' }).click();
+  await page.getByRole('button', { name: 'Los geht’s' }).click();
+}
