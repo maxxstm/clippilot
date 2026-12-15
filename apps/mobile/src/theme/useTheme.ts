@@ -1,16 +1,10 @@
-import { useColorScheme } from 'react-native';
+import { darkPalette, radius, spacing, type Palette } from './colors';
 
-import { darkPalette, lightPalette, radius, spacing, type Palette } from './colors';
+export type Theme = { colors: Palette; spacing: typeof spacing; radius: typeof radius; dark: boolean };
 
-export type Theme = {
-  colors: Palette;
-  spacing: typeof spacing;
-  radius: typeof radius;
-  dark: boolean;
-};
+/** ClipPilot nutzt immer das dunkle Design (D-030). lightPalette bleibt für eine spätere Umschaltung erhalten. */
+const theme: Theme = { colors: darkPalette, spacing, radius, dark: true };
 
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
-  return { colors: dark ? darkPalette : lightPalette, spacing, radius, dark };
+  return theme;
 }

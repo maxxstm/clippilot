@@ -1,5 +1,5 @@
 /**
- * Farbpalette. Alle Text/Hintergrund-Kombinationen erfüllen WCAG AA (Kontrast ≥ 4.5:1).
+ * Farbpalette. Standard ist das dunkle, kreative Design (Entscheidung D-030); hell bleibt als Option erhalten. Alle Text/Hintergrund-Kombinationen erfüllen WCAG AA (Kontrast ≥ 4.5:1).
  * Geprüft in src/theme/contrast.test.ts.
  */
 export type Palette = {
@@ -28,12 +28,12 @@ export const lightPalette: Palette = {
 
 export const darkPalette: Palette = {
   background: '#0B0B12',
-  surface: '#171722',
-  border: '#33334A',
+  surface: '#16161F',
+  border: '#2E2E40',
   text: '#F4F4F8',
-  textMuted: '#B4B4C8',
-  primary: '#A5B4FC',
-  onPrimary: '#14141F',
+  textMuted: '#A9A9BE',
+  primary: '#A78BFA',
+  onPrimary: '#0B0B12',
   danger: '#FDA29B',
   success: '#75E0A7',
 };
