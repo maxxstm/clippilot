@@ -1,0 +1,248 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { berlinDate } from './date.ts';
+import { DemoIdeaGenerator, seededIndex } from './demoGenerator.ts';
+import { createIdeaGenerator, generateWithFallback } from './factory.ts';
+import { GeminiIdeaGenerator } from './geminiGenerator.ts';
+import { generateForUser, toCreatorProfile, type IdeasRepository, type ProfileRow } from './pipeline.ts';
+import { buildIdeaPrompt } from './prompt.ts';
+import { ideaBatchSchema, type CreatorProfile, type IdeaGenerator } from './types.ts';
+import { nicheScore, rankReferences, TableViralSource, type ViralRow } from './viralSource.ts';
+
+const profile: CreatorProfile = {
+  displayName: 'Lisa',
+  niche: 'Fitness für Berufstätige',
+  audienceDescription: 'Angestellte 25–40 mit wenig Zeit',
+  ageMin: 25,
+  ageMax: 40,
+  interests: ['Laufen'],
+  painPoints: ['keine Zeit'],
+  tone: 'Locker',
+  platforms: ['instagram', 'tiktok'],
+  language: 'de',
+};
+
+const profileRow: ProfileRow = {
+  user_id: 'u1',
+  display_name: 'Lisa',
+  niche: profile.niche,
+  audience_description: profile.audienceDescription,
+  audience_age_min: 25,
+  audience_age_max: 40,
+  audience_interests: ['Laufen'],
+  audience_pain_points: ['keine Zeit'],
+  tone: 'Locker',
+  platforms: ['instagram', 'tiktok'],
+  language: 'de',
+  onboarding_completed_at: '2026-12-15T00:00:00Z',
+};
+
+const viralRows: ViralRow[] = [
+  {
+    niche: 'allgemein',
+    url: 'https://www.tiktok.com/tag/fyp',
+    platform: 'tiktok',
+    creator_handle: null,
+    notes: 'a',
+    user_id: null,
+  },
+  {
+    niche: 'fitness',
+    url: 'https://www.instagram.com/explore/tags/fit/',
+    platform: 'instagram',
+    creator_handle: null,
+    notes: 'b',
+    user_id: null,
+  },
+  {
+    niche: 'fitness',
+    url: 'https://www.tiktok.com/tag/homeworkout',
+    platform: 'tiktok',
+    creator_handle: null,
+    notes: 'c',
+    user_id: null,
+  },
+  {
+    niche: 'food',
+    url: 'https://www.tiktok.com/tag/rezept',
+    platform: 'tiktok',
+    creator_handle: null,
+    notes: 'd',
+    user_id: null,
+  },
+];
+
+describe('DemoIdeaGenerator', () => {
+  it('liefert 3 schema-gültige, unterschiedliche Ideen mit Profilbezug', async () => {
+    const ideas = await new DemoIdeaGenerator().generate({ profile, date: '2026-12-15', references: [] });
+    expect(ideas).toHaveLength(3);
+    expect(ideaBatchSchema.safeParse({ ideas }).success).toBe(true);
+    expect(new Set(ideas.map((i) => i.title)).size).toBe(3);
+    expect(ideas[0]?.title).toContain('Fitness für Berufstätige');
+    expect(ideas[0]?.hashtags.every((h) => h.startsWith('#'))).toBe(true);
+    expect(ideas[0]?.platforms).toEqual(['instagram', 'tiktok']);
+  });
+
+  it('ist pro Tag deterministisch und wechselt über Tage', async () => {
+    const g = new DemoIdeaGenerator();
+    const a = await g.generate({ profile, date: '2026-12-15', references: [] });
+    const b = await g.generate({ profile, date: '2026-12-15', references: [] });
+    expect(a.map((i) => i.title)).toEqual(b.map((i) => i.title));
+    const titles = new Set<string>();
+    for (const d of ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19']) {
+      titles.add((await g.generate({ profile, date: d, references: [] }))[0]?.title ?? '');
+    }
+    expect(titles.size).toBeGreaterThan(1);
+    expect(seededIndex('x', 5)).toBeLessThan(5);
+  });
+});
+
+describe('ViralSource', () => {
+  it('bewertet Nischen-Ähnlichkeit', () => {
+    expect(nicheScore('Fitness', 'fitness')).toBe(100);
+    expect(nicheScore('Fitness für Berufstätige', 'fitness')).toBeGreaterThan(0);
+    expect(nicheScore('Fitness', 'food')).toBe(0);
+  });
+
+  it('bevorzugt passende Nische, mischt Plattformen und füllt mit allgemein auf', () => {
+    const refs = rankReferences(viralRows, 'Fitness für Berufstätige', ['instagram', 'tiktok'], 3);
+    expect(refs.map((r) => r.url)).toEqual([
+      'https://www.instagram.com/explore/tags/fit/',
+      'https://www.tiktok.com/tag/homeworkout',
+      'https://www.tiktok.com/tag/fyp',
+    ]);
+  });
+
+  it('eigene Referenzen des Nutzers kommen zuerst', async () => {
+    const own: ViralRow = {
+      niche: 'x',
+      url: 'https://youtube.com/shorts/abc',
+      platform: 'youtube',
+      creator_handle: '@me',
+      notes: null,
+      user_id: 'u1',
+    };
+    const src = new TableViralSource(async () => [...viralRows, own]);
+    expect((await src.findForNiche('Kochen', [], 2))[0]?.url).toBe(own.url);
+  });
+
+  it('unbekannte Nische bekommt allgemeine Referenzen', () => {
+    expect(rankReferences(viralRows, 'Gartenbau', [], 3).map((r) => r.url)).toEqual(['https://www.tiktok.com/tag/fyp']);
+  });
+});
+
+describe('GeminiIdeaGenerator', () => {
+  const validIdeas = {
+    ideas: [0, 1, 2].map((i) => ({
+      title: `Idee ${i}`,
+      hook: 'Ein starker Hook',
+      script: 'Ein vollständiges Skript mit genug Länge.',
+      shotList: [
+        { shot: 'A', description: 'a', durationSeconds: 3 },
+        { shot: 'B', description: 'b', durationSeconds: null },
+      ],
+      environment: 'Küche, Tageslicht',
+      caption: 'Caption 👇',
+      hashtags: ['fitness', '#reels', 'tipps'],
+      platforms: ['instagram'],
+      bestTime: '18:30',
+      referenceNotes: ['passt gut'],
+    })),
+  };
+
+  it('sendet Prompt + Schema und validiert die Antwort', async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(validIdeas) }] } }] })),
+    );
+    const g = new GeminiIdeaGenerator('key', 'gemini-test', fetchImpl);
+    const ideas = await g.generate({ profile, date: '2026-12-15', references: [] });
+    expect(ideas[0]?.hashtags).toEqual(['#fitness', '#reels', '#tipps']);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('models/gemini-test:generateContent');
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('key');
+    expect(JSON.parse(init.body as string).generationConfig.responseMimeType).toBe('application/json');
+  });
+
+  it('wirft bei ungültiger Antwort, Fallback springt ein', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"ideas":[]}' }] } }] })),
+    );
+    const g = new GeminiIdeaGenerator('key', 'gemini-test', fetchImpl);
+    await expect(g.generate({ profile, date: '2026-12-15', references: [] })).rejects.toThrow();
+    const onError = vi.fn();
+    const r = await generateWithFallback(g, { profile, date: '2026-12-15', references: [] }, onError);
+    expect(r.generator).toBe('demo-fallback');
+    expect(r.ideas).toHaveLength(3);
+    expect(onError).toHaveBeenCalled();
+  });
+
+  it('wirft bei HTTP-Fehler', async () => {
+    const g = new GeminiIdeaGenerator('key', 'm', async () => new Response('quota', { status: 429 }));
+    await expect(g.generate({ profile, date: '2026-12-15', references: [] })).rejects.toThrow('429');
+  });
+});
+
+describe('createIdeaGenerator', () => {
+  it('ohne Key → demo, mit Key → gemini', () => {
+    expect(createIdeaGenerator(() => undefined).id).toBe('demo');
+    const env: Record<string, string> = { GEMINI_API_KEY: 'k', GEMINI_MODEL: 'gemini-x' };
+    expect(createIdeaGenerator((k) => env[k]).id).toBe('gemini:gemini-x');
+    expect(createIdeaGenerator((k) => ({ ...env, IDEA_PROVIDER: 'demo' })[k]).id).toBe('demo');
+  });
+});
+
+describe('Prompt und Datum', () => {
+  it('Prompt enthält Profil, Referenzen und Sprache', () => {
+    const p = buildIdeaPrompt(profile, '2026-12-15', [
+      { url: 'https://x.com/a', platform: 'tiktok', creatorHandle: null, notes: 'n' },
+    ]);
+    expect(p).toContain('Fitness für Berufstätige');
+    expect(p).toContain('keine Zeit');
+    expect(p).toContain('https://x.com/a');
+    expect(p).toContain('Deutsch (Du-Form)');
+  });
+
+  it('berlinDate rechnet in deutscher Zeitzone', () => {
+    expect(berlinDate(new Date('2026-12-15T23:30:00Z'))).toBe('2026-12-16');
+    expect(berlinDate(new Date('2026-07-01T21:30:00Z'))).toBe('2026-07-01');
+  });
+});
+
+describe('generateForUser', () => {
+  function fakeRepo(existing = false) {
+    const ideas: unknown[] = [];
+    const refs: unknown[] = [];
+    const repo: IdeasRepository = {
+      hasIdeas: async () => existing,
+      insertIdeas: async (rows) => {
+        ideas.push(...rows);
+        return rows.map((r, i) => ({ id: `idea-${i}`, position: r.position }));
+      },
+      insertReferences: async (rows) => {
+        refs.push(...rows);
+      },
+    };
+    return { repo, ideas, refs };
+  }
+  const viral = new TableViralSource(async () => viralRows);
+  const generator: IdeaGenerator = new DemoIdeaGenerator();
+
+  it('legt 3 Ideen mit Positionen und je bis zu 3 Referenzen an', async () => {
+    const { repo, ideas, refs } = fakeRepo();
+    const r = await generateForUser({ repo, generator, viral }, profileRow, '2026-12-15');
+    expect(r).toEqual({ userId: 'u1', status: 'created', generator: 'demo' });
+    expect(ideas).toHaveLength(3);
+    expect(ideas.map((i) => (i as { position: number }).position)).toEqual([1, 2, 3]);
+    expect(refs).toHaveLength(9);
+  });
+
+  it('ist idempotent und überspringt unvollständige Profile', async () => {
+    const { repo, ideas } = fakeRepo(true);
+    expect((await generateForUser({ repo, generator, viral }, profileRow, '2026-12-15')).status).toBe('skipped');
+    expect(ideas).toHaveLength(0);
+    expect(toCreatorProfile({ ...profileRow, onboarding_completed_at: null })).toBeNull();
+    const r = await generateForUser({ repo, generator, viral }, { ...profileRow, niche: null }, '2026-12-15');
+    expect(r.status).toBe('incomplete_profile');
+  });
+});

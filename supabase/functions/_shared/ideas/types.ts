@@ -1,0 +1,65 @@
+import { z } from 'zod';
+
+export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'linkedin', 'x'] as const;
+export const REFERENCE_PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
+export type ReferencePlatform = (typeof REFERENCE_PLATFORMS)[number];
+
+/** Profil-Ausschnitt, den ein IdeaGenerator bekommt. */
+export type CreatorProfile = {
+  displayName: string | null;
+  niche: string;
+  audienceDescription: string;
+  ageMin: number | null;
+  ageMax: number | null;
+  interests: string[];
+  painPoints: string[];
+  tone: string | null;
+  platforms: string[];
+  language: 'de' | 'en';
+};
+
+export type ViralReference = {
+  url: string;
+  platform: ReferencePlatform;
+  creatorHandle: string | null;
+  notes: string | null;
+};
+
+/** Strukturierte Ausgabe pro Idee – jede Implementierung muss genau das liefern (Zod-geprüft). */
+export const shotSchema = z.object({
+  shot: z.string().min(1).max(120),
+  description: z.string().min(1).max(500),
+  durationSeconds: z.number().int().min(1).max(60).nullable(),
+});
+
+export const ideaSchema = z.object({
+  title: z.string().min(3).max(200),
+  hook: z.string().min(3).max(300),
+  script: z.string().min(20).max(4000),
+  shotList: z.array(shotSchema).min(2).max(12),
+  environment: z.string().min(3).max(600),
+  caption: z.string().min(3).max(2200),
+  hashtags: z
+    .array(z.string().regex(/^#?[\p{L}\p{N}_]{1,60}$/u))
+    .min(3)
+    .max(15)
+    .transform((tags) => [...new Set(tags.map((t) => (t.startsWith('#') ? t : `#${t}`)))]),
+  platforms: z.array(z.enum(PLATFORMS)).min(1).max(6),
+  bestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  referenceNotes: z.array(z.string().max(500)).max(3),
+});
+
+export const ideaBatchSchema = z.object({ ideas: z.array(ideaSchema).length(3) });
+
+export type GeneratedIdea = z.output<typeof ideaSchema>;
+
+export interface IdeaGenerator {
+  /** Kennung, landet in daily_ideas.generator */
+  readonly id: string;
+  generate(input: { profile: CreatorProfile; date: string; references: ViralReference[] }): Promise<GeneratedIdea[]>;
+}
+
+export interface ViralSource {
+  /** 1–3 passende Beispiel-Links für eine Nische (beste Treffer zuerst). */
+  findForNiche(niche: string, platforms: string[], limit: number): Promise<ViralReference[]>;
+}
