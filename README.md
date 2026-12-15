@@ -56,6 +56,8 @@ GitHub → Repo → Settings → Secrets and variables → Actions:
 | Variable | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys → Publishable key                                                                 |
 | Secret   | `CLOUDFLARE_API_TOKEN`          | Cloudflare → My Profile → API Tokens → Vorlage „Edit Cloudflare Workers" oder eigenes Token mit „Cloudflare Pages: Edit" |
 | Secret   | `CLOUDFLARE_ACCOUNT_ID`         | Cloudflare → Workers & Pages → rechte Spalte „Account ID"                                                                |
+| Secret   | `GEMINI_API_KEY` (optional)     | Google AI Studio → Get API key                                                                                           |
+| Secret   | `YOUTUBE_API_KEY` (optional)    | Google Cloud Console → YouTube Data API v3 aktivieren → Anmeldedaten → API-Schlüssel                                     |
 
 Fehlt etwas, überspringt der Workflow den Schritt mit einer Warnung.
 

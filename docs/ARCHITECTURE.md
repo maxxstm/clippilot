@@ -42,7 +42,7 @@ E-Mail ohne Passwort (`signInWithOtp`, PKCE). Die Mail enthält Link **und** 6-s
 
 ## Datenbank
 
-Schema in `supabase/migrations/20261215120000_initial_schema.sql`, Überblick in `CLAUDE.md` §4. Prinzipien:
+Schema in `supabase/migrations/20261215180559_initial_schema.sql`, Überblick in `CLAUDE.md` §4. Prinzipien:
 RLS auf allen Tabellen, `(select auth.uid())`-Policies, explizite GRANTs, zusammengesetzte FKs gegen
 Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_role (D-011 – D-014). Tests: `supabase/tests/rls.test.sql`.
 
@@ -62,13 +62,13 @@ Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → A
 
 Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functions/_shared/`):
 
-| Interface       | Erste Implementierung                      | Später                              |
-| --------------- | ------------------------------------------ | ----------------------------------- |
-| `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget) | beliebiges LLM                      |
-| `ViralSource`   | Tabelle `viral_references`                 | Scraper-Dienst                      |
-| `Publisher`     | Teilen-Menü/Export                         | Upload-Post, direkte Plattform-APIs |
-| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions         | VPS                                 |
-| `Storage`       | Supabase Storage                           | S3-kompatibel                       |
+| Interface       | Erste Implementierung                         | Später                              |
+| --------------- | --------------------------------------------- | ----------------------------------- |
+| `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget)    | beliebiges LLM                      |
+| `ViralSource`   | YouTube Data API + Tabelle `viral_references` | Scraper-Dienst (Instagram/TikTok)   |
+| `Publisher`     | Teilen-Menü/Export                            | Upload-Post, direkte Plattform-APIs |
+| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions            | VPS                                 |
+| `Storage`       | Supabase Storage                              | S3-kompatibel                       |
 
 ## CI/CD
 

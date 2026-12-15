@@ -6,7 +6,9 @@ import { createClient } from '@supabase/supabase-js';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { generateForUser, type IdeasRepository, type ProfileRow, type RunResult } from '../_shared/ideas/pipeline.ts';
+import type { ViralSource } from '../_shared/ideas/types.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
+import { CombinedViralSource, YouTubeShortsViralSource } from '../_shared/ideas/youtubeViralSource.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -78,8 +80,10 @@ Deno.serve(async (req) => {
   const generator = createIdeaGenerator((k) => Deno.env.get(k));
   const results: RunResult[] = [];
 
+  const youtubeKey = Deno.env.get('YOUTUBE_API_KEY');
+
   for (const row of (profiles ?? []) as ProfileRow[]) {
-    const viral = new TableViralSource(async () => {
+    const table = new TableViralSource(async () => {
       if (!viralCache) {
         const { data, error } = await admin
           .from('viral_references')
@@ -94,6 +98,16 @@ Deno.serve(async (req) => {
         .eq('user_id', row.user_id);
       return [...((own ?? []) as ViralRow[]), ...viralCache];
     });
+    // Automatisch + kostenlos: bis zu 2 aktuelle virale YouTube Shorts, Rest aus der kuratierten Liste (D-031)
+    const viral: ViralSource = youtubeKey
+      ? new CombinedViralSource(
+          [
+            { source: new YouTubeShortsViralSource(youtubeKey), max: 2 },
+            { source: table, max: 3 },
+          ],
+          (err) => console.warn('YouTube-Suche fehlgeschlagen', err),
+        )
+      : table;
     try {
       results.push(await generateForUser({ repo, generator, viral, log: console.warn }, row, date));
     } catch (err) {

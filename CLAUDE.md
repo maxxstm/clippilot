@@ -33,7 +33,7 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 | Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                    |
 | Video-Rendering | FFmpeg-Worker (Node, Docker) in `services/render-worker`, Queue = Tabelle `render_jobs` (ab Phase 3)                       |
 | Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)               |
-| Beispielvideos  | `ViralSource`-Adapter, Start: Tabelle `viral_references` (ab Phase 2)                                                      |
+| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031)           |
 | Veröffentlichen | `Publisher`-Adapter: Teilen/Export → Upload-Post → direkte APIs (ab Phase 4)                                               |
 | Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                        |
 | CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                |
@@ -69,7 +69,7 @@ Scopes: `footage:read`, `projects:write`, `renders:write`, `posts:write`, `posts
 Immer nur eine Phase. Nach jeder Phase: Zusammenfassung (≤ 10 Zeilen), Testanleitung, To-do-Liste für Max, auf „weiter" warten.
 
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
-2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 06:00, ViralSource (kuratierte Tabelle), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
+2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mcpaiopgxzddlwluyyzi` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** – resumable Upload, Render-Worker (FFmpeg, 9:16, Whisper-Untertitel), Editor-UI mit Realtime-Fortschritt.
 4. **Veröffentlichen & Tracking** – Publisher (Teilen/Export, Upload-Post), Plattform-Verbindung, Planen, posts-Log.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.

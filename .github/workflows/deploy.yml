@@ -37,12 +37,16 @@ jobs:
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_PROJECT_REF != '' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push
           supabase functions deploy generate-daily-ideas --project-ref "$SUPABASE_PROJECT_REF"
           if [ -n "$GEMINI_API_KEY" ]; then
             supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
+          fi
+          if [ -n "$YOUTUBE_API_KEY" ]; then
+            supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" YOUTUBE_API_KEY="$YOUTUBE_API_KEY"
           fi
       - name: Hinweis bei fehlender Konfiguration
         if: ${{ env.SUPABASE_ACCESS_TOKEN == '' || env.SUPABASE_PROJECT_REF == '' }}
