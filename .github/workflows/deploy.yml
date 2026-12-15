@@ -38,10 +38,15 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          APP_URL: ${{ vars.APP_URL || 'https://clippilot.pages.dev' }}
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
           supabase db push
-          supabase functions deploy generate-daily-ideas --project-ref "$SUPABASE_PROJECT_REF"
+          # Alle Edge Functions (verify_jwt laut supabase/config.jsonc)
+          supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" APP_ORIGINS="$APP_URL"
+          # Site-URL, Weiterleitungen und deutsche Mail-Vorlagen
+          node scripts/push-auth-config.mjs
           if [ -n "$GEMINI_API_KEY" ]; then
             supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" GEMINI_API_KEY="$GEMINI_API_KEY"
           fi
