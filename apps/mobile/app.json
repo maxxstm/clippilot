@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "ClipPilot",
+    "slug": "clippilot",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.clippilot"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#4338CA",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.clippilot"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "ClipPilot",
+      "shortName": "ClipPilot",
+      "lang": "de",
+      "themeColor": "#4338CA",
+      "backgroundColor": "#F7F7FB"
+    },
+    "plugins": ["expo-router", "expo-localization"],
+    "scheme": "clippilot",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#4338CA"
+    }
+  }
+}
