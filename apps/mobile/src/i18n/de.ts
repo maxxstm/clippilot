@@ -1,0 +1,156 @@
+/**
+ * Zentrale deutsche Texte (Standardsprache). Neue Texte immer hier anlegen,
+ * nie direkt in Komponenten hartcodieren. Andere Sprachen sind gegen diese Struktur typisiert.
+ */
+export const de = {
+  common: {
+    appName: 'ClipPilot',
+    save: 'Speichern',
+    saving: 'Speichert …',
+    saved: 'Gespeichert',
+    cancel: 'Abbrechen',
+    back: 'Zurück',
+    next: 'Weiter',
+    retry: 'Nochmal versuchen',
+    loading: 'Lädt …',
+    errorTitle: 'Da ist etwas schiefgelaufen',
+    errorGeneric: 'Bitte versuch es gleich noch einmal.',
+    comingSoon: 'Kommt bald',
+    optional: 'optional',
+  },
+  config: {
+    missingTitle: 'Konfiguration fehlt',
+    missingBody:
+      'Die Supabase-Zugangsdaten sind nicht gesetzt. Kopiere .env.example nach apps/mobile/.env und trage EXPO_PUBLIC_SUPABASE_URL und EXPO_PUBLIC_SUPABASE_ANON_KEY ein.',
+  },
+  auth: {
+    title: 'Willkommen bei ClipPilot',
+    subtitle: 'Jeden Tag drei Video-Ideen für deine Zielgruppe. Melde dich mit deiner E-Mail an, ganz ohne Passwort.',
+    emailLabel: 'E-Mail-Adresse',
+    emailPlaceholder: 'du@beispiel.de',
+    emailInvalid: 'Bitte gib eine gültige E-Mail-Adresse ein.',
+    sendLink: 'Login-Link senden',
+    sending: 'Wird gesendet …',
+    linkSentTitle: 'Schau in dein Postfach',
+    linkSentBody: 'Wir haben dir einen Login-Link und einen 6-stelligen Code an {{email}} geschickt.',
+    codeLabel: 'Code aus der E-Mail',
+    codePlaceholder: '123456',
+    codeHint:
+      'Tipp: Wenn du die App vom Home-Bildschirm nutzt, gib hier den Code ein. Der Link öffnet sich sonst im Browser.',
+    codeInvalid: 'Der Code hat 6 Ziffern.',
+    verify: 'Code bestätigen',
+    verifying: 'Wird geprüft …',
+    useOtherEmail: 'Andere E-Mail verwenden',
+    callbackLoading: 'Du wirst angemeldet …',
+    callbackError: 'Der Login-Link ist ungültig oder abgelaufen. Fordere einfach einen neuen an.',
+    toLogin: 'Zum Login',
+    signOut: 'Abmelden',
+    errors: {
+      rateLimit: 'Zu viele Versuche. Bitte warte kurz und versuch es dann erneut.',
+      invalidCode: 'Der Code ist falsch oder abgelaufen.',
+      generic: 'Anmeldung fehlgeschlagen. Bitte versuch es erneut.',
+    },
+  },
+  onboarding: {
+    title: 'Erzähl uns von dir',
+    stepOf: 'Schritt {{current}} von {{total}}',
+    steps: {
+      basics: 'Du und deine Nische',
+      audience: 'Deine Zielgruppe',
+      style: 'Stil und Plattformen',
+    },
+    finish: 'Los geht’s',
+    finishing: 'Wird gespeichert …',
+  },
+  profile: {
+    title: 'Profil',
+    intro: 'Auf Basis dieser Angaben bekommst du deine täglichen Ideen.',
+    sections: {
+      basics: 'Du und deine Nische',
+      audience: 'Zielgruppe',
+      style: 'Stil und Plattformen',
+    },
+    fields: {
+      displayName: 'Name oder Marke',
+      displayNamePlaceholder: 'z. B. Lisa von FitMitLisa',
+      niche: 'Nische',
+      nichePlaceholder: 'z. B. Fitness für Berufstätige',
+      audienceDescription: 'Wer ist deine Zielgruppe?',
+      audienceDescriptionPlaceholder: 'z. B. Angestellte zwischen 25 und 40, wenig Zeit, wollen fit bleiben',
+      ageMin: 'Alter von',
+      ageMax: 'Alter bis',
+      interests: 'Interessen',
+      interestsPlaceholder: 'Kommagetrennt, z. B. Ernährung, Homeoffice, Laufen',
+      painPoints: 'Schmerzpunkte',
+      painPointsPlaceholder: 'Kommagetrennt, z. B. keine Zeit, keine Motivation',
+      tone: 'Tonalität',
+      tonePlaceholder: 'Oder eigene Beschreibung',
+      platforms: 'Plattformen',
+      frequency: 'Videos pro Woche',
+      language: 'Sprache der Inhalte',
+    },
+    tones: {
+      casual: 'Locker',
+      professional: 'Professionell',
+      humorous: 'Humorvoll',
+      inspiring: 'Inspirierend',
+      educational: 'Lehrreich',
+    },
+    languages: { de: 'Deutsch', en: 'Englisch' },
+    errors: {
+      nicheRequired: 'Bitte gib deine Nische an.',
+      audienceRequired: 'Beschreib deine Zielgruppe in ein paar Worten.',
+      platformsRequired: 'Wähle mindestens eine Plattform.',
+      ageRange: 'Das Mindestalter muss kleiner als das Höchstalter sein.',
+      ageInvalid: 'Bitte eine Zahl zwischen 13 und 100.',
+      frequencyInvalid: 'Bitte eine Zahl zwischen 0 und 50.',
+      tooLong: 'Dieser Text ist zu lang.',
+    },
+    saveSuccess: 'Profil gespeichert.',
+  },
+  platforms: {
+    instagram: 'Instagram',
+    tiktok: 'TikTok',
+    youtube: 'YouTube',
+    facebook: 'Facebook',
+    linkedin: 'LinkedIn',
+    x: 'X',
+  },
+  tabs: {
+    today: 'Heute',
+    editor: 'Editor',
+    publish: 'Veröffentlichen',
+    settings: 'Einstellungen',
+  },
+  today: {
+    title: 'Deine Ideen für heute',
+    emptyTitle: 'Noch keine Ideen',
+    emptyBody: 'Ab Phase 2 findest du hier jeden Morgen drei Video-Ideen, die zu deiner Zielgruppe passen.',
+  },
+  editor: {
+    title: 'Editor',
+    emptyTitle: 'Noch keine Clips',
+    emptyBody: 'Bald lädst du hier deine Clips hoch und wir schneiden sie automatisch im 9:16-Format.',
+  },
+  publish: {
+    title: 'Veröffentlichen & Log',
+    emptyTitle: 'Noch nichts veröffentlicht',
+    emptyBody: 'Hier siehst du bald jedes Video mit Plattform, Zeitpunkt und Status.',
+  },
+  settings: {
+    title: 'Einstellungen',
+    account: 'Konto',
+    signedInAs: 'Angemeldet als {{email}}',
+    profile: 'Zielgruppenprofil bearbeiten',
+    version: 'Version {{version}}',
+  },
+  notFound: {
+    title: 'Seite nicht gefunden',
+    home: 'Zur Startseite',
+  },
+};
+
+type DeepStringRecord<T> = {
+  [K in keyof T]: T[K] extends string ? string : DeepStringRecord<T[K]>;
+};
+export type Translations = DeepStringRecord<typeof de>;

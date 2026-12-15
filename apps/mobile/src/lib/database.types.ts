@@ -1,0 +1,667 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  public: {
+    Tables: {
+      agent_runs: {
+        Row: {
+          action: string;
+          api_key_id: string | null;
+          created_at: string;
+          id: string;
+          payload: Json | null;
+          result: Json | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          api_key_id?: string | null;
+          created_at?: string;
+          id?: string;
+          payload?: Json | null;
+          result?: Json | null;
+          user_id: string;
+        };
+        Update: {
+          action?: string;
+          api_key_id?: string | null;
+          created_at?: string;
+          id?: string;
+          payload?: Json | null;
+          result?: Json | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agent_runs_api_key_id_user_id_fkey";
+            columns: ["api_key_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "api_keys";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      api_keys: {
+        Row: {
+          created_at: string;
+          id: string;
+          key_hash: string;
+          key_prefix: string;
+          last_used_at: string | null;
+          name: string;
+          revoked_at: string | null;
+          scopes: string[];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          key_hash: string;
+          key_prefix: string;
+          last_used_at?: string | null;
+          name: string;
+          revoked_at?: string | null;
+          scopes?: string[];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          key_hash?: string;
+          key_prefix?: string;
+          last_used_at?: string | null;
+          name?: string;
+          revoked_at?: string | null;
+          scopes?: string[];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      daily_ideas: {
+        Row: {
+          best_time: string | null;
+          caption: string;
+          created_at: string;
+          environment: string;
+          hashtags: string[];
+          hook: string;
+          id: string;
+          idea_date: string;
+          platforms: string[];
+          position: number;
+          script: string;
+          shot_list: NonNullable<Json>;
+          status: string;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          best_time?: string | null;
+          caption?: string;
+          created_at?: string;
+          environment?: string;
+          hashtags?: string[];
+          hook?: string;
+          id?: string;
+          idea_date: string;
+          platforms?: string[];
+          position: number;
+          script?: string;
+          shot_list?: NonNullable<Json>;
+          status?: string;
+          title: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          best_time?: string | null;
+          caption?: string;
+          created_at?: string;
+          environment?: string;
+          hashtags?: string[];
+          hook?: string;
+          id?: string;
+          idea_date?: string;
+          platforms?: string[];
+          position?: number;
+          script?: string;
+          shot_list?: NonNullable<Json>;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      idea_references: {
+        Row: {
+          created_at: string;
+          creator_handle: string | null;
+          id: string;
+          idea_id: string;
+          platform: string;
+          url: string;
+          user_id: string;
+          why_it_works: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          creator_handle?: string | null;
+          id?: string;
+          idea_id: string;
+          platform: string;
+          url: string;
+          user_id: string;
+          why_it_works?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          creator_handle?: string | null;
+          id?: string;
+          idea_id?: string;
+          platform?: string;
+          url?: string;
+          user_id?: string;
+          why_it_works?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "idea_references_idea_id_user_id_fkey";
+            columns: ["idea_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "daily_ideas";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      media_assets: {
+        Row: {
+          created_at: string;
+          duration_seconds: number | null;
+          id: string;
+          kind: string;
+          size_bytes: number | null;
+          storage_path: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          kind?: string;
+          size_bytes?: number | null;
+          storage_path: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          kind?: string;
+          size_bytes?: number | null;
+          storage_path?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      posts: {
+        Row: {
+          agent_id: string | null;
+          caption: string;
+          created_at: string;
+          error: string | null;
+          external_post_id: string | null;
+          id: string;
+          platform: string;
+          project_id: string | null;
+          published_at: string | null;
+          scheduled_at: string | null;
+          source: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id?: string | null;
+          caption?: string;
+          created_at?: string;
+          error?: string | null;
+          external_post_id?: string | null;
+          id?: string;
+          platform: string;
+          project_id?: string | null;
+          published_at?: string | null;
+          scheduled_at?: string | null;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          agent_id?: string | null;
+          caption?: string;
+          created_at?: string;
+          error?: string | null;
+          external_post_id?: string | null;
+          id?: string;
+          platform?: string;
+          project_id?: string | null;
+          published_at?: string | null;
+          scheduled_at?: string | null;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "posts_agent_id_user_id_fkey";
+            columns: ["agent_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "api_keys";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "posts_project_id_user_id_fkey";
+            columns: ["project_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          audience_age_max: number | null;
+          audience_age_min: number | null;
+          audience_description: string | null;
+          audience_interests: string[];
+          audience_pain_points: string[];
+          created_at: string;
+          display_name: string | null;
+          language: string;
+          niche: string | null;
+          onboarding_completed_at: string | null;
+          platforms: string[];
+          posting_frequency_per_week: number | null;
+          tone: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience_age_max?: number | null;
+          audience_age_min?: number | null;
+          audience_description?: string | null;
+          audience_interests?: string[];
+          audience_pain_points?: string[];
+          created_at?: string;
+          display_name?: string | null;
+          language?: string;
+          niche?: string | null;
+          onboarding_completed_at?: string | null;
+          platforms?: string[];
+          posting_frequency_per_week?: number | null;
+          tone?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          audience_age_max?: number | null;
+          audience_age_min?: number | null;
+          audience_description?: string | null;
+          audience_interests?: string[];
+          audience_pain_points?: string[];
+          created_at?: string;
+          display_name?: string | null;
+          language?: string;
+          niche?: string | null;
+          onboarding_completed_at?: string | null;
+          platforms?: string[];
+          posting_frequency_per_week?: number | null;
+          tone?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      projects: {
+        Row: {
+          asset_ids: string[];
+          created_at: string;
+          id: string;
+          idea_id: string | null;
+          status: string;
+          timeline_json: NonNullable<Json>;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          asset_ids?: string[];
+          created_at?: string;
+          id?: string;
+          idea_id?: string | null;
+          status?: string;
+          timeline_json?: NonNullable<Json>;
+          title?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          asset_ids?: string[];
+          created_at?: string;
+          id?: string;
+          idea_id?: string | null;
+          status?: string;
+          timeline_json?: NonNullable<Json>;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_idea_id_user_id_fkey";
+            columns: ["idea_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "daily_ideas";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      render_jobs: {
+        Row: {
+          created_at: string;
+          error: string | null;
+          id: string;
+          output_path: string | null;
+          progress: number;
+          project_id: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          output_path?: string | null;
+          progress?: number;
+          project_id: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          output_path?: string | null;
+          progress?: number;
+          project_id?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "render_jobs_project_id_user_id_fkey";
+            columns: ["project_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      social_accounts: {
+        Row: {
+          created_at: string;
+          display_name: string | null;
+          external_profile_id: string | null;
+          id: string;
+          platform: string;
+          provider: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          display_name?: string | null;
+          external_profile_id?: string | null;
+          id?: string;
+          platform: string;
+          provider: string;
+          status?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string | null;
+          external_profile_id?: string | null;
+          id?: string;
+          platform?: string;
+          provider?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      viral_references: {
+        Row: {
+          added_at: string;
+          creator_handle: string | null;
+          id: string;
+          niche: string;
+          notes: string | null;
+          platform: string;
+          url: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_at?: string;
+          creator_handle?: string | null;
+          id?: string;
+          niche: string;
+          notes?: string | null;
+          platform: string;
+          url: string;
+          user_id?: string | null;
+        };
+        Update: {
+          added_at?: string;
+          creator_handle?: string | null;
+          id?: string;
+          niche?: string;
+          notes?: string | null;
+          platform?: string;
+          url?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {},
+  },
+} as const;
