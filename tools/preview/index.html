@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipPilot Vorschau</title>
+<meta name="claude:search" content="Mobile Vorschau der Creator-App ClipPilot mit täglichen Video-Ideen, einem Editor, der Clips direkt im Browser zu einem Hochformat-Video mit Untertiteln schneidet, einem Bereich zum Posten mit Post-Log und Einstellungen. Dunkles Design mit violettem Akzent, ähnlich einer Content-Planer- und Schnitt-App.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B0B12;--sf:#16161F;--bd:#2E2E40;--ink:#F4F4F8;--mu:#A9A9BE;--pr:#A78BFA;--on:#0B0B12;--ok:#75E0A7;--no:#FDA29B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding:0 16px 104px}
+.note{font-size:13px;color:var(--mu);background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin:12px 0 0}
+header{padding:16px 0 4px}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:6px 0 4px}h1.h2{font-size:26px}
+h2{font-size:19px;line-height:1.25;margin:10px 0 6px}
+h3{font-size:14px;color:var(--mu);font-weight:600;margin:22px 0 8px}h3.plat{color:var(--ink);font-size:17px;margin:0 0 4px}
+.sub,.mute{color:var(--mu)}small{font-size:13px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--pr);font-size:15px}
+.brand i{width:22px;height:22px;border-radius:7px;background:var(--pr);display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;left:8px;top:6px;border-left:8px solid var(--on);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:18px;padding:14px 16px;margin:12px 0;display:block;color:inherit;text-decoration:none}
+.card.static{display:grid;gap:8px}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.badge{font-size:13px;border-radius:999px;padding:2px 10px;background:#24203a;color:var(--pr);font-weight:600;white-space:nowrap}
+.badge.ok{background:#16302a;color:var(--ok)}.badge.no{background:#3a2020;color:var(--no)}.badge.mute{background:#1f1f2c;color:var(--mu)}
+.hook{color:var(--mu);margin:0}
+.hero{background:linear-gradient(160deg,#2a1f55,#16161F 70%);border:1px solid var(--bd);border-radius:22px;padding:18px;margin-top:14px}
+.hero b{font-size:44px;line-height:1;display:block}.hero span{color:var(--mu);font-size:14px}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;white-space:pre-wrap}.box.plain{white-space:normal}
+.shot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.shot:last-child{border:0}.shot em{font-style:normal;color:var(--pr);font-weight:700}.shot small{color:var(--mu)}
+button,.btn{font:inherit;min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--ink);padding:0 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--pr);color:var(--on);border-color:var(--pr)}
+button.ghost{background:none;border:0;color:var(--no)}
+button.sm{min-height:44px;font-size:14px}button.danger{color:var(--no)}
+.btn{border-color:var(--pr);color:var(--pr)}
+.wide{width:100%;margin-top:10px}
+.sq{width:44px;padding:0;font-size:22px;color:var(--pr)}
+.stepper{display:flex;align-items:center;gap:8px}.stepper span{width:44px}.stepper b{min-width:60px;text-align:center}
+label{display:grid;gap:6px;font-weight:600;font-size:15px;margin:12px 0}
+label.check{display:flex;align-items:center;gap:10px;font-weight:500;margin:6px 8px 6px 0;min-height:44px}
+label.check input{width:22px;height:22px;accent-color:var(--pr)}
+label.time{width:110px;margin:0}
+input,textarea{font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:var(--sf);border:1.5px solid var(--bd);border-radius:10px;padding:10px 12px;width:100%}
+input:disabled{opacity:.5}
+.ref{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--bd);border-radius:14px;margin:8px 0;color:inherit;text-decoration:none;background:var(--sf)}
+.ref b{display:block}.ref small{color:var(--mu)}
+.dot{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:800;font-size:13px}
+.instagram{background:#3b1f33;color:#f58fbf}.tiktok{background:#14302f;color:#69e0d6}.youtube{background:#3a1d1d;color:#ff8a80}
+.back{background:none;border:0;color:var(--pr);padding:0;margin-top:14px;min-height:44px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.err{color:var(--no)}.okt{color:var(--ok);font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}.bar i{display:block;height:8px;background:var(--pr)}
+video{width:100%;max-width:340px;aspect-ratio:9/16;background:#000;border-radius:18px;border:1px solid var(--bd);display:block;margin:8px auto}
+.empty{text-align:center;padding:36px 8px;color:var(--mu)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0f0f18;border-top:1px solid var(--bd);display:flex;justify-content:center;z-index:5}
+nav div{display:grid;grid-template-columns:repeat(4,1fr);max-width:560px;width:100%}
+nav button{border:0;background:none;border-radius:0;color:var(--mu);font-size:12px;display:flex;flex-direction:column;gap:2px;padding:8px 0 calc(8px + env(safe-area-inset-bottom));min-height:58px}
+nav button[aria-current]{color:var(--pr)}nav svg{width:22px;height:22px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--on);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<div class="app" id="app"><p class="note">ClipPilot wird geladen …</p></div>
+<nav aria-label="Hauptnavigation"><div id="nav"></div></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
