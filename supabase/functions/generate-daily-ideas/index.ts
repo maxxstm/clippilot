@@ -25,12 +25,11 @@ function json(body: unknown, status = 200): Response {
 }
 
 const BRAND_COLUMNS =
-  'id, user_id, name, niche, audience_description, audience_age_min, audience_age_max, audience_interests, audience_pain_points, tone, platforms, language, style_notes, profiles!inner(onboarding_completed_at)';
+  'id, user_id, name, niche, audience_description, audience_age_min, audience_age_max, audience_interests, audience_pain_points, tone, platforms, language, style_notes';
 
 type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_completed_at'> & {
   id: string;
   name: string;
-  profiles: { onboarding_completed_at: string | null };
 };
 
 Deno.serve(async (req) => {
@@ -80,18 +79,30 @@ Deno.serve(async (req) => {
   };
 
   // Jede Marke bekommt eigene Tagesideen (D-039); Kontodaten über den FK brands.user_id → profiles
-  let brandsQuery = admin.from('brands').select(BRAND_COLUMNS).not('profiles.onboarding_completed_at', 'is', null);
-  if (onlyUserId) brandsQuery = brandsQuery.eq('user_id', onlyUserId);
-  const { data: brands, error: brandError } = await brandsQuery;
-  if (brandError) return json({ error: 'brands_failed' }, 500);
-  const profiles: ProfileRow[] = ((brands ?? []) as unknown as BrandQueryRow[]).map(
-    ({ id, name, profiles: p, ...b }) => ({
-      ...b,
-      brand_id: id,
-      display_name: name,
-      onboarding_completed_at: p.onboarding_completed_at,
-    }),
-  );
+  // brands.user_id zeigt auf auth.users, daher Onboarding-Status separat laden und im Code verbinden
+  let profileQuery = admin
+    .from('profiles')
+    .select('user_id, onboarding_completed_at')
+    .not('onboarding_completed_at', 'is', null);
+  if (onlyUserId) profileQuery = profileQuery.eq('user_id', onlyUserId);
+  const { data: onboarded, error: profileError } = await profileQuery;
+  if (profileError) return json({ error: 'profiles_failed' }, 500);
+  const completedAt = new Map((onboarded ?? []).map((p) => [p.user_id as string, p.onboarding_completed_at as string]));
+  let brands: BrandQueryRow[] = [];
+  if (completedAt.size > 0) {
+    const { data, error: brandError } = await admin
+      .from('brands')
+      .select(BRAND_COLUMNS)
+      .in('user_id', [...completedAt.keys()]);
+    if (brandError) return json({ error: 'brands_failed' }, 500);
+    brands = (data ?? []) as unknown as BrandQueryRow[];
+  }
+  const profiles: ProfileRow[] = brands.map(({ id, name, ...b }) => ({
+    ...b,
+    brand_id: id,
+    display_name: name,
+    onboarding_completed_at: completedAt.get(b.user_id) ?? null,
+  }));
 
   let viralCache: ViralRow[] | null = null;
   // Schlüssel aus Function-Secrets oder aus den App-Einstellungen (Vault, D-035)

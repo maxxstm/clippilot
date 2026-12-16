@@ -65,14 +65,19 @@ export class GeminiIdeaGenerator implements IdeaGenerator {
     this.id = `gemini:${model}`.slice(0, 40);
   }
 
-  async generate({ profile, date, references }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
+  async generate({
+    profile,
+    date,
+    references,
+    topic,
+  }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
     const res = await this.fetchImpl(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: buildIdeaPrompt(profile, date, references) }] }],
+          contents: [{ role: 'user', parts: [{ text: buildIdeaPrompt(profile, date, references, topic) }] }],
           generationConfig: {
             temperature: 0.9,
             responseMimeType: 'application/json',

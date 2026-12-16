@@ -58,7 +58,13 @@ export type GeneratedIdea = z.output<typeof ideaSchema>;
 export interface IdeaGenerator {
   /** Kennung, landet in daily_ideas.generator */
   readonly id: string;
-  generate(input: { profile: CreatorProfile; date: string; references: ViralReference[] }): Promise<GeneratedIdea[]>;
+  generate(input: {
+    profile: CreatorProfile;
+    date: string;
+    references: ViralReference[];
+    /** Eigenes Thema des Nutzers ("Eigene Idee"); ohne = Tagesideen */
+    topic?: string;
+  }): Promise<GeneratedIdea[]>;
 }
 
 export interface ViralSource {

@@ -515,6 +515,9 @@
     },
     "publish-instagram": {
       "verify_jwt": false
+    },
+    "create-custom-idea": {
+      "verify_jwt": false
     }
   }
 }

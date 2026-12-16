@@ -4,7 +4,13 @@ import { berlinDate } from './date.ts';
 import { DemoIdeaGenerator, seededIndex } from './demoGenerator.ts';
 import { createIdeaGenerator, generateWithFallback } from './factory.ts';
 import { GeminiIdeaGenerator } from './geminiGenerator.ts';
-import { generateForUser, toCreatorProfile, type IdeasRepository, type ProfileRow } from './pipeline.ts';
+import {
+  generateCustomIdea,
+  generateForUser,
+  toCreatorProfile,
+  type IdeasRepository,
+  type ProfileRow,
+} from './pipeline.ts';
 import { buildIdeaPrompt } from './prompt.ts';
 import { ideaBatchSchema, type CreatorProfile, type IdeaGenerator } from './types.ts';
 import { nicheScore, rankReferences, TableViralSource, type ViralRow } from './viralSource.ts';
@@ -245,5 +251,15 @@ describe('generateForUser', () => {
     expect(toCreatorProfile({ ...profileRow, onboarding_completed_at: null })).toBeNull();
     const r = await generateForUser({ repo, generator, viral }, { ...profileRow, niche: null }, '2026-12-15');
     expect(r.status).toBe('incomplete_profile');
+  });
+
+  it('eigene Idee: speichert 1 Idee zum Thema ohne Position', async () => {
+    const { repo, ideas, refs } = fakeRepo();
+    const r = await generateCustomIdea({ repo, generator, viral }, profileRow, '2026-12-15', 'Meal Prep am Sonntag');
+    expect(r?.generator).toBe('demo');
+    expect(ideas).toHaveLength(1);
+    expect(ideas[0]).toMatchObject({ source: 'custom', position: null, prompt: 'Meal Prep am Sonntag' });
+    expect(JSON.stringify(ideas[0])).toContain('Meal Prep am Sonntag');
+    expect(refs.length).toBeGreaterThan(0);
   });
 });

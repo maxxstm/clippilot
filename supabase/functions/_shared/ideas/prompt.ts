@@ -1,6 +1,11 @@
 import type { CreatorProfile, ViralReference } from './types.ts';
 
-export function buildIdeaPrompt(profile: CreatorProfile, date: string, references: ViralReference[]): string {
+export function buildIdeaPrompt(
+  profile: CreatorProfile,
+  date: string,
+  references: ViralReference[],
+  topic?: string,
+): string {
   const lang = profile.language === 'en' ? 'Englisch' : 'Deutsch (Du-Form)';
   const age =
     profile.ageMin || profile.ageMax ? `${profile.ageMin ?? '?'}–${profile.ageMax ?? '?'} Jahre` : 'nicht angegeben';
@@ -8,7 +13,7 @@ export function buildIdeaPrompt(profile: CreatorProfile, date: string, reference
     ? references.map((r, i) => `${i + 1}. ${r.platform}: ${r.url}${r.notes ? ` – ${r.notes}` : ''}`).join('\n')
     : 'keine';
   return `Du bist ein erfahrener Short-Form-Video-Stratege für den DACH-Markt.
-Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.
+Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}
 
 Creator:
 - Name/Marke: ${profile.displayName ?? 'unbekannt'}

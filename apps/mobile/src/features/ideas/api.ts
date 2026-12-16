@@ -6,6 +6,7 @@ import { requireSupabase } from '@/lib/supabase';
 
 import { berlinDate } from './date';
 import type { Idea, IdeaStatus } from './model';
+import { postingStats, type IdeaProject } from './progress';
 
 const SELECT = '*, idea_references(id, url, platform, creator_handle, why_it_works)';
 
@@ -78,5 +79,68 @@ export function useSetIdeaStatus() {
       void queryClient.invalidateQueries({ queryKey: ['ideas'] });
       void queryClient.invalidateQueries({ queryKey: ['idea', id] });
     },
+  });
+}
+
+/** Projekte zu den Ideen der aktiven Marke – daraus berechnet sich der Fortschritt pro Idee. */
+export function useIdeaProjects(ideaIds: string[]) {
+  const brandId = useActiveBrandId();
+  return useQuery({
+    queryKey: ['projects', brandId, 'by-idea', ideaIds.join(',')],
+    enabled: Boolean(brandId) && ideaIds.length > 0,
+    queryFn: async (): Promise<IdeaProject[]> => {
+      const { data, error } = await requireSupabase()
+        .from('projects')
+        .select('id, idea_id, output_path, timeline_json, created_at, posts(status)')
+        .in('idea_id', ideaIds)
+        .neq('status', 'archived');
+      if (error) throw error;
+      return (data ?? []) as IdeaProject[];
+    },
+  });
+}
+
+/** Streak und Posts dieser Woche für die aktive Marke. */
+export function usePostingStats() {
+  const brandId = useActiveBrandId();
+  return useQuery({
+    queryKey: ['posts', brandId, 'stats'],
+    enabled: Boolean(brandId),
+    queryFn: async () => {
+      const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
+      const { data, error } = await requireSupabase()
+        .from('posts')
+        .select('published_at')
+        .eq('brand_id', brandId as string)
+        .eq('status', 'published')
+        .gte('published_at', since);
+      if (error) throw error;
+      return postingStats((data ?? []).flatMap((p) => (p.published_at ? [p.published_at] : [])));
+    },
+  });
+}
+
+export class CustomIdeaError extends Error {
+  constructor(readonly code: 'limit_reached' | 'failed') {
+    super(code);
+  }
+}
+
+/** "Eigene Idee": Thema eintippen, die KI baut eine komplette Idee (Edge Function create-custom-idea). */
+export function useCreateCustomIdea() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (topic: string): Promise<string> => {
+      const { data, error } = await requireSupabase().functions.invoke<{ id: string }>('create-custom-idea', {
+        body: { topic },
+      });
+      if (error) {
+        const status = (error as { context?: { status?: number } }).context?.status;
+        throw new CustomIdeaError(status === 429 ? 'limit_reached' : 'failed');
+      }
+      if (!data?.id) throw new CustomIdeaError('failed');
+      return data.id;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['ideas'] }),
   });
 }

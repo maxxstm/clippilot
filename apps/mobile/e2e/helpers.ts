@@ -40,3 +40,30 @@ export async function completeOnboarding(page: Page, niche = 'Fitness für Beruf
   await page.getByRole('radio', { name: /5/ }).click();
   await page.getByRole('button', { name: 'Los geht’s' }).click();
 }
+
+/**
+ * Optional: Edge Functions laufen lokal per Deno statt im Edge-Runtime-Container.
+ * E2E_FUNCTION_PORTS = "generate-daily-ideas:8101,create-custom-idea:8102" leitet Browser-Aufrufe dorthin um.
+ */
+export async function routeLocalFunctions(page: Page) {
+  const map = Object.fromEntries(
+    (process.env.E2E_FUNCTION_PORTS ?? '')
+      .split(',')
+      .filter(Boolean)
+      .map((e) => e.split(':') as [string, string]),
+  );
+  if (!Object.keys(map).length) return;
+  await page.route('**/functions/v1/**', async (route) => {
+    const req = route.request();
+    const name = new URL(req.url()).pathname.split('/').pop() ?? '';
+    const port = map[name];
+    if (!port) return route.continue();
+    if (req.method() === 'OPTIONS')
+      return route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      });
+    const res = await route.fetch({ url: `http://127.0.0.1:${port}/` });
+    return route.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
+  });
+}

@@ -115,14 +115,15 @@ const TEMPLATES: Template[] = [
 export class DemoIdeaGenerator implements IdeaGenerator {
   readonly id = 'demo';
 
-  generate({ profile, date }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
+  generate({ profile, date, topic }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
     const ctx: Ctx = {
-      niche: profile.niche,
+      // Eigenes Thema ersetzt die Nische in den Vorlagen
+      niche: topic?.trim() || profile.niche,
       audience: profile.audienceDescription,
       pain: profile.painPoints[0] ?? 'wenig Zeit',
       interest: profile.interests[0] ?? profile.niche,
     };
-    const start = seededIndex(`${date}:${profile.niche}`, TEMPLATES.length);
+    const start = seededIndex(`${date}:${topic ?? profile.niche}`, TEMPLATES.length);
     const platforms = (profile.platforms.length ? profile.platforms : ['instagram', 'tiktok']).slice(0, 3);
     const nicheTag = slug(profile.niche) || 'content';
     const ideas = [0, 1, 2].map((i) => {

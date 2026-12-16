@@ -1,0 +1,101 @@
+// Edge Function: "Eigene Idee" – der Nutzer tippt ein Thema, die KI baut daraus eine komplette Idee
+// (Skript, Shot-Liste, Drehort, Caption, Beispiele) für die aktive Marke. Limit pro Tag laut Tarif (D-040).
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+
+import { bearer, corsHeaders, json } from '../_shared/http.ts';
+import { berlinDate } from '../_shared/ideas/date.ts';
+import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
+import { generateCustomIdea, type IdeasRepository, type ProfileRow } from '../_shared/ideas/pipeline.ts';
+import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
+import { getAppSecret } from '../_shared/secrets.ts';
+
+const bodySchema = z.object({ topic: z.string().trim().min(3).max(500) });
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const url = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceKey) return json({ error: 'server_misconfigured' }, 500);
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+
+  const token = bearer(req);
+  if (!token) return json({ error: 'unauthorized' }, 401);
+  const { data: auth, error: authError } = await admin.auth.getUser(token);
+  if (authError || !auth.user) return json({ error: 'unauthorized' }, 401);
+  const userId = auth.user.id;
+
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: 'invalid_body' }, 400);
+
+  const { data: profile } = await admin
+    .from('profiles')
+    .select('active_brand_id, onboarding_completed_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!profile?.active_brand_id) return json({ error: 'no_brand' }, 409);
+  const { data: brand } = await admin
+    .from('brands')
+    .select('*')
+    .eq('id', profile.active_brand_id)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!brand) return json({ error: 'no_brand' }, 409);
+
+  // Tageslimit (Admins unbegrenzt)
+  const date = berlinDate();
+  const { data: limit } = await admin.rpc('plan_limit', { uid: userId, limit_key: 'custom_ideas_per_day' });
+  if (typeof limit === 'number') {
+    const { count } = await admin
+      .from('daily_ideas')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('source', 'custom')
+      .eq('idea_date', date);
+    if ((count ?? 0) >= limit) return json({ error: 'limit_reached', limit }, 429);
+  }
+
+  const repo: IdeasRepository = {
+    hasIdeas: () => Promise.resolve(false),
+    async insertIdeas(rows) {
+      const { data, error } = await admin.from('daily_ideas').insert(rows).select('id, position');
+      if (error) throw error;
+      return data ?? [];
+    },
+    async insertReferences(rows) {
+      const { error } = await admin.from('idea_references').insert(rows);
+      if (error) throw error;
+    },
+  };
+  const viral = new TableViralSource(async () => {
+    const { data, error } = await admin
+      .from('viral_references')
+      .select('niche, url, platform, creator_handle, notes, user_id')
+      .or(`user_id.is.null,user_id.eq.${userId}`);
+    if (error) throw error;
+    return (data ?? []) as ViralRow[];
+  });
+  const geminiKey = await getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k));
+  const generator = createIdeaGenerator((k) => (k === 'GEMINI_API_KEY' ? geminiKey : Deno.env.get(k)));
+
+  const row: ProfileRow = {
+    ...brand,
+    brand_id: brand.id,
+    display_name: brand.name,
+    onboarding_completed_at: profile.onboarding_completed_at,
+  };
+  try {
+    const result = await generateCustomIdea(
+      { repo, generator, viral, log: console.warn },
+      row,
+      date,
+      parsed.data.topic,
+    );
+    if (!result) return json({ error: 'incomplete_profile' }, 409);
+    return json(result);
+  } catch (err) {
+    console.error('Eigene Idee fehlgeschlagen', err);
+    return json({ error: 'generation_failed' }, 502);
+  }
+});

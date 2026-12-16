@@ -22,9 +22,10 @@ export type ProfileRow = {
 export type IdeaInsert = {
   user_id: string;
   brand_id: string;
-  source: 'daily';
+  source: 'daily' | 'custom';
+  prompt?: string;
   idea_date: string;
-  position: number;
+  position: number | null;
   title: string;
   hook: string;
   script: string;
@@ -49,7 +50,7 @@ export type ReferenceInsert = {
 /** Datenzugriff, den die Pipeline braucht (in der Edge Function per service_role umgesetzt). */
 export interface IdeasRepository {
   hasIdeas(brandId: string, date: string): Promise<boolean>;
-  insertIdeas(rows: IdeaInsert[]): Promise<{ id: string; position: number }[]>;
+  insertIdeas(rows: IdeaInsert[]): Promise<{ id: string; position: number | null }[]>;
   insertReferences(rows: ReferenceInsert[]): Promise<void>;
 }
 
@@ -109,7 +110,7 @@ export async function generateForUser(
 
   const refRows: ReferenceInsert[] = [];
   for (const { id, position } of inserted) {
-    const idea = ideas[position - 1];
+    const idea = ideas[(position ?? 1) - 1];
     references.forEach((ref, i) => {
       refRows.push({
         user_id: row.user_id,
@@ -123,4 +124,55 @@ export async function generateForUser(
   }
   if (refRows.length) await deps.repo.insertReferences(refRows);
   return { userId: row.user_id, status: 'created', generator };
+}
+
+/** Eigene Idee: der Nutzer gibt ein Thema vor, gespeichert wird die stärkste von 3 Varianten. */
+export async function generateCustomIdea(
+  deps: { repo: IdeasRepository; generator: IdeaGenerator; viral: ViralSource; log?: (msg: string) => void },
+  row: ProfileRow,
+  date: string,
+  topic: string,
+): Promise<{ id: string; generator: string } | null> {
+  const profile = toCreatorProfile(row);
+  if (!profile) return null;
+  const references = await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
+  const { generator, ideas } = await generateWithFallback(deps.generator, { profile, date, references, topic }, (err) =>
+    deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen (eigene Idee): ${String(err)}`),
+  );
+  const idea = ideas[0];
+  if (!idea) return null;
+  const [inserted] = await deps.repo.insertIdeas([
+    {
+      user_id: row.user_id,
+      brand_id: row.brand_id,
+      source: 'custom',
+      prompt: topic,
+      idea_date: date,
+      position: null,
+      title: idea.title,
+      hook: idea.hook,
+      script: idea.script,
+      shot_list: idea.shotList,
+      environment: idea.environment,
+      caption: idea.caption,
+      hashtags: idea.hashtags,
+      platforms: idea.platforms,
+      best_time: idea.bestTime,
+      generator,
+    },
+  ]);
+  if (!inserted) return null;
+  if (references.length) {
+    await deps.repo.insertReferences(
+      references.map((ref, i) => ({
+        user_id: row.user_id,
+        idea_id: inserted.id,
+        url: ref.url,
+        platform: ref.platform,
+        creator_handle: ref.creatorHandle,
+        why_it_works: idea.referenceNotes[i] || ref.notes,
+      })),
+    );
+  }
+  return { id: inserted.id, generator };
 }

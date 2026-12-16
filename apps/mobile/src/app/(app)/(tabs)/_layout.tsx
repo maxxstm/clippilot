@@ -40,6 +40,7 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: t(`tabs.${tab.key}`),
+            headerShown: tab.name !== 'index',
             tabBarAccessibilityLabel: t(`tabs.${tab.key}`),
             tabBarIcon: ({ color, size }) => (
               <Ionicons name={tab.icon} color={typeof color === 'string' ? color : colors.textMuted} size={size} />

@@ -1,15 +1,39 @@
-import { useEffect, useRef } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
-import { useGenerateIdeas, useTodayIdeas } from '@/features/ideas/api';
-import { IdeaCard } from '@/features/ideas/IdeaCard';
-import { isDemo } from '@/features/ideas/model';
+import { TextField } from '@/components/TextField';
+import {
+  CustomIdeaError,
+  useCreateCustomIdea,
+  useGenerateIdeas,
+  useIdeaProjects,
+  usePostingStats,
+  useTodayIdeas,
+} from '@/features/ideas/api';
+import { IdeaHeroCard } from '@/features/ideas/IdeaHeroCard';
+import { isDemo, type Idea } from '@/features/ideas/model';
+import { ideaProgress, latestProjectByIdea } from '@/features/ideas/progress';
+import { useActiveBrand } from '@/features/profile/brands';
+import { useSocialAccounts } from '@/features/settings/api';
 import { useTheme } from '@/theme/useTheme';
+
+const GAP = 14;
 
 export default function TodayScreen() {
   const { t } = useTranslation();
@@ -18,47 +42,47 @@ export default function TodayScreen() {
   const generate = useGenerateIdeas();
   const triedAuto = useRef(false);
 
-  // Noch keine Ideen für heute (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
+  const daily = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'daily'), [ideas.data]);
+  const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
+
+  // Noch keine Tagesideen (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
   useEffect(() => {
-    if (ideas.isSuccess && ideas.data.length === 0 && !triedAuto.current) {
+    if (ideas.isSuccess && daily.length === 0 && !triedAuto.current) {
       triedAuto.current = true;
       generate.mutate();
     }
-  }, [ideas.isSuccess, ideas.data, generate]);
+  }, [ideas.isSuccess, daily.length, generate]);
 
   let content: React.ReactNode;
   if (ideas.isPending || generate.isPending) {
     content = <LoadingState label={generate.isPending ? t('today.generating') : undefined} />;
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
-  } else if (ideas.data.length === 0) {
-    content = (
-      <View style={styles.center}>
-        <EmptyState
-          icon="bulb-outline"
-          title={t('today.emptyTitle')}
-          body={generate.isError ? t('today.generateError') : t('today.emptyBody')}
-        />
-        <Button label={t('today.generate')} onPress={() => generate.mutate()} />
-      </View>
-    );
   } else {
     content = (
       <View style={styles.list}>
-        <View style={styles.header}>
-          <AppText variant="title">{t('today.title')}</AppText>
-          <AppText variant="muted">{t('today.subtitle')}</AppText>
-        </View>
-        {ideas.data.map((idea) => (
-          <IdeaCard key={idea.id} idea={idea} />
-        ))}
-        {isDemo(ideas.data) ? <AppText variant="muted">{t('today.demoHint')}</AppText> : null}
+        <Header />
+        {daily.length ? (
+          <Carousel ideas={daily} />
+        ) : (
+          <View style={styles.center}>
+            <EmptyState
+              icon="bulb-outline"
+              title={t('today.emptyTitle')}
+              body={generate.isError ? t('today.generateError') : t('today.emptyBody')}
+            />
+            <Button label={t('today.generate')} onPress={() => generate.mutate()} />
+          </View>
+        )}
+        {isDemo(daily) ? <AppText variant="muted">{t('today.demoHint')}</AppText> : null}
+        <InstagramBanner />
+        <CustomIdeas ideas={custom} />
       </View>
     );
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -75,10 +99,203 @@ export default function TodayScreen() {
   );
 }
 
+/** Marke, Streak und Wochenziel. */
+function Header() {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  const { brand } = useActiveBrand();
+  const stats = usePostingStats();
+  const goal = brand?.posting_frequency_per_week ?? 3;
+  const done = stats.data?.thisWeek ?? 0;
+  const streak = stats.data?.streak ?? 0;
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <AppText variant="eyebrow">{t('today.greeting', { brand: brand?.name ?? '' })}</AppText>
+        <AppText variant="display">{t('tabs.today')}</AppText>
+      </View>
+      <View style={styles.stats} testID="today-stats">
+        <View
+          style={[
+            styles.stat,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg },
+          ]}
+        >
+          <AppText style={styles.statIcon}>🔥</AppText>
+          <AppText variant="label">{streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}</AppText>
+        </View>
+        <View
+          style={[
+            styles.stat,
+            { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg },
+          ]}
+          accessibilityLabel={done >= goal ? t('today.weekDone') : t('today.week', { done, goal })}
+        >
+          <View style={styles.weekBar}>
+            {Array.from({ length: Math.min(goal, 21) }, (_, i) => (
+              <View
+                key={i}
+                style={[styles.weekDot, { backgroundColor: i < done ? colors.accentPink : colors.border }]}
+              />
+            ))}
+          </View>
+          <AppText variant="label">{done >= goal ? t('today.weekDone') : t('today.week', { done, goal })}</AppText>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** 3 große Karten zum seitlichen Wischen, darunter Punkte. */
+function Carousel({ ideas }: { ideas: Idea[] }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { width: screen } = useWindowDimensions();
+  const cardWidth = Math.min(Math.round(Math.min(screen, 640) * 0.8), 340);
+  const [active, setActive] = useState(0);
+  const projects = useIdeaProjects(ideas.map((i) => i.id));
+  const byIdea = useMemo(() => latestProjectByIdea(projects.data ?? []), [projects.data]);
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const i = Math.round(e.nativeEvent.contentOffset.x / (cardWidth + GAP));
+    if (i !== active) setActive(Math.max(0, Math.min(ideas.length - 1, i)));
+  };
+
+  return (
+    <View style={{ gap: 10 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardWidth + GAP}
+        decelerationRate="fast"
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        contentContainerStyle={{ gap: GAP, paddingRight: 16 }}
+        style={styles.carousel}
+        accessibilityHint={t('today.swipeHint')}
+      >
+        {ideas.map((idea, i) => (
+          <IdeaHeroCard key={idea.id} idea={idea} index={i} project={byIdea.get(idea.id)} width={cardWidth} />
+        ))}
+      </ScrollView>
+      <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {ideas.map((idea, i) => {
+          const p = ideaProgress(idea, byIdea.get(idea.id));
+          return (
+            <View
+              key={idea.id}
+              style={[
+                styles.dot,
+                {
+                  width: i === active ? 22 : 8,
+                  backgroundColor: p.count === 4 ? colors.success : i === active ? colors.primary : colors.border,
+                },
+              ]}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function InstagramBanner() {
+  const { t } = useTranslation();
+  const accounts = useSocialAccounts();
+  const connected = accounts.data?.some((a) => a.platform === 'instagram' && a.status === 'connected');
+  if (accounts.isPending || connected) return null;
+  return (
+    <Card testID="ig-style-banner">
+      <AppText variant="label">{t('today.igBannerTitle')}</AppText>
+      <AppText variant="muted">{t('today.igBannerBody')}</AppText>
+      <Button
+        size="sm"
+        variant="secondary"
+        label={t('today.igBannerAction')}
+        onPress={() => router.push('/settings')}
+      />
+    </Card>
+  );
+}
+
+function CustomIdeas({ ideas }: { ideas: Idea[] }) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  const [topic, setTopic] = useState('');
+  const create = useCreateCustomIdea();
+  const error =
+    create.error instanceof CustomIdeaError
+      ? create.error.code === 'limit_reached'
+        ? t('today.customLimit')
+        : t('today.customError')
+      : create.isError
+        ? t('today.customError')
+        : undefined;
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Card>
+        <AppText variant="heading">{t('today.customTitle')}</AppText>
+        <AppText variant="muted">{t('today.customBody')}</AppText>
+        <TextField
+          label={t('today.customTitle')}
+          placeholder={t('today.customPlaceholder')}
+          value={topic}
+          onChangeText={setTopic}
+          maxLength={500}
+          error={error}
+        />
+        <Button
+          label={create.isPending ? t('today.customCreating') : t('today.customCreate')}
+          loading={create.isPending}
+          disabled={topic.trim().length < 3}
+          onPress={() =>
+            create.mutate(topic.trim(), {
+              onSuccess: (id) => {
+                setTopic('');
+                router.push({ pathname: '/idea/[id]', params: { id } });
+              },
+            })
+          }
+        />
+      </Card>
+      {ideas.length ? (
+        <View style={{ gap: 8 }}>
+          <AppText variant="label">{t('today.customList')}</AppText>
+          {ideas.map((idea) => (
+            <Pressable
+              key={idea.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/idea/[id]', params: { id: idea.id } })}
+              style={[
+                styles.customRow,
+                { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md },
+              ]}
+            >
+              <AppText variant="label" numberOfLines={1} style={{ flex: 1 }}>
+                {idea.title}
+              </AppText>
+              <AppText variant="muted">›</AppText>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flexGrow: 1, padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  center: { flex: 1, justifyContent: 'center', gap: 16 },
-  list: { gap: 16 },
-  header: { gap: 4 },
+  center: { justifyContent: 'center', gap: 16, paddingVertical: 24 },
+  list: { gap: 20 },
+  stats: { flexDirection: 'row', gap: 10 },
+  stat: { flex: 1, borderWidth: 1, padding: 12, gap: 6 },
+  statIcon: { fontSize: 20 },
+  weekBar: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', minHeight: 20, alignItems: 'center' },
+  weekDot: { width: 12, height: 12, borderRadius: 6 },
+  carousel: { marginRight: -16, overflow: 'visible' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { height: 8, borderRadius: 4 },
+  customRow: { borderWidth: 1, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

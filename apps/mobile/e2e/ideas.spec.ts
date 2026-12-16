@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { completeOnboarding, loginWithCode, MAILPIT } from './helpers';
+import { completeOnboarding, loginWithCode, MAILPIT, routeLocalFunctions } from './helpers';
 
 /**
  * Tägliche Ideen gegen den lokalen Stack. Braucht zusätzlich die laufende Edge Function:
@@ -13,6 +13,7 @@ test.skip(!MAILPIT || !IDEAS_URL || !CRON_SECRET, 'Lokaler Stack mit Edge Functi
 
 test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, request, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await routeLocalFunctions(page);
   await loginWithCode(page, request, `e2e-ideas-${Date.now()}@example.com`);
   await completeOnboarding(page);
 
@@ -21,35 +22,32 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   expect(res.ok()).toBe(true);
   await page.reload();
 
-  await expect(page.getByText('Deine Ideen für heute')).toBeVisible();
+  // Heute-Tab: Streak, Wochenziel und 3 große Karten
+  await expect(page.getByTestId('today-stats')).toContainText('Starte deine Serie');
+  await expect(page.getByTestId('today-stats')).toContainText('0 von 5 Videos diese Woche');
   await expect(page.getByTestId('idea-card-1')).toBeVisible();
-  await expect(page.getByTestId('idea-card-3')).toBeVisible();
+  await expect(page.getByTestId('idea-card-3')).toBeAttached();
+  await expect(page.getByTestId('idea-card-1')).toContainText('Vorbereiten · 0 von 4 Schritten');
 
-  // Idee 1 annehmen
-  const card1 = page.getByTestId('idea-card-1');
-  await card1.getByRole('button', { name: 'Annehmen' }).click();
-  await expect(card1.getByText('Angenommen')).toBeVisible();
-
-  // Idee 2 verwerfen bleibt nach Reload erhalten
-  const card2 = page.getByTestId('idea-card-2');
-  await card2.getByRole('button', { name: 'Verwerfen' }).click();
-  await expect(card2.getByText('Verworfen')).toBeVisible();
-  await page.reload();
-  await expect(page.getByTestId('idea-card-2').getByText('Verworfen')).toBeVisible();
-
-  // Details von Idee 3
-  await page
-    .getByTestId('idea-card-3')
-    .getByRole('button', { name: /Details ansehen/ })
-    .first()
-    .click();
-  await expect(page.getByRole('heading', { name: 'Skript' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Shot-Liste' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Drehumgebung' })).toBeVisible();
+  // Geführter Ablauf: Vorbereiten → Drehen
+  await page.getByTestId('idea-card-1').click();
+  await expect(page.getByTestId('step-prepare')).toContainText('Skript');
+  await expect(page.getByTestId('step-prepare')).toContainText('Shot-Liste');
   await expect(page.getByRole('link', { name: /Auf (Instagram|TikTok|YouTube) öffnen/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Posten/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
+  await expect(page.getByTestId('step-shoot')).toContainText('Clips hochladen');
+  await expect(page.getByTestId('step-prepare')).toContainText('erledigt');
 
-  await page.getByRole('button', { name: 'Caption + Hashtags kopieren' }).click();
-  await expect(page.getByRole('button', { name: 'Kopiert!' })).toBeVisible();
-  const clip = await page.evaluate(() => navigator.clipboard.readText());
-  expect(clip).toContain('#');
+  // Caption steckt im Schritt Posten, erreichbar über Vorbereiten-Rückblick nicht nötig: Idee 1 zurück auf Heute
+  await page.goBack();
+  await expect(page.getByTestId('idea-card-1')).toContainText('Drehen · 1 von 4 Schritten');
+
+  // Eigene Idee: Thema eintippen → ausgearbeitete Idee
+  await page.getByLabel('Eigene Idee').fill('Meal Prep für die ganze Woche');
+  await page.getByRole('button', { name: 'Idee ausarbeiten' }).click();
+  await expect(page.getByTestId('step-prepare')).toContainText('Meal Prep für die ganze Woche');
+  await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
+  await page.goBack();
+  await expect(page.getByText('Deine eigenen Ideen')).toBeVisible();
 });
