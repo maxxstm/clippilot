@@ -20,25 +20,34 @@ import {
   type Timeline,
 } from '../../apps/mobile/src/features/editor/timeline';
 
-type Profile = { niche: string; audience: string; pain: string; interest: string; platforms: string[] };
+type Profile = {
+  niche: string;
+  audience: string;
+  pain: string;
+  interest: string;
+  platforms: string[];
+  frequency: number;
+};
+type CustomIdea = { key: string; topic: string; idea: GeneratedIdea };
 type Project = {
   id: string;
   title: string;
   caption: string;
   timeline: Timeline;
-  ideaIndex: number | null;
+  ideaKey: string | null;
   rendered: boolean;
   created: number;
 };
-type Post = { id: string; projectTitle: string; platform: string; at: number };
+type Post = { id: string; projectId?: string; projectTitle: string; platform: string; at: number };
 type State = {
   profile: Profile;
-  ideaStatus: Record<string, 'accepted' | 'dismissed'>;
+  prepared: Record<string, true>;
+  custom: CustomIdea[];
   projects: Project[];
   posts: Post[];
 };
 
-const KEY = 'clippilot-preview-v1';
+const KEY = 'clippilot-preview-v2';
 const P: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
 const defaults: State = {
   profile: {
@@ -47,8 +56,10 @@ const defaults: State = {
     pain: 'keine Zeit fürs Gym',
     interest: 'Meal Prep',
     platforms: ['instagram', 'tiktok', 'youtube'],
+    frequency: 5,
   },
-  ideaStatus: {},
+  prepared: {},
+  custom: [],
   projects: [],
   posts: [],
 };
@@ -140,71 +151,179 @@ const refs = (niche: string) => {
     },
   ];
 };
-const ideaId = (i: number) => `${dateKey}:${i}`;
-function badge(i: number) {
-  const s = state.ideaStatus[ideaId(i)];
-  return s === 'accepted'
-    ? '<span class="badge ok">Angenommen</span>'
-    : s === 'dismissed'
-      ? '<span class="badge no">Verworfen</span>'
-      : '<span class="badge">Neu</span>';
+const STEPS = ['prepare', 'shoot', 'cut', 'post'] as const;
+type Step = (typeof STEPS)[number];
+const STEP_LABEL: Record<Step, string> = {
+  prepare: 'Vorbereiten',
+  shoot: 'Drehen',
+  cut: 'Schneiden',
+  post: 'Posten',
+};
+const GRADIENTS = [
+  'linear-gradient(160deg,#7c3aed 0%,#db2777 100%)',
+  'linear-gradient(160deg,#0891b2 0%,#7c3aed 100%)',
+  'linear-gradient(160deg,#db2777 0%,#f59e0b 100%)',
+];
+let openStep: string | null = null;
+
+const ideaByKey = (k: string): GeneratedIdea | undefined =>
+  k.startsWith('c') ? state.custom.find((c) => c.key === k)?.idea : ideas[Number(k.slice(1)) - 1];
+const latestProject = (k: string) => state.projects.find((p) => p.ideaKey === k);
+function progressOf(k: string) {
+  const proj = latestProject(k);
+  const done: Record<Step, boolean> = {
+    prepare: Boolean(state.prepared[k]),
+    shoot: Boolean(proj && proj.timeline.clips.length > 0),
+    cut: Boolean(proj?.rendered),
+    post: Boolean(proj && state.posts.some((x) => x.projectId === proj.id)),
+  };
+  // Schritte bauen aufeinander auf: alles vor dem ersten offenen Schritt gilt als erledigt
+  let current: Step | null = null;
+  for (const s of STEPS) if (!done[s] && !current) current = s;
+  const count = current ? STEPS.indexOf(current) : 4;
+  for (const [i, s] of STEPS.entries()) done[s] = i < count;
+  return { done, current, count, proj };
+}
+const dayKey = (t: number) => new Date(t).toDateString();
+function postingStats() {
+  const days = new Set(state.posts.map((x) => dayKey(x.at)));
+  let streak = 0;
+  const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (days.has(d.toDateString())) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  const monday = new Date();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const week = new Set(state.posts.filter((x) => x.at >= monday.getTime()).map((x) => x.projectId ?? x.id)).size;
+  return { streak, week };
+}
+function progressBar(k: string) {
+  const pr = progressOf(k);
+  const label = pr.current ? `${STEP_LABEL[pr.current]} · ${pr.count} von 4 Schritten` : 'Gepostet · fertig';
+  return `<div class="segs" aria-hidden="true">${STEPS.map((s) => `<i class="${pr.done[s] ? 'on' : ''}"></i>`).join('')}</div><small class="seglabel">${label}</small>`;
 }
 function viewToday() {
-  const d = today.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  return (
-    `<header><div class="brand"><i></i>ClipPilot</div><h1>Deine Ideen für heute</h1><p class="sub">${esc(d)} · jeden Morgen um 6 Uhr neu</p></header>
-  <div class="hero"><b>3</b><span>Video-Ideen für „${esc(state.profile.niche)}“ – passend zu deiner Zielgruppe</span></div>` +
-    ideas
-      .map(
-        (x, i) =>
-          `<a class="card" href="#idee-${i + 1}"><div class="row">${badge(i)}<span class="badge mute">⏰ ${esc(x.bestTime)}</span></div><h2>${esc(x.title)}</h2><p class="hook">„${esc(x.hook)}“</p></a>`,
-      )
-      .join('')
-  );
+  const { streak, week } = postingStats();
+  const goal = state.profile.frequency || 5;
+  const dots = Array.from({ length: goal }, (_, i) => `<i class="${i < week ? 'on' : ''}"></i>`).join('');
+  const cards = ideas
+    .map(
+      (x, i) =>
+        `<a class="hcard" href="#idee-d${i + 1}" style="background:${GRADIENTS[i % 3]}"><div class="row between"><span class="num">${i + 1}</span><span class="pill">⏰ ${esc(x.bestTime)}</span></div><div class="hbody"><h2>${esc(x.title)}</h2><p>„${esc(x.hook)}“</p>${progressBar(`d${i + 1}`)}</div></a>`,
+    )
+    .join('');
+  const custom = state.custom.length
+    ? `<h3>Deine eigenen Ideen</h3>` +
+      state.custom
+        .map(
+          (c) =>
+            `<a class="card" href="#idee-${c.key}"><span class="badge">Eigene Idee</span><h2>${esc(c.idea.title)}</h2><small class="mute">Thema: ${esc(c.topic)}</small>${progressBar(c.key)}</a>`,
+        )
+        .join('')
+    : '';
+  return `<header><div class="eyebrow">${esc(state.profile.niche)}</div><h1 class="display">Heute</h1>
+  <div class="stats"><div><b>${streak ? `🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} in Folge` : 'Starte deine Serie'}</b><small class="mute">${streak ? 'Poste heute, damit sie weiterläuft' : 'Poste heute dein erstes Video'}</small></div><div class="week"><div class="dots">${dots}</div><small class="mute">${week} von ${goal} Videos diese Woche</small></div></div></header>
+  <div class="carousel">${cards}</div>
+  <p class="mute center small">Wisch für die nächste Idee · jeden Morgen um 6 Uhr neu</p>
+  <a class="card banner" href="#einstellungen"><b>Lass die KI deinen Stil lernen</b><small class="mute">Verbinde Instagram im Profil. Dann passen die Ideen noch besser zu dir.</small></a>
+  <section class="card static"><h3>Eigene Idee</h3><p class="mute">Tipp ein Thema ein, die KI macht daraus Skript, Shot-Liste und Caption.</p>
+  <input id="custom-topic" placeholder="z. B. Meal Prep für die ganze Woche" maxlength="200" aria-label="Eigene Idee"><button class="pri wide" data-custom-create>Idee ausarbeiten</button></section>
+  ${custom}`;
 }
-function viewIdea(i: number) {
-  const x = ideas[i];
+async function createCustom() {
+  const input = document.getElementById('custom-topic') as HTMLInputElement | null;
+  const topic = input?.value.trim() ?? '';
+  if (topic.length < 3) return toast('Schreib ein Thema mit mindestens 3 Zeichen');
+  if (state.custom.filter((c) => c.key.startsWith(`c${dateKey}`)).length >= 3)
+    return toast('Für heute hast du alle eigenen Ideen deines Tarifs genutzt.');
+  const p = state.profile;
+  const [idea] = await new DemoIdeaGenerator().generate({
+    profile: {
+      displayName: null,
+      niche: p.niche || 'Content',
+      audienceDescription: p.audience || 'deine Zielgruppe',
+      ageMin: null,
+      ageMax: null,
+      interests: p.interest ? [p.interest] : [],
+      painPoints: p.pain ? [p.pain] : [],
+      tone: 'locker',
+      platforms: p.platforms,
+      language: 'de',
+    },
+    date: dateKey,
+    references: [],
+    topic,
+  });
+  const key = `c${dateKey.replaceAll('-', '')}${Date.now().toString(36)}`;
+  state.custom.unshift({ key, topic, idea: idea! });
+  save();
+  openStep = null;
+  location.hash = `idee-${key}`;
+}
+function viewIdea(k: string) {
+  const x = ideaByKey(k);
   if (!x) return viewToday();
+  const pr = progressOf(k);
+  const topic = state.custom.find((c) => c.key === k)?.topic;
   const sec = (t: string, b: string, c?: string) =>
     `<section><div class="row between"><h3>${t}</h3>${c ? `<button class="sm" data-copy="${c}">Kopieren</button>` : ''}</div>${b}</section>`;
-  return (
-    `<button class="back" data-go="">‹ Zurück zu heute</button><header><div class="row">${badge(i)}${x.platforms.map((p) => `<span class="badge mute">${esc(P[p] ?? p)}</span>`).join('')}</div><h1 class="h2">${esc(x.title)}</h1><p class="sub">Beste Posting-Zeit: ${esc(x.bestTime)} Uhr</p></header>` +
-    sec('Hook', `<div class="box">${esc(x.hook)}</div>`, `hook:${i}`) +
-    sec('Skript', `<div class="box">${esc(x.script)}</div>`, `script:${i}`) +
-    sec(
-      'Shot-Liste',
-      `<div class="box plain">${x.shotList.map((s, n) => `<div class="shot"><em>${n + 1}</em><div><b>${esc(s.shot)}</b><br><small>${esc(s.description)}</small></div><small>${s.durationSeconds ? `${s.durationSeconds} s` : ''}</small></div>`).join('')}</div>`,
-    ) +
-    sec('Drehumgebung', `<div class="box">${esc(x.environment)}</div>`) +
-    sec('Caption + Hashtags', `<div class="box">${esc(captionOf(x))}</div>`, `caption:${i}`) +
-    sec(
-      'Virale Beispiele',
-      refs(state.profile.niche)
-        .map(
-          (r) =>
-            `<a class="ref" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="dot ${r.cls}">${r.label.slice(0, 2)}</span><span><b>In ${r.label} öffnen</b><small>${esc(r.note)}</small></span></a>`,
-        )
-        .join(''),
-    ) +
-    `<button class="pri wide" data-new-video="${i}">Video dazu erstellen</button><div class="acts"><button data-idea="${i}:dismissed">Verwerfen</button><button data-idea="${i}:accepted">Annehmen</button></div>`
-  );
+  const body: Record<Step, string> = {
+    prepare:
+      (topic ? sec('Dein Thema', `<div class="box">${esc(topic)}</div>`) : '') +
+      sec('Hook', `<div class="box hookbox">„${esc(x.hook)}“</div>`, `hook:${k}`) +
+      sec('Skript', `<div class="box">${esc(x.script)}</div>`, `script:${k}`) +
+      sec(
+        'Shot-Liste',
+        `<div class="box plain">${x.shotList.map((s, n) => `<div class="shot"><em>${n + 1}</em><div><b>${esc(s.shot)}</b><br><small>${esc(s.description)}</small></div><small>${s.durationSeconds ? `${s.durationSeconds} s` : ''}</small></div>`).join('')}</div>`,
+      ) +
+      sec('Drehumgebung', `<div class="box">${esc(x.environment)}</div>`) +
+      sec(
+        'Virale Beispiele',
+        refs(topic ?? state.profile.niche)
+          .map(
+            (r) =>
+              `<a class="ref" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="dot ${r.cls}">${r.label.slice(0, 2)}</span><span><b>Auf ${r.label} öffnen</b><small>${esc(r.note)}</small></span></a>`,
+          )
+          .join(''),
+      ) +
+      (pr.done.prepare ? '' : `<button class="pri wide" data-prepared="${k}">Bin vorbereitet</button>`),
+    shoot: `<p class="mute">Dreh die Clips nach deiner Shot-Liste. In der fertigen App mit Teleprompter direkt unter der Frontkamera.</p>${
+      pr.proj
+        ? `<a class="btn pri wide" href="#projekt-${pr.proj.id}">Weiter im Studio</a>`
+        : `<button class="pri wide" data-new-video="${k}">Clips hochladen</button>`
+    }`,
+    cut: `<p class="mute">Schneide deine Clips, setz Untertitel und render das fertige Video.</p>${pr.proj ? `<a class="btn pri wide" href="#projekt-${pr.proj.id}">Im Studio schneiden</a>` : ''}`,
+    post:
+      sec('Caption + Hashtags', `<div class="box">${esc(captionOf(x))}</div>`, `caption:${k}`) +
+      (pr.proj && pr.proj.rendered ? `<a class="btn pri wide" href="#posten-${pr.proj.id}">Jetzt posten</a>` : ''),
+  };
+  const open = openStep === null ? pr.current : openStep;
+  const steps = STEPS.map((s, i) => {
+    const locked = i > pr.count;
+    const isOpen = open === s && !locked;
+    return `<div class="step ${isOpen ? 'open' : ''} ${locked ? 'locked' : ''}"><button class="stephead" data-step-toggle="${s}" ${locked ? 'disabled' : ''} aria-expanded="${isOpen}"><span class="sn ${pr.done[s] ? 'ok' : ''}">${pr.done[s] ? '✓' : i + 1}</span><b>${STEP_LABEL[s]}</b>${pr.done[s] ? '<span class="badge ok">erledigt</span>' : locked ? '<span class="badge mute">🔒</span>' : ''}</button>${isOpen ? `<div class="stepbody">${body[s]}</div>` : ''}</div>`;
+  }).join('');
+  return `<button class="back" data-go="">‹ Zurück zu heute</button><header><div class="row">${topic ? '<span class="badge">Eigene Idee</span>' : ''}${x.platforms.map((p) => `<span class="badge mute">${esc(P[p] ?? p)}</span>`).join('')}</div><h1 class="h2">${esc(x.title)}</h1><p class="sub">Beste Posting-Zeit: ${esc(x.bestTime)} Uhr</p>${progressBar(k)}</header>${steps}`;
 }
 
 // ---------------- Editor ----------------
 const findProject = (id: string) => state.projects.find((p) => p.id === id);
-function newProject(ideaIndex: number | null) {
-  const idea = ideaIndex !== null ? ideas[ideaIndex] : undefined;
+function newProject(ideaKey: string | null) {
+  const idea = ideaKey ? ideaByKey(ideaKey) : undefined;
   const p: Project = {
     id: crypto.randomUUID(),
     title: idea?.title ?? '',
     caption: idea ? captionOf(idea) : '',
     timeline: emptyTimeline(),
-    ideaIndex,
+    ideaKey,
     rendered: false,
     created: Date.now(),
   };
   state.projects.unshift(p);
-  if (ideaIndex !== null && !state.ideaStatus[ideaId(ideaIndex)]) state.ideaStatus[ideaId(ideaIndex)] = 'accepted';
+  if (ideaKey) state.prepared[ideaKey] = true;
   save();
   location.hash = `projekt-${p.id}`;
 }
@@ -217,7 +336,7 @@ function viewEditorList() {
         )
         .join('')
     : '<div class="empty"><p><b>Noch keine Videos</b></p><p>Starte ein neues Video, am besten direkt aus einer Tagesidee.</p></div>';
-  return `<header><h1>Editor</h1></header><button class="pri wide" data-new-video="">Neues Video</button>${list}`;
+  return `<header><h1>Studio</h1></header><button class="pri wide" data-new-video="">Neues Video</button>${list}`;
 }
 let busy: { text: string; pct: number } | null = null;
 let message: { text: string; error: boolean } | null = null;
@@ -275,7 +394,7 @@ function stepper(label: string, value: number, key: string) {
 function viewPublishList() {
   const ready = state.projects.filter((p) => videos.has(p.id));
   return (
-    `<header><h1>Veröffentlichen</h1></header><h3>Bereit zum Posten</h3>` +
+    `<header><h1>Posten</h1></header><h3>Bereit zum Posten</h3>` +
     (ready.length
       ? ready
           .map(
@@ -318,13 +437,24 @@ function viewSettings() {
     `<label class="check"><input type="checkbox" data-platform="${v}" ${pr.platforms.includes(v) ? 'checked' : ''}> ${P[v]}</label>`;
   const key = (name: string, help: string) =>
     `<div class="card static"><div class="row between"><b>${name}</b><span class="badge mute">Nicht hinterlegt</span></div><p class="mute">${help}</p><input type="password" placeholder="Schlüssel einfügen" disabled></div>`;
-  return `<header><h1>Einstellungen</h1></header>
-  <section><h3>Dein Profil</h3>
+  const freq = [2, 3, 5, 7]
+    .map(
+      (n) =>
+        `<label class="tile"><input type="radio" name="freq" data-frequency value="${n}" ${pr.frequency === n ? 'checked' : ''}><b>${n}</b><small>pro Woche</small></label>`,
+    )
+    .join('');
+  return `<header><h1>Profil</h1></header>
+  <section><h3>Deine Marken</h3>
+  <div class="card static brandcard"><div class="row between"><b>${esc(pr.niche || 'Meine Marke')}</b><span class="badge ok">Aktiv</span></div><small class="mute">${pr.platforms.map((x) => P[x]).join(' · ')} · ${pr.frequency} Videos pro Woche</small></div>
+  <p class="mute small">Tarif Free · 1 Marke. Mit Pro verwaltest du mehrere Marken mit eigener Nische, eigenen Ideen und Konten.</p>
+  <button class="wide" disabled>Neue Marke</button></section>
+  <section><h3>Marke bearbeiten</h3>
   <label>Nische<input data-profile="niche" value="${esc(pr.niche)}" maxlength="120"></label>
   <label>Zielgruppe<input data-profile="audience" value="${esc(pr.audience)}" maxlength="300"></label>
   <label>Größtes Problem deiner Zielgruppe<input data-profile="pain" value="${esc(pr.pain)}" maxlength="120"></label>
   <label>Interesse deiner Zielgruppe<input data-profile="interest" value="${esc(pr.interest)}" maxlength="120"></label>
   <div class="row">${['instagram', 'tiktok', 'youtube'].map(chk).join('')}</div>
+  <p class="mute small">Wie oft willst du posten?</p><div class="tiles">${freq}</div>
   <button class="pri wide" data-save-profile>Speichern und neue Ideen</button></section>
   <section><h3>Verbindungen</h3>
   <div class="card static"><b>Instagram</b><p class="mute">Nicht verbunden. Nur Creator- oder Business-Konten können automatisch posten.</p><button class="wide" disabled>Instagram verbinden</button></div>
@@ -340,11 +470,11 @@ function viewSettings() {
 // ---------------- Routing ----------------
 const tabs: [string, string, string][] = [
   ['', 'Heute', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z'],
-  ['editor', 'Editor', 'M4 5h16v14H4zM10 9l5 3-5 3z'],
+  ['editor', 'Studio', 'M4 5h16v14H4zM10 9l5 3-5 3z'],
   ['posten', 'Posten', 'M22 2 11 13M22 2l-7 20-4-9-9-4z'],
   [
     'einstellungen',
-    'Einstellungen',
+    'Profil',
     'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   ],
 ];
@@ -353,7 +483,7 @@ function route() {
   let tab = '';
   let html: string;
   let m: RegExpMatchArray | null;
-  if ((m = h.match(/^idee-(\d)$/))) html = viewIdea(Number(m[1]) - 1);
+  if ((m = h.match(/^idee-(\w+)$/))) html = viewIdea(m[1]!);
   else if ((m = h.match(/^projekt-([\w-]+)$/))) {
     tab = 'editor';
     html = viewProject(m[1]!);
@@ -374,6 +504,7 @@ function route() {
 }
 let lastHash = '';
 function render(keepScroll = false) {
+  if (location.hash !== lastHash) openStep = null;
   const { tab, html } = route();
   const y = window.scrollY;
   app.innerHTML = `<p class="note">Vorschau: läuft komplett auf deinem Handy, ohne Login. Videoschnitt ist echt. Die vollständige App geht online, sobald das Repo steht.</p>${html}`;
@@ -408,20 +539,25 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (d.copy) {
-    const [what, i] = d.copy.split(':');
-    const x = ideas[Number(i)]!;
+    const [what, k] = d.copy.split(':');
+    const x = ideaByKey(k!)!;
     return copy(what === 'caption' ? captionOf(x) : what === 'hook' ? x.hook : x.script);
   }
-  if (d.idea) {
-    const [i, s] = d.idea.split(':');
-    state.ideaStatus[ideaId(Number(i))] = s as 'accepted';
+  if (d.prepared) {
+    state.prepared[d.prepared] = true;
     save();
-    toast(s === 'accepted' ? 'Idee angenommen' : 'Idee verworfen');
-    location.hash = '';
-    render();
+    toast('Vorbereitung erledigt');
+    openStep = null;
+    render(true);
     return;
   }
-  if (d.newVideo !== undefined) return newProject(d.newVideo === '' ? null : Number(d.newVideo));
+  if (d.stepToggle) {
+    openStep = openStep === d.stepToggle ? '' : d.stepToggle;
+    render(true);
+    return;
+  }
+  if (d.customCreate !== undefined) return createCustom();
+  if (d.newVideo !== undefined) return newProject(d.newVideo === '' ? null : d.newVideo);
   const p = currentProject();
   if (d.step && p) {
     const [, clip, edge, delta] = d.step.split(':');
@@ -450,7 +586,13 @@ document.addEventListener('click', async (e) => {
   }
   if (d.copyCaption !== undefined && p) return copy(p.caption);
   if (d.mark && p) {
-    state.posts.unshift({ id: crypto.randomUUID(), projectTitle: p.title, platform: d.mark, at: Date.now() });
+    state.posts.unshift({
+      id: crypto.randomUUID(),
+      projectId: p.id,
+      projectTitle: p.title,
+      platform: d.mark,
+      at: Date.now(),
+    });
     save();
     toast(`Im Post-Log eingetragen (${P[d.mark]})`);
     return;
@@ -464,7 +606,9 @@ document.addEventListener('click', async (e) => {
       (i) => i.dataset.platform!,
     );
     if (!pr.platforms.length) pr.platforms = ['instagram'];
-    state.ideaStatus = {};
+    const freq = document.querySelector<HTMLInputElement>('[data-frequency]:checked');
+    if (freq) pr.frequency = Number(freq.value);
+    state.prepared = {};
     save();
     await loadIdeas();
     toast('Gespeichert – neue Ideen sind da');
