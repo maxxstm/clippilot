@@ -41,7 +41,12 @@ jobs:
           APP_URL: ${{ vars.APP_URL || 'https://clippilot.pages.dev' }}
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_REF"
-          supabase db push
+          # Migrationen nur mit DB-Passwort; ohne werden nur Functions und Einstellungen verteilt
+          if [ -n "$SUPABASE_DB_PASSWORD" ]; then
+            supabase db push
+          else
+            echo "::notice::SUPABASE_DB_PASSWORD fehlt – Migrationen übersprungen (z. B. per MCP eingespielt)."
+          fi
           # Alle Edge Functions (verify_jwt laut supabase/config.jsonc)
           supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
           supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" APP_ORIGINS="$APP_URL"
