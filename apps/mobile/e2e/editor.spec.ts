@@ -17,7 +17,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await loginWithCode(page, request, `e2e-editor-${Date.now()}@example.com`);
   await completeOnboarding(page);
 
-  await page.getByRole('tab', { name: 'Editor' }).click();
+  await page.getByRole('tab', { name: 'Studio' }).click();
   await page.getByTestId('new-video').click();
   await page.getByLabel('Titel').fill('Mein erstes Video');
 
@@ -71,7 +71,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   }
 
   await page.getByTestId('to-publish').click();
-  await expect(page.getByTestId('publish-instagram')).toContainText('Instagram in den Einstellungen verbinden');
+  await expect(page.getByTestId('publish-instagram')).toContainText('Instagram im Profil verbinden');
   await page.getByTestId('publish-tiktok').getByRole('button', { name: 'Als gepostet markieren' }).click();
   await expect(page.getByTestId('publish-tiktok')).toContainText('Im Post-Log eingetragen');
 
@@ -81,10 +81,11 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await expect(page.getByText('Mein erstes Video').first()).toBeVisible();
 });
 
-test('Einstellungen zeigen Verbindungen', async ({ page, request }) => {
+test('Profil zeigt Marken und Verbindungen', async ({ page, request }) => {
   await loginWithCode(page, request, `e2e-settings-${Date.now()}@example.com`);
   await completeOnboarding(page);
   await page.goto('/settings');
   await expect(page.getByTestId('instagram-card')).toContainText('Nicht verbunden');
   await expect(page.getByText('TikTok und YouTube', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('brand-switcher')).toContainText('Fitness für Berufstätige');
 });

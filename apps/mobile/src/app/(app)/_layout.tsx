@@ -23,6 +23,7 @@ export default function AppLayout() {
           headerBackTitle: t('common.back'),
         }}
       />
+      <Stack.Screen name="brand-new" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="project/[id]" options={{ title: t('editor.title'), headerBackTitle: t('common.back') }} />
       <Stack.Screen name="post/[id]" options={{ title: t('tabs.publish'), headerBackTitle: t('common.back') }} />
     </Stack>

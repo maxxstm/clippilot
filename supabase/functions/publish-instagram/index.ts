@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
   if (body.action === 'create') {
     const { data: project } = await admin
       .from('projects')
-      .select('id, output_path')
+      .select('id, output_path, brand_id')
       .eq('id', body.projectId)
       .eq('user_id', userId)
       .maybeSingle();
@@ -95,6 +95,7 @@ Deno.serve(async (req) => {
         .from('posts')
         .insert({
           user_id: userId,
+          brand_id: project.brand_id,
           project_id: project.id,
           platform: 'instagram',
           status: 'scheduled',

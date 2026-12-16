@@ -90,7 +90,7 @@ export const profileFormSchema = z
     painPoints: z.string().transform(splitList),
     tone: text(120),
     platforms: z.array(z.enum(PLATFORMS)).min(1, 'platformsRequired' satisfies ProfileErrorKey),
-    frequency: optionalInt(0, 50, 'frequencyInvalid'),
+    frequency: optionalInt(1, 21, 'frequencyInvalid'),
     language: z.enum(CONTENT_LANGUAGES),
   })
   .superRefine((v, ctx) => {
@@ -127,10 +127,12 @@ export function validateProfile(
 }
 
 export type ProfileRow = Tables<'profiles'>;
+export type BrandRow = Tables<'brands'>;
 
-export function toProfileUpdate(data: ProfileFormOutput): TablesUpdate<'profiles'> {
+/** Formular → Marke (D-039). Ohne eigenen Namen heißt die Marke wie ihre Nische. */
+export function toBrandValues(data: ProfileFormOutput): TablesUpdate<'brands'> & { name: string; niche: string } {
   return {
-    display_name: data.displayName || null,
+    name: data.displayName || data.niche,
     niche: data.niche,
     audience_description: data.audienceDescription,
     audience_age_min: data.ageMin,
@@ -139,28 +141,29 @@ export function toProfileUpdate(data: ProfileFormOutput): TablesUpdate<'profiles
     audience_pain_points: data.painPoints,
     tone: data.tone || null,
     platforms: data.platforms,
-    posting_frequency_per_week: data.frequency,
+    posting_frequency_per_week: Math.min(21, Math.max(1, data.frequency ?? 3)),
     language: data.language,
   };
 }
 
-export function fromProfileRow(row: ProfileRow | null | undefined): ProfileFormValues {
+export function fromBrandRow(row: BrandRow | null | undefined): ProfileFormValues {
   if (!row) return emptyProfileForm;
   return {
-    displayName: row.display_name ?? '',
-    niche: row.niche ?? '',
-    audienceDescription: row.audience_description ?? '',
+    displayName: row.name === row.niche ? '' : row.name,
+    niche: row.niche,
+    audienceDescription: row.audience_description,
     ageMin: row.audience_age_min?.toString() ?? '',
     ageMax: row.audience_age_max?.toString() ?? '',
     interests: row.audience_interests.join(', '),
     painPoints: row.audience_pain_points.join(', '),
     tone: row.tone ?? '',
     platforms: row.platforms.filter((p): p is Platform => (PLATFORMS as readonly string[]).includes(p)),
-    frequency: row.posting_frequency_per_week?.toString() ?? '',
+    frequency: row.posting_frequency_per_week.toString(),
     language: row.language === 'en' ? 'en' : 'de',
   };
 }
 
+/** Onboarding ist fertig, sobald es abgeschlossen ist und eine aktive Marke existiert. */
 export function isOnboarded(row: ProfileRow | null | undefined): boolean {
-  return Boolean(row?.onboarding_completed_at);
+  return Boolean(row?.onboarding_completed_at && row.active_brand_id);
 }

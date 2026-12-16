@@ -19,7 +19,7 @@ test('Login per Magic Link landet im Onboarding', async ({ page, request }) => {
   const link = /href="([^"]+)"/.exec(msg.HTML ?? '')?.[1]?.replaceAll('&amp;', '&');
   expect(link).toBeTruthy();
   await page.goto(link as string);
-  await expect(page.getByText('Schritt 1 von 3')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeVisible();
 });
 
 test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
@@ -32,34 +32,42 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   await page.getByLabel('Code aus der E-Mail').fill(await latestCode(request, email));
   await page.getByRole('button', { name: 'Code bestätigen' }).click();
 
-  // Schritt 1
-  await expect(page.getByText('Schritt 1 von 3')).toBeVisible();
+  // Frage 1: Nische (Pflicht)
+  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter' }).click();
   await expect(page.getByText('Bitte gib deine Nische an.')).toBeVisible();
-  await page.getByLabel('Nische').fill('Fitness für Berufstätige');
+  await page.getByRole('radio', { name: 'Fitness' }).click();
+  await page.getByLabel('Nische', { exact: true }).fill('Fitness für Berufstätige');
   await page.getByRole('button', { name: 'Weiter' }).click();
 
-  // Schritt 2
-  await expect(page.getByText('Schritt 2 von 3')).toBeVisible();
+  // Frage 2: Zielgruppe
+  await expect(page.getByRole('heading', { name: 'Für wen machst du sie?' })).toBeVisible();
   await page.getByLabel('Wer ist deine Zielgruppe?').fill('Angestellte mit wenig Zeit');
-  await page.getByLabel('Alter von').fill('25');
-  await page.getByLabel('Alter bis').fill('40');
   await page.getByRole('button', { name: 'Weiter' }).click();
 
-  // Schritt 3
-  await expect(page.getByText('Schritt 3 von 3')).toBeVisible();
+  // Frage 3: Plattformen (alle vorausgewählt, mindestens eine nötig)
+  await expect(page.getByRole('heading', { name: 'Wo postest du?' })).toBeVisible();
+  for (const p of ['Instagram', 'TikTok', 'YouTube']) await page.getByRole('checkbox', { name: p }).click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByText('Wähle mindestens eine Plattform.')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Instagram' }).click();
-  await page.getByRole('radio', { name: 'Locker' }).click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+
+  // Frage 4: Häufigkeit
+  await expect(page.getByRole('heading', { name: 'Wie oft willst du posten?' })).toBeVisible();
+  await page.getByRole('radio', { name: /5/ }).click();
   await page.getByRole('button', { name: 'Los geht’s' }).click();
 
-  // App mit Tabs (Ideen-Erzeugung läuft ggf. noch)
+  // App mit Tabs; erste Marke ist aktiv
   await expect(page.getByRole('tab', { name: 'Heute' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Einstellungen' }).click();
+  await page.getByRole('tab', { name: 'Profil' }).click();
   await expect(page.getByText(`Angemeldet als ${email}`)).toBeVisible();
-  await page.getByRole('button', { name: 'Zielgruppenprofil bearbeiten' }).click();
+  await expect(page.getByText(/^Tarif Free/)).toBeVisible();
+  await page.getByRole('button', { name: 'Marke bearbeiten' }).click();
   await expect(page.getByLabel('Nische')).toHaveValue('Fitness für Berufstätige');
+  await expect(page.getByLabel('Videos pro Woche')).toHaveValue('5');
 
-  // Profil ändern und speichern
+  // Marke ändern und speichern
   await page.getByLabel('Nische').fill('Fitness im Homeoffice');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Profil gespeichert.')).toBeVisible();

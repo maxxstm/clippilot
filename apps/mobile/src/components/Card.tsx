@@ -1,14 +1,33 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
 
-export function Card({ children, testID }: { children: ReactNode; testID?: string }) {
+/** Fläche für Inhalte; raised = hervorgehoben (z. B. aktive Auswahl). */
+export function Card({
+  children,
+  testID,
+  raised,
+  style,
+}: {
+  children: ReactNode;
+  testID?: string;
+  raised?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
   const { colors, radius } = useTheme();
   return (
     <View
       testID={testID}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg }]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: raised ? colors.surfaceRaised : colors.surface,
+          borderColor: raised ? colors.primary : colors.border,
+          borderRadius: radius.lg,
+        },
+        style,
+      ]}
     >
       {children}
     </View>

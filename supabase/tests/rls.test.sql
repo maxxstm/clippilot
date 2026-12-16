@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(44);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -31,12 +31,15 @@ select is((select count(*)::int from public.profiles), 1, 'A sieht nur das eigen
 select is((select count(*)::int from public.daily_ideas), 0, 'A sieht keine Ideen von B');
 select ok((select count(*)::int from public.viral_references where user_id is null) >= 1, 'globale kuratierte Referenzen sind lesbar');
 
-update public.profiles set niche = 'gehackt' where user_id = '00000000-0000-0000-0000-00000000000b';
-select is((select niche from public.profiles where user_id = '00000000-0000-0000-0000-00000000000b'), null, 'A kann Profil von B nicht ändern');
+update public.profiles set display_name = 'gehackt' where user_id = '00000000-0000-0000-0000-00000000000b';
+select is((select display_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000b'), null, 'A kann Profil von B nicht ändern');
 
 select lives_ok(
-  $$update public.profiles set niche = 'Fitness' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+  $$update public.profiles set display_name = 'Max' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
   'A kann eigenes Profil ändern');
+select throws_ok(
+  $$update public.profiles set plan = 'studio' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+  '42501', null, 'Tarif ist nicht selbst änderbar');
 
 select throws_ok(
   $$insert into public.daily_ideas (user_id, idea_date, position, title) values ('00000000-0000-0000-0000-00000000000b', current_date, 2, 'x')$$,
@@ -110,6 +113,34 @@ select throws_ok(
 
 set local role anon;
 select is((select count(*)::int from storage.objects where bucket_id = 'renders'), 0, 'anon sieht keine Videos');
+
+-- Marken und Tarif-Limits (B ist Free: 1 Marke)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok(
+  $$insert into public.brands (user_id, name, niche, style_notes) values ('00000000-0000-0000-0000-00000000000b', 'B3', 'Tech', 'x')$$,
+  '42501', null, 'Stil-Notizen schreibt nur der Server');
+select lives_ok(
+  $$insert into public.brands (id, user_id, name, niche) values ('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'B', 'Food')$$,
+  'B legt erste Marke an');
+select throws_ok(
+  $$insert into public.brands (user_id, name, niche) values ('00000000-0000-0000-0000-00000000000b', 'B2', 'Tech')$$,
+  'P0001', 'plan_limit_brands', 'Free-Tarif erlaubt nur 1 Marke');
+select lives_ok(
+  $$update public.profiles set active_brand_id = '30000000-0000-0000-0000-00000000000b' where user_id = '00000000-0000-0000-0000-00000000000b'$$,
+  'B setzt aktive Marke');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.brands), 0, 'A sieht keine Marken von B');
+select lives_ok(
+  $$insert into public.brands (user_id, name, niche) select '00000000-0000-0000-0000-00000000000a', 'A' || g, 'Fitness' from generate_series(1, 2) g$$,
+  'Admin A ist nicht limitiert');
+select throws_ok(
+  $$update public.profiles set active_brand_id = '30000000-0000-0000-0000-00000000000b' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+  '23503', null, 'fremde Marke kann nicht aktiv gesetzt werden');
+select lives_ok(
+  $$insert into public.daily_ideas (user_id, idea_date, source, title) values ('00000000-0000-0000-0000-00000000000a', current_date, 'custom', 'Eigene Idee')$$,
+  'eigene Idee ohne Position');
+reset role;
 
 -- App-Schlüssel: A ist erster Nutzer = Admin, B nicht
 set local role authenticated;

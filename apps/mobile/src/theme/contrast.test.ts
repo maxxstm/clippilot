@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { darkPalette, lightPalette, type Palette } from './colors';
 import { contrastRatio } from './contrast';
 
-const pairs: [keyof Palette, keyof Palette][] = [
+type ColorKey = Exclude<keyof Palette, 'gradient'>;
+const pairs: [ColorKey, ColorKey][] = [
   ['text', 'background'],
   ['text', 'surface'],
   ['textMuted', 'background'],
@@ -12,6 +13,10 @@ const pairs: [keyof Palette, keyof Palette][] = [
   ['primary', 'surface'],
   ['danger', 'surface'],
   ['success', 'surface'],
+  ['accentPink', 'surface'],
+  ['accentCyan', 'surface'],
+  ['text', 'surfaceRaised'],
+  ['textMuted', 'surfaceRaised'],
 ];
 
 describe.each([

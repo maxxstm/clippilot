@@ -53,6 +53,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 | mediabunny                                                                                                       | Videoschnitt im Browser über WebCodecs, ohne Server und ohne FFmpeg-WASM (D-034). |
 | @mediabunny/aac-encoder                                                                                          | AAC-Ton auch in Browsern ohne eingebauten AAC-Encoder (Firefox, Linux).           |
 | @types/node (dev)                                                                                                | Typen für den E2E-Test, der das gerenderte Video mit ffprobe prüft.               |
+| expo-linear-gradient                                                                                             | Neon-Verläufe für Buttons und Karten im Video-Look (D-041).                       |
 
 ## Phase 2 – Tägliche Ideen
 
@@ -69,3 +70,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-031 – Beispielvideos automatisch und kostenlos über die YouTube Data API v3** (Max: „automatisch kostenlos, erstmal nur für mich"). `YouTubeShortsViralSource` sucht die meistgesehenen Shorts der letzten 30 Tage zur Nische (Free-Kontingent 10.000 Einheiten/Tag, 1 Suche = 100 → ca. 100 Nutzer/Tag). Instagram und TikTok haben keine kostenlose Such-API, dort bleiben kuratierte Hashtag-Seiten. `CombinedViralSource`: bis zu 2 YouTube-Treffer, Rest aus der Tabelle; fällt YouTube aus, greift nur die Tabelle. Aktiv, sobald `YOUTUBE_API_KEY` als Function-Secret gesetzt ist. Vor dem Launch auf Skalierbarkeit prüfen (Kontingent, ggf. Caching pro Nische).
 - **D-032 – Gehostetes Projekt `mcpaiopgxzddlwluyyzi` (Frankfurt) wurde per Supabase-MCP eingerichtet.** Die Migrationsdateien tragen deshalb exakt die Versionsnummern der gehosteten Migrationstabelle, damit `supabase db push` im Deploy nichts doppelt ausführt.
 - **D-033 – `handle_new_user()` nicht per RPC aufrufbar** (`revoke execute … from public, anon, authenticated`), Befund des Supabase Security Advisors. Trigger feuern trotzdem, weil die Rechte nur beim Anlegen des Triggers geprüft werden.
+
+## Neuer Plan (2026-12-16, von Max freigegeben)
+
+- **D-039 Mehrere Marken pro Nutzer.** Nische, Zielgruppe, Plattformen und Posting-Häufigkeit liegen in `brands`, nicht mehr in `profiles`. `profiles.active_brand_id` bestimmt, welche Ideen, Videos und Posts die App zeigt. Tagesideen entstehen pro Marke. Bestehende Profile wurden in der Migration zu einer ersten Marke.
+- **D-040 Tarif-Grundgerüst ohne Bezahlung.** `plans` (free, pro, studio) mit Limits als JSON, `profiles.plan` ist für Nutzer nicht änderbar. Limits prüft die Datenbank (`plan_limit`, Trigger `enforce_brand_limit`); Admins sind unbegrenzt. Bezahlung kommt erst nach Max' Freigabe.
+- **D-041 Dunkler, bildstarker Video-Look.** Basis bleibt #0B0B12 und Violett #A78BFA, dazu Neon-Pink und -Cyan als Akzente und ein Violett-Pink-Verlauf für Haupt-Buttons. Alle Textfarben erfüllen WCAG AA (contrast.test.ts).
+- **D-042 Onboarding in 4 Fragen.** Nische, Zielgruppe, Plattformen, Häufigkeit; Details (Alter, Tonalität, Interessen) später im Profil. Der gleiche Assistent legt weitere Marken an.

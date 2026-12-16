@@ -21,14 +21,33 @@ import {
 } from '../../apps/mobile/src/features/editor/timeline';
 
 type Profile = { niche: string; audience: string; pain: string; interest: string; platforms: string[] };
-type Project = { id: string; title: string; caption: string; timeline: Timeline; ideaIndex: number | null; rendered: boolean; created: number };
+type Project = {
+  id: string;
+  title: string;
+  caption: string;
+  timeline: Timeline;
+  ideaIndex: number | null;
+  rendered: boolean;
+  created: number;
+};
 type Post = { id: string; projectTitle: string; platform: string; at: number };
-type State = { profile: Profile; ideaStatus: Record<string, 'accepted' | 'dismissed'>; projects: Project[]; posts: Post[] };
+type State = {
+  profile: Profile;
+  ideaStatus: Record<string, 'accepted' | 'dismissed'>;
+  projects: Project[];
+  posts: Post[];
+};
 
 const KEY = 'clippilot-preview-v1';
 const P: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
 const defaults: State = {
-  profile: { niche: 'Fitness', audience: 'Berufstätige zwischen 25 und 40 mit wenig Zeit', pain: 'keine Zeit fürs Gym', interest: 'Meal Prep', platforms: ['instagram', 'tiktok', 'youtube'] },
+  profile: {
+    niche: 'Fitness',
+    audience: 'Berufstätige zwischen 25 und 40 mit wenig Zeit',
+    pain: 'keine Zeit fürs Gym',
+    interest: 'Meal Prep',
+    platforms: ['instagram', 'tiktok', 'youtube'],
+  },
   ideaStatus: {},
   projects: [],
   posts: [],
@@ -101,39 +120,74 @@ const captionOf = (i: GeneratedIdea) => `${i.caption}\n\n${i.hashtags.join(' ')}
 const refs = (niche: string) => {
   const tag = encodeURIComponent(niche.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')) || 'reels';
   return [
-    { label: 'Instagram', cls: 'instagram', url: `https://www.instagram.com/explore/tags/${tag}/`, note: 'Aktuelle Reels zu deiner Nische' },
-    { label: 'TikTok', cls: 'tiktok', url: `https://www.tiktok.com/tag/${tag}`, note: 'Virale Videos unter dem Hashtag' },
-    { label: 'YouTube', cls: 'youtube', url: `https://www.youtube.com/results?search_query=${tag}+%23shorts&sp=CAM%253D`, note: 'Meistgesehene Shorts' },
+    {
+      label: 'Instagram',
+      cls: 'instagram',
+      url: `https://www.instagram.com/explore/tags/${tag}/`,
+      note: 'Aktuelle Reels zu deiner Nische',
+    },
+    {
+      label: 'TikTok',
+      cls: 'tiktok',
+      url: `https://www.tiktok.com/tag/${tag}`,
+      note: 'Virale Videos unter dem Hashtag',
+    },
+    {
+      label: 'YouTube',
+      cls: 'youtube',
+      url: `https://www.youtube.com/results?search_query=${tag}+%23shorts&sp=CAM%253D`,
+      note: 'Meistgesehene Shorts',
+    },
   ];
 };
 const ideaId = (i: number) => `${dateKey}:${i}`;
 function badge(i: number) {
   const s = state.ideaStatus[ideaId(i)];
-  return s === 'accepted' ? '<span class="badge ok">Angenommen</span>' : s === 'dismissed' ? '<span class="badge no">Verworfen</span>' : '<span class="badge">Neu</span>';
+  return s === 'accepted'
+    ? '<span class="badge ok">Angenommen</span>'
+    : s === 'dismissed'
+      ? '<span class="badge no">Verworfen</span>'
+      : '<span class="badge">Neu</span>';
 }
 function viewToday() {
   const d = today.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<header><div class="brand"><i></i>ClipPilot</div><h1>Deine Ideen für heute</h1><p class="sub">${esc(d)} · jeden Morgen um 6 Uhr neu</p></header>
+  return (
+    `<header><div class="brand"><i></i>ClipPilot</div><h1>Deine Ideen für heute</h1><p class="sub">${esc(d)} · jeden Morgen um 6 Uhr neu</p></header>
   <div class="hero"><b>3</b><span>Video-Ideen für „${esc(state.profile.niche)}“ – passend zu deiner Zielgruppe</span></div>` +
     ideas
       .map(
-        (x, i) => `<a class="card" href="#idee-${i + 1}"><div class="row">${badge(i)}<span class="badge mute">⏰ ${esc(x.bestTime)}</span></div><h2>${esc(x.title)}</h2><p class="hook">„${esc(x.hook)}“</p></a>`,
+        (x, i) =>
+          `<a class="card" href="#idee-${i + 1}"><div class="row">${badge(i)}<span class="badge mute">⏰ ${esc(x.bestTime)}</span></div><h2>${esc(x.title)}</h2><p class="hook">„${esc(x.hook)}“</p></a>`,
       )
-      .join('');
+      .join('')
+  );
 }
 function viewIdea(i: number) {
   const x = ideas[i];
   if (!x) return viewToday();
   const sec = (t: string, b: string, c?: string) =>
     `<section><div class="row between"><h3>${t}</h3>${c ? `<button class="sm" data-copy="${c}">Kopieren</button>` : ''}</div>${b}</section>`;
-  return `<button class="back" data-go="">‹ Zurück zu heute</button><header><div class="row">${badge(i)}${x.platforms.map((p) => `<span class="badge mute">${esc(P[p] ?? p)}</span>`).join('')}</div><h1 class="h2">${esc(x.title)}</h1><p class="sub">Beste Posting-Zeit: ${esc(x.bestTime)} Uhr</p></header>` +
+  return (
+    `<button class="back" data-go="">‹ Zurück zu heute</button><header><div class="row">${badge(i)}${x.platforms.map((p) => `<span class="badge mute">${esc(P[p] ?? p)}</span>`).join('')}</div><h1 class="h2">${esc(x.title)}</h1><p class="sub">Beste Posting-Zeit: ${esc(x.bestTime)} Uhr</p></header>` +
     sec('Hook', `<div class="box">${esc(x.hook)}</div>`, `hook:${i}`) +
     sec('Skript', `<div class="box">${esc(x.script)}</div>`, `script:${i}`) +
-    sec('Shot-Liste', `<div class="box plain">${x.shotList.map((s, n) => `<div class="shot"><em>${n + 1}</em><div><b>${esc(s.shot)}</b><br><small>${esc(s.description)}</small></div><small>${s.durationSeconds ? `${s.durationSeconds} s` : ''}</small></div>`).join('')}</div>`) +
+    sec(
+      'Shot-Liste',
+      `<div class="box plain">${x.shotList.map((s, n) => `<div class="shot"><em>${n + 1}</em><div><b>${esc(s.shot)}</b><br><small>${esc(s.description)}</small></div><small>${s.durationSeconds ? `${s.durationSeconds} s` : ''}</small></div>`).join('')}</div>`,
+    ) +
     sec('Drehumgebung', `<div class="box">${esc(x.environment)}</div>`) +
     sec('Caption + Hashtags', `<div class="box">${esc(captionOf(x))}</div>`, `caption:${i}`) +
-    sec('Virale Beispiele', refs(state.profile.niche).map((r) => `<a class="ref" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="dot ${r.cls}">${r.label.slice(0, 2)}</span><span><b>In ${r.label} öffnen</b><small>${esc(r.note)}</small></span></a>`).join('')) +
-    `<button class="pri wide" data-new-video="${i}">Video dazu erstellen</button><div class="acts"><button data-idea="${i}:dismissed">Verwerfen</button><button data-idea="${i}:accepted">Annehmen</button></div>`;
+    sec(
+      'Virale Beispiele',
+      refs(state.profile.niche)
+        .map(
+          (r) =>
+            `<a class="ref" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="dot ${r.cls}">${r.label.slice(0, 2)}</span><span><b>In ${r.label} öffnen</b><small>${esc(r.note)}</small></span></a>`,
+        )
+        .join(''),
+    ) +
+    `<button class="pri wide" data-new-video="${i}">Video dazu erstellen</button><div class="acts"><button data-idea="${i}:dismissed">Verwerfen</button><button data-idea="${i}:accepted">Annehmen</button></div>`
+  );
 }
 
 // ---------------- Editor ----------------
@@ -157,7 +211,10 @@ function newProject(ideaIndex: number | null) {
 function viewEditorList() {
   const list = state.projects.length
     ? state.projects
-        .map((p) => `<a class="card" href="#projekt-${p.id}"><div class="row between"><span class="badge ${videos.has(p.id) ? 'ok' : ''}">${videos.has(p.id) ? 'Fertig' : 'Entwurf'}</span><small class="mute">${new Date(p.created).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</small></div><h2>${esc(p.title || 'Unbenanntes Video')}</h2></a>`)
+        .map(
+          (p) =>
+            `<a class="card" href="#projekt-${p.id}"><div class="row between"><span class="badge ${videos.has(p.id) ? 'ok' : ''}">${videos.has(p.id) ? 'Fertig' : 'Entwurf'}</span><small class="mute">${new Date(p.created).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</small></div><h2>${esc(p.title || 'Unbenanntes Video')}</h2></a>`,
+        )
         .join('')
     : '<div class="empty"><p><b>Noch keine Videos</b></p><p>Starte ein neues Video, am besten direkt aus einer Tagesidee.</p></div>';
   return `<header><h1>Editor</h1></header><button class="pri wide" data-new-video="">Neues Video</button>${list}`;
@@ -175,7 +232,10 @@ function viewProject(id: string) {
   const video = videos.get(p.id);
   const clipRows = t.clips
     .map(
-      (c, i) => `<div class="card static"><div class="row between"><b class="trunc">${i + 1}. ${esc(c.name)}</b>${f.has(c.id) ? '' : '<span class="badge no">Datei fehlt</span>'}</div>
+      (
+        c,
+        i,
+      ) => `<div class="card static"><div class="row between"><b class="trunc">${i + 1}. ${esc(c.name)}</b>${f.has(c.id) ? '' : '<span class="badge no">Datei fehlt</span>'}</div>
       <small class="mute">Länge ${formatSeconds(clipLength(c))}</small>
       ${stepper('Start', c.start, `trim:${c.id}:start`)}${stepper('Ende', c.end, `trim:${c.id}:end`)}
       <div class="row"><button class="sm" data-clip="${c.id}:up" ${i === 0 ? 'disabled' : ''}>↑ Nach oben</button><button class="sm" data-clip="${c.id}:down" ${i === t.clips.length - 1 ? 'disabled' : ''}>↓ Nach unten</button><button class="sm danger" data-clip="${c.id}:remove">Entfernen</button></div></div>`,
@@ -183,7 +243,10 @@ function viewProject(id: string) {
     .join('');
   const subRows = t.subtitles
     .map(
-      (s, i) => `<div class="card static"><label>Zeile ${i + 1}<input data-sub="${i}:text" value="${esc(s.text)}" maxlength="200" placeholder="Was wird gesagt?"></label>
+      (
+        s,
+        i,
+      ) => `<div class="card static"><label>Zeile ${i + 1}<input data-sub="${i}:text" value="${esc(s.text)}" maxlength="200" placeholder="Was wird gesagt?"></label>
       <div class="row"><label class="time">von (s)<input inputmode="decimal" data-sub="${i}:start" value="${s.start}"></label><label class="time">bis (s)<input inputmode="decimal" data-sub="${i}:end" value="${s.end}"></label><button class="sm danger" data-sub-remove="${i}">Entfernen</button></div></div>`,
     )
     .join('');
@@ -211,14 +274,26 @@ function stepper(label: string, value: number, key: string) {
 // ---------------- Posten ----------------
 function viewPublishList() {
   const ready = state.projects.filter((p) => videos.has(p.id));
-  return `<header><h1>Veröffentlichen</h1></header><h3>Bereit zum Posten</h3>` +
+  return (
+    `<header><h1>Veröffentlichen</h1></header><h3>Bereit zum Posten</h3>` +
     (ready.length
-      ? ready.map((p) => `<a class="card" href="#posten-${p.id}"><h2>${esc(p.title || 'Unbenanntes Video')}</h2><p class="hook">${esc(p.caption.slice(0, 120))}</p></a>`).join('')
+      ? ready
+          .map(
+            (p) =>
+              `<a class="card" href="#posten-${p.id}"><h2>${esc(p.title || 'Unbenanntes Video')}</h2><p class="hook">${esc(p.caption.slice(0, 120))}</p></a>`,
+          )
+          .join('')
       : '<div class="empty"><p><b>Noch keine fertigen Videos</b></p><p>Erstelle im Editor ein Video. Danach postest du es hier.</p></div>') +
     `<h3>Post-Log</h3>` +
     (state.posts.length
-      ? state.posts.map((x) => `<div class="card static"><div class="row between"><b>${esc(P[x.platform] ?? x.platform)}</b><span class="badge ok">Veröffentlicht</span></div><small class="mute">${esc(x.projectTitle || 'Unbenanntes Video')} · ${new Date(x.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</small></div>`).join('')
-      : '<p class="mute">Noch keine Posts.</p>');
+      ? state.posts
+          .map(
+            (x) =>
+              `<div class="card static"><div class="row between"><b>${esc(P[x.platform] ?? x.platform)}</b><span class="badge ok">Veröffentlicht</span></div><small class="mute">${esc(x.projectTitle || 'Unbenanntes Video')} · ${new Date(x.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</small></div>`,
+          )
+          .join('')
+      : '<p class="mute">Noch keine Posts.</p>')
+  );
 }
 function viewPost(id: string) {
   const p = findProject(id);
@@ -239,7 +314,8 @@ function viewPost(id: string) {
 // ---------------- Einstellungen ----------------
 function viewSettings() {
   const pr = state.profile;
-  const chk = (v: string) => `<label class="check"><input type="checkbox" data-platform="${v}" ${pr.platforms.includes(v) ? 'checked' : ''}> ${P[v]}</label>`;
+  const chk = (v: string) =>
+    `<label class="check"><input type="checkbox" data-platform="${v}" ${pr.platforms.includes(v) ? 'checked' : ''}> ${P[v]}</label>`;
   const key = (name: string, help: string) =>
     `<div class="card static"><div class="row between"><b>${name}</b><span class="badge mute">Nicht hinterlegt</span></div><p class="mute">${help}</p><input type="password" placeholder="Schlüssel einfügen" disabled></div>`;
   return `<header><h1>Einstellungen</h1></header>
@@ -266,7 +342,11 @@ const tabs: [string, string, string][] = [
   ['', 'Heute', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z'],
   ['editor', 'Editor', 'M4 5h16v14H4zM10 9l5 3-5 3z'],
   ['posten', 'Posten', 'M22 2 11 13M22 2l-7 20-4-9-9-4z'],
-  ['einstellungen', 'Einstellungen', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],
+  [
+    'einstellungen',
+    'Einstellungen',
+    'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  ],
 ];
 function route() {
   const h = location.hash.slice(1);
@@ -298,7 +378,10 @@ function render(keepScroll = false) {
   const y = window.scrollY;
   app.innerHTML = `<p class="note">Vorschau: läuft komplett auf deinem Handy, ohne Login. Videoschnitt ist echt. Die vollständige App geht online, sobald das Repo steht.</p>${html}`;
   nav.innerHTML = tabs
-    .map(([k, l, d]) => `<button data-go="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${l}</button>`)
+    .map(
+      ([k, l, d]) =>
+        `<button data-go="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${l}</button>`,
+    )
     .join('');
   if (keepScroll && location.hash === lastHash) window.scrollTo(0, y);
   else window.scrollTo(0, 0);
@@ -343,11 +426,17 @@ document.addEventListener('click', async (e) => {
   if (d.step && p) {
     const [, clip, edge, delta] = d.step.split(':');
     const c = p.timeline.clips.find((x) => x.id === clip)!;
-    return setTimeline(p, trimClip(p.timeline, clip!, edge as 'start', (edge === 'start' ? c.start : c.end) + Number(delta)));
+    return setTimeline(
+      p,
+      trimClip(p.timeline, clip!, edge as 'start', (edge === 'start' ? c.start : c.end) + Number(delta)),
+    );
   }
   if (d.clip && p) {
     const [id, op] = d.clip.split(':');
-    return setTimeline(p, op === 'remove' ? removeClip(p.timeline, id!) : moveClip(p.timeline, id!, op === 'up' ? -1 : 1));
+    return setTimeline(
+      p,
+      op === 'remove' ? removeClip(p.timeline, id!) : moveClip(p.timeline, id!, op === 'up' ? -1 : 1),
+    );
   }
   if (d.subAdd !== undefined && p) return setTimeline(p, addSubtitle(p.timeline));
   if (d.subRemove && p) return setTimeline(p, removeSubtitle(p.timeline, Number(d.subRemove)));
@@ -368,8 +457,12 @@ document.addEventListener('click', async (e) => {
   }
   if (d.saveProfile !== undefined) {
     const pr = state.profile;
-    document.querySelectorAll<HTMLInputElement>('[data-profile]').forEach((i) => ((pr as Record<string, unknown>)[i.dataset.profile!] = i.value.trim()));
-    pr.platforms = [...document.querySelectorAll<HTMLInputElement>('[data-platform]:checked')].map((i) => i.dataset.platform!);
+    document
+      .querySelectorAll<HTMLInputElement>('[data-profile]')
+      .forEach((i) => ((pr as Record<string, unknown>)[i.dataset.profile!] = i.value.trim()));
+    pr.platforms = [...document.querySelectorAll<HTMLInputElement>('[data-platform]:checked')].map(
+      (i) => i.dataset.platform!,
+    );
     if (!pr.platforms.length) pr.platforms = ['instagram'];
     state.ideaStatus = {};
     save();
@@ -396,7 +489,8 @@ document.addEventListener('input', (e) => {
   if (!p) return;
   if (el.dataset.field === 'title') p.title = el.value;
   if (el.dataset.field === 'caption') p.caption = el.value;
-  if (el.dataset.sub?.endsWith(':text')) p.timeline = updateSubtitle(p.timeline, Number(el.dataset.sub.split(':')[0]), { text: el.value });
+  if (el.dataset.sub?.endsWith(':text'))
+    p.timeline = updateSubtitle(p.timeline, Number(el.dataset.sub.split(':')[0]), { text: el.value });
   save();
 });
 
@@ -434,7 +528,11 @@ document.addEventListener('change', async (e) => {
   }
 });
 
-const PHASE: Record<string, string> = { audio: 'Ton wird gemischt', video: 'Bilder werden geschnitten', finalize: 'Datei wird fertiggestellt' };
+const PHASE: Record<string, string> = {
+  audio: 'Ton wird gemischt',
+  video: 'Bilder werden geschnitten',
+  finalize: 'Datei wird fertiggestellt',
+};
 async function renderProject(p: Project) {
   message = null;
   busy = { text: PHASE.audio!, pct: 0 };
@@ -457,7 +555,10 @@ async function renderProject(p: Project) {
     message = { text: `Fertig! Dein Video ist bereit (${(blob.size / 1024 / 1024).toFixed(1)} MB).`, error: false };
   } catch (err) {
     message = {
-      text: err instanceof RenderError && err.code === 'unsupported' ? 'Dieser Browser kann keine Videos erstellen. Bitte Chrome, Edge oder Safari (ab iOS 17) nutzen.' : 'Das Video konnte nicht erstellt werden.',
+      text:
+        err instanceof RenderError && err.code === 'unsupported'
+          ? 'Dieser Browser kann keine Videos erstellen. Bitte Chrome, Edge oder Safari (ab iOS 17) nutzen.'
+          : 'Das Video konnte nicht erstellt werden.',
       error: true,
     };
   } finally {

@@ -16,7 +16,7 @@ Creator:
 - Zielgruppe: ${profile.audienceDescription} (Alter: ${age})
 - Interessen der Zielgruppe: ${profile.interests.join(', ') || 'keine Angabe'}
 - Schmerzpunkte der Zielgruppe: ${profile.painPoints.join(', ') || 'keine Angabe'}
-- Tonalität: ${profile.tone ?? 'locker-professionell'}
+- Tonalität: ${profile.tone ?? 'locker-professionell'}${profile.styleNotes ? `\n- Bisheriger Stil des Creators: ${profile.styleNotes}` : ''}
 - Plattformen: ${profile.platforms.join(', ') || 'instagram, tiktok'}
 
 Beispiel-Referenzen (Stil-Vorbilder):

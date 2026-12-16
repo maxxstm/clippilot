@@ -6,22 +6,23 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
-import { useProfile, useSaveProfile } from '@/features/profile/api';
+import { useActiveBrand, useUpdateBrand } from '@/features/profile/brands';
 import { SECTIONS } from '@/features/profile/ProfileSections';
-import { fromProfileRow, type ProfileRow } from '@/features/profile/schema';
+import { fromBrandRow, type BrandRow } from '@/features/profile/schema';
 import { useProfileForm } from '@/features/profile/useProfileForm';
 
+/** Marke bearbeiten (Nische, Zielgruppe, Stil). Ideen richten sich nach der aktiven Marke. */
 export default function ProfileScreen() {
-  const profile = useProfile();
-  if (profile.isPending) return <LoadingState />;
-  if (profile.isError) return <ErrorState onRetry={() => void profile.refetch()} />;
-  return <ProfileForm row={profile.data} />;
+  const { brand, isPending } = useActiveBrand();
+  if (isPending) return <LoadingState />;
+  if (!brand) return <ErrorState />;
+  return <ProfileForm key={brand.id} row={brand} />;
 }
 
-function ProfileForm({ row }: { row: ProfileRow | null }) {
+function ProfileForm({ row }: { row: BrandRow }) {
   const { t } = useTranslation();
-  const save = useSaveProfile();
-  const form = useProfileForm(fromProfileRow(row));
+  const save = useUpdateBrand();
+  const form = useProfileForm(fromBrandRow(row));
   const [showSaved, setShowSaved] = useState(false);
 
   useEffect(() => {
@@ -32,7 +33,7 @@ function ProfileForm({ row }: { row: ProfileRow | null }) {
 
   const onSave = () => {
     const result = form.validate();
-    if (result.ok) save.mutate({ data: result.data }, { onSuccess: () => setShowSaved(true) });
+    if (result.ok) save.mutate({ id: row.id, data: result.data }, { onSuccess: () => setShowSaved(true) });
   };
 
   return (

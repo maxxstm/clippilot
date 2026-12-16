@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   emptyProfileForm,
-  fromProfileRow,
+  fromBrandRow,
   isOnboarded,
   splitList,
-  toProfileUpdate,
+  toBrandValues,
   validateProfile,
   type ProfileFormValues,
+  type BrandRow,
   type ProfileRow,
 } from './schema';
 
@@ -38,7 +39,7 @@ describe('validateProfile', () => {
     if (!r.ok) return;
     expect(r.data.ageMin).toBe(25);
     expect(r.data.interests).toEqual(['Ernährung', 'Laufen', 'laufen']);
-    expect(toProfileUpdate(r.data)).toMatchObject({
+    expect(toBrandValues(r.data)).toMatchObject({
       niche: 'Fitness für Berufstätige',
       audience_age_min: 25,
       audience_age_max: 40,
@@ -76,10 +77,11 @@ describe('validateProfile', () => {
   });
 });
 
-describe('fromProfileRow / isOnboarded', () => {
-  const row: ProfileRow = {
+describe('fromBrandRow / toBrandValues / isOnboarded', () => {
+  const brand: BrandRow = {
+    id: 'b1',
     user_id: 'u1',
-    display_name: null,
+    name: 'Kochen',
     niche: 'Kochen',
     audience_description: 'Studis',
     audience_age_min: 18,
@@ -88,26 +90,52 @@ describe('fromProfileRow / isOnboarded', () => {
     audience_pain_points: [],
     tone: null,
     platforms: ['youtube', 'unbekannt'],
-    posting_frequency_per_week: null,
+    posting_frequency_per_week: 3,
     language: 'de',
+    style_notes: null,
+    created_at: '',
+    updated_at: '',
+  };
+  const profile: ProfileRow = {
+    user_id: 'u1',
+    display_name: null,
+    language: 'de',
+    plan: 'free',
+    active_brand_id: null,
     onboarding_completed_at: null,
     created_at: '',
     updated_at: '',
   };
 
-  it('mappt DB-Zeile auf Formularwerte und filtert unbekannte Plattformen', () => {
-    expect(fromProfileRow(row)).toMatchObject({
+  it('mappt Marke auf Formularwerte und filtert unbekannte Plattformen', () => {
+    expect(fromBrandRow(brand)).toMatchObject({
+      displayName: '',
       niche: 'Kochen',
       ageMin: '18',
       ageMax: '',
       platforms: ['youtube'],
+      frequency: '3',
     });
-    expect(fromProfileRow(null)).toEqual(emptyProfileForm);
+    expect(fromBrandRow(null)).toEqual(emptyProfileForm);
   });
 
-  it('erkennt abgeschlossenes Onboarding', () => {
-    expect(isOnboarded(row)).toBe(false);
-    expect(isOnboarded({ ...row, onboarding_completed_at: '2026-12-15T00:00:00Z' })).toBe(true);
+  it('benennt Marke ohne Namen nach der Nische', () => {
+    const r = validateProfile({
+      ...emptyProfileForm,
+      niche: 'Kochen',
+      audienceDescription: 'Studis',
+      platforms: ['tiktok'],
+    });
+    if (!r.ok) throw new Error('ungültig');
+    expect(toBrandValues(r.data)).toMatchObject({ name: 'Kochen', niche: 'Kochen', posting_frequency_per_week: 3 });
+  });
+
+  it('braucht abgeschlossenes Onboarding und aktive Marke', () => {
+    expect(isOnboarded(profile)).toBe(false);
+    expect(isOnboarded({ ...profile, onboarding_completed_at: '2026-12-15T00:00:00Z' })).toBe(false);
+    expect(isOnboarded({ ...profile, onboarding_completed_at: '2026-12-15T00:00:00Z', active_brand_id: 'b1' })).toBe(
+      true,
+    );
     expect(isOnboarded(undefined)).toBe(false);
   });
 });

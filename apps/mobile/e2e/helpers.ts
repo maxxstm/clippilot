@@ -29,12 +29,14 @@ export async function loginWithCode(page: Page, request: APIRequestContext, emai
 }
 
 export async function completeOnboarding(page: Page, niche = 'Fitness für Berufstätige') {
-  await expect(page.getByText('Schritt 1 von 3')).toBeVisible();
-  await page.getByLabel('Nische').fill(niche);
+  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeVisible();
+  await page.getByLabel('Nische', { exact: true }).fill(niche);
   await page.getByRole('button', { name: 'Weiter' }).click();
   await page.getByLabel('Wer ist deine Zielgruppe?').fill('Angestellte mit wenig Zeit');
   await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('checkbox', { name: 'Instagram' }).click();
-  await page.getByRole('checkbox', { name: 'TikTok' }).click();
+  // Instagram, TikTok und YouTube sind vorausgewählt
+  await page.getByRole('checkbox', { name: 'YouTube' }).click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('radio', { name: /5/ }).click();
   await page.getByRole('button', { name: 'Los geht’s' }).click();
 }

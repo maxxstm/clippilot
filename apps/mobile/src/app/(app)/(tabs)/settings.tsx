@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
@@ -19,6 +19,7 @@ import {
   useSocialAccounts,
 } from '@/features/settings/api';
 import { SecretRow } from '@/features/settings/SecretRow';
+import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { envResult } from '@/lib/env';
 
 type IgResult = 'verbunden' | 'fehler' | 'abgebrochen';
@@ -45,10 +46,11 @@ export default function SettingsScreen() {
 
   return (
     <Screen edges={['left', 'right']}>
+      <BrandSwitcher />
+
       <View style={styles.section}>
         <AppText variant="heading">{t('settings.account')}</AppText>
         <AppText variant="muted">{t('settings.signedInAs', { email: session?.user.email ?? '' })}</AppText>
-        <Button label={t('settings.profile')} variant="secondary" onPress={() => router.push('/profile')} />
       </View>
 
       <View style={styles.section}>

@@ -1,20 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useActiveBrandId } from '@/features/profile/api';
 import { requireSupabase } from '@/lib/supabase';
 
 export type SharePlatform = 'tiktok' | 'youtube';
 
 export function usePosts() {
   const { session } = useAuth();
+  const brandId = useActiveBrandId();
   return useQuery({
-    queryKey: ['posts', session?.user.id],
-    enabled: Boolean(session),
+    queryKey: ['posts', brandId],
+    enabled: Boolean(session && brandId),
     refetchInterval: (q) => (q.state.data?.some((p) => p.status === 'scheduled') ? 10_000 : false),
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('posts')
         .select('id, platform, status, method, permalink, published_at, created_at, error, project_id, projects(title)')
+        .eq('brand_id', brandId as string)
         .order('created_at', { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -26,6 +29,7 @@ export function usePosts() {
 /** Manuell (per Teilen-Menü) gepostet → im Log festhalten. */
 export function useMarkPosted() {
   const { session } = useAuth();
+  const brandId = useActiveBrandId();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (p: {
@@ -38,6 +42,7 @@ export function useMarkPosted() {
         .from('posts')
         .insert({
           user_id: session?.user.id as string,
+          brand_id: brandId ?? null,
           project_id: p.projectId,
           platform: p.platform,
           status: 'published',

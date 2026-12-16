@@ -23,6 +23,7 @@ const profile: CreatorProfile = {
 };
 
 const profileRow: ProfileRow = {
+  brand_id: 'b1',
   user_id: 'u1',
   display_name: 'Lisa',
   niche: profile.niche,

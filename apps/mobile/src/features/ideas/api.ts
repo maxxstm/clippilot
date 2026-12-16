@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useActiveBrandId } from '@/features/profile/api';
 import { requireSupabase } from '@/lib/supabase';
 
 import { berlinDate } from './date';
@@ -8,21 +9,23 @@ import type { Idea, IdeaStatus } from './model';
 
 const SELECT = '*, idea_references(id, url, platform, creator_handle, why_it_works)';
 
-export const todayIdeasKey = (userId: string | undefined, date: string) => ['ideas', userId, date] as const;
+export const todayIdeasKey = (brandId: string | undefined, date: string) => ['ideas', brandId, date] as const;
 
 export function useTodayIdeas() {
   const { session } = useAuth();
-  const userId = session?.user.id;
+  const brandId = useActiveBrandId();
   const date = berlinDate();
   return useQuery({
-    queryKey: todayIdeasKey(userId, date),
-    enabled: Boolean(userId),
+    queryKey: todayIdeasKey(brandId, date),
+    enabled: Boolean(session && brandId),
     queryFn: async (): Promise<Idea[]> => {
       const { data, error } = await requireSupabase()
         .from('daily_ideas')
         .select(SELECT)
+        .eq('brand_id', brandId as string)
         .eq('idea_date', date)
-        .order('position');
+        .order('position', { nullsFirst: false })
+        .order('created_at');
       if (error) throw error;
       return (data ?? []) as Idea[];
     },

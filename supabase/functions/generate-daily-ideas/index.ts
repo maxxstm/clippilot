@@ -24,8 +24,14 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-const PROFILE_COLUMNS =
-  'user_id, display_name, niche, audience_description, audience_age_min, audience_age_max, audience_interests, audience_pain_points, tone, platforms, language, onboarding_completed_at';
+const BRAND_COLUMNS =
+  'id, user_id, name, niche, audience_description, audience_age_min, audience_age_max, audience_interests, audience_pain_points, tone, platforms, language, style_notes, profiles!inner(onboarding_completed_at)';
+
+type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_completed_at'> & {
+  id: string;
+  name: string;
+  profiles: { onboarding_completed_at: string | null };
+};
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -52,11 +58,12 @@ Deno.serve(async (req) => {
 
   const date = berlinDate();
   const repo: IdeasRepository = {
-    async hasIdeas(userId, d) {
+    async hasIdeas(brandId, d) {
       const { count, error } = await admin
         .from('daily_ideas')
         .select('id', { count: 'exact', head: true })
-        .eq('user_id', userId)
+        .eq('brand_id', brandId)
+        .eq('source', 'daily')
         .eq('idea_date', d);
       if (error) throw error;
       return (count ?? 0) > 0;
@@ -72,10 +79,19 @@ Deno.serve(async (req) => {
     },
   };
 
-  let profilesQuery = admin.from('profiles').select(PROFILE_COLUMNS).not('onboarding_completed_at', 'is', null);
-  if (onlyUserId) profilesQuery = profilesQuery.eq('user_id', onlyUserId);
-  const { data: profiles, error: profileError } = await profilesQuery;
-  if (profileError) return json({ error: 'profiles_failed' }, 500);
+  // Jede Marke bekommt eigene Tagesideen (D-039); Kontodaten über den FK brands.user_id → profiles
+  let brandsQuery = admin.from('brands').select(BRAND_COLUMNS).not('profiles.onboarding_completed_at', 'is', null);
+  if (onlyUserId) brandsQuery = brandsQuery.eq('user_id', onlyUserId);
+  const { data: brands, error: brandError } = await brandsQuery;
+  if (brandError) return json({ error: 'brands_failed' }, 500);
+  const profiles: ProfileRow[] = ((brands ?? []) as unknown as BrandQueryRow[]).map(
+    ({ id, name, profiles: p, ...b }) => ({
+      ...b,
+      brand_id: id,
+      display_name: name,
+      onboarding_completed_at: p.onboarding_completed_at,
+    }),
+  );
 
   let viralCache: ViralRow[] | null = null;
   // Schlüssel aus Function-Secrets oder aus den App-Einstellungen (Vault, D-035)
@@ -85,7 +101,7 @@ Deno.serve(async (req) => {
 
   const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
 
-  for (const row of (profiles ?? []) as ProfileRow[]) {
+  for (const row of profiles) {
     const table = new TableViralSource(async () => {
       if (!viralCache) {
         const { data, error } = await admin
@@ -114,7 +130,7 @@ Deno.serve(async (req) => {
     try {
       results.push(await generateForUser({ repo, generator, viral, log: console.warn }, row, date));
     } catch (err) {
-      console.error(`Ideen für ${row.user_id} fehlgeschlagen`, err);
+      console.error(`Ideen für Marke ${row.brand_id} fehlgeschlagen`, err);
       results.push({ userId: row.user_id, status: 'skipped' });
     }
   }

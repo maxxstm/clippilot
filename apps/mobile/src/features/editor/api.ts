@@ -3,6 +3,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { captionWithHashtags } from '@/features/ideas/model';
+import { useActiveBrandId } from '@/features/profile/api';
 import type { Json } from '@/lib/database.types';
 import { requireSupabase } from '@/lib/supabase';
 
@@ -15,13 +16,15 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export function useProjects() {
   const { session } = useAuth();
+  const brandId = useActiveBrandId();
   return useQuery({
-    queryKey: ['projects', session?.user.id],
-    enabled: Boolean(session),
+    queryKey: ['projects', brandId],
+    enabled: Boolean(session && brandId),
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('projects')
         .select('id, title, status, output_path, rendered_at, created_at, caption')
+        .eq('brand_id', brandId as string)
         .neq('status', 'archived')
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -48,6 +51,7 @@ export function useProject(id: string | undefined) {
 
 export function useCreateProject() {
   const { session } = useAuth();
+  const brandId = useActiveBrandId();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (ideaId?: string) => {
@@ -67,7 +71,13 @@ export function useCreateProject() {
       }
       const { data, error } = await db
         .from('projects')
-        .insert({ user_id: session?.user.id as string, idea_id: ideaId ?? null, title, caption })
+        .insert({
+          user_id: session?.user.id as string,
+          brand_id: brandId ?? null,
+          idea_id: ideaId ?? null,
+          title,
+          caption,
+        })
         .select('id')
         .single();
       if (error) throw error;

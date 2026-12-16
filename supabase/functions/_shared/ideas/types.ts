@@ -16,6 +16,8 @@ export type CreatorProfile = {
   tone: string | null;
   platforms: string[];
   language: 'de' | 'en';
+  /** Stil aus der Konto-Analyse (optional) */
+  styleNotes?: string | null;
 };
 
 export type ViralReference = {

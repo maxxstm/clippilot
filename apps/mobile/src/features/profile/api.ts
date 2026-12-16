@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { requireSupabase } from '@/lib/supabase';
 
-import { toProfileUpdate, type ProfileFormOutput, type ProfileRow } from './schema';
+import type { ProfileRow } from './schema';
 
 export const profileQueryKey = (userId: string | undefined) => ['profile', userId] as const;
 
@@ -25,26 +25,7 @@ export function useProfile() {
   });
 }
 
-export function useSaveProfile() {
-  const { session } = useAuth();
-  const userId = session?.user.id;
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ data, completeOnboarding }: { data: ProfileFormOutput; completeOnboarding?: boolean }) => {
-      if (!userId) throw new Error('Nicht angemeldet');
-      const update = toProfileUpdate(data);
-      if (completeOnboarding) update.onboarding_completed_at = new Date().toISOString();
-      const { data: row, error } = await requireSupabase()
-        .from('profiles')
-        .update(update)
-        .eq('user_id', userId)
-        .select('*')
-        .single();
-      if (error) throw error;
-      return row;
-    },
-    onSuccess: (row) => {
-      queryClient.setQueryData(profileQueryKey(userId), row);
-    },
-  });
+/** ID der aktiven Marke; Ideen, Videos und Posts werden danach gefiltert (D-039). */
+export function useActiveBrandId(): string | undefined {
+  return useProfile().data?.active_brand_id ?? undefined;
 }

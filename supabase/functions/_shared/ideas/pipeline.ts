@@ -1,7 +1,9 @@
 import { generateWithFallback } from './factory.ts';
 import type { CreatorProfile, IdeaGenerator, ViralSource } from './types.ts';
 
+/** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
 export type ProfileRow = {
+  brand_id: string;
   user_id: string;
   display_name: string | null;
   niche: string | null;
@@ -14,10 +16,13 @@ export type ProfileRow = {
   platforms: string[];
   language: string;
   onboarding_completed_at: string | null;
+  style_notes?: string | null;
 };
 
 export type IdeaInsert = {
   user_id: string;
+  brand_id: string;
+  source: 'daily';
   idea_date: string;
   position: number;
   title: string;
@@ -43,7 +48,7 @@ export type ReferenceInsert = {
 
 /** Datenzugriff, den die Pipeline braucht (in der Edge Function per service_role umgesetzt). */
 export interface IdeasRepository {
-  hasIdeas(userId: string, date: string): Promise<boolean>;
+  hasIdeas(brandId: string, date: string): Promise<boolean>;
   insertIdeas(rows: IdeaInsert[]): Promise<{ id: string; position: number }[]>;
   insertReferences(rows: ReferenceInsert[]): Promise<void>;
 }
@@ -61,12 +66,13 @@ export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
     tone: row.tone,
     platforms: row.platforms,
     language: row.language === 'en' ? 'en' : 'de',
+    styleNotes: row.style_notes ?? null,
   };
 }
 
 export type RunResult = { userId: string; status: 'created' | 'skipped' | 'incomplete_profile'; generator?: string };
 
-/** Erzeugt die 3 Tagesideen eines Nutzers. Idempotent: existieren schon Ideen, passiert nichts. */
+/** Erzeugt die 3 Tagesideen einer Marke. Idempotent: existieren schon Ideen, passiert nichts. */
 export async function generateForUser(
   deps: { repo: IdeasRepository; generator: IdeaGenerator; viral: ViralSource; log?: (msg: string) => void },
   row: ProfileRow,
@@ -74,7 +80,7 @@ export async function generateForUser(
 ): Promise<RunResult> {
   const profile = toCreatorProfile(row);
   if (!profile) return { userId: row.user_id, status: 'incomplete_profile' };
-  if (await deps.repo.hasIdeas(row.user_id, date)) return { userId: row.user_id, status: 'skipped' };
+  if (await deps.repo.hasIdeas(row.brand_id, date)) return { userId: row.user_id, status: 'skipped' };
 
   const references = await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
   const { generator, ideas } = await generateWithFallback(deps.generator, { profile, date, references }, (err) =>
@@ -84,6 +90,8 @@ export async function generateForUser(
   const inserted = await deps.repo.insertIdeas(
     ideas.map((idea, i) => ({
       user_id: row.user_id,
+      brand_id: row.brand_id,
+      source: 'daily' as const,
       idea_date: date,
       position: i + 1,
       title: idea.title,
