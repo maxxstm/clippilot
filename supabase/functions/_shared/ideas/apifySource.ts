@@ -29,6 +29,8 @@ export function toReference(item: ApifyReel): ViralReference | null {
     comments: num(item.commentsCount, item.commentCount),
     shares: num(item.sharesCount, item.shareCount),
     transcript: str(item.transcript)?.slice(0, 3000) ?? null,
+    videoUrl: str(item.videoUrl, item.video_url),
+    thumbnailUrl: str(item.displayUrl, item.thumbnailUrl, item.coverUrl),
   };
 }
 

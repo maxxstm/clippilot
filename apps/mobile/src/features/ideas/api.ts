@@ -9,7 +9,7 @@ import type { Idea, IdeaStatus } from './model';
 import { postingStats, type IdeaProject } from './progress';
 
 const SELECT =
-  '*, idea_references(id, url, platform, creator_handle, why_it_works, is_source, title, view_count, like_count, comment_count, share_count)';
+  '*, idea_references(id, url, platform, creator_handle, why_it_works, is_source, title, view_count, like_count, comment_count, share_count, video_url, thumbnail_url)';
 
 export const todayIdeasKey = (brandId: string | undefined, date: string) => ['ideas', brandId, date] as const;
 

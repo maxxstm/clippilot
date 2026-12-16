@@ -42,6 +42,9 @@ export type ViralReference = {
   shares?: number | null;
   /** Gesprochener Text des Videos, Grundlage für Skript und Schnitt */
   transcript?: string | null;
+  /** Direkte Medien-Links (Instagram-CDN, laufen ab) – werden vor dem Speichern gespiegelt (D-049) */
+  videoUrl?: string | null;
+  thumbnailUrl?: string | null;
 };
 
 /** Strukturierte Ausgabe pro Idee – jede Implementierung muss genau das liefern (Zod-geprüft). */

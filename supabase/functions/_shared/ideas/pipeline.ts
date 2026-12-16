@@ -1,4 +1,5 @@
 import { generateWithFallback } from './factory.ts';
+import { mirrorReelMedia, type MediaStore, type MirroredMedia } from './reelMedia.ts';
 import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralReference, ViralSource } from './types.ts';
 
 /** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
@@ -50,6 +51,7 @@ export function refRow(
   ref: ViralReference,
   why: string | null,
   isSource: boolean,
+  media?: MirroredMedia,
 ): ReferenceInsert {
   return {
     user_id: userId,
@@ -64,6 +66,8 @@ export function refRow(
     like_count: ref.likes ?? null,
     comment_count: ref.comments ?? null,
     share_count: ref.shares ?? null,
+    video_url: media?.videoUrl ?? null,
+    thumbnail_url: media?.thumbnailUrl ?? null,
   };
 }
 
@@ -80,6 +84,8 @@ export type ReferenceInsert = {
   like_count?: number | null;
   comment_count?: number | null;
   share_count?: number | null;
+  video_url?: string | null;
+  thumbnail_url?: string | null;
 };
 
 /** Datenzugriff, den die Pipeline braucht (in der Edge Function per service_role umgesetzt). */
@@ -112,7 +118,15 @@ export type RunResult = { userId: string; status: 'created' | 'skipped' | 'incom
 
 /** Erzeugt die 3 Tagesideen einer Marke. Idempotent: existieren schon Ideen, passiert nichts. */
 export async function generateForUser(
-  deps: { repo: IdeasRepository; generator: IdeaGenerator; viral: ViralSource; log?: (msg: string) => void },
+  deps: {
+    repo: IdeasRepository;
+    generator: IdeaGenerator;
+    viral: ViralSource;
+    log?: (msg: string) => void;
+    /** Spiegelt Video + Vorschaubild der Vorlagen in den eigenen Speicher (D-049) */
+    media?: MediaStore;
+    fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
+  },
   row: ProfileRow,
   date: string,
 ): Promise<RunResult> {
@@ -160,11 +174,15 @@ export async function generateForUser(
   for (const { id, position } of inserted) {
     const pos = (position ?? 1) - 1;
     const idea = ideas[pos];
-    references.forEach((ref, i) => {
+    for (const [i, ref] of references.entries()) {
       const isSource = sourced ? i === pos : false;
-      if (sourced && !isSource) return;
-      refRows.push(refRow(row.user_id, id, ref, idea?.referenceNotes[i] || ref.notes, isSource));
-    });
+      if (sourced && !isSource) continue;
+      const media =
+        isSource && deps.media && (ref.videoUrl || ref.thumbnailUrl)
+          ? await mirrorReelMedia(ref, `${row.brand_id}/${date}-${pos + 1}`, deps.media, deps.fetchImpl)
+          : undefined;
+      refRows.push(refRow(row.user_id, id, ref, idea?.referenceNotes[i] || ref.notes, isSource, media));
+    }
   }
   if (refRows.length) await deps.repo.insertReferences(refRows);
   return { userId: row.user_id, status: 'created', generator };

@@ -79,9 +79,11 @@ describe('Apify-Reels', () => {
   });
 
   it('hängt pro Idee genau ihr Quell-Video mit Kennzahlen an und nennt es im Prompt', async () => {
-    const sources = [reel('anna', 'A1xxxx', 400000), reel('ben', 'B1xxxx', 300000), reel('cem', 'C1xxxx', 200000)].map(
-      (x) => toReference(x)!,
-    );
+    const sources = [
+      reel('anna', 'A1xxxx', 400000),
+      reel('ben', 'B1xxxx', 300000, { videoUrl: 'https://cdn.ig/b.mp4' }),
+      reel('cem', 'C1xxxx', 200000),
+    ].map((x) => toReference(x)!);
     const refs: ReferenceInsert[] = [];
     const repo: IdeasRepository = {
       hasIdeas: async () => false,
@@ -107,7 +109,13 @@ describe('Apify-Reels', () => {
       onboarding_completed_at: '2026-12-16',
     };
     await generateForUser(
-      { repo, generator: new DemoIdeaGenerator(), viral: { findForNiche: async () => sources } },
+      {
+        repo,
+        generator: new DemoIdeaGenerator(),
+        viral: { findForNiche: async () => sources },
+        media: { save: async (path) => `https://store/${path}` },
+        fetchImpl: async () => new Response(new Uint8Array(8), { headers: { 'content-type': 'video/mp4' } }),
+      },
       row,
       '2026-12-16',
     );
@@ -117,7 +125,9 @@ describe('Apify-Reels', () => {
       url: 'https://www.instagram.com/reel/B1xxxx/',
       view_count: 300000,
       share_count: 30,
+      video_url: 'https://store/b1/2026-12-16-2.mp4',
     });
+    expect(refs.find((r) => r.idea_id === 'i1')?.video_url).toBeNull();
     const prompt = buildIdeaPrompt(
       {
         displayName: null,

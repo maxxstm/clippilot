@@ -23,6 +23,8 @@ export type IdeaReference = Pick<
   | 'like_count'
   | 'comment_count'
   | 'share_count'
+  | 'video_url'
+  | 'thumbnail_url'
 >;
 export type Idea = Tables<'daily_ideas'> & { idea_references: IdeaReference[] };
 

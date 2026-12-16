@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import * as reelModule from './reel';
 import { instagramEmbedUrl, kpiLine, sourceVideo, youtubeEmbedUrl } from './reel';
 
 describe('Quell-Video der Idee', () => {
@@ -36,5 +37,24 @@ describe('Quell-Video der Idee', () => {
         share_count: null,
       }).replace(/[\u00a0\u202f]/g, ' '),
     ).toBe('👁 2,4 Mio.  ❤ 120.000  💬 950');
+  });
+});
+
+describe('sourceMedia', () => {
+  it('nimmt Video und Vorschaubild der Vorlage', () => {
+    const { sourceMedia } = reelModule;
+    expect(
+      sourceMedia([
+        { url: 'a', platform: 'instagram', video_url: 'https://x/v.mp4' },
+        {
+          url: 'b',
+          platform: 'instagram',
+          is_source: true,
+          video_url: 'https://x/s.mp4',
+          thumbnail_url: 'https://x/s.jpg',
+        },
+      ]),
+    ).toEqual({ video: 'https://x/s.mp4', poster: 'https://x/s.jpg' });
+    expect(sourceMedia([{ url: 'b', platform: 'instagram', is_source: true }])).toBeNull();
   });
 });

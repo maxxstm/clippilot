@@ -8,7 +8,8 @@ import { useTheme } from '@/theme/useTheme';
 
 import type { Idea } from './model';
 import { IDEA_STEPS, ideaProgress, type IdeaProject } from './progress';
-import { kpiLine, sourceVideo } from './reel';
+import { kpiLine, sourceMedia, sourceVideo } from './reel';
+import { ReelBackground } from './ReelBackground';
 import { ReelEmbed } from './ReelEmbed';
 
 /** Drei Farbwelten für die drei Tagesideen (dunkel, Neon-Kante unten). */
@@ -37,7 +38,9 @@ export function IdeaHeroCard({
   const accent = [colors.primary, colors.accentPink, colors.accentCyan][index % 3] ?? colors.primary;
   const height = Math.round(width * 1.42);
   // Virales Quell-Video, aus dem die Idee abgeleitet ist (D-047); nur im Web einbettbar
-  const source = Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
+  // Bevorzugt: gespiegeltes Video als Hintergrund (D-049), sonst eingebetteter Player
+  const media = sourceMedia(idea.idea_references);
+  const source = !media && Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
   const reel = source?.embed ?? null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
   const kpiRef = idea.idea_references.find((r) => r.is_source) ?? source?.ref;
@@ -67,6 +70,16 @@ export function IdeaHeroCard({
         end={{ x: 0.4, y: 1 }}
         style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
       />
+      {media ? (
+        <>
+          <ReelBackground video={media.video} poster={media.poster} />
+          <LinearGradient
+            colors={['rgba(11,11,18,0.55)', 'rgba(11,11,18,0.05)', 'rgba(11,11,18,0.92)']}
+            locations={[0, 0.35, 0.8]}
+            style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
+          />
+        </>
+      ) : null}
       {reel ? (
         <View
           testID="idea-reel"

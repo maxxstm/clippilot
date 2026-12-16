@@ -26,7 +26,15 @@ export type SourceRef = {
   like_count?: number | null;
   comment_count?: number | null;
   share_count?: number | null;
+  video_url?: string | null;
+  thumbnail_url?: string | null;
 };
+
+/** Gespiegeltes Video + Vorschaubild der Vorlage (D-049) – läuft als Kachel-Hintergrund. */
+export function sourceMedia(refs: readonly SourceRef[]): { video: string | null; poster: string | null } | null {
+  const ref = refs.find((r) => r.is_source && (r.video_url || r.thumbnail_url));
+  return ref ? { video: ref.video_url ?? null, poster: ref.thumbnail_url ?? null } : null;
+}
 
 /** Das Quell-Video einer Idee (aus dem sie abgeleitet ist), sonst das erste einbettbare Video. */
 export function sourceVideo<T extends SourceRef>(refs: readonly T[]): { ref: T; embed: string } | null {

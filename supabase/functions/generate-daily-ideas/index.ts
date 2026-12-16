@@ -15,6 +15,9 @@ import {
 } from '../_shared/ideas/pipeline.ts';
 import type { ViralSource } from '../_shared/ideas/types.ts';
 import { ApifyReelSource, apifyTarget } from '../_shared/ideas/apifySource.ts';
+import type { MediaStore } from '../_shared/ideas/reelMedia.ts';
+
+const REEL_MEDIA_DAYS = 14;
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { CombinedViralSource, YouTubeShortsViralSource } from '../_shared/ideas/youtubeViralSource.ts';
 
@@ -63,6 +66,28 @@ Deno.serve(async (req) => {
   }
 
   const date = berlinDate();
+  // Vorlagen-Videos der Kacheln: Kopie im öffentlichen Bucket reel-media, 14 Tage aufbewahrt (D-049)
+  const media: MediaStore = {
+    async save(path, bytes, contentType) {
+      const bucket = admin.storage.from('reel-media');
+      const { error } = await bucket.upload(path, bytes, { contentType, upsert: true });
+      if (error) throw error;
+      return bucket.getPublicUrl(path).data.publicUrl;
+    },
+  };
+  const pruneReelMedia = async (brandId: string, today: string) => {
+    try {
+      const cutoff = new Date(`${today}T00:00:00Z`);
+      cutoff.setUTCDate(cutoff.getUTCDate() - REEL_MEDIA_DAYS);
+      const keep = cutoff.toISOString().slice(0, 10);
+      const bucket = admin.storage.from('reel-media');
+      const { data } = await bucket.list(brandId, { limit: 1000 });
+      const old = (data ?? []).filter((f) => f.name.slice(0, 10) < keep).map((f) => `${brandId}/${f.name}`);
+      if (old.length) await bucket.remove(old);
+    } catch (err) {
+      console.warn('Aufräumen reel-media fehlgeschlagen', err);
+    }
+  };
   const repo: IdeasRepository = {
     async hasIdeas(brandId, d) {
       const { count, error } = await admin
@@ -184,7 +209,8 @@ Deno.serve(async (req) => {
             )
           : table;
     try {
-      results.push(await generateForUser({ repo, generator, viral, log: console.warn }, row, date));
+      await pruneReelMedia(row.brand_id, date);
+      results.push(await generateForUser({ repo, generator, viral, log: console.warn, media }, row, date));
     } catch (err) {
       console.error(`Ideen für Marke ${row.brand_id} fehlgeschlagen`, err);
       results.push({ userId: row.user_id, status: 'skipped' });
