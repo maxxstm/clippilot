@@ -1,10 +1,11 @@
-import type { CreatorProfile, ViralReference } from './types.ts';
+import type { CreatorProfile, SeriesFormat, ViralReference } from './types.ts';
 
 export function buildIdeaPrompt(
   profile: CreatorProfile,
   date: string,
   references: ViralReference[],
   topic?: string,
+  format?: SeriesFormat,
 ): string {
   const lang = profile.language === 'en' ? 'Englisch' : 'Deutsch (Du-Form)';
   const age =
@@ -13,7 +14,7 @@ export function buildIdeaPrompt(
     ? references.map((r, i) => `${i + 1}. ${r.platform}: ${r.url}${r.notes ? ` – ${r.notes}` : ''}`).join('\n')
     : 'keine';
   return `Du bist ein erfahrener Short-Form-Video-Stratege für den DACH-Markt.
-Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}
+Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}${format ? `\nIdee 1 ist Part ${format.part} von ${format.parts} der wiederkehrenden Serie "${format.name.replace(/"/g, "'")}". Der title beginnt mit "${format.name.replace(/"/g, "'")} – Part ${format.part}".${format.intro ? ` Der hook ist immer dieser feste Einstieg (sinngemäß angepasst): "${format.intro.replace(/"/g, "'")}".` : ''}${format.style ? ` Videostil der Serie: ${format.style}.` : ''} Die Ideen 2 und 3 sind frei und gehören nicht zur Serie.` : ''}
 
 Creator:
 - Name/Marke: ${profile.displayName ?? 'unbekannt'}

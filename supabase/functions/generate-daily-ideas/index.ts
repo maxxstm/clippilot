@@ -6,7 +6,13 @@ import { createClient } from '@supabase/supabase-js';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
-import { generateForUser, type IdeasRepository, type ProfileRow, type RunResult } from '../_shared/ideas/pipeline.ts';
+import {
+  generateForUser,
+  type FormatRow,
+  type IdeasRepository,
+  type ProfileRow,
+  type RunResult,
+} from '../_shared/ideas/pipeline.ts';
 import type { ViralSource } from '../_shared/ideas/types.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { CombinedViralSource, YouTubeShortsViralSource } from '../_shared/ideas/youtubeViralSource.ts';
@@ -76,6 +82,10 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('idea_references').insert(rows);
       if (error) throw error;
     },
+    async advanceFormat(formatId, nextPart) {
+      const { error } = await admin.from('brand_formats').update({ next_part: nextPart }).eq('id', formatId);
+      if (error) throw error;
+    },
   };
 
   // Jede Marke bekommt eigene Tagesideen (D-039); Kontodaten über den FK brands.user_id → profiles
@@ -97,11 +107,27 @@ Deno.serve(async (req) => {
     if (brandError) return json({ error: 'brands_failed' }, 500);
     brands = (data ?? []) as unknown as BrandQueryRow[];
   }
+  // Pro Nische das älteste aktive Format: dessen nächster Part wird Idee 1 (Plan: 1 von 3 Ideen)
+  const formatByBrand = new Map<string, FormatRow>();
+  if (brands.length > 0) {
+    const { data: formats, error: formatError } = await admin
+      .from('brand_formats')
+      .select('id, brand_id, name, intro, style, parts, next_part')
+      .eq('active', true)
+      .in(
+        'brand_id',
+        brands.map((b) => b.id),
+      )
+      .order('created_at');
+    if (formatError) return json({ error: 'formats_failed' }, 500);
+    for (const { brand_id, ...f } of formats ?? []) if (!formatByBrand.has(brand_id)) formatByBrand.set(brand_id, f);
+  }
   const profiles: ProfileRow[] = brands.map(({ id, name, ...b }) => ({
     ...b,
     brand_id: id,
     display_name: name,
     onboarding_completed_at: completedAt.get(b.user_id) ?? null,
+    format: formatByBrand.get(id) ?? null,
   }));
 
   let viralCache: ViralRow[] | null = null;
@@ -125,7 +151,8 @@ Deno.serve(async (req) => {
       const { data: own } = await admin
         .from('viral_references')
         .select('niche, url, platform, creator_handle, notes, user_id')
-        .eq('user_id', row.user_id);
+        .eq('user_id', row.user_id)
+        .or(`brand_id.is.null,brand_id.eq.${row.brand_id}`);
       return [...((own ?? []) as ViralRow[]), ...viralCache];
     });
     // Automatisch + kostenlos: bis zu 2 aktuelle virale YouTube Shorts, Rest aus der kuratierten Liste (D-031)

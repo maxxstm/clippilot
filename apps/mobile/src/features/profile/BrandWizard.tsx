@@ -21,7 +21,7 @@ const STEP_FIELDS: Record<Step, (keyof ProfileFormValues)[]> = {
   platforms: ['platforms'],
   frequency: ['frequency'],
 };
-const MAIN_PLATFORMS: Platform[] = ['instagram', 'tiktok', 'youtube'];
+const MAIN_PLATFORMS: Platform[] = ['instagram', 'tiktok', 'youtube', 'snapchat'];
 const FREQUENCIES = ['2', '3', '5', '7'];
 const NICHE_SUGGESTIONS = ['Fitness', 'Food', 'Business', 'Beauty', 'Reisen', 'Finanzen', 'Tech'];
 
@@ -29,7 +29,7 @@ const NICHE_SUGGESTIONS = ['Fitness', 'Food', 'Business', 'Beauty', 'Reisen', 'F
 export function BrandWizard({ completeOnboarding, onDone }: { completeOnboarding?: boolean; onDone?: () => void }) {
   const { t } = useTranslation();
   const create = useCreateBrand();
-  const form = useProfileForm({ ...emptyProfileForm, platforms: MAIN_PLATFORMS });
+  const form = useProfileForm({ ...emptyProfileForm, platforms: MAIN_PLATFORMS.filter((p) => p !== 'snapchat') });
   const [index, setIndex] = useState(0);
   const { colors, radius } = useTheme();
 

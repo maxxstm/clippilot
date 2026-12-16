@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(52);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -140,6 +140,32 @@ select throws_ok(
 select lives_ok(
   $$insert into public.daily_ideas (user_id, idea_date, source, title) values ('00000000-0000-0000-0000-00000000000a', current_date, 'custom', 'Eigene Idee')$$,
   'eigene Idee ohne Position');
+reset role;
+
+-- Nischen: Konten, Formate, Vorbild-Reels (B besitzt Marke 3…b)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select lives_ok(
+  $$insert into public.brand_accounts (brand_id, platform, handle) values ('30000000-0000-0000-0000-00000000000b', 'snapchat', 'b.snap')$$,
+  'B hinterlegt Snapchat-Konto für die eigene Nische');
+select throws_ok(
+  $$insert into public.brand_accounts (brand_id, platform, handle) values ('30000000-0000-0000-0000-00000000000b', 'snapchat', 'zweites')$$,
+  '23505', null, 'pro Nische nur ein Konto je Plattform');
+select lives_ok(
+  $$insert into public.brand_formats (brand_id, name, intro, parts) values ('30000000-0000-0000-0000-00000000000b', 'Mythos-Montag', 'Stimmt das?', 5)$$,
+  'B legt ein Format an');
+select lives_ok(
+  $$insert into public.viral_references (user_id, brand_id, niche, url, platform) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Food', 'https://www.instagram.com/reel/ABC123/', 'instagram')$$,
+  'B hinterlegt ein Vorbild-Reel');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.brand_accounts), 0, 'A sieht keine Konten von B');
+select is((select count(*)::int from public.brand_formats), 0, 'A sieht keine Formate von B');
+select throws_ok(
+  $$insert into public.brand_formats (user_id, brand_id, name) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000b', 'Fremd')$$,
+  '23503', null, 'Format nicht an fremde Nische hängbar');
+select throws_ok(
+  $$insert into public.brand_accounts (user_id, brand_id, platform, handle) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'tiktok', 'x')$$,
+  '42501', null, 'Konto nicht im Namen von B anlegbar');
 reset role;
 
 -- App-Schlüssel: A ist erster Nutzer = Admin, B nicht

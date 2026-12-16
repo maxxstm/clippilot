@@ -63,16 +63,16 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   await page.getByRole('tab', { name: 'Profil' }).click();
   await expect(page.getByText(`Angemeldet als ${email}`)).toBeVisible();
   await expect(page.getByText(/^Tarif Free/)).toBeVisible();
-  await page.getByRole('button', { name: 'Marke bearbeiten' }).click();
-  await expect(page.getByLabel('Nische')).toHaveValue('Fitness für Berufstätige');
+  await page.getByRole('button', { name: 'Nische bearbeiten' }).click();
+  await expect(page.getByLabel('Nische', { exact: true })).toHaveValue('Fitness für Berufstätige');
   await expect(page.getByLabel('Videos pro Woche')).toHaveValue('5');
 
   // Marke ändern und speichern
-  await page.getByLabel('Nische').fill('Fitness im Homeoffice');
+  await page.getByLabel('Nische', { exact: true }).fill('Fitness im Homeoffice');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Profil gespeichert.')).toBeVisible();
 
   // Nach Reload bleibt man eingeloggt und onboarded
   await page.reload();
-  await expect(page.getByLabel('Nische')).toHaveValue('Fitness im Homeoffice');
+  await expect(page.getByLabel('Nische', { exact: true })).toHaveValue('Fitness im Homeoffice');
 });

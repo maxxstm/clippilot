@@ -67,12 +67,13 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('idea_references').insert(rows);
       if (error) throw error;
     },
+    advanceFormat: () => Promise.resolve(),
   };
   const viral = new TableViralSource(async () => {
     const { data, error } = await admin
       .from('viral_references')
       .select('niche, url, platform, creator_handle, notes, user_id')
-      .or(`user_id.is.null,user_id.eq.${userId}`);
+      .or(`user_id.is.null,brand_id.eq.${brand.id},and(user_id.eq.${userId},brand_id.is.null)`);
     if (error) throw error;
     return (data ?? []) as ViralRow[];
   });

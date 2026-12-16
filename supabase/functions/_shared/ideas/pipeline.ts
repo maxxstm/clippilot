@@ -1,5 +1,5 @@
 import { generateWithFallback } from './factory.ts';
-import type { CreatorProfile, IdeaGenerator, ViralSource } from './types.ts';
+import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralSource } from './types.ts';
 
 /** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
 export type ProfileRow = {
@@ -17,7 +17,11 @@ export type ProfileRow = {
   language: string;
   onboarding_completed_at: string | null;
   style_notes?: string | null;
+  /** Aktives Format der Nische, dessen nächster Part heute dran ist */
+  format?: FormatRow | null;
 };
+
+export type FormatRow = { id: string; name: string; intro: string; style: string; parts: number; next_part: number };
 
 export type IdeaInsert = {
   user_id: string;
@@ -36,6 +40,8 @@ export type IdeaInsert = {
   platforms: string[];
   best_time: string;
   generator: string;
+  format_id?: string | null;
+  format_part?: number | null;
 };
 
 export type ReferenceInsert = {
@@ -52,6 +58,8 @@ export interface IdeasRepository {
   hasIdeas(brandId: string, date: string): Promise<boolean>;
   insertIdeas(rows: IdeaInsert[]): Promise<{ id: string; position: number | null }[]>;
   insertReferences(rows: ReferenceInsert[]): Promise<void>;
+  /** Format weiterschalten: nächster Part, nach dem letzten Part wieder von vorn */
+  advanceFormat(formatId: string, nextPart: number): Promise<void>;
 }
 
 export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
@@ -84,8 +92,14 @@ export async function generateForUser(
   if (await deps.repo.hasIdeas(row.brand_id, date)) return { userId: row.user_id, status: 'skipped' };
 
   const references = await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
-  const { generator, ideas } = await generateWithFallback(deps.generator, { profile, date, references }, (err) =>
-    deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen für ${row.user_id}: ${String(err)}`),
+  const fmt = row.format;
+  const format: SeriesFormat | undefined = fmt
+    ? { name: fmt.name, intro: fmt.intro, style: fmt.style, part: fmt.next_part, parts: fmt.parts }
+    : undefined;
+  const { generator, ideas } = await generateWithFallback(
+    deps.generator,
+    { profile, date, references, format },
+    (err) => deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen für ${row.user_id}: ${String(err)}`),
   );
 
   const inserted = await deps.repo.insertIdeas(
@@ -105,8 +119,11 @@ export async function generateForUser(
       platforms: idea.platforms,
       best_time: idea.bestTime,
       generator,
+      format_id: fmt && i === 0 ? fmt.id : null,
+      format_part: fmt && i === 0 ? fmt.next_part : null,
     })),
   );
+  if (fmt) await deps.repo.advanceFormat(fmt.id, fmt.next_part >= fmt.parts ? 1 : fmt.next_part + 1);
 
   const refRows: ReferenceInsert[] = [];
   for (const { id, position } of inserted) {

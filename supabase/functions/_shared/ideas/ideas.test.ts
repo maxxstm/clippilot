@@ -220,6 +220,7 @@ describe('generateForUser', () => {
   function fakeRepo(existing = false) {
     const ideas: unknown[] = [];
     const refs: unknown[] = [];
+    const advanced: { id: string; next: number }[] = [];
     const repo: IdeasRepository = {
       hasIdeas: async () => existing,
       insertIdeas: async (rows) => {
@@ -229,11 +230,47 @@ describe('generateForUser', () => {
       insertReferences: async (rows) => {
         refs.push(...rows);
       },
+      advanceFormat: async (id, next) => {
+        advanced.push({ id, next });
+      },
     };
-    return { repo, ideas, refs };
+    return { repo, ideas, refs, advanced };
   }
   const viral = new TableViralSource(async () => viralRows);
   const generator: IdeaGenerator = new DemoIdeaGenerator();
+
+  it('macht Idee 1 zum nächsten Part eines aktiven Formats und schaltet weiter', async () => {
+    const { repo, ideas, advanced } = fakeRepo();
+    const format = {
+      id: 'f1',
+      name: 'Mythos-Montag',
+      intro: 'Stimmt das wirklich?',
+      style: 'schnelle Schnitte',
+      parts: 3,
+      next_part: 3,
+    };
+    await generateForUser({ repo, generator, viral }, { ...profileRow, format }, '2026-12-15');
+    const first = ideas[0] as { title: string; hook: string; format_id: string; format_part: number };
+    expect(first.title).toBe('Mythos-Montag – Part 3');
+    expect(first.hook).toBe('Stimmt das wirklich?');
+    expect(first.format_id).toBe('f1');
+    expect(first.format_part).toBe(3);
+    expect((ideas[1] as { format_id: string | null }).format_id).toBeNull();
+    // Nach dem letzten Part beginnt die Serie wieder bei Part 1
+    expect(advanced).toEqual([{ id: 'f1', next: 1 }]);
+  });
+
+  it('nennt das Format im Gemini-Prompt', () => {
+    const p = buildIdeaPrompt(toCreatorProfile({ ...profileRow })!, '2026-12-15', [], undefined, {
+      name: 'Mythos-Montag',
+      intro: 'Stimmt das?',
+      style: '',
+      part: 2,
+      parts: 5,
+    });
+    expect(p).toContain('Part 2 von 5');
+    expect(p).toContain('Mythos-Montag – Part 2');
+  });
 
   it('legt 3 Ideen mit Positionen und je bis zu 3 Referenzen an', async () => {
     const { repo, ideas, refs } = fakeRepo();

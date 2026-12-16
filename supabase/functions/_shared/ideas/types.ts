@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'linkedin', 'x'] as const;
-export const REFERENCE_PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
+export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'snapchat', 'facebook', 'linkedin', 'x'] as const;
+export const REFERENCE_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'snapchat'] as const;
 export type ReferencePlatform = (typeof REFERENCE_PLATFORMS)[number];
 
 /** Profil-Ausschnitt, den ein IdeaGenerator bekommt. */
@@ -18,6 +18,15 @@ export type CreatorProfile = {
   language: 'de' | 'en';
   /** Stil aus der Konto-Analyse (optional) */
   styleNotes?: string | null;
+};
+
+/** Wiederkehrendes Format einer Nische (gleicher Einstieg, Stil, mehrere Parts). */
+export type SeriesFormat = {
+  name: string;
+  intro: string;
+  style: string;
+  part: number;
+  parts: number;
 };
 
 export type ViralReference = {
@@ -46,7 +55,7 @@ export const ideaSchema = z.object({
     .min(3)
     .max(15)
     .transform((tags) => [...new Set(tags.map((t) => (t.startsWith('#') ? t : `#${t}`)))]),
-  platforms: z.array(z.enum(PLATFORMS)).min(1).max(6),
+  platforms: z.array(z.enum(PLATFORMS)).min(1).max(7),
   bestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   referenceNotes: z.array(z.string().max(500)).max(3),
 });
@@ -64,6 +73,8 @@ export interface IdeaGenerator {
     references: ViralReference[];
     /** Eigenes Thema des Nutzers ("Eigene Idee"); ohne = Tagesideen */
     topic?: string;
+    /** Idee 1 wird der nächste Part dieses Formats (Plan: 1 von 3 Tagesideen) */
+    format?: SeriesFormat;
   }): Promise<GeneratedIdea[]>;
 }
 

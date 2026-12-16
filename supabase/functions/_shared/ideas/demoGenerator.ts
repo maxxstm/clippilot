@@ -115,7 +115,7 @@ const TEMPLATES: Template[] = [
 export class DemoIdeaGenerator implements IdeaGenerator {
   readonly id = 'demo';
 
-  generate({ profile, date, topic }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
+  generate({ profile, date, topic, format }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
     const ctx: Ctx = {
       // Eigenes Thema ersetzt die Nische in den Vorlagen
       niche: topic?.trim() || profile.niche,
@@ -136,6 +136,14 @@ export class DemoIdeaGenerator implements IdeaGenerator {
         referenceNotes: [],
       };
     });
+    const first = ideas[0];
+    if (format && first) {
+      // Idee 1 = nächster Part des Formats: fester Titel und Einstieg
+      first.title = `${format.name} – Part ${format.part}`.slice(0, 200);
+      if (format.intro.trim().length >= 3) first.hook = format.intro.trim().slice(0, 300);
+      if (format.style.trim())
+        first.environment = `${first.environment} Stil der Serie: ${format.style.trim()}`.slice(0, 600);
+    }
     return Promise.resolve(ideaBatchSchema.parse({ ideas }).ideas);
   }
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { Tables, TablesUpdate } from '@/lib/database.types';
 
-export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'linkedin', 'x'] as const;
+export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'snapchat', 'facebook', 'linkedin', 'x'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 export const TONE_PRESETS = ['casual', 'professional', 'humorous', 'inspiring', 'educational'] as const;

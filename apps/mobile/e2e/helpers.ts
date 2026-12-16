@@ -39,6 +39,9 @@ export async function completeOnboarding(page: Page, niche = 'Fitness für Beruf
   await page.getByRole('button', { name: 'Weiter' }).click();
   await page.getByRole('radio', { name: /5/ }).click();
   await page.getByRole('button', { name: 'Los geht’s' }).click();
+  // Warten, bis die Nische gespeichert ist und der Heute-Tab steht
+  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeHidden();
+  await expect(page.getByText('Heute', { exact: true }).first()).toBeVisible();
 }
 
 /**

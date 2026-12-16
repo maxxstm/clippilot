@@ -1,13 +1,15 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { useTheme } from '@/theme/useTheme';
 
 import type { Idea } from './model';
 import { IDEA_STEPS, ideaProgress, type IdeaProject } from './progress';
+import { firstReel } from './reel';
+import { ReelEmbed } from './ReelEmbed';
 
 /** Drei Farbwelten für die drei Tagesideen (dunkel, Neon-Kante unten). */
 const TINTS: readonly (readonly [string, string])[] = [
@@ -33,6 +35,9 @@ export function IdeaHeroCard({
   const progress = ideaProgress(idea, project);
   const dismissed = idea.status === 'dismissed';
   const accent = [colors.primary, colors.accentPink, colors.accentCyan][index % 3] ?? colors.primary;
+  const height = Math.round(width * 1.42);
+  // Virales Vorbild-Reel aus der Nische; nur im Web einbettbar
+  const reel = Platform.OS === 'web' ? firstReel(idea.idea_references) : null;
 
   return (
     <Pressable
@@ -44,7 +49,7 @@ export function IdeaHeroCard({
         styles.card,
         {
           width,
-          height: Math.round(width * 1.42),
+          height,
           borderRadius: radius.xl,
           borderColor: dismissed ? colors.border : accent,
           opacity: dismissed ? 0.5 : 1,
@@ -58,8 +63,19 @@ export function IdeaHeroCard({
         end={{ x: 0.4, y: 1 }}
         style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
       />
+      {reel ? (
+        <View
+          testID="idea-reel"
+          style={[
+            styles.reel,
+            { height: Math.round(height * 0.55), borderColor: colors.border, borderRadius: radius.lg },
+          ]}
+        >
+          <ReelEmbed src={reel} title={t('today.reelTitle')} />
+        </View>
+      ) : null}
       <View style={styles.top}>
-        <AppText style={[styles.number, { color: accent }]}>{index + 1}</AppText>
+        <AppText style={[reel ? styles.numberSmall : styles.number, { color: accent }]}>{index + 1}</AppText>
         {idea.best_time ? (
           <View style={[styles.pill, { borderColor: colors.border, backgroundColor: 'rgba(11,11,18,0.6)' }]}>
             <AppText variant="label">⏰ {idea.best_time}</AppText>
@@ -68,12 +84,14 @@ export function IdeaHeroCard({
       </View>
 
       <View style={styles.middle}>
-        <AppText variant="title" numberOfLines={4} style={dismissed ? styles.strike : undefined}>
+        <AppText variant="title" numberOfLines={reel ? 2 : 4} style={dismissed ? styles.strike : undefined}>
           {idea.title}
         </AppText>
-        <AppText style={styles.hook} numberOfLines={3}>
-          „{idea.hook}“
-        </AppText>
+        {reel ? null : (
+          <AppText style={styles.hook} numberOfLines={3}>
+            „{idea.hook}“
+          </AppText>
+        )}
       </View>
 
       <View style={styles.bottom}>
@@ -102,6 +120,8 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1.5, padding: 20, overflow: 'hidden', justifyContent: 'space-between' },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   number: { fontSize: 56, fontWeight: '900', lineHeight: 60 },
+  numberSmall: { fontSize: 28, fontWeight: '900', lineHeight: 32 },
+  reel: { overflow: 'hidden', borderWidth: 1, marginBottom: 12, backgroundColor: '#000' },
   pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   middle: { gap: 12 },
   hook: { fontSize: 17, lineHeight: 24, fontStyle: 'italic', opacity: 0.9 },

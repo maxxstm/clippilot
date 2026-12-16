@@ -81,11 +81,40 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await expect(page.getByText('Mein erstes Video').first()).toBeVisible();
 });
 
-test('Profil zeigt Marken und Verbindungen', async ({ page, request }) => {
+test('Profil: Nischen, Konten, Formate und Vorbild-Reels', async ({ page, request }) => {
   await loginWithCode(page, request, `e2e-settings-${Date.now()}@example.com`);
   await completeOnboarding(page);
   await page.goto('/settings');
   await expect(page.getByTestId('instagram-card')).toContainText('Nicht verbunden');
   await expect(page.getByText('TikTok und YouTube', { exact: true })).toBeVisible();
   await expect(page.getByTestId('brand-switcher')).toContainText('Fitness für Berufstätige');
+
+  // Konten der Nische (inkl. Snapchat) speichern
+  const accounts = page.getByTestId('niche-accounts');
+  await accounts.getByLabel('Instagram', { exact: true }).fill('@max.fit');
+  await accounts.getByLabel('Snapchat', { exact: true }).fill('maxsnap');
+  await accounts.getByRole('button', { name: 'Konten speichern' }).click();
+  await expect(accounts).toContainText('Konten gespeichert.');
+
+  // Format anlegen
+  const formats = page.getByTestId('niche-formats');
+  await formats.getByRole('button', { name: 'Format hinzufügen' }).click();
+  await page.getByLabel('Name des Formats').fill('Mythos-Montag');
+  await page.getByLabel('Fester Einstieg').fill('Stimmt das wirklich?');
+  await page.getByLabel('Anzahl Parts').fill('5');
+  await page.getByTestId('format-form').getByRole('button', { name: 'Speichern' }).click();
+  await expect(formats).toContainText('Als Nächstes Part 1 von 5');
+
+  // Vorbild-Reel: falscher Link wird abgelehnt, Reel-Link gespeichert
+  const reels = page.getByTestId('niche-reels');
+  await reels.getByLabel('Link zum Instagram-Reel').fill('https://www.instagram.com/explore/tags/fitness/');
+  await reels.getByRole('button', { name: 'Reel hinzufügen' }).click();
+  await expect(reels).toContainText('Bitte einen Link zu einem Instagram-Reel einfügen.');
+  await reels.getByLabel('Link zum Instagram-Reel').fill('https://www.instagram.com/reel/C9abc123/');
+  await reels.getByRole('button', { name: 'Reel hinzufügen' }).click();
+  await expect(reels).toContainText('instagram.com/reel/C9abc123/');
+
+  // Nach dem Neuladen ist alles noch da
+  await page.reload();
+  await expect(page.getByTestId('niche-accounts').getByLabel('Instagram', { exact: true })).toHaveValue('max.fit');
 });

@@ -20,6 +20,7 @@ import {
 } from '@/features/settings/api';
 import { SecretRow } from '@/features/settings/SecretRow';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
+import { NicheDetails } from '@/features/profile/NicheDetails';
 import { envResult } from '@/lib/env';
 
 type IgResult = 'verbunden' | 'fehler' | 'abgebrochen';
@@ -47,6 +48,7 @@ export default function SettingsScreen() {
   return (
     <Screen edges={['left', 'right']}>
       <BrandSwitcher />
+      <NicheDetails />
 
       <View style={styles.section}>
         <AppText variant="heading">{t('settings.account')}</AppText>

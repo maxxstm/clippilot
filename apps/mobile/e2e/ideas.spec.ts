@@ -14,8 +14,17 @@ test.skip(!MAILPIT || !IDEAS_URL || !CRON_SECRET, 'Lokaler Stack mit Edge Functi
 test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, request, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await routeLocalFunctions(page);
+  // Instagram-Embed nicht wirklich laden (Testumgebung ohne Internet)
+  await page.route('https://www.instagram.com/**', (route) => route.fulfill({ status: 200, body: '<html></html>' }));
   await loginWithCode(page, request, `e2e-ideas-${Date.now()}@example.com`);
   await completeOnboarding(page);
+
+  // Vorbild-Reel der Nische hinterlegen: es läuft dann auf den Ideen-Kacheln
+  await page.goto('/settings');
+  await page.getByLabel('Link zum Instagram-Reel').fill('https://www.instagram.com/reel/C9abc123/');
+  await page.getByRole('button', { name: 'Reel hinzufügen' }).click();
+  await expect(page.getByTestId('niche-reels')).toContainText('instagram.com/reel/C9abc123/');
+  await page.goto('/');
 
   // Generierung wie der tägliche Cron auslösen (idempotent), dann neu laden
   const res = await request.post(IDEAS_URL as string, { headers: { 'x-cron-secret': CRON_SECRET as string } });
@@ -26,11 +35,19 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await expect(page.getByTestId('today-stats')).toContainText('Starte deine Serie');
   await expect(page.getByTestId('today-stats')).toContainText('0 von 5 Videos diese Woche');
   await expect(page.getByTestId('idea-card-1')).toBeVisible();
+  await expect(page.getByTestId('idea-card-1').locator('iframe')).toHaveAttribute(
+    'src',
+    'https://www.instagram.com/reel/C9abc123/embed/',
+  );
   await expect(page.getByTestId('idea-card-3')).toBeAttached();
   await expect(page.getByTestId('idea-card-1')).toContainText('Vorbereiten · 0 von 4 Schritten');
 
   // Geführter Ablauf: Vorbereiten → Drehen
-  await page.getByTestId('idea-card-1').click();
+  // Oben läuft das Reel (Tipp startet es), Tipp auf den Text öffnet die Idee
+  await page
+    .getByTestId('idea-card-1')
+    .getByText(/von 4 Schritten/)
+    .click();
   await expect(page.getByTestId('step-prepare')).toContainText('Skript');
   await expect(page.getByTestId('step-prepare')).toContainText('Shot-Liste');
   await expect(page.getByRole('link', { name: /Auf (Instagram|TikTok|YouTube) öffnen/ }).first()).toBeVisible();
