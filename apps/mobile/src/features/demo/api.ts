@@ -10,8 +10,11 @@ export function useToggleDemo() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (on: boolean) => {
-      const { error } = await requireSupabase().rpc(on ? 'enable_demo' : 'disable_demo');
+      const supabase = requireSupabase();
+      const { error } = await supabase.rpc(on ? 'enable_demo' : 'disable_demo');
       if (error) throw error;
+      // Passende Bilder zur Demo-Nische nachladen (D-050); schlägt das fehl, bleibt der Farbverlauf
+      if (on) await supabase.functions.invoke('generate-daily-ideas', { body: {} }).catch(() => undefined);
     },
     // Alles neu laden: Profil, Nischen, Ideen, Videos, Posts
     onSuccess: () => queryClient.invalidateQueries(),

@@ -21,7 +21,9 @@ function slug(text: string): string {
     .slice(0, 30);
 }
 
-type Template = (p: Ctx) => Omit<GeneratedIdea, 'platforms' | 'referenceNotes' | 'hashtags'> & { tags: string[] };
+type Template = (
+  p: Ctx,
+) => Omit<GeneratedIdea, 'platforms' | 'referenceNotes' | 'hashtags' | 'visualQuery'> & { tags: string[] };
 type Ctx = { niche: string; audience: string; pain: string; interest: string };
 
 const TEMPLATES: Template[] = [
@@ -134,6 +136,8 @@ export class DemoIdeaGenerator implements IdeaGenerator {
         hashtags: [nicheTag, ...tags, 'reels', 'tipps'],
         platforms,
         referenceNotes: [],
+        // leer → die Pipeline sucht ein Bild zur Nische (D-050)
+        visualQuery: '',
       };
     });
     const first = ideas[0];

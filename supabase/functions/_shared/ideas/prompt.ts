@@ -67,5 +67,6 @@ Regeln:
 - platforms: nur aus den Plattformen des Creators.
 - bestTime: beste Posting-Uhrzeit in deutscher Zeit, Format HH:MM.
 - referenceNotes: pro Referenz oben ein Satz, warum sie als Vorbild für diese Idee funktioniert (leer, wenn keine).
+- visualQuery: 2–4 englische Stichwörter für ein passendes Stock-Video zur Idee und Zielgruppe (z. B. "office worker stretching").
 Antworte ausschließlich mit JSON im vorgegebenen Schema.`;
 }

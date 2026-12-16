@@ -304,6 +304,9 @@ export type Database = {
           best_time: string | null;
           brand_id: string | null;
           caption: string;
+          cover_credit: string | null;
+          cover_image_url: string | null;
+          cover_video_url: string | null;
           created_at: string;
           environment: string;
           format_id: string | null;
@@ -323,12 +326,16 @@ export type Database = {
           title: string;
           updated_at: string;
           user_id: string;
+          visual_query: string | null;
         };
         ComputedFields: never;
         Insert: {
           best_time?: string | null;
           brand_id?: string | null;
           caption?: string;
+          cover_credit?: string | null;
+          cover_image_url?: string | null;
+          cover_video_url?: string | null;
           created_at?: string;
           environment?: string;
           format_id?: string | null;
@@ -348,11 +355,15 @@ export type Database = {
           title: string;
           updated_at?: string;
           user_id: string;
+          visual_query?: string | null;
         };
         Update: {
           best_time?: string | null;
           brand_id?: string | null;
           caption?: string;
+          cover_credit?: string | null;
+          cover_image_url?: string | null;
+          cover_video_url?: string | null;
           created_at?: string;
           environment?: string;
           format_id?: string | null;
@@ -372,6 +383,7 @@ export type Database = {
           title?: string;
           updated_at?: string;
           user_id?: string;
+          visual_query?: string | null;
         };
         Relationships: [
           {

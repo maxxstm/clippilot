@@ -39,7 +39,11 @@ export function IdeaHeroCard({
   const height = Math.round(width * 1.42);
   // Virales Quell-Video, aus dem die Idee abgeleitet ist (D-047); nur im Web einbettbar
   // Bevorzugt: gespiegeltes Video als Hintergrund (D-049), sonst eingebetteter Player
-  const media = sourceMedia(idea.idea_references);
+  const cover =
+    idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
+  // Ohne Vorlagen-Video: passendes Bild/Loop-Video zur Nische (D-050)
+  const media = sourceMedia(idea.idea_references) ?? cover;
+  const credit = media === cover ? idea.cover_credit : null;
   const source = !media && Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
   const reel = source?.embed ?? null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
@@ -128,6 +132,11 @@ export function IdeaHeroCard({
             />
           ))}
         </View>
+        {credit ? (
+          <AppText variant="muted" numberOfLines={1} testID="idea-credit" style={styles.credit}>
+            {credit}
+          </AppText>
+        ) : null}
         <AppText variant="label">
           {progress.count === 4
             ? t('ideas.posted')
@@ -148,6 +157,7 @@ const styles = StyleSheet.create({
   middle: { gap: 12 },
   hook: { fontSize: 17, lineHeight: 24, fontStyle: 'italic', opacity: 0.9 },
   strike: { textDecorationLine: 'line-through' },
+  credit: { fontSize: 13, opacity: 0.8 },
   bottom: { gap: 10 },
   steps: { flexDirection: 'row', gap: 6 },
   step: { flex: 1, height: 5, borderRadius: 3 },

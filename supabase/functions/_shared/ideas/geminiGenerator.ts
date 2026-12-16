@@ -33,6 +33,7 @@ export const ideaJsonSchema = {
           platforms: { type: 'array', items: { type: 'string', enum: [...PLATFORMS] } },
           bestTime: { type: 'string' },
           referenceNotes: { type: 'array', items: { type: 'string' } },
+          visualQuery: { type: 'string' },
         },
         required: [
           'title',
@@ -45,6 +46,7 @@ export const ideaJsonSchema = {
           'platforms',
           'bestTime',
           'referenceNotes',
+          'visualQuery',
         ],
       },
     },

@@ -7,6 +7,7 @@ import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 import {
+  fillMissingCovers,
   generateForUser,
   type FormatRow,
   type IdeasRepository,
@@ -16,6 +17,7 @@ import {
 import type { ViralSource } from '../_shared/ideas/types.ts';
 import { ApifyReelSource, apifyTarget } from '../_shared/ideas/apifySource.ts';
 import type { MediaStore } from '../_shared/ideas/reelMedia.ts';
+import { FallbackVisualSource, OpenverseVisualSource, PexelsVisualSource } from '../_shared/ideas/nicheVisual.ts';
 
 const REEL_MEDIA_DAYS = 14;
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
@@ -165,6 +167,12 @@ Deno.serve(async (req) => {
 
   const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
   const apifyToken = await getAppSecret(admin, 'apify_token', (k) => Deno.env.get(k));
+  // Ersatz-Bild/-Video ohne Vorlagen-Video: Pexels (wenn Schlüssel), sonst Openverse (D-050)
+  const pexelsKey = await getAppSecret(admin, 'pexels_api_key', (k) => Deno.env.get(k));
+  const visuals = new FallbackVisualSource(
+    [...(pexelsKey ? [new PexelsVisualSource(pexelsKey)] : []), new OpenverseVisualSource()],
+    (err) => console.warn('Bildsuche fehlgeschlagen', err),
+  );
 
   for (const row of profiles) {
     const table = new TableViralSource(async () => {
@@ -210,13 +218,60 @@ Deno.serve(async (req) => {
           : table;
     try {
       await pruneReelMedia(row.brand_id, date);
-      results.push(await generateForUser({ repo, generator, viral, log: console.warn, media }, row, date));
+      results.push(await generateForUser({ repo, generator, viral, log: console.warn, media, visuals }, row, date));
     } catch (err) {
       console.error(`Ideen für Marke ${row.brand_id} fehlgeschlagen`, err);
       results.push({ userId: row.user_id, status: 'skipped' });
     }
   }
 
+  // App-Aufruf: heutige Ideen der aktiven Nische ohne Bild nachrüsten (z. B. nach dem DEMO-Schalter)
+  let covers = 0;
+  if (onlyUserId) {
+    try {
+      covers = await backfillCovers(onlyUserId);
+    } catch (err) {
+      console.warn('Bilder nachrüsten fehlgeschlagen', err);
+    }
+  }
+
   const created = results.filter((r) => r.status === 'created').length;
-  return json({ date, generator: generator.id, users: results.length, created });
+  return json({ date, generator: generator.id, users: results.length, created, covers });
+
+  async function backfillCovers(userId: string): Promise<number> {
+    const { data: prof } = await admin.from('profiles').select('active_brand_id').eq('user_id', userId).single();
+    const brandId = prof?.active_brand_id as string | null | undefined;
+    if (!brandId) return 0;
+    const { data: brand } = await admin.from('brands').select('niche').eq('id', brandId).single();
+    const { data: rows } = await admin
+      .from('daily_ideas')
+      .select('id, brand_id, idea_date, position, visual_query, idea_references(is_source, video_url, thumbnail_url)')
+      .eq('brand_id', brandId)
+      .eq('idea_date', date)
+      .is('cover_image_url', null)
+      .is('cover_video_url', null)
+      .limit(4);
+    const missing = (rows ?? []).filter(
+      (r) =>
+        !(r.idea_references as { is_source: boolean; video_url: string | null; thumbnail_url: string | null }[]).some(
+          (ref) => ref.is_source && (ref.video_url || ref.thumbnail_url),
+        ),
+    );
+    return fillMissingCovers(
+      {
+        visuals,
+        media,
+        log: console.warn,
+        async setCover(id, cover) {
+          const { error } = await admin
+            .from('daily_ideas')
+            .update({ cover_video_url: cover.videoUrl, cover_image_url: cover.imageUrl, cover_credit: cover.credit })
+            .eq('id', id);
+          if (error) throw error;
+        },
+      },
+      missing,
+      (brand?.niche as string | undefined) ?? '',
+    );
+  }
 });

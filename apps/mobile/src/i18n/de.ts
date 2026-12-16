@@ -439,11 +439,14 @@ export const de = {
       names: {
         gemini_api_key: 'Gemini API-Key',
         apify_token: 'Apify-API-Token',
+        pexels_api_key: 'Pexels API-Key',
         youtube_api_key: 'YouTube Data API-Key',
         instagram_app_id: 'Instagram App-ID',
         instagram_app_secret: 'Instagram App-Secret',
       },
       help: {
+        pexels_api_key:
+          'Optional: passende Loop-Videos zur Nische auf den Ideen-Kacheln, wenn es kein Vorlagen-Video gibt. Kostenlos auf pexels.com/api. Ohne Schlüssel nimmt die App freie Fotos von Openverse.',
         apify_token:
           'Für virale Instagram-Reels mit Aufrufen, Likes, Kommentaren und Shares. apify.com → Settings → API & Integrations → Personal API token. Gratis-Kontingent 5 $ pro Monat, die App holt höchstens 30 Reels pro Nische und Tag.',
         gemini_api_key: 'Für KI-Ideen und automatische Untertitel. Kostenlos in Google AI Studio unter „Get API key“.',

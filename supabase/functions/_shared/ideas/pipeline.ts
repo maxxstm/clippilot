@@ -1,5 +1,6 @@
 import { generateWithFallback } from './factory.ts';
 import { mirrorReelMedia, type MediaStore, type MirroredMedia } from './reelMedia.ts';
+import type { VisualSource } from './nicheVisual.ts';
 import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralReference, ViralSource } from './types.ts';
 
 /** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
@@ -43,6 +44,10 @@ export type IdeaInsert = {
   generator: string;
   format_id?: string | null;
   format_part?: number | null;
+  visual_query?: string | null;
+  cover_video_url?: string | null;
+  cover_image_url?: string | null;
+  cover_credit?: string | null;
 };
 
 export function refRow(
@@ -125,6 +130,8 @@ export async function generateForUser(
     log?: (msg: string) => void;
     /** Spiegelt Video + Vorschaubild der Vorlagen in den eigenen Speicher (D-049) */
     media?: MediaStore;
+    /** Ersatz-Bild/-Video zur Nische, wenn kein Vorlagen-Video da ist (D-050) */
+    visuals?: VisualSource;
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
   },
   row: ProfileRow,
@@ -145,6 +152,25 @@ export async function generateForUser(
     (err) => deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen für ${row.user_id}: ${String(err)}`),
   );
 
+  // Echte virale Vorlagen (mit Kennzahlen): Idee i bekommt Vorlage i als Quell-Video (läuft auf der Kachel)
+  const sourced = references.some((r) => r.views != null || r.transcript);
+  const sourceMedia: (MirroredMedia | undefined)[] = [];
+  const covers: (Cover | null)[] = [];
+  for (const [pos, idea] of ideas.entries()) {
+    const ref = sourced ? references[pos] : undefined;
+    const media =
+      ref && deps.media && (ref.videoUrl || ref.thumbnailUrl)
+        ? await mirrorReelMedia(ref, `${row.brand_id}/${date}-${pos + 1}`, deps.media, deps.fetchImpl)
+        : undefined;
+    sourceMedia.push(media);
+    const hasMedia = !!(media?.videoUrl || media?.thumbnailUrl);
+    covers.push(
+      hasMedia
+        ? null
+        : await findCover(deps, idea.visualQuery || profile.niche, `${row.brand_id}/${date}-${pos + 1}-cover`),
+    );
+  }
+
   const inserted = await deps.repo.insertIdeas(
     ideas.map((idea, i) => ({
       user_id: row.user_id,
@@ -164,23 +190,22 @@ export async function generateForUser(
       generator,
       format_id: fmt && i === 0 ? fmt.id : null,
       format_part: fmt && i === 0 ? fmt.next_part : null,
+      visual_query: idea.visualQuery || null,
+      cover_video_url: covers[i]?.videoUrl ?? null,
+      cover_image_url: covers[i]?.imageUrl ?? null,
+      cover_credit: covers[i]?.credit ?? null,
     })),
   );
   if (fmt) await deps.repo.advanceFormat(fmt.id, fmt.next_part >= fmt.parts ? 1 : fmt.next_part + 1);
 
   const refRows: ReferenceInsert[] = [];
-  // Echte virale Vorlagen (mit Kennzahlen): Idee i bekommt Vorlage i als Quell-Video (läuft auf der Kachel)
-  const sourced = references.some((r) => r.views != null || r.transcript);
   for (const { id, position } of inserted) {
     const pos = (position ?? 1) - 1;
     const idea = ideas[pos];
     for (const [i, ref] of references.entries()) {
       const isSource = sourced ? i === pos : false;
       if (sourced && !isSource) continue;
-      const media =
-        isSource && deps.media && (ref.videoUrl || ref.thumbnailUrl)
-          ? await mirrorReelMedia(ref, `${row.brand_id}/${date}-${pos + 1}`, deps.media, deps.fetchImpl)
-          : undefined;
+      const media = isSource ? sourceMedia[pos] : undefined;
       refRows.push(refRow(row.user_id, id, ref, idea?.referenceNotes[i] || ref.notes, isSource, media));
     }
   }
@@ -237,4 +262,60 @@ export async function generateCustomIdea(
     );
   }
   return { id: inserted.id, generator };
+}
+
+export type Cover = { videoUrl: string | null; imageUrl: string | null; credit: string };
+
+/** Sucht ein Ersatz-Bild/-Video zur Idee und spiegelt es in den eigenen Speicher (D-050). Fehler → null. */
+export async function findCover(
+  deps: {
+    visuals?: VisualSource;
+    media?: MediaStore;
+    fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
+    log?: (msg: string) => void;
+  },
+  query: string,
+  key: string,
+): Promise<Cover | null> {
+  if (!deps.visuals || !query.trim()) return null;
+  try {
+    const hit = await deps.visuals.find(query);
+    if (!hit) return null;
+    if (!deps.media) return { videoUrl: hit.videoUrl, imageUrl: hit.imageUrl, credit: hit.credit };
+    const copy = await mirrorReelMedia(
+      {
+        url: key,
+        platform: 'instagram',
+        creatorHandle: null,
+        notes: null,
+        videoUrl: hit.videoUrl,
+        thumbnailUrl: hit.imageUrl,
+      },
+      key,
+      deps.media,
+      deps.fetchImpl,
+    );
+    if (!copy.videoUrl && !copy.thumbnailUrl) return null;
+    return { videoUrl: copy.videoUrl, imageUrl: copy.thumbnailUrl, credit: hit.credit };
+  } catch (err) {
+    deps.log?.(`Ersatz-Bild fehlgeschlagen: ${String(err)}`);
+    return null;
+  }
+}
+
+/** Ideen ohne Bild nachträglich ausstatten (z. B. Demo-Nische, ältere Ideen). */
+export async function fillMissingCovers(
+  deps: Parameters<typeof findCover>[0] & { setCover(id: string, cover: Cover): Promise<void> },
+  ideas: { id: string; brand_id: string; idea_date: string; position: number | null; visual_query: string | null }[],
+  niche: string,
+): Promise<number> {
+  let filled = 0;
+  for (const idea of ideas) {
+    const key = `${idea.brand_id}/${idea.idea_date}-${idea.position ?? `c-${idea.id.slice(0, 8)}`}-cover`;
+    const cover = await findCover(deps, idea.visual_query || niche, key);
+    if (!cover) continue;
+    await deps.setCover(idea.id, cover);
+    filled++;
+  }
+  return filled;
 }

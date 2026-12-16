@@ -69,6 +69,8 @@ export const ideaSchema = z.object({
   platforms: z.array(z.enum(PLATFORMS)).min(1).max(7),
   bestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   referenceNotes: z.array(z.string().max(500)).max(3),
+  /** 2–4 englische Stichwörter für ein passendes Stock-Bild/-Video (Kachel-Hintergrund ohne Vorlagen-Video, D-050) */
+  visualQuery: z.string().max(80).default(''),
 });
 
 export const ideaBatchSchema = z.object({ ideas: z.array(ideaSchema).length(3) });
