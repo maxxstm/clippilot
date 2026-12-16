@@ -709,6 +709,83 @@
         color: #0b0b12 !important;
         border: 0 !important;
       }
+      .hcard {
+        padding: 0;
+      }
+      .hcard .hlink {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 18px;
+        color: #fff;
+        text-decoration: none;
+        position: relative;
+        z-index: 1;
+      }
+      .hcard.withreel .hlink {
+        flex: 0 0 auto;
+        gap: 10px;
+        padding-top: 12px;
+      }
+      .hcard.withreel .num {
+        font-size: 26px;
+      }
+      .hcard.withreel h2 {
+        font-size: 19px;
+      }
+      .reel {
+        flex: 1;
+        margin: 10px 10px 0;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #000;
+        position: relative;
+        z-index: 1;
+      }
+      .reel iframe {
+        border: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .nichechips {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+      .nichechip {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 120px;
+        padding: 12px 14px;
+        border-radius: 18px;
+        border: 1.5px solid var(--bd);
+        background: var(--sf);
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
+      }
+      .nichechip.on {
+        border-color: var(--pr);
+        background: #a78bfa22;
+      }
+      .nichechip small {
+        color: var(--mu);
+      }
+      .reelrow {
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .reelrow small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
