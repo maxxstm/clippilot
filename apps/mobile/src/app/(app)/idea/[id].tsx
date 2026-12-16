@@ -100,7 +100,9 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
         </Section>
         <Section title={t('ideas.references')}>
           {idea.idea_references.length ? (
-            idea.idea_references.map((r) => <ReferenceLink key={r.id} reference={r} />)
+            [...idea.idea_references]
+              .sort((a, b) => Number(b.is_source) - Number(a.is_source))
+              .map((r) => <ReferenceLink key={r.id} reference={r} />)
           ) : (
             <AppText variant="muted">{t('ideas.referencesEmpty')}</AppText>
           )}

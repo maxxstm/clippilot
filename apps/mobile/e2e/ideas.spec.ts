@@ -20,9 +20,9 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await completeOnboarding(page);
 
   // Vorbild-Reel der Nische hinterlegen: es läuft dann auf den Ideen-Kacheln
-  await page.goto('/settings');
-  await page.getByLabel('Link zum Instagram-Reel').fill('https://www.instagram.com/reel/C9abc123/');
-  await page.getByRole('button', { name: 'Reel hinzufügen' }).click();
+  await page.goto('/niche/reels');
+  await page.getByLabel('Creator oder Reel').fill('https://www.instagram.com/reel/C9abc123/');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(page.getByTestId('niche-reels')).toContainText('instagram.com/reel/C9abc123/');
   await page.goto('/');
 

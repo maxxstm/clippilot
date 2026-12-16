@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -6,7 +7,8 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
-import { useActiveBrand, useUpdateBrand } from '@/features/profile/brands';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { useActiveBrand, useDeleteBrand, useUpdateBrand } from '@/features/profile/brands';
 import { SECTIONS } from '@/features/profile/ProfileSections';
 import { fromBrandRow, type BrandRow } from '@/features/profile/schema';
 import { useProfileForm } from '@/features/profile/useProfileForm';
@@ -24,6 +26,8 @@ function ProfileForm({ row }: { row: BrandRow }) {
   const save = useUpdateBrand();
   const form = useProfileForm(fromBrandRow(row));
   const [showSaved, setShowSaved] = useState(false);
+  const remove = useDeleteBrand();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (!showSaved) return;
@@ -58,6 +62,31 @@ function ProfileForm({ row }: { row: BrandRow }) {
         label={save.isPending ? t('common.saving') : t('common.save')}
         onPress={onSave}
         loading={save.isPending}
+      />
+      {row.is_demo ? null : (
+        <Button
+          testID="delete-niche"
+          label={t('brands.delete')}
+          variant="ghost"
+          onPress={() => setConfirmDelete(true)}
+        />
+      )}
+      <ConfirmDialog
+        visible={confirmDelete}
+        title={t('brands.deleteTitle')}
+        body={t('brands.deleteBody')}
+        confirmLabel={t('brands.delete')}
+        cancelLabel={t('common.cancel')}
+        loading={remove.isPending}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() =>
+          remove.mutate(row.id, {
+            onSuccess: () => {
+              setConfirmDelete(false);
+              router.back();
+            },
+          })
+        }
       />
     </Screen>
   );

@@ -1,5 +1,5 @@
 import { generateWithFallback } from './factory.ts';
-import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralSource } from './types.ts';
+import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralReference, ViralSource } from './types.ts';
 
 /** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
 export type ProfileRow = {
@@ -44,6 +44,29 @@ export type IdeaInsert = {
   format_part?: number | null;
 };
 
+export function refRow(
+  userId: string,
+  ideaId: string,
+  ref: ViralReference,
+  why: string | null,
+  isSource: boolean,
+): ReferenceInsert {
+  return {
+    user_id: userId,
+    idea_id: ideaId,
+    url: ref.url,
+    platform: ref.platform,
+    creator_handle: ref.creatorHandle,
+    why_it_works: why,
+    is_source: isSource,
+    title: ref.title ?? null,
+    view_count: ref.views ?? null,
+    like_count: ref.likes ?? null,
+    comment_count: ref.comments ?? null,
+    share_count: ref.shares ?? null,
+  };
+}
+
 export type ReferenceInsert = {
   user_id: string;
   idea_id: string;
@@ -51,6 +74,12 @@ export type ReferenceInsert = {
   platform: string;
   creator_handle: string | null;
   why_it_works: string | null;
+  is_source?: boolean;
+  title?: string | null;
+  view_count?: number | null;
+  like_count?: number | null;
+  comment_count?: number | null;
+  share_count?: number | null;
 };
 
 /** Datenzugriff, den die Pipeline braucht (in der Edge Function per service_role umgesetzt). */
@@ -126,17 +155,15 @@ export async function generateForUser(
   if (fmt) await deps.repo.advanceFormat(fmt.id, fmt.next_part >= fmt.parts ? 1 : fmt.next_part + 1);
 
   const refRows: ReferenceInsert[] = [];
+  // Echte virale Vorlagen (mit Kennzahlen): Idee i bekommt Vorlage i als Quell-Video (läuft auf der Kachel)
+  const sourced = references.some((r) => r.views != null || r.transcript);
   for (const { id, position } of inserted) {
-    const idea = ideas[(position ?? 1) - 1];
+    const pos = (position ?? 1) - 1;
+    const idea = ideas[pos];
     references.forEach((ref, i) => {
-      refRows.push({
-        user_id: row.user_id,
-        idea_id: id,
-        url: ref.url,
-        platform: ref.platform,
-        creator_handle: ref.creatorHandle,
-        why_it_works: idea?.referenceNotes[i] || ref.notes,
-      });
+      const isSource = sourced ? i === pos : false;
+      if (sourced && !isSource) return;
+      refRows.push(refRow(row.user_id, id, ref, idea?.referenceNotes[i] || ref.notes, isSource));
     });
   }
   if (refRows.length) await deps.repo.insertReferences(refRows);

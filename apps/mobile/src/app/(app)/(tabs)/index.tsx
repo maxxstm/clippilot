@@ -29,6 +29,7 @@ import {
 import { IdeaHeroCard } from '@/features/ideas/IdeaHeroCard';
 import { isDemo, type Idea } from '@/features/ideas/model';
 import { ideaProgress, latestProjectByIdea } from '@/features/ideas/progress';
+import { DemoToggle } from '@/features/demo/DemoToggle';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useSocialAccounts } from '@/features/settings/api';
 import { useTheme } from '@/theme/useTheme';
@@ -41,20 +42,37 @@ export default function TodayScreen() {
   const ideas = useTodayIdeas();
   const generate = useGenerateIdeas();
   const triedAuto = useRef(false);
+  const activeBrand = useActiveBrand();
 
   const daily = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'daily'), [ideas.data]);
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
 
   // Noch keine Tagesideen (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
   useEffect(() => {
-    if (ideas.isSuccess && daily.length === 0 && !triedAuto.current) {
+    if (ideas.isSuccess && daily.length === 0 && !triedAuto.current && !activeBrand.brand?.is_demo) {
       triedAuto.current = true;
       generate.mutate();
     }
-  }, [ideas.isSuccess, daily.length, generate]);
+  }, [ideas.isSuccess, daily.length, generate, activeBrand.brand?.is_demo]);
 
   let content: React.ReactNode;
-  if (ideas.isPending || generate.isPending) {
+  if (!activeBrand.isPending && !activeBrand.brand) {
+    // Keine Nische (z. B. alle gelöscht): leer starten, Nische anlegen oder Demo ansehen
+    content = (
+      <View style={styles.list}>
+        <View style={styles.headRow}>
+          <AppText variant="display" style={{ flex: 1 }}>
+            {t('tabs.today')}
+          </AppText>
+          <DemoToggle />
+        </View>
+        <View style={styles.center} testID="no-niche">
+          <EmptyState icon="sparkles-outline" title={t('today.noNicheTitle')} body={t('today.noNicheBody')} />
+          <Button label={t('brands.add')} onPress={() => router.push('/brand-new')} />
+        </View>
+      </View>
+    );
+  } else if (ideas.isPending || generate.isPending) {
     content = <LoadingState label={generate.isPending ? t('today.generating') : undefined} />;
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
@@ -110,9 +128,12 @@ function Header() {
   const streak = stats.data?.streak ?? 0;
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <AppText variant="eyebrow">{t('today.greeting', { brand: brand?.name ?? '' })}</AppText>
-        <AppText variant="display">{t('tabs.today')}</AppText>
+      <View style={styles.headRow}>
+        <View style={{ gap: 2, flex: 1 }}>
+          <AppText variant="eyebrow">{t('today.greeting', { brand: brand?.name ?? '' })}</AppText>
+          <AppText variant="display">{t('tabs.today')}</AppText>
+        </View>
+        <DemoToggle />
       </View>
       <View style={styles.stats} testID="today-stats">
         <View
@@ -212,7 +233,7 @@ function InstagramBanner() {
         size="sm"
         variant="secondary"
         label={t('today.igBannerAction')}
-        onPress={() => router.push('/settings')}
+        onPress={() => router.push('/connections')}
       />
     </Card>
   );
@@ -286,6 +307,7 @@ function CustomIdeas({ ideas }: { ideas: Idea[] }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   scroll: { flexGrow: 1, padding: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   center: { justifyContent: 'center', gap: 16, paddingVertical: 24 },
   list: { gap: 20 },

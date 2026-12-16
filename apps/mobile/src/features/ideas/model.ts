@@ -12,7 +12,17 @@ export type Shot = z.infer<typeof shotSchema>;
 export type IdeaStatus = 'new' | 'accepted' | 'dismissed' | 'produced';
 export type IdeaReference = Pick<
   Tables<'idea_references'>,
-  'id' | 'url' | 'platform' | 'creator_handle' | 'why_it_works'
+  | 'id'
+  | 'url'
+  | 'platform'
+  | 'creator_handle'
+  | 'why_it_works'
+  | 'is_source'
+  | 'title'
+  | 'view_count'
+  | 'like_count'
+  | 'comment_count'
+  | 'share_count'
 >;
 export type Idea = Tables<'daily_ideas'> & { idea_references: IdeaReference[] };
 

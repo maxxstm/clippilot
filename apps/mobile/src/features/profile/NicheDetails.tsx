@@ -8,10 +8,9 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { TextField } from '@/components/TextField';
 
-import { useActiveBrand } from './brands';
 import {
   ACCOUNT_PLATFORMS,
-  isReelUrl,
+  toModelUrl,
   useAddModelReel,
   useBrandAccounts,
   useBrandFormats,
@@ -26,20 +25,7 @@ import {
   type BrandFormat,
 } from './niche';
 
-/** Profil-Tab: Konten, Formate und Vorbild-Reels der aktiven Nische (Max, 2026-12-16). */
-export function NicheDetails() {
-  const { brand } = useActiveBrand();
-  if (!brand) return null;
-  return (
-    <View style={styles.wrap} key={brand.id}>
-      <AccountsSection brandId={brand.id} />
-      <FormatsSection brandId={brand.id} />
-      <ReelsSection brandId={brand.id} niche={brand.niche} />
-    </View>
-  );
-}
-
-function AccountsSection({ brandId }: { brandId: string }) {
+export function AccountsSection({ brandId }: { brandId: string }) {
   const accounts = useBrandAccounts(brandId);
   if (accounts.isPending) return null;
   return <AccountsForm brandId={brandId} accounts={accounts.data ?? []} />;
@@ -54,7 +40,6 @@ function AccountsForm({ brandId, accounts }: { brandId: string; accounts: BrandA
   const [saved, setSaved] = useState(false);
   return (
     <View style={styles.section} testID="niche-accounts">
-      <AppText variant="heading">{t('niche.accounts.title')}</AppText>
       <AppText variant="muted">{t('niche.accounts.body')}</AppText>
       <Card>
         {ACCOUNT_PLATFORMS.map((p) => (
@@ -89,7 +74,7 @@ function AccountsForm({ brandId, accounts }: { brandId: string; accounts: BrandA
 
 const EMPTY_FORMAT = { name: '', intro: '', style: '', parts: '3' };
 
-function FormatsSection({ brandId }: { brandId: string }) {
+export function FormatsSection({ brandId }: { brandId: string }) {
   const { t } = useTranslation();
   const formats = useBrandFormats(brandId);
   const saveFormat = useSaveFormat(brandId);
@@ -116,7 +101,6 @@ function FormatsSection({ brandId }: { brandId: string }) {
 
   return (
     <View style={styles.section} testID="niche-formats">
-      <AppText variant="heading">{t('niche.formats.title')}</AppText>
       <AppText variant="muted">{t('niche.formats.body')}</AppText>
       {(formats.data ?? []).map((f) =>
         editing === f.id ? null : (
@@ -212,7 +196,7 @@ function FormatsSection({ brandId }: { brandId: string }) {
   );
 }
 
-function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
+export function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
   const { t } = useTranslation();
   const reels = useModelReels(brandId);
   const add = useAddModelReel(brandId, niche);
@@ -220,13 +204,13 @@ function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const onAdd = () => {
-    if (!isReelUrl(url)) return setError(t('niche.reels.invalid'));
+    const model = toModelUrl(url);
+    if (!model) return setError(t('niche.reels.invalid'));
     setError(null);
-    add.mutate(url, { onSuccess: () => setUrl('') });
+    add.mutate(model, { onSuccess: () => setUrl('') });
   };
   return (
     <View style={styles.section} testID="niche-reels">
-      <AppText variant="heading">{t('niche.reels.title')}</AppText>
       <AppText variant="muted">{t('niche.reels.body')}</AppText>
       <Card>
         {(reels.data ?? []).map((r) => (
@@ -239,7 +223,7 @@ function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
         ))}
         <TextField
           label={t('niche.reels.label')}
-          placeholder="https://www.instagram.com/reel/…"
+          placeholder={t('niche.reels.placeholder')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"

@@ -38,7 +38,7 @@ export function BrandSwitcher() {
 
   const plan = plans.data?.find((p) => p.id === profile.data?.plan);
   const maxBrands = Number((plan?.limits as Record<string, unknown> | undefined)?.brands ?? 1);
-  const used = brands.data?.length ?? 0;
+  const used = (brands.data ?? []).filter((b) => !b.is_demo).length;
   const canAdd = isAdmin.data === true || used < maxBrands;
 
   return (
@@ -49,6 +49,7 @@ export function BrandSwitcher() {
           const isActive = b.id === active?.id;
           return (
             <Pressable
+              testID={b.is_demo ? 'brand-demo' : undefined}
               key={b.id}
               accessibilityRole="button"
               accessibilityState={{ selected: isActive }}
@@ -85,14 +86,13 @@ export function BrandSwitcher() {
           ? t('brands.planUnlimited', { plan: plan?.name ?? '' })
           : t('brands.plan', { plan: plan?.name ?? '', used, max: maxBrands })}
       </AppText>
-      <View style={styles.actions}>
-        <View style={{ flex: 1 }}>
-          <Button size="sm" variant="secondary" label={t('brands.edit')} onPress={() => router.push('/profile')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button size="sm" label={t('brands.add')} onPress={() => router.push('/brand-new')} disabled={!canAdd} />
-        </View>
-      </View>
+      <Button
+        size="sm"
+        variant="secondary"
+        label={t('brands.add')}
+        onPress={() => router.push('/brand-new')}
+        disabled={!canAdd}
+      />
     </View>
   );
 }
@@ -102,5 +102,4 @@ const styles = StyleSheet.create({
   row: { gap: 12, paddingVertical: 2 },
   brand: { width: 136, borderWidth: 1.5, padding: 14, gap: 6 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  actions: { flexDirection: 'row', gap: 12 },
 });

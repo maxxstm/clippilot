@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(59);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -166,6 +166,20 @@ select throws_ok(
 select throws_ok(
   $$insert into public.brand_accounts (user_id, brand_id, platform, handle) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'tiktok', 'x')$$,
   '42501', null, 'Konto nicht im Namen von B anlegbar');
+reset role;
+
+-- Demo-Modus: nur per Funktion, eigene Nische, wird beim Ausschalten komplett entfernt
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok(
+  $$insert into public.brands (user_id, name, niche, is_demo) values ('00000000-0000-0000-0000-00000000000b', 'D', 'X', true)$$,
+  '42501', null, 'Demo-Nische nicht direkt anlegbar');
+select isnt(public.enable_demo(), null, 'Demo trotz Free-Limit einschaltbar');
+select is((select count(*)::int from public.daily_ideas d join public.brands b on b.id = d.brand_id where b.is_demo), 4, 'Demo hat 3 Tagesideen und 1 eigene Idee');
+select ok((select b.is_demo from public.profiles p join public.brands b on b.id = p.active_brand_id where p.user_id = '00000000-0000-0000-0000-00000000000b'), 'Demo-Nische ist aktiv');
+select is(public.disable_demo(), '30000000-0000-0000-0000-00000000000b'::uuid, 'Ausschalten führt zur vorherigen Nische zurück');
+select is((select count(*)::int from public.brands where is_demo), 0, 'Demo-Nische gelöscht');
+select is((select count(*)::int from public.posts where brand_id is null and caption like 'Demo-Post%'), 0, 'keine verwaisten Demo-Posts');
 reset role;
 
 -- App-Schlüssel: A ist erster Nutzer = Admin, B nicht

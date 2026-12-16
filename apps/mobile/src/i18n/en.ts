@@ -117,6 +117,9 @@ export const en: Translations = {
     saveSuccess: 'Profile saved.',
   },
   brands: {
+    delete: 'Delete niche',
+    deleteTitle: 'Really delete this niche?',
+    deleteBody: 'All ideas, videos, posts, accounts, formats and models of this niche are permanently deleted.',
     title: 'Your niches',
     active: 'Active',
     edit: 'Edit niche',
@@ -126,6 +129,34 @@ export const en: Translations = {
     plan: 'Plan {{plan}} · {{used}} of {{max}} niches',
     planUnlimited: 'Plan {{plan}} · unlimited (admin)',
     limitReached: 'Your plan does not allow another niche.',
+  },
+  demo: {
+    label: 'Demo mode',
+    on: 'DEMO ON',
+    off: 'DEMO',
+    confirmTitle: 'Are you sure?',
+    confirmOn: 'The app is filled with sample data so you can see and test everything. Your own data stays unchanged.',
+    confirmOff: 'The sample data is deleted and you return to your own data.',
+    turnOn: 'Start demo',
+    turnOff: 'End demo',
+  },
+  menu: {
+    niche: 'Niche · {{name}}',
+    edit: 'Edit niche',
+    accounts: 'Accounts',
+    accountsEmpty: 'No accounts linked yet',
+    formats: 'Formats',
+    formatsEmpty: 'No formats yet',
+    formatsCount_one: '{{count}} active format',
+    formatsCount_other: '{{count}} active formats',
+    reels: 'Model creators',
+    reelsEmpty: 'Your ideas are based on these',
+    reelsCount_one: '{{count}} model',
+    reelsCount_other: '{{count}} models',
+    app: 'App',
+    connections: 'Connections and keys',
+    connectionsOn: 'Instagram connected',
+    connectionsOff: 'Connect Instagram, app keys',
   },
   niche: {
     accounts: {
@@ -157,12 +188,13 @@ export const en: Translations = {
       partsInvalid: 'Choose between 1 and 50 parts.',
     },
     reels: {
-      title: 'Model reels',
-      body: 'Viral reels from your niche. They play on your idea cards and guide the AI style.',
-      label: 'Instagram reel link',
-      add: 'Add reel',
+      title: 'Model creators',
+      body: 'Creators in your niche whose reels perform well. Every day the app fetches their most viral reels with views, likes, comments and shares and turns them into your ideas.',
+      label: 'Creator or reel',
+      placeholder: '@creator or link to profile or reel',
+      add: 'Add',
+      invalid: 'Please enter @creator, an Instagram profile link or a reel link.',
       remove: 'Remove',
-      invalid: 'Please paste a link to an Instagram reel.',
     },
   },
   platforms: {
@@ -181,6 +213,8 @@ export const en: Translations = {
     settings: 'Profile',
   },
   today: {
+    noNicheTitle: 'No niche yet',
+    noNicheBody: 'Create your first niche and get 3 ideas every morning. Or tap DEMO to see how everything looks.',
     reelTitle: 'Viral model reel',
     title: 'Your ideas for today',
     subtitle: 'Three videos tailored to your audience.',
@@ -235,6 +269,7 @@ export const en: Translations = {
     createVideo: 'Create a video for it',
     status: { new: 'New', accepted: 'Accepted', dismissed: 'Dismissed', produced: 'Produced' },
     custom: 'Own idea',
+    sourceVideo: 'Template for this idea',
     customTopic: 'Your topic',
     steps: {
       prepare: 'Prepare',
@@ -394,11 +429,14 @@ export const en: Translations = {
       redirect: 'Redirect URL for your Meta app: {{url}}',
       names: {
         gemini_api_key: 'Gemini API key',
+        apify_token: 'Apify API token',
         youtube_api_key: 'YouTube Data API key',
         instagram_app_id: 'Instagram app ID',
         instagram_app_secret: 'Instagram app secret',
       },
       help: {
+        apify_token:
+          'For viral Instagram reels with views, likes, comments and shares. apify.com → Settings → API & Integrations → Personal API token. Free credit 5 USD per month; the app fetches at most 30 reels per niche and day.',
         gemini_api_key: 'For AI ideas and automatic subtitles. Free in Google AI Studio under “Get API key”.',
         youtube_api_key:
           'For current viral YouTube Shorts as examples. Google Cloud Console → enable “YouTube Data API v3” → Credentials → API key.',

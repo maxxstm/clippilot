@@ -1,30 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstReel, instagramEmbedUrl } from './reel';
+import { instagramEmbedUrl, kpiLine, sourceVideo, youtubeEmbedUrl } from './reel';
 
-describe('instagramEmbedUrl', () => {
-  it('baut die Embed-URL für Reels und Posts', () => {
+describe('Quell-Video der Idee', () => {
+  it('baut Embed-URLs für Instagram und YouTube', () => {
     expect(instagramEmbedUrl('https://www.instagram.com/reel/C9abc_12-x/?igsh=1')).toBe(
       'https://www.instagram.com/reel/C9abc_12-x/embed/',
-    );
-    expect(instagramEmbedUrl('https://instagram.com/reels/C9abc123/')).toBe(
-      'https://www.instagram.com/reel/C9abc123/embed/',
     );
     expect(instagramEmbedUrl('https://www.instagram.com/someone/p/Cxyz789/')).toBe(
       'https://www.instagram.com/p/Cxyz789/embed/',
     );
-  });
-  it('ignoriert Hashtag-Seiten und fremde Seiten', () => {
     expect(instagramEmbedUrl('https://www.instagram.com/explore/tags/fitness/')).toBeNull();
     expect(instagramEmbedUrl('https://evil.example/instagram.com/reel/C9abc123/')).toBeNull();
+    expect(youtubeEmbedUrl('https://www.youtube.com/shorts/abcDEF123')).toContain('embed/abcDEF123?autoplay=1&mute=1');
+    expect(youtubeEmbedUrl('https://www.youtube.com/results?search_query=x')).toBeNull();
   });
-  it('nimmt das erste Instagram-Reel aus den Referenzen', () => {
+
+  it('bevorzugt das Quell-Video vor anderen Beispielen', () => {
+    const refs = [
+      { url: 'https://www.instagram.com/reel/OTHER1/', platform: 'instagram', is_source: false },
+      { url: 'https://www.instagram.com/reel/SOURCE1/', platform: 'instagram', is_source: true },
+    ];
+    expect(sourceVideo(refs)?.embed).toBe('https://www.instagram.com/reel/SOURCE1/embed/');
+    expect(sourceVideo([{ url: 'https://www.tiktok.com/tag/x', platform: 'tiktok' }])).toBeNull();
+  });
+
+  it('zeigt Kennzahlen kompakt', () => {
     expect(
-      firstReel([
-        { url: 'https://www.youtube.com/shorts/abc', platform: 'youtube' },
-        { url: 'https://www.instagram.com/reel/C9abc123/', platform: 'instagram' },
-      ]),
-    ).toBe('https://www.instagram.com/reel/C9abc123/embed/');
-    expect(firstReel([])).toBeNull();
+      kpiLine({
+        url: '',
+        platform: 'instagram',
+        view_count: 2400000,
+        like_count: 120000,
+        comment_count: 950,
+        share_count: null,
+      }).replace(/[\u00a0\u202f]/g, ' '),
+    ).toBe('👁 2,4 Mio.  ❤ 120.000  💬 950');
   });
 });

@@ -125,3 +125,37 @@ export function useSetActiveBrand() {
     },
   });
 }
+
+/** Löscht eine Nische samt Inhalten und wechselt auf eine andere (oder keine) Nische. */
+export function useDeleteBrand() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (brandId: string) => {
+      if (!userId) throw new Error('Nicht angemeldet');
+      const sb = requireSupabase();
+      // Videos und Posts hängen per "set null" an der Nische → vorher löschen, damit nichts verwaist
+      for (const table of ['posts', 'projects'] as const) {
+        const { error } = await sb.from(table).delete().eq('brand_id', brandId);
+        if (error) throw error;
+      }
+      const { error } = await sb.from('brands').delete().eq('id', brandId);
+      if (error) throw error;
+      const { data: rest, error: restErr } = await sb
+        .from('brands')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('is_demo', false)
+        .order('created_at')
+        .limit(1);
+      if (restErr) throw restErr;
+      const { error: pErr } = await sb
+        .from('profiles')
+        .update({ active_brand_id: rest[0]?.id ?? null })
+        .eq('user_id', userId);
+      if (pErr) throw pErr;
+    },
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}

@@ -94,10 +94,12 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
     language: 'de',
     style_notes: null,
     created_at: '',
+    is_demo: false,
     updated_at: '',
   };
   const profile: ProfileRow = {
     user_id: 'u1',
+    demo_return_brand_id: null,
     display_name: null,
     language: 'de',
     plan: 'free',
@@ -130,9 +132,9 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
     expect(toBrandValues(r.data)).toMatchObject({ name: 'Kochen', niche: 'Kochen', posting_frequency_per_week: 3 });
   });
 
-  it('braucht abgeschlossenes Onboarding und aktive Marke', () => {
+  it('braucht nur abgeschlossenes Onboarding (alle Nischen gelöscht → App bleibt offen)', () => {
     expect(isOnboarded(profile)).toBe(false);
-    expect(isOnboarded({ ...profile, onboarding_completed_at: '2026-12-15T00:00:00Z' })).toBe(false);
+    expect(isOnboarded({ ...profile, onboarding_completed_at: '2026-12-15T00:00:00Z' })).toBe(true);
     expect(isOnboarded({ ...profile, onboarding_completed_at: '2026-12-15T00:00:00Z', active_brand_id: 'b1' })).toBe(
       true,
     );

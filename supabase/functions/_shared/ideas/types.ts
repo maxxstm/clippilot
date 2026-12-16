@@ -34,6 +34,14 @@ export type ViralReference = {
   platform: ReferencePlatform;
   creatorHandle: string | null;
   notes: string | null;
+  /** Kennzahlen echter viraler Videos (z. B. über Apify, D-048); fehlen bei kuratierten Links */
+  title?: string | null;
+  views?: number | null;
+  likes?: number | null;
+  comments?: number | null;
+  shares?: number | null;
+  /** Gesprochener Text des Videos, Grundlage für Skript und Schnitt */
+  transcript?: string | null;
 };
 
 /** Strukturierte Ausgabe pro Idee – jede Implementierung muss genau das liefern (Zod-geprüft). */

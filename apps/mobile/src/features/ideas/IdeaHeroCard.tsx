@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import type { Idea } from './model';
 import { IDEA_STEPS, ideaProgress, type IdeaProject } from './progress';
-import { firstReel } from './reel';
+import { kpiLine, sourceVideo } from './reel';
 import { ReelEmbed } from './ReelEmbed';
 
 /** Drei Farbwelten für die drei Tagesideen (dunkel, Neon-Kante unten). */
@@ -36,8 +36,12 @@ export function IdeaHeroCard({
   const dismissed = idea.status === 'dismissed';
   const accent = [colors.primary, colors.accentPink, colors.accentCyan][index % 3] ?? colors.primary;
   const height = Math.round(width * 1.42);
-  // Virales Vorbild-Reel aus der Nische; nur im Web einbettbar
-  const reel = Platform.OS === 'web' ? firstReel(idea.idea_references) : null;
+  // Virales Quell-Video, aus dem die Idee abgeleitet ist (D-047); nur im Web einbettbar
+  const source = Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
+  const reel = source?.embed ?? null;
+  // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
+  const kpiRef = idea.idea_references.find((r) => r.is_source) ?? source?.ref;
+  const kpis = kpiRef ? kpiLine(kpiRef) : '';
 
   return (
     <Pressable
@@ -84,6 +88,11 @@ export function IdeaHeroCard({
       </View>
 
       <View style={styles.middle}>
+        {kpis ? (
+          <AppText variant="label" testID="idea-kpis" style={{ color: colors.textMuted }}>
+            {kpis}
+          </AppText>
+        ) : null}
         <AppText variant="title" numberOfLines={reel ? 2 : 4} style={dismissed ? styles.strike : undefined}>
           {idea.title}
         </AppText>

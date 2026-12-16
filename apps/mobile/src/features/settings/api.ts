@@ -6,6 +6,7 @@ import { requireSupabase } from '@/lib/supabase';
 /** Schlüssel, die in der App gepflegt werden (Reihenfolge = Anzeige). */
 export const APP_SECRET_NAMES = [
   'gemini_api_key',
+  'apify_token',
   'youtube_api_key',
   'instagram_app_id',
   'instagram_app_secret',

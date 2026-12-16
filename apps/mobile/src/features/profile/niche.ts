@@ -6,7 +6,7 @@ import { requireSupabase } from '@/lib/supabase';
 
 import { ACCOUNT_PLATFORMS, normalizeHandle, type AccountPlatform } from './nicheInput';
 
-export { ACCOUNT_PLATFORMS, isReelUrl, normalizeHandle, type AccountPlatform } from './nicheInput';
+export { ACCOUNT_PLATFORMS, isReelUrl, normalizeHandle, toModelUrl, type AccountPlatform } from './nicheInput';
 
 export type BrandAccount = Tables<'brand_accounts'>;
 export type BrandFormat = Tables<'brand_formats'>;

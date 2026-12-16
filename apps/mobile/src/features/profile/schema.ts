@@ -165,5 +165,6 @@ export function fromBrandRow(row: BrandRow | null | undefined): ProfileFormValue
 
 /** Onboarding ist fertig, sobald es abgeschlossen ist und eine aktive Marke existiert. */
 export function isOnboarded(row: ProfileRow | null | undefined): boolean {
-  return Boolean(row?.onboarding_completed_at && row.active_brand_id);
+  // Ohne Nische (alle gelöscht) bleibt die App offen und zeigt im Heute-Tab „Nische anlegen“
+  return Boolean(row?.onboarding_completed_at);
 }

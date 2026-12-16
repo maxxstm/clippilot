@@ -7,6 +7,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { openPlatformLink } from './deepLinks';
 import type { IdeaReference } from './model';
+import { kpiLine } from './reel';
 
 const ICONS = { instagram: 'logo-instagram', tiktok: 'logo-tiktok', youtube: 'logo-youtube' } as const;
 
@@ -40,6 +41,17 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
       <Ionicons name={ICONS[platformKey]} size={24} color={colors.primary} accessibilityElementsHidden />
       <View style={styles.text}>
         <AppText variant="label">{reference.creator_handle ? `${label} · ${reference.creator_handle}` : label}</AppText>
+        {reference.is_source ? (
+          <AppText variant="eyebrow" style={{ color: colors.accentPink }}>
+            {t('ideas.sourceVideo')}
+          </AppText>
+        ) : null}
+        {reference.title ? (
+          <AppText variant="muted" numberOfLines={2}>
+            „{reference.title}“
+          </AppText>
+        ) : null}
+        {kpiLine(reference) ? <AppText variant="label">{kpiLine(reference)}</AppText> : null}
         {reference.why_it_works ? <AppText variant="muted">{reference.why_it_works}</AppText> : null}
       </View>
       <Ionicons name="open-outline" size={18} color={colors.textMuted} accessibilityElementsHidden />

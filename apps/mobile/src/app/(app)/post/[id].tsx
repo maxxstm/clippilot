@@ -106,7 +106,11 @@ export default function PostScreen() {
       <Card testID="publish-instagram">
         <AppText variant="heading">{t('publish.instagram.title')}</AppText>
         {!igAccount ? (
-          <Button label={t('publish.instagram.connect')} variant="secondary" onPress={() => router.push('/settings')} />
+          <Button
+            label={t('publish.instagram.connect')}
+            variant="secondary"
+            onPress={() => router.push('/connections')}
+          />
         ) : ig.s === 'published' ? (
           <>
             <AppText role="status">{t('publish.instagram.published')}</AppText>

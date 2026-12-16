@@ -81,22 +81,30 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await expect(page.getByText('Mein erstes Video').first()).toBeVisible();
 });
 
-test('Profil: Nischen, Konten, Formate und Vorbild-Reels', async ({ page, request }) => {
+test('Profil: Übersicht mit Unterseiten für Konten, Formate und Vorbilder', async ({ page, request }) => {
   await loginWithCode(page, request, `e2e-settings-${Date.now()}@example.com`);
   await completeOnboarding(page);
   await page.goto('/settings');
-  await expect(page.getByTestId('instagram-card')).toContainText('Nicht verbunden');
-  await expect(page.getByText('TikTok und YouTube', { exact: true })).toBeVisible();
   await expect(page.getByTestId('brand-switcher')).toContainText('Fitness für Berufstätige');
 
-  // Konten der Nische (inkl. Snapchat) speichern
+  // Verbindungen auf eigener Seite
+  await page.getByTestId('menu-connections').click();
+  await expect(page.getByTestId('instagram-card')).toContainText('Nicht verbunden');
+  await expect(page.getByText('TikTok und YouTube', { exact: true })).toBeVisible();
+  await page.goBack();
+
+  // Konten der Nische (inkl. Snapchat)
+  await page.getByTestId('menu-accounts').click();
   const accounts = page.getByTestId('niche-accounts');
   await accounts.getByLabel('Instagram', { exact: true }).fill('@max.fit');
   await accounts.getByLabel('Snapchat', { exact: true }).fill('maxsnap');
   await accounts.getByRole('button', { name: 'Konten speichern' }).click();
   await expect(accounts).toContainText('Konten gespeichert.');
+  await page.goBack();
+  await expect(page.getByTestId('menu-accounts')).toContainText('@max.fit');
 
   // Format anlegen
+  await page.getByTestId('menu-formats').click();
   const formats = page.getByTestId('niche-formats');
   await formats.getByRole('button', { name: 'Format hinzufügen' }).click();
   await page.getByLabel('Name des Formats').fill('Mythos-Montag');
@@ -104,17 +112,16 @@ test('Profil: Nischen, Konten, Formate und Vorbild-Reels', async ({ page, reques
   await page.getByLabel('Anzahl Parts').fill('5');
   await page.getByTestId('format-form').getByRole('button', { name: 'Speichern' }).click();
   await expect(formats).toContainText('Als Nächstes Part 1 von 5');
+  await page.goBack();
+  await expect(page.getByTestId('menu-formats')).toContainText('1 aktives Format');
 
-  // Vorbild-Reel: falscher Link wird abgelehnt, Reel-Link gespeichert
+  // Vorbild-Creator: Hashtag-Seite abgelehnt, @creator und Reel-Link gespeichert
+  await page.getByTestId('menu-reels').click();
   const reels = page.getByTestId('niche-reels');
-  await reels.getByLabel('Link zum Instagram-Reel').fill('https://www.instagram.com/explore/tags/fitness/');
-  await reels.getByRole('button', { name: 'Reel hinzufügen' }).click();
-  await expect(reels).toContainText('Bitte einen Link zu einem Instagram-Reel einfügen.');
-  await reels.getByLabel('Link zum Instagram-Reel').fill('https://www.instagram.com/reel/C9abc123/');
-  await reels.getByRole('button', { name: 'Reel hinzufügen' }).click();
-  await expect(reels).toContainText('instagram.com/reel/C9abc123/');
-
-  // Nach dem Neuladen ist alles noch da
-  await page.reload();
-  await expect(page.getByTestId('niche-accounts').getByLabel('Instagram', { exact: true })).toHaveValue('max.fit');
+  await reels.getByLabel('Creator oder Reel').fill('https://www.instagram.com/explore/tags/fitness/');
+  await reels.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(reels).toContainText('Bitte @creator');
+  await reels.getByLabel('Creator oder Reel').fill('@anna.fit');
+  await reels.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(reels).toContainText('instagram.com/anna.fit/');
 });

@@ -9,7 +9,7 @@ import { InstagramClient } from '../_shared/social/instagram.ts';
 import { safeReturnUrl, signState, verifyState } from '../_shared/social/state.ts';
 
 function back(ret: string, status: string): Response {
-  return new Response(null, { status: 302, headers: { Location: `${ret}/settings?instagram=${status}` } });
+  return new Response(null, { status: 302, headers: { Location: `${ret}/connections?instagram=${status}` } });
 }
 
 Deno.serve(async (req) => {

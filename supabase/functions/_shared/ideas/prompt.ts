@@ -10,9 +10,30 @@ export function buildIdeaPrompt(
   const lang = profile.language === 'en' ? 'Englisch' : 'Deutsch (Du-Form)';
   const age =
     profile.ageMin || profile.ageMax ? `${profile.ageMin ?? '?'}–${profile.ageMax ?? '?'} Jahre` : 'nicht angegeben';
+  const kpi = (r: ViralReference) =>
+    [
+      r.views != null ? `${r.views} Aufrufe` : null,
+      r.likes != null ? `${r.likes} Likes` : null,
+      r.comments != null ? `${r.comments} Kommentare` : null,
+      r.shares != null ? `${r.shares} Shares` : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
   const refs = references.length
-    ? references.map((r, i) => `${i + 1}. ${r.platform}: ${r.url}${r.notes ? ` – ${r.notes}` : ''}`).join('\n')
+    ? references
+        .map((r, i) =>
+          [
+            `${i + 1}. ${r.platform}: ${r.url}${r.creatorHandle ? ` (@${r.creatorHandle})` : ''}${r.notes ? ` – ${r.notes}` : ''}`,
+            r.title ? `   Caption: ${r.title}` : null,
+            kpi(r) ? `   Kennzahlen: ${kpi(r)}` : null,
+            r.transcript ? `   Transkript: ${r.transcript.slice(0, 1500).replace(/\s+/g, ' ')}` : null,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        )
+        .join('\n')
     : 'keine';
+  const sourced = references.some((r) => r.views != null || r.transcript);
   return `Du bist ein erfahrener Short-Form-Video-Stratege für den DACH-Markt.
 Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}${format ? `\nIdee 1 ist Part ${format.part} von ${format.parts} der wiederkehrenden Serie "${format.name.replace(/"/g, "'")}". Der title beginnt mit "${format.name.replace(/"/g, "'")} – Part ${format.part}".${format.intro ? ` Der hook ist immer dieser feste Einstieg (sinngemäß angepasst): "${format.intro.replace(/"/g, "'")}".` : ''}${format.style ? ` Videostil der Serie: ${format.style}.` : ''} Die Ideen 2 und 3 sind frei und gehören nicht zur Serie.` : ''}
 
@@ -25,8 +46,14 @@ Creator:
 - Tonalität: ${profile.tone ?? 'locker-professionell'}${profile.styleNotes ? `\n- Bisheriger Stil des Creators: ${profile.styleNotes}` : ''}
 - Plattformen: ${profile.platforms.join(', ') || 'instagram, tiktok'}
 
-Beispiel-Referenzen (Stil-Vorbilder):
-${refs}
+${sourced ? 'Virale Vorlagen echter Creator (nachweislich erfolgreich):' : 'Beispiel-Referenzen (Stil-Vorbilder):'}
+${refs}${
+    sourced
+      ? `
+
+Wichtig: Idee 1 basiert auf Vorlage 1, Idee 2 auf Vorlage 2, Idee 3 auf Vorlage 3 (soweit vorhanden). Übernimm, was die Vorlage erfolgreich macht: Hook-Mechanik, Aufbau, Tempo, Schnitt und Bildsprache. Übertrage es auf die Nische und Zielgruppe des Creators, ohne Inhalte wörtlich zu kopieren. Beschreibe in shotList und environment konkret, wie aufgenommen und geschnitten wird (Einstellungsgrößen, Schnitte, Text-Overlays). referenceNotes[i]: ein Satz, warum Vorlage i viral ging.`
+      : ''
+  }
 
 Regeln:
 - Sprache aller Texte: ${lang}.

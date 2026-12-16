@@ -118,6 +118,9 @@ export const de = {
     saveSuccess: 'Profil gespeichert.',
   },
   brands: {
+    delete: 'Nische löschen',
+    deleteTitle: 'Nische wirklich löschen?',
+    deleteBody: 'Alle Ideen, Videos, Posts, Konten, Formate und Vorbilder dieser Nische werden endgültig gelöscht.',
     title: 'Deine Nischen',
     active: 'Aktiv',
     edit: 'Nische bearbeiten',
@@ -127,6 +130,35 @@ export const de = {
     plan: 'Tarif {{plan}} · {{used}} von {{max}} Nischen',
     planUnlimited: 'Tarif {{plan}} · unbegrenzt (Admin)',
     limitReached: 'Dein Tarif erlaubt keine weitere Nische.',
+  },
+  demo: {
+    label: 'Demo-Modus',
+    on: 'DEMO AN',
+    off: 'DEMO',
+    confirmTitle: 'Bist du sicher?',
+    confirmOn:
+      'Die App wird mit Beispieldaten gefüllt, damit du alles ansehen und testen kannst. Deine eigenen Daten bleiben unverändert.',
+    confirmOff: 'Die Beispieldaten werden gelöscht und du kommst zurück zu deinen eigenen Daten.',
+    turnOn: 'Demo starten',
+    turnOff: 'Demo beenden',
+  },
+  menu: {
+    niche: 'Nische · {{name}}',
+    edit: 'Nische bearbeiten',
+    accounts: 'Konten',
+    accountsEmpty: 'Noch keine Konten verknüpft',
+    formats: 'Formate',
+    formatsEmpty: 'Noch keine Formate',
+    formatsCount_one: '{{count}} aktives Format',
+    formatsCount_other: '{{count}} aktive Formate',
+    reels: 'Vorbild-Creator',
+    reelsEmpty: 'Hieraus entstehen deine Ideen',
+    reelsCount_one: '{{count}} Vorbild',
+    reelsCount_other: '{{count}} Vorbilder',
+    app: 'App',
+    connections: 'Verbindungen und Schlüssel',
+    connectionsOn: 'Instagram verbunden',
+    connectionsOff: 'Instagram verbinden, App-Schlüssel',
   },
   niche: {
     accounts: {
@@ -158,12 +190,13 @@ export const de = {
       partsInvalid: 'Wähle zwischen 1 und 50 Parts.',
     },
     reels: {
-      title: 'Vorbild-Reels',
-      body: 'Virale Reels aus deiner Nische. Sie laufen auf deinen Ideen-Kacheln und helfen der KI beim Stil.',
-      label: 'Link zum Instagram-Reel',
-      add: 'Reel hinzufügen',
+      title: 'Vorbild-Creator',
+      body: 'Creator aus deiner Nische, deren Reels gut laufen. Die App holt täglich ihre viralsten Reels mit Aufrufen, Likes, Kommentaren und Shares und macht daraus deine Ideen.',
+      label: 'Creator oder Reel',
+      placeholder: '@creator oder Link zum Profil oder Reel',
+      add: 'Hinzufügen',
+      invalid: 'Bitte @creator, einen Instagram-Profil-Link oder einen Reel-Link eingeben.',
       remove: 'Entfernen',
-      invalid: 'Bitte einen Link zu einem Instagram-Reel einfügen.',
     },
   },
   platforms: {
@@ -182,6 +215,9 @@ export const de = {
     settings: 'Profil',
   },
   today: {
+    noNicheTitle: 'Noch keine Nische',
+    noNicheBody:
+      'Leg deine erste Nische an, dann bekommst du jeden Morgen 3 Ideen. Oder schau dir mit DEMO an, wie alles aussieht.',
     reelTitle: 'Virales Vorbild-Reel',
     title: 'Deine Ideen für heute',
     subtitle: 'Drei Videos, zugeschnitten auf deine Zielgruppe.',
@@ -241,6 +277,7 @@ export const de = {
       produced: 'Produziert',
     },
     custom: 'Eigene Idee',
+    sourceVideo: 'Vorlage für diese Idee',
     customTopic: 'Dein Thema',
     steps: {
       prepare: 'Vorbereiten',
@@ -401,11 +438,14 @@ export const de = {
       redirect: 'Weiterleitungs-URL für deine Meta-App: {{url}}',
       names: {
         gemini_api_key: 'Gemini API-Key',
+        apify_token: 'Apify-API-Token',
         youtube_api_key: 'YouTube Data API-Key',
         instagram_app_id: 'Instagram App-ID',
         instagram_app_secret: 'Instagram App-Secret',
       },
       help: {
+        apify_token:
+          'Für virale Instagram-Reels mit Aufrufen, Likes, Kommentaren und Shares. apify.com → Settings → API & Integrations → Personal API token. Gratis-Kontingent 5 $ pro Monat, die App holt höchstens 30 Reels pro Nische und Tag.',
         gemini_api_key: 'Für KI-Ideen und automatische Untertitel. Kostenlos in Google AI Studio unter „Get API key“.',
         youtube_api_key:
           'Für aktuelle virale YouTube Shorts als Beispiele. Google Cloud Console → „YouTube Data API v3“ aktivieren → Anmeldedaten → API-Schlüssel.',

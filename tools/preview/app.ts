@@ -63,7 +63,8 @@ type State = {
   posts: Post[];
 };
 
-const KEY = 'clippilot-preview-v3';
+const KEY = 'clippilot-preview-v4';
+const DEMO_KEY = 'clippilot-preview-demo';
 const P: Record<string, string> = {
   instagram: 'Instagram',
   tiktok: 'TikTok',
@@ -71,6 +72,8 @@ const P: Record<string, string> = {
   snapchat: 'Snapchat',
 };
 const ACCOUNT_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'snapchat'];
+const today = new Date();
+const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 const newId = () => Math.random().toString(36).slice(2, 10);
 const blankNiche = (niche: string): Profile => ({
   id: newId(),
@@ -96,32 +99,127 @@ const firstNiche: Profile = {
   formats: [],
   reels: [],
 };
+// Max, 2026-12-16: keine vorgegebene Nische, die Vorschau startet leer
 const defaults: State = {
-  profile: firstNiche,
-  niches: [firstNiche],
-  activeId: 'n1',
+  profile: undefined as unknown as Profile,
+  niches: [],
+  activeId: '',
   prepared: {},
   custom: [],
   projects: [],
   posts: [],
 };
 const DEFAULTS_JSON = JSON.stringify(defaults);
-let state: State = JSON.parse(DEFAULTS_JSON) as State;
-state.profile = state.niches[0]!;
+let real: State = JSON.parse(DEFAULTS_JSON) as State;
 try {
   const raw = localStorage.getItem(KEY);
-  if (raw) state = { ...defaults, ...JSON.parse(raw) };
-  state.profile = state.niches.find((n) => n.id === state.activeId) ?? state.niches[0]!;
+  if (raw) real = { ...defaults, ...JSON.parse(raw) };
 } catch {
   /* ohne Speicher weiter */
 }
+const relink = (st: State) => {
+  st.profile = st.niches.find((n) => n.id === st.activeId) ?? st.niches[0]!;
+  if (st.profile) st.activeId = st.profile.id;
+};
+relink(real);
+
+/** Kennzahlen der viralen Vorlage pro Idee (Demo; live kommen sie von Apify). */
+type Source = {
+  creator: string;
+  title: string;
+  views: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  why: string;
+};
+const DEMO_SOURCES: Source[] = [
+  {
+    creator: 'mythbuster.fit',
+    title: '10.000 Schritte – Mythos oder Fakt?',
+    views: 2400000,
+    likes: 182000,
+    comments: 3100,
+    shares: 41000,
+    why: 'Mythos-Check mit klarer Auflösung hält bis zum Ende.',
+  },
+  {
+    creator: 'desk.mobility',
+    title: 'Du sitzt gerade krumm. Ja, du.',
+    views: 5100000,
+    likes: 390000,
+    comments: 5200,
+    shares: 120000,
+    why: 'Direkte Ansprache plus sofort nachmachbare Übung.',
+  },
+  {
+    creator: 'prep.in.20',
+    title: 'Meal Prep in 20 Minuten für 3 Tage',
+    views: 3700000,
+    likes: 240000,
+    comments: 2800,
+    shares: 95000,
+    why: 'Ergebnis zuerst zeigen, dann der Weg dorthin.',
+  },
+];
+function makeDemo(): State {
+  const n: Profile = {
+    ...structuredClone(firstNiche),
+    id: 'demo',
+    niche: 'Fitness für Berufstätige',
+    accounts: { instagram: 'fit.im.alltag', tiktok: 'fitimalltag', youtube: 'FitImAlltag', snapchat: 'fitalltag' },
+    formats: [
+      {
+        id: 'f1',
+        name: 'Mythos-Montag',
+        intro: 'Stimmt das wirklich? Ich check das für dich.',
+        style: 'Green-Screen, schnelle Schnitte, Daumen hoch oder runter',
+        parts: 8,
+        next: 3,
+        active: true,
+        lastDate: dateKey,
+      },
+    ],
+    reels: ['https://www.instagram.com/mythbuster.fit/', 'https://www.instagram.com/desk.mobility/'],
+  };
+  const day = 86400000;
+  return {
+    profile: n,
+    niches: [n],
+    activeId: 'demo',
+    prepared: { demod1: true },
+    custom: [],
+    projects: [],
+    posts: [1, 2, 3, 4].map((g) => ({
+      id: `p${g}`,
+      projectId: `x${g}`,
+      projectTitle: `Demo-Video ${g}`,
+      platform: ['instagram', 'tiktok', 'youtube'][g % 3]!,
+      at: Date.now() - g * day,
+    })),
+  };
+}
+let demoOn = false;
+try {
+  demoOn = localStorage.getItem(DEMO_KEY) === '1';
+} catch {
+  /* egal */
+}
+let state: State = demoOn ? makeDemo() : real;
+const hasNiche = () => Boolean(state.profile);
 const save = () => {
+  if (demoOn) return; // Demo-Daten werden nie gespeichert
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...state, profile: undefined }));
   } catch {
     /* egal */
   }
 };
+const fmtNum = (n: number) =>
+  new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const kpis = (x: Source) =>
+  `👁 ${fmtNum(x.views)} · ❤ ${fmtNum(x.likes)} · 💬 ${fmtNum(x.comments)} · ↗ ${fmtNum(x.shares)}`;
+const sourceFor = (i: number): Source | undefined => (demoOn ? DEMO_SOURCES[i] : undefined);
 
 // Nur in dieser Sitzung: Clips und fertige Videos
 const files = new Map<string, Map<string, File>>();
@@ -150,12 +248,14 @@ async function copy(text: string) {
 }
 
 // ---------------- Ideen ----------------
-const today = new Date();
-const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 let ideas: GeneratedIdea[] = [];
-const activeFormat = () => state.profile.formats.find((f) => f.active);
+const activeFormat = () => state.profile?.formats.find((f) => f.active);
 async function loadIdeas() {
   const p = state.profile;
+  if (!p) {
+    ideas = [];
+    return;
+  }
   const f = activeFormat();
   if (f && f.lastDate !== dateKey) {
     // Jeden Tag der nächste Part, nach dem letzten wieder Part 1
@@ -268,19 +368,26 @@ function progressBar(k: string) {
   const label = pr.current ? `${STEP_LABEL[pr.current]} · ${pr.count} von 4 Schritten` : 'Gepostet · fertig';
   return `<div class="segs" aria-hidden="true">${STEPS.map((s) => `<i class="${pr.done[s] ? 'on' : ''}"></i>`).join('')}</div><small class="seglabel">${label}</small>`;
 }
+const demoBtn = () =>
+  `<button class="demobtn ${demoOn ? 'on' : ''}" data-demo-ask role="switch" aria-checked="${demoOn}">${demoOn ? 'DEMO AN' : 'DEMO'}</button>`;
 function viewToday() {
+  if (!hasNiche())
+    return `<header class="row between"><h1 class="display">Heute</h1>${demoBtn()}</header>
+  <div class="empty card static"><p><b>Noch keine Nische</b></p><p class="mute">Leg deine erste Nische an, dann bekommst du jeden Morgen 3 Ideen aus echten viralen Videos. Oder schau dir mit DEMO an, wie alles aussieht.</p><a class="btn pri wide" href="#profil-neu">Nische anlegen</a></div>`;
   const { streak, week } = postingStats();
   const goal = state.profile.frequency || 5;
   const dots = Array.from({ length: goal }, (_, i) => `<i class="${i < week ? 'on' : ''}"></i>`).join('');
   const cards = ideas
     .map((x, i) => {
-      const reels = state.profile.reels;
-      const embed = reels.length ? reelEmbed(reels[i % reels.length]!) : null;
+      const src = sourceFor(i);
       const fmt = i === 0 && activeFormat() ? '<span class="pill">Format</span>' : '';
-      return `<div class="hcard ${embed ? 'withreel' : ''}" style="background:${GRADIENTS[i % 3]}">${embed ? `<div class="reel"><iframe src="${esc(embed)}" title="Virales Vorbild-Reel" loading="lazy" allow="autoplay; encrypted-media"></iframe></div>` : ''}<a class="hlink" href="#idee-${dk(i + 1)}"><div class="row between"><span class="num">${i + 1}</span><span class="row">${fmt}<span class="pill">⏰ ${esc(x.bestTime)}</span></span></div><div class="hbody"><h2>${esc(x.title)}</h2>${embed ? '' : `<p>„${esc(x.hook)}“</p>`}${progressBar(dk(i + 1))}</div></a></div>`;
+      const top = src
+        ? `<div class="srcbox"><span class="srclabel">Virale Vorlage · @${esc(src.creator)}</span><b>„${esc(src.title)}“</b><span class="kpis">${kpis(src)}</span></div>`
+        : '';
+      return `<div class="hcard" style="background:${GRADIENTS[i % 3]}"><a class="hlink" href="#idee-${dk(i + 1)}"><div class="row between"><span class="num">${i + 1}</span><span class="row">${fmt}<span class="pill">⏰ ${esc(x.bestTime)}</span></span></div>${top}<div class="hbody"><h2>${esc(x.title)}</h2><p>„${esc(x.hook)}“</p>${progressBar(dk(i + 1))}</div></a></div>`;
     })
     .join('');
-  const mine = state.custom.filter((c) => (c.nicheId ?? 'n1') === state.profile.id);
+  const mine = state.custom.filter((c) => (c.nicheId ?? state.profile.id) === state.profile.id);
   const custom = mine.length
     ? `<h3>Deine eigenen Ideen</h3>` +
       mine
@@ -290,11 +397,15 @@ function viewToday() {
         )
         .join('')
     : '';
-  return `<header><div class="eyebrow">${esc(state.profile.niche)}</div><h1 class="display">Heute</h1>
+  const banner =
+    !demoOn && !state.profile.reels.length
+      ? '<a class="card banner" href="#profil-vorbilder"><b>Ideen aus echten viralen Reels</b><small class="mute">Trag im Profil Vorbild-Creator ein. Die App holt täglich ihre viralsten Reels mit Aufrufen, Likes, Kommentaren und Shares und macht daraus deine Ideen.</small></a>'
+      : '';
+  return `<header><div class="row between"><div class="eyebrow">${esc(state.profile.niche)}</div>${demoBtn()}</div><h1 class="display">Heute</h1>
   <div class="stats"><div><b>${streak ? `🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} in Folge` : 'Starte deine Serie'}</b><small class="mute">${streak ? 'Poste heute, damit sie weiterläuft' : 'Poste heute dein erstes Video'}</small></div><div class="week"><div class="dots">${dots}</div><small class="mute">${week} von ${goal} Videos diese Woche</small></div></div></header>
   <div class="carousel">${cards}</div>
   <p class="mute center small">Wisch für die nächste Idee · jeden Morgen um 6 Uhr neu</p>
-  ${state.profile.reels.length ? '' : '<a class="card banner" href="#einstellungen"><b>Bring virale Reels auf deine Kacheln</b><small class="mute">Hinterlege im Profil Vorbild-Reels aus deiner Nische. Sie laufen dann auf deinen Ideen-Kacheln.</small></a>'}
+  ${banner}
   <section class="card static"><h3>Eigene Idee</h3><p class="mute">Tipp ein Thema ein, die KI macht daraus Skript, Shot-Liste und Caption.</p>
   <input id="custom-topic" placeholder="z. B. Meal Prep für die ganze Woche" maxlength="200" aria-label="Eigene Idee"><button class="pri wide" data-custom-create>Idee ausarbeiten</button></section>
   ${custom}`;
@@ -330,14 +441,23 @@ async function createCustom() {
   location.hash = `idee-${key}`;
 }
 function viewIdea(k: string) {
+  if (!hasNiche()) return viewToday();
   const x = ideaByKey(k);
   if (!x) return viewToday();
   const pr = progressOf(k);
   const topic = state.custom.find((c) => c.key === k)?.topic;
+  const idx = k.startsWith('c') ? -1 : Number(k.slice(state.profile.id.length + 1)) - 1;
+  const src = idx >= 0 ? sourceFor(idx) : undefined;
   const sec = (t: string, b: string, c?: string) =>
     `<section><div class="row between"><h3>${t}</h3>${c ? `<button class="sm" data-copy="${c}">Kopieren</button>` : ''}</div>${b}</section>`;
   const body: Record<Step, string> = {
     prepare:
+      (src
+        ? sec(
+            'Virale Vorlage',
+            `<div class="box"><b>@${esc(src.creator)}: „${esc(src.title)}“</b><br><span class="kpis">${kpis(src)}</span><br><small class="mute">${esc(src.why)} Diese Idee übernimmt Hook, Aufbau und Schnitt und überträgt sie auf deine Nische.</small></div>`,
+          )
+        : '') +
       (topic ? sec('Dein Thema', `<div class="box">${esc(topic)}</div>`) : '') +
       sec('Hook', `<div class="box hookbox">„${esc(x.hook)}“</div>`, `hook:${k}`) +
       sec('Skript', `<div class="box">${esc(x.script)}</div>`, `script:${k}`) +
@@ -497,76 +617,94 @@ function viewPost(id: string) {
 }
 
 // ---------------- Einstellungen ----------------
+const row = (href: string, icon: string, title: string, sub: string) =>
+  `<a class="menurow" href="#${href}"><span class="mi">${icon}</span><span class="mt"><b>${title}</b><small>${esc(sub)}</small></span><span class="chev">›</span></a>`;
+const backTo = (label = 'Profil') => `<button class="back" data-go="einstellungen">‹ ${label}</button>`;
 function viewSettings() {
-  const pr = state.profile;
-  const chk = (v: string) =>
-    `<label class="check"><input type="checkbox" data-platform="${v}" ${pr.platforms.includes(v) ? 'checked' : ''}> ${P[v]}</label>`;
-  const key = (name: string, help: string) =>
-    `<div class="card static"><div class="row between"><b>${name}</b><span class="badge mute">Nicht hinterlegt</span></div><p class="mute">${help}</p><input type="password" placeholder="Schlüssel einfügen" disabled></div>`;
-  const freq = [2, 3, 5, 7]
-    .map(
-      (n) =>
-        `<label class="tile"><input type="radio" name="freq" data-frequency value="${n}" ${pr.frequency === n ? 'checked' : ''}><b>${n}</b><small>pro Woche</small></label>`,
-    )
-    .join('');
   const niches = state.niches
     .map(
       (n) =>
-        `<button class="nichechip ${n.id === pr.id ? 'on' : ''}" data-switch-niche="${n.id}" aria-pressed="${n.id === pr.id}"><b>${esc(n.niche || 'Neue Nische')}</b><small>${n.id === pr.id ? 'Aktiv' : `${Object.values(n.accounts).filter(Boolean).length} Konten`}</small></button>`,
+        `<button class="nichechip ${n.id === state.profile?.id ? 'on' : ''}" data-switch-niche="${n.id}" aria-pressed="${n.id === state.profile?.id}"><b>${esc(n.niche || 'Neue Nische')}</b><small>${n.id === state.profile?.id ? 'Aktiv' : `${Object.values(n.accounts).filter(Boolean).length} Konten`}</small></button>`,
     )
     .join('');
-  const accounts = ACCOUNT_PLATFORMS.map(
-    (p) =>
-      `<label>${P[p]}<input data-account="${p}" value="${esc(pr.accounts[p] ?? '')}" placeholder="@deinkonto" maxlength="60" autocapitalize="none"></label>${p === 'snapchat' ? '<p class="mute small">Snapchat wird vorerst nur hinterlegt. Posten kommt, sobald Snap die Schnittstelle freigibt.</p>' : ''}`,
-  ).join('');
-  const formats = pr.formats
-    .map(
-      (f) =>
-        `<div class="card static"><div class="row between"><b>${esc(f.name)}</b><span class="badge ${f.active ? 'ok' : 'mute'}">${f.active ? `Als Nächstes Part ${f.next} von ${f.parts}` : 'Pausiert'}</span></div>${f.intro ? `<p class="mute">„${esc(f.intro)}“</p>` : ''}${f.style ? `<p class="mute small">${esc(f.style)}</p>` : ''}<div class="acts"><button class="sm" data-fmt-toggle="${f.id}">${f.active ? 'Pausieren' : 'Fortsetzen'}</button><button class="sm" data-fmt-del="${f.id}">Löschen</button></div></div>`,
-    )
-    .join('');
-  const reels = pr.reels
-    .map(
-      (u, i) =>
-        `<div class="row between reelrow"><small class="mute">${esc(u.replace(/^https:\/\/(www\.)?/, ''))}</small><button class="sm" data-reel-del="${i}">Entfernen</button></div>`,
-    )
-    .join('');
+  const pr = state.profile;
+  const nicheRows = pr
+    ? `<h3 class="eyebrow">Nische · ${esc(pr.niche)}</h3>
+  ${row('profil-nische', '✏️', 'Nische bearbeiten', `${pr.audience || 'Zielgruppe ergänzen'}`)}
+  ${row(
+    'profil-konten',
+    '🔗',
+    'Konten',
+    Object.values(pr.accounts)
+      .filter(Boolean)
+      .map((h) => `@${h}`)
+      .join(' · ') || 'Noch keine Konten verknüpft',
+  )}
+  ${row('profil-formate', '🔁', 'Formate', pr.formats.length ? `${pr.formats.filter((f) => f.active).length} aktiv` : 'Noch keine Formate')}
+  ${row('profil-vorbilder', '🎬', 'Vorbild-Creator', pr.reels.length ? `${pr.reels.length} Vorbilder` : 'Hieraus entstehen deine Ideen')}`
+    : '';
   return `<header><h1>Profil</h1></header>
   <section><h3>Deine Nischen</h3>
-  <div class="nichechips">${niches}</div>
-  <p class="mute small">Jede Nische hat eigene Ideen, Konten, Formate und Vorbild-Reels.</p>
-  <button class="wide" data-new-niche>Neue Nische</button></section>
-  <section><h3>Nische bearbeiten</h3>
-  <label>Nische<input data-profile="niche" value="${esc(pr.niche)}" maxlength="120"></label>
-  <label>Zielgruppe<input data-profile="audience" value="${esc(pr.audience)}" maxlength="300"></label>
-  <label>Größtes Problem deiner Zielgruppe<input data-profile="pain" value="${esc(pr.pain)}" maxlength="120"></label>
-  <label>Interesse deiner Zielgruppe<input data-profile="interest" value="${esc(pr.interest)}" maxlength="120"></label>
+  ${niches ? `<div class="nichechips">${niches}</div>` : '<p class="mute">Noch keine Nische angelegt.</p>'}
+  <a class="btn wide" href="#profil-neu">Neue Nische</a></section>
+  <section class="menu">${nicheRows}
+  <h3 class="eyebrow">App</h3>
+  ${row('profil-verbindungen', '📲', 'Verbindungen und Schlüssel', 'Instagram verbinden, Apify, Gemini')}</section>
+  ${demoOn ? '<p class="mute small center">Demo-Modus aktiv: Änderungen werden nicht gespeichert.</p>' : '<button class="ghost wide" data-reset>Vorschau zurücksetzen</button>'}`;
+}
+function nicheForm(pr: Profile | null) {
+  const v = pr ?? blankNiche('');
+  const chk = (p: string) =>
+    `<label class="check"><input type="checkbox" data-platform="${p}" ${v.platforms.includes(p) ? 'checked' : ''}> ${P[p]}</label>`;
+  const freq = [2, 3, 5, 7]
+    .map(
+      (n) =>
+        `<label class="tile"><input type="radio" name="freq" data-frequency value="${n}" ${v.frequency === n ? 'checked' : ''}><b>${n}</b><small>pro Woche</small></label>`,
+    )
+    .join('');
+  return `<label>Nische<input data-profile="niche" value="${esc(v.niche)}" placeholder="z. B. Fitness für Berufstätige" maxlength="120"></label>
+  <label>Zielgruppe<input data-profile="audience" value="${esc(v.audience)}" maxlength="300"></label>
+  <label>Größtes Problem deiner Zielgruppe<input data-profile="pain" value="${esc(v.pain)}" maxlength="120"></label>
+  <label>Interesse deiner Zielgruppe<input data-profile="interest" value="${esc(v.interest)}" maxlength="120"></label>
   <div class="row">${ACCOUNT_PLATFORMS.map(chk).join('')}</div>
-  <p class="mute small">Wie oft willst du posten?</p><div class="tiles">${freq}</div>
-  <h3>Konten dieser Nische</h3><p class="mute small">Wo postest du den Content dieser Nische? Ein Konto pro Plattform.</p>
-  ${accounts}
-  <button class="pri wide" data-save-profile>Speichern und neue Ideen</button></section>
-  <section><h3>Deine Formate</h3><p class="mute">Wiederkehrende Serien mit gleichem Einstieg und Stil. Jeden Tag ist eine deiner 3 Ideen der nächste Part.</p>
-  ${formats}
-  <div class="card static"><b>Format hinzufügen</b>
+  <p class="mute small">Wie oft willst du posten?</p><div class="tiles">${freq}</div>`;
+}
+function viewProfileSub(sub: string) {
+  const pr = state.profile;
+  if (sub === 'neu')
+    return `${backTo()}<header><h1>Neue Nische</h1></header>${nicheForm(null)}<button class="pri wide" data-create-niche>Nische anlegen</button>`;
+  if (sub === 'verbindungen') {
+    const key = (name: string, help: string) =>
+      `<div class="card static"><div class="row between"><b>${name}</b><span class="badge mute">Nicht hinterlegt</span></div><p class="mute small">${help}</p><input type="password" placeholder="Schlüssel einfügen" disabled></div>`;
+    return `${backTo()}<header><h1>Verbindungen</h1></header>
+  <div class="card static"><b>Instagram</b><p class="mute">Nicht verbunden. Nur Creator- oder Business-Konten können automatisch posten.</p><button class="wide" disabled>Instagram verbinden</button></div>
+  <div class="card static"><b>TikTok und YouTube</b><p class="mute">Bis TikTok und YouTube ClipPilot fürs direkte Posten freigeben, postest du über das Teilen-Menü deines Handys.</p></div>
+  <h3>App-Schlüssel</h3><p class="mute small">In der echten App trägst du sie hier ein. In der Vorschau ist das deaktiviert.</p>
+  ${key('Apify-API-Token', 'Für virale Instagram-Reels mit Aufrufen, Likes, Kommentaren und Shares. apify.com → Settings → API & Integrations.')}
+  ${key('Gemini API-Key', 'Für KI-Ideen und automatische Untertitel. Kostenlos in Google AI Studio.')}`;
+  }
+  if (!pr) return viewSettings();
+  if (sub === 'nische')
+    return `${backTo()}<header><h1>Nische bearbeiten</h1></header>${nicheForm(pr)}<button class="pri wide" data-save-profile>Speichern und neue Ideen</button>${demoOn ? '' : '<button class="ghost wide danger" data-delete-niche>Nische löschen</button>'}`;
+  if (sub === 'konten')
+    return `${backTo()}<header><h1>Konten</h1></header><p class="mute">Wo postest du den Content dieser Nische? Ein Konto pro Plattform.</p>
+  ${ACCOUNT_PLATFORMS.map((p) => `<label>${P[p]}<input data-account="${p}" value="${esc(pr.accounts[p] ?? '')}" placeholder="@deinkonto" maxlength="60" autocapitalize="none"></label>${p === 'snapchat' ? '<p class="mute small">Snapchat wird vorerst nur hinterlegt.</p>' : ''}`).join('')}
+  <button class="pri wide" data-save-accounts>Konten speichern</button>`;
+  if (sub === 'formate')
+    return `${backTo()}<header><h1>Formate</h1></header><p class="mute">Wiederkehrende Serien mit gleichem Einstieg und Stil. Jeden Tag ist eine deiner 3 Ideen der nächste Part.</p>
+  ${pr.formats.map((f) => `<div class="card static"><div class="row between"><b>${esc(f.name)}</b><span class="badge ${f.active ? 'ok' : 'mute'}">${f.active ? `Als Nächstes Part ${f.next} von ${f.parts}` : 'Pausiert'}</span></div>${f.intro ? `<p class="mute">„${esc(f.intro)}“</p>` : ''}${f.style ? `<p class="mute small">${esc(f.style)}</p>` : ''}<div class="acts"><button class="sm" data-fmt-toggle="${f.id}">${f.active ? 'Pausieren' : 'Fortsetzen'}</button><button class="sm" data-fmt-del="${f.id}">Löschen</button></div></div>`).join('')}
+  <details class="card static" ${pr.formats.length ? '' : 'open'}><summary><b>Format hinzufügen</b></summary>
   <label>Name des Formats<input id="fmt-name" placeholder="z. B. Mythos-Montag" maxlength="80"></label>
   <label>Fester Einstieg<input id="fmt-intro" placeholder="z. B. „Stimmt das wirklich? Ich check das für dich.“" maxlength="500"></label>
   <label>Videostil<input id="fmt-style" placeholder="z. B. Green-Screen, schnelle Schnitte" maxlength="1000"></label>
   <label>Anzahl Parts<input id="fmt-parts" type="number" min="1" max="50" value="3" inputmode="numeric"></label>
-  <button class="pri wide" data-fmt-add>Format speichern</button></div></section>
-  <section><h3>Vorbild-Reels</h3><p class="mute">Virale Reels aus deiner Nische. Sie laufen auf deinen Ideen-Kacheln (Tipp startet das Reel).</p>
-  <div class="card static">${reels || '<p class="mute small">Noch keine Reels hinterlegt.</p>'}
-  <label>Link zum Instagram-Reel<input id="reel-url" type="url" placeholder="https://www.instagram.com/reel/…" autocapitalize="none"></label>
-  <button class="pri wide" data-reel-add>Reel hinzufügen</button></div></section>
-  <section><h3>Verbindungen</h3>
-  <div class="card static"><b>Instagram</b><p class="mute">Nicht verbunden. Nur Creator- oder Business-Konten können automatisch posten.</p><button class="wide" disabled>Instagram verbinden</button></div>
-  <div class="card static"><b>TikTok und YouTube</b><p class="mute">Bis TikTok und YouTube ClipPilot fürs direkte Posten freigeben, postest du über das Teilen-Menü deines Handys.</p></div></section>
-  <section><h3>App-Schlüssel</h3><p class="mute">In der echten App trägst du sie hier ein. Sie werden verschlüsselt auf dem Server gespeichert und nie wieder angezeigt. In der Vorschau ist das deaktiviert.</p>
-  ${key('Gemini API-Key', 'Für KI-Ideen und automatische Untertitel. Kostenlos in Google AI Studio unter „Get API key“.')}
-  ${key('YouTube Data API-Key', 'Für aktuelle virale YouTube Shorts als Beispiele.')}
-  ${key('Instagram App-ID', 'Aus deiner Meta-App, Bereich Instagram.')}
-  ${key('Instagram App-Secret', 'Im selben Bereich wie die App-ID.')}</section>
-  <button class="ghost wide" data-reset>Vorschau zurücksetzen</button>`;
+  <button class="pri wide" data-fmt-add>Format speichern</button></details>`;
+  if (sub === 'vorbilder')
+    return `${backTo()}<header><h1>Vorbild-Creator</h1></header><p class="mute">Creator aus deiner Nische, deren Reels gut laufen. Die App holt täglich ihre viralsten Reels mit Aufrufen, Likes, Kommentaren und Shares und macht daraus deine Ideen.</p>
+  <div class="card static">${pr.reels.map((u, i) => `<div class="row between reelrow"><small class="mute">${esc(u.replace(/^https:\/\/(www\.)?/, ''))}</small><button class="sm" data-reel-del="${i}">Entfernen</button></div>`).join('') || '<p class="mute small">Noch keine Vorbilder.</p>'}
+  <label>Creator oder Reel<input id="reel-url" placeholder="@creator oder Link zum Profil oder Reel" autocapitalize="none"></label>
+  <button class="pri wide" data-reel-add>Hinzufügen</button></div>`;
+  return viewSettings();
 }
 
 // ---------------- Routing ----------------
@@ -601,6 +739,9 @@ function route() {
   } else if (h === 'einstellungen') {
     tab = h;
     html = viewSettings();
+  } else if ((m = h.match(/^profil-(\w+)$/))) {
+    tab = 'einstellungen';
+    html = viewProfileSub(m[1]!);
   } else html = viewToday();
   return { tab, html };
 }
@@ -631,6 +772,37 @@ function setTimeline(p: Project, t: Timeline) {
 }
 
 // ---------------- Events ----------------
+let confirmDelete = false;
+const readNicheForm = (pr: Profile) => {
+  document
+    .querySelectorAll<HTMLInputElement>('[data-profile]')
+    .forEach((i) => ((pr as Record<string, unknown>)[i.dataset.profile!] = i.value.trim()));
+  pr.platforms = [...document.querySelectorAll<HTMLInputElement>('[data-platform]:checked')].map(
+    (i) => i.dataset.platform!,
+  );
+  if (!pr.platforms.length) pr.platforms = ['instagram'];
+  const freq = document.querySelector<HTMLInputElement>('[data-frequency]:checked');
+  if (freq) pr.frequency = Number(freq.value);
+};
+const toModelUrl = (input: string): string | null => {
+  const v = input.trim();
+  if (reelEmbed(v)) return v.split('?')[0]!;
+  const profile = v.match(/^https:\/\/(?:www\.)?instagram\.com\/([\w.]{1,30})\/?(?:\?.*)?$/i)?.[1];
+  const handle = profile ?? v.match(/^@?([\w.]{1,30})$/)?.[1];
+  if (!handle || ['explore', 'reels', 'reel', 'p', 'stories', 'accounts'].includes(handle.toLowerCase())) return null;
+  return `https://www.instagram.com/${handle}/`;
+};
+let asking = false;
+function renderModal() {
+  document.getElementById('modal')?.remove();
+  if (!asking) return;
+  const el = document.createElement('div');
+  el.id = 'modal';
+  el.className = 'modal';
+  el.innerHTML = `<div class="modalbox" role="alertdialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Bist du sicher?</h2><p class="mute">${demoOn ? 'Die Beispieldaten werden ausgeblendet und du kommst zurück zu deinen eigenen Daten.' : 'Die App wird mit Beispieldaten gefüllt, damit du alles ansehen und testen kannst. Deine eigenen Daten bleiben unverändert.'}</p><div class="acts"><button data-demo-cancel>Abbrechen</button><button class="pri" data-demo-confirm>${demoOn ? 'Demo beenden' : 'Demo starten'}</button></div></div>`;
+  document.body.appendChild(el);
+}
+
 document.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('button,[data-go]');
   if (!el || (el as HTMLButtonElement).disabled) return;
@@ -708,15 +880,75 @@ document.addEventListener('click', async (e) => {
     render(true);
     return;
   }
-  if (d.newNiche !== undefined) {
-    const n = blankNiche('Neue Nische');
+  if (d.demoAsk !== undefined) {
+    asking = true;
+    renderModal();
+    return;
+  }
+  if (d.demoCancel !== undefined) {
+    asking = false;
+    renderModal();
+    return;
+  }
+  if (d.demoConfirm !== undefined) {
+    asking = false;
+    renderModal();
+    demoOn = !demoOn;
+    try {
+      localStorage.setItem(DEMO_KEY, demoOn ? '1' : '0');
+    } catch {
+      /* egal */
+    }
+    state = demoOn ? makeDemo() : real;
+    videos.clear();
+    await loadIdeas();
+    toast(demoOn ? 'Demo gestartet' : 'Zurück zu deinen Daten');
+    location.hash = '';
+    render();
+    return;
+  }
+  if (d.createNiche !== undefined) {
+    const n = blankNiche('');
+    readNicheForm(n);
+    if (n.niche.length < 2) return toast('Gib deiner Nische einen Namen');
     state.niches.push(n);
     state.activeId = n.id;
     state.profile = n;
     save();
     await loadIdeas();
-    toast('Neue Nische angelegt – trag Name und Zielgruppe ein');
-    render(true);
+    toast('Nische angelegt – deine ersten Ideen sind da');
+    location.hash = '';
+    render();
+    return;
+  }
+  if (d.deleteNiche !== undefined) {
+    if (!confirmDelete) {
+      confirmDelete = true;
+      el.textContent = 'Wirklich löschen? Nochmal tippen';
+      return;
+    }
+    confirmDelete = false;
+    const id = state.profile.id;
+    state.niches = state.niches.filter((n) => n.id !== id);
+    state.custom = state.custom.filter((c) => c.nicheId !== id);
+    relink(state);
+    save();
+    await loadIdeas();
+    toast('Nische gelöscht');
+    location.hash = 'einstellungen';
+    render();
+    return;
+  }
+  if (d.saveAccounts !== undefined) {
+    const pr = state.profile;
+    document.querySelectorAll<HTMLInputElement>('[data-account]').forEach((i) => {
+      const v = i.value.trim().replace(/^@/, '').replace(/\s+/g, '');
+      if (v) pr.accounts[i.dataset.account!] = v;
+      else delete pr.accounts[i.dataset.account!];
+    });
+    save();
+    toast('Konten gespeichert');
+    location.hash = 'einstellungen';
     return;
   }
   if (d.fmtAdd !== undefined) {
@@ -753,11 +985,11 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (d.reelAdd !== undefined) {
-    const url = (document.getElementById('reel-url') as HTMLInputElement).value.trim();
-    if (!reelEmbed(url)) return toast('Bitte einen Link zu einem Instagram-Reel einfügen');
+    const url = toModelUrl((document.getElementById('reel-url') as HTMLInputElement).value);
+    if (!url) return toast('Bitte @creator, einen Profil- oder Reel-Link eingeben');
     state.profile.reels.unshift(url);
     save();
-    toast('Reel hinzugefügt');
+    toast('Vorbild hinzugefügt');
     render(true);
     return;
   }
@@ -768,31 +1000,17 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (d.saveProfile !== undefined) {
-    const pr = state.profile;
-    document
-      .querySelectorAll<HTMLInputElement>('[data-profile]')
-      .forEach((i) => ((pr as Record<string, unknown>)[i.dataset.profile!] = i.value.trim()));
-    pr.platforms = [...document.querySelectorAll<HTMLInputElement>('[data-platform]:checked')].map(
-      (i) => i.dataset.platform!,
-    );
-    if (!pr.platforms.length) pr.platforms = ['instagram'];
-    const freq = document.querySelector<HTMLInputElement>('[data-frequency]:checked');
-    if (freq) pr.frequency = Number(freq.value);
-    document.querySelectorAll<HTMLInputElement>('[data-account]').forEach((i) => {
-      const v = i.value.trim().replace(/^@/, '').replace(/\s+/g, '');
-      if (v) pr.accounts[i.dataset.account!] = v;
-      else delete pr.accounts[i.dataset.account!];
-    });
+    readNicheForm(state.profile);
     save();
     await loadIdeas();
     toast('Gespeichert – neue Ideen sind da');
-    location.hash = '';
-    render();
+    location.hash = 'einstellungen';
     return;
   }
   if (d.reset !== undefined) {
-    state = JSON.parse(DEFAULTS_JSON) as State;
-    state.profile = state.niches[0]!;
+    real = JSON.parse(DEFAULTS_JSON) as State;
+    relink(real);
+    state = real;
     videos.clear();
     files.clear();
     save();

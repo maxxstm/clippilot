@@ -14,6 +14,7 @@ import {
   type RunResult,
 } from '../_shared/ideas/pipeline.ts';
 import type { ViralSource } from '../_shared/ideas/types.ts';
+import { ApifyReelSource, apifyTarget } from '../_shared/ideas/apifySource.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { CombinedViralSource, YouTubeShortsViralSource } from '../_shared/ideas/youtubeViralSource.ts';
 
@@ -103,6 +104,7 @@ Deno.serve(async (req) => {
     const { data, error: brandError } = await admin
       .from('brands')
       .select(BRAND_COLUMNS)
+      .eq('is_demo', false)
       .in('user_id', [...completedAt.keys()]);
     if (brandError) return json({ error: 'brands_failed' }, 500);
     brands = (data ?? []) as unknown as BrandQueryRow[];
@@ -137,6 +139,7 @@ Deno.serve(async (req) => {
   const results: RunResult[] = [];
 
   const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
+  const apifyToken = await getAppSecret(admin, 'apify_token', (k) => Deno.env.get(k));
 
   for (const row of profiles) {
     const table = new TableViralSource(async () => {
@@ -155,16 +158,31 @@ Deno.serve(async (req) => {
         .or(`brand_id.is.null,brand_id.eq.${row.brand_id}`);
       return [...((own ?? []) as ViralRow[]), ...viralCache];
     });
+    // Vorbild-Creator und -Reels der Nische → Apify liefert deren virale Reels mit Kennzahlen (D-048)
+    let targets: string[] = [];
+    if (apifyToken) {
+      const { data: models } = await admin.from('viral_references').select('url').eq('brand_id', row.brand_id);
+      targets = [...new Set((models ?? []).map((m) => apifyTarget(m.url)).filter((t): t is string => !!t))];
+    }
     // Automatisch + kostenlos: bis zu 2 aktuelle virale YouTube Shorts, Rest aus der kuratierten Liste (D-031)
-    const viral: ViralSource = youtubeKey
-      ? new CombinedViralSource(
-          [
-            { source: new YouTubeShortsViralSource(youtubeKey), max: 2 },
-            { source: table, max: 3 },
-          ],
-          (err) => console.warn('YouTube-Suche fehlgeschlagen', err),
-        )
-      : table;
+    const viral: ViralSource =
+      apifyToken && targets.length
+        ? new CombinedViralSource(
+            [
+              { source: new ApifyReelSource(apifyToken, targets), max: 3 },
+              { source: table, max: 3 },
+            ],
+            (err) => console.warn('Apify-Suche fehlgeschlagen', err),
+          )
+        : youtubeKey
+          ? new CombinedViralSource(
+              [
+                { source: new YouTubeShortsViralSource(youtubeKey), max: 2 },
+                { source: table, max: 3 },
+              ],
+              (err) => console.warn('YouTube-Suche fehlgeschlagen', err),
+            )
+          : table;
     try {
       results.push(await generateForUser({ repo, generator, viral, log: console.warn }, row, date));
     } catch (err) {

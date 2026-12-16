@@ -1,4 +1,4 @@
-/** Erkennt Instagram-Reel-/Post-Links und baut die offizielle Embed-URL (Plan 2026-12-16: Reel auf der Ideen-Kachel). */
+/** Erkennt Instagram-Reel-/Post-Links und baut die offizielle Embed-URL (D-044). */
 export function instagramEmbedUrl(url: string): string | null {
   const m = url.match(/^https:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reels?|p)\/([\w-]{5,40})/i);
   if (!m) return null;
@@ -6,12 +6,56 @@ export function instagramEmbedUrl(url: string): string | null {
   return `https://www.instagram.com/${kind}/${m[2]}/embed/`;
 }
 
-/** Erstes einbettbares Instagram-Reel aus den Referenzen einer Idee. */
-export function firstReel(refs: readonly { url: string; platform: string }[]): string | null {
-  for (const r of refs) {
-    if (r.platform !== 'instagram') continue;
-    const embed = instagramEmbedUrl(r.url);
-    if (embed) return embed;
+/** YouTube-Short → Embed, das stumm und in Schleife von selbst läuft. */
+export function youtubeEmbedUrl(url: string): string | null {
+  const m =
+    url.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\/([\w-]{6,20})/i) ??
+    url.match(/^https:\/\/youtu\.be\/([\w-]{6,20})/i);
+  if (!m) return null;
+  const id = m[1]!;
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0`;
+}
+
+export type SourceRef = {
+  url: string;
+  platform: string;
+  is_source?: boolean | null;
+  title?: string | null;
+  creator_handle?: string | null;
+  view_count?: number | null;
+  like_count?: number | null;
+  comment_count?: number | null;
+  share_count?: number | null;
+};
+
+/** Das Quell-Video einer Idee (aus dem sie abgeleitet ist), sonst das erste einbettbare Video. */
+export function sourceVideo<T extends SourceRef>(refs: readonly T[]): { ref: T; embed: string } | null {
+  const ordered = [...refs.filter((r) => r.is_source), ...refs.filter((r) => !r.is_source)];
+  for (const ref of ordered) {
+    const embed =
+      ref.platform === 'instagram'
+        ? instagramEmbedUrl(ref.url)
+        : ref.platform === 'youtube'
+          ? youtubeEmbedUrl(ref.url)
+          : null;
+    if (embed) return { ref, embed };
   }
   return null;
+}
+
+/** Kompakte Zahl auf Deutsch: 2,4 Mio., 12,3 Tsd. */
+export function compactNumber(n: number, locale = 'de-DE'): string {
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+}
+
+/** Kennzahlen-Zeile für die Kachel: 👁 Aufrufe · ❤ Likes · 💬 Kommentare · ↗ Shares */
+export function kpiLine(ref: SourceRef, locale = 'de-DE'): string {
+  return [
+    ref.view_count != null ? `👁 ${compactNumber(ref.view_count, locale)}` : null,
+    ref.like_count != null ? `❤ ${compactNumber(ref.like_count, locale)}` : null,
+    ref.comment_count != null ? `💬 ${compactNumber(ref.comment_count, locale)}` : null,
+    ref.share_count != null ? `↗ ${compactNumber(ref.share_count, locale)}` : null,
+  ]
+    .filter(Boolean)
+    .join('  ');
 }
