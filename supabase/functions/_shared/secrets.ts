@@ -6,6 +6,7 @@ export type RpcClient = {
 export const APP_SECRET_ENV: Record<string, string> = {
   gemini_api_key: 'GEMINI_API_KEY',
   youtube_api_key: 'YOUTUBE_API_KEY',
+  apify_token: 'APIFY_TOKEN',
   instagram_app_id: 'INSTAGRAM_APP_ID',
   instagram_app_secret: 'INSTAGRAM_APP_SECRET',
   tiktok_client_key: 'TIKTOK_CLIENT_KEY',
