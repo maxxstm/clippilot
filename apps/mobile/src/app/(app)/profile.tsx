@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { ErrorState, LoadingState } from '@/components/StateViews';
+import { LoadingState } from '@/components/StateViews';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useActiveBrand, useDeleteBrand, useUpdateBrand } from '@/features/profile/brands';
 import { SECTIONS } from '@/features/profile/ProfileSections';
@@ -16,8 +16,14 @@ import { useProfileForm } from '@/features/profile/useProfileForm';
 /** Marke bearbeiten (Nische, Zielgruppe, Stil). Ideen richten sich nach der aktiven Marke. */
 export default function ProfileScreen() {
   const { brand, isPending } = useActiveBrand();
-  if (isPending) return <LoadingState />;
-  if (!brand) return <ErrorState />;
+  const gone = !isPending && !brand;
+  // Keine Nische mehr (z. B. gerade gelöscht): Seite schließen, im Heute-Tab kann man eine neue anlegen
+  useEffect(() => {
+    if (!gone) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  }, [gone]);
+  if (!brand) return <LoadingState />;
   return <ProfileForm key={brand.id} row={brand} />;
 }
 

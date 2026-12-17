@@ -38,17 +38,41 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-export function EmptyState({ icon, title, body }: { icon: IconName; title: string; body: string }) {
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+  action?: { label: string; onPress: () => void; testID?: string };
+}) {
   const { colors } = useTheme();
   return (
     <View style={styles.center}>
-      <Ionicons name={icon} size={48} color={colors.textMuted} accessibilityElementsHidden />
+      <View
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: colors.surfaceRaised,
+            borderColor: colors.border,
+            boxShadow: `0 0 40px ${colors.primary}33`,
+          },
+        ]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      >
+        <Ionicons name={icon} size={34} color={colors.primary} />
+      </View>
       <AppText variant="heading" style={styles.text}>
         {title}
       </AppText>
-      <AppText variant="muted" style={styles.text}>
+      <AppText variant="muted" style={[styles.text, styles.body]}>
         {body}
       </AppText>
+      {action ? <Button label={action.label} onPress={action.onPress} testID={action.testID} /> : null}
     </View>
   );
 }
@@ -62,4 +86,14 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   text: { textAlign: 'center' },
+  body: { maxWidth: 320, marginBottom: 4 },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
 });

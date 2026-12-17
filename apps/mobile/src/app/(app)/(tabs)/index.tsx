@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -16,7 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
+import { Skeleton } from '@/components/Skeleton';
+import { EmptyState, ErrorState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import {
   CustomIdeaError,
@@ -36,9 +38,16 @@ import { useTheme } from '@/theme/useTheme';
 
 const GAP = 14;
 
+/** Breite einer Ideen-Karte: 80 % des Bildschirms, höchstens 340 px. */
+function cardWidthFor(screen: number) {
+  return Math.min(Math.round(Math.min(screen, 640) * 0.8), 340);
+}
+
 export default function TodayScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { width: screenWidth } = useWindowDimensions();
+  const cardSkeletonWidth = cardWidthFor(screenWidth);
   const ideas = useTodayIdeas();
   const generate = useGenerateIdeas();
   const triedAuto = useRef(false);
@@ -73,7 +82,19 @@ export default function TodayScreen() {
       </View>
     );
   } else if (ideas.isPending || generate.isPending) {
-    content = <LoadingState label={generate.isPending ? t('today.generating') : undefined} />;
+    const label = generate.isPending ? t('today.generating') : t('common.loading');
+    content = (
+      <View style={styles.list} accessibilityRole="progressbar" accessibilityLabel={label}>
+        <Header />
+        <View style={styles.skeletonRow}>
+          <Skeleton width={cardSkeletonWidth} height={Math.round(cardSkeletonWidth * 1.42)} radius={28} />
+          <Skeleton width={40} height={Math.round(cardSkeletonWidth * 1.42)} radius={28} />
+        </View>
+        <AppText variant="muted" style={styles.loadingText}>
+          {label}
+        </AppText>
+      </View>
+    );
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
   } else {
@@ -142,8 +163,12 @@ function Header() {
             { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.lg },
           ]}
         >
-          <AppText style={styles.statIcon}>🔥</AppText>
-          <AppText variant="label">{streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}</AppText>
+          <View style={[styles.statIcon, { backgroundColor: `${colors.accentPink}22` }]}>
+            <Ionicons name="flame" size={18} color={colors.accentPink} accessible={false} />
+          </View>
+          <AppText variant="label" style={styles.statText}>
+            {streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}
+          </AppText>
         </View>
         <View
           style={[
@@ -152,15 +177,20 @@ function Header() {
           ]}
           accessibilityLabel={done >= goal ? t('today.weekDone') : t('today.week', { done, goal })}
         >
-          <View style={styles.weekBar}>
-            {Array.from({ length: Math.min(goal, 21) }, (_, i) => (
-              <View
-                key={i}
-                style={[styles.weekDot, { backgroundColor: i < done ? colors.accentPink : colors.border }]}
-              />
-            ))}
+          <View style={[styles.statIcon, { backgroundColor: `${colors.accentCyan}22` }]}>
+            <Ionicons name="calendar" size={18} color={colors.accentCyan} accessible={false} />
           </View>
-          <AppText variant="label">{done >= goal ? t('today.weekDone') : t('today.week', { done, goal })}</AppText>
+          <View style={styles.statText}>
+            <AppText variant="label">{done >= goal ? t('today.weekDone') : t('today.week', { done, goal })}</AppText>
+            <View style={styles.weekBar}>
+              {Array.from({ length: Math.min(goal, 14) }, (_, i) => (
+                <View
+                  key={i}
+                  style={[styles.weekDot, { backgroundColor: i < done ? colors.accentCyan : colors.border }]}
+                />
+              ))}
+            </View>
+          </View>
         </View>
       </View>
     </View>
@@ -172,7 +202,7 @@ function Carousel({ ideas }: { ideas: Idea[] }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { width: screen } = useWindowDimensions();
-  const cardWidth = Math.min(Math.round(Math.min(screen, 640) * 0.8), 340);
+  const cardWidth = cardWidthFor(screen);
   const [active, setActive] = useState(0);
   const projects = useIdeaProjects(ideas.map((i) => i.id));
   const byIdea = useMemo(() => latestProjectByIdea(projects.data ?? []), [projects.data]);
@@ -312,10 +342,13 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center', gap: 16, paddingVertical: 24 },
   list: { gap: 20 },
   stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, borderWidth: 1, padding: 12, gap: 6 },
-  statIcon: { fontSize: 20 },
-  weekBar: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', minHeight: 20, alignItems: 'center' },
-  weekDot: { width: 12, height: 12, borderRadius: 6 },
+  stat: { flex: 1, borderWidth: 1, padding: 12, gap: 10, flexDirection: 'row', alignItems: 'center' },
+  statIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  statText: { flex: 1, gap: 6 },
+  weekBar: { flexDirection: 'row', gap: 4, flexWrap: 'wrap', alignItems: 'center' },
+  weekDot: { width: 8, height: 8, borderRadius: 4 },
+  skeletonRow: { flexDirection: 'row', gap: 12, overflow: 'hidden' },
+  loadingText: { textAlign: 'center' },
   carousel: { marginRight: -16, overflow: 'visible' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { height: 8, borderRadius: 4 },

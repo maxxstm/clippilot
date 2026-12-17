@@ -27,7 +27,15 @@ export function Button({
 }: Props) {
   const { colors, radius } = useTheme();
   const isDisabled = disabled || loading;
-  const fg = variant === 'primary' ? colors.onPrimary : variant === 'secondary' ? colors.text : colors.primary;
+  // Deaktiviert: flache Fläche mit gedämpfter Schrift statt verwaschenem Verlauf
+  const flatDisabled = !!disabled && !loading && variant === 'primary';
+  const fg = flatDisabled
+    ? colors.textMuted
+    : variant === 'primary'
+      ? colors.onPrimary
+      : variant === 'secondary'
+        ? colors.text
+        : colors.primary;
   const content = (
     <View style={[styles.content, size === 'sm' && styles.contentSm]}>
       {loading ? <ActivityIndicator color={fg} accessibilityElementsHidden /> : null}
@@ -47,14 +55,15 @@ export function Button({
         styles.base,
         {
           borderRadius: radius.pill,
-          borderColor: variant === 'secondary' ? colors.border : 'transparent',
-          backgroundColor: variant === 'secondary' ? colors.surfaceRaised : 'transparent',
-          opacity: isDisabled ? 0.55 : 1,
+          borderColor: variant === 'secondary' || flatDisabled ? colors.border : 'transparent',
+          backgroundColor: variant === 'secondary' || flatDisabled ? colors.surfaceRaised : 'transparent',
+          opacity: isDisabled && !flatDisabled ? 0.6 : 1,
+          boxShadow: variant === 'primary' && !isDisabled ? '0 6px 24px rgba(167, 139, 250, 0.35)' : undefined,
           transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
         },
       ]}
     >
-      {variant === 'primary' ? (
+      {variant === 'primary' && !flatDisabled ? (
         <LinearGradient
           colors={colors.gradient}
           start={{ x: 0, y: 0 }}

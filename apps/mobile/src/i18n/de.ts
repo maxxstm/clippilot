@@ -44,6 +44,11 @@ export const de = {
     callbackLoading: 'Du wirst angemeldet …',
     callbackError: 'Der Login-Link ist ungültig oder abgelaufen. Fordere einfach einen neuen an.',
     toLogin: 'Zum Login',
+    perks: {
+      ideas: 'Jeden Morgen 3 Ideen aus viralen Videos deiner Nische',
+      edit: 'Aufnehmen und automatisch schneiden, direkt in der App',
+      post: 'Posten auf Instagram, TikTok und YouTube',
+    },
     signOut: 'Abmelden',
     errors: {
       rateLimit: 'Zu viele Versuche. Bitte warte kurz und versuch es dann erneut.',
@@ -190,6 +195,9 @@ export const de = {
       partsInvalid: 'Wähle zwischen 1 und 50 Parts.',
     },
     reels: {
+      emptyTitle: 'Noch keine Vorbilder',
+      emptyBody:
+        'Füge 3 bis 6 Creator oder Reels hinzu, die in deiner Nische gut laufen. Daraus entstehen deine täglichen Ideen.',
       title: 'Vorbild-Creator',
       body: 'Creator aus deiner Nische, deren Reels gut laufen. Die App holt täglich ihre viralsten Reels mit Aufrufen, Likes, Kommentaren und Shares und macht daraus deine Ideen.',
       label: 'Creator oder Reel',
@@ -299,6 +307,7 @@ export const de = {
   },
   editor: {
     title: 'Editor',
+    eyebrow: 'Aufnehmen und schneiden',
     newVideo: 'Neues Video',
     emptyTitle: 'Noch keine Videos',
     emptyBody: 'Starte ein neues Video – am besten direkt aus einer Tagesidee.',
@@ -362,6 +371,7 @@ export const de = {
   },
   publish: {
     title: 'Veröffentlichen & Log',
+    eyebrow: 'Fertige Videos und Verlauf',
     emptyTitle: 'Noch keine fertigen Videos',
     emptyBody: 'Erstelle im Editor ein Video. Danach postest du es hier.',
     ready: 'Bereit zum Posten',

@@ -16,7 +16,9 @@ export function usePosts() {
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('posts')
-        .select('id, platform, status, method, permalink, published_at, created_at, error, project_id, projects(title)')
+        .select(
+          'id, platform, status, method, caption, permalink, published_at, created_at, error, project_id, projects(title)',
+        )
         .eq('brand_id', brandId as string)
         .order('created_at', { ascending: false })
         .limit(50);

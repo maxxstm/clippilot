@@ -16,7 +16,7 @@ test('ungültige E-Mail zeigt Fehlermeldung', async ({ page }) => {
 
 test('PWA-Manifest ist erreichbar und verlinkt', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /manifest\.webmanifest$/);
   const res = await request.get('/manifest.webmanifest');
   expect(res.ok()).toBe(true);
   const manifest = await res.json();

@@ -49,7 +49,13 @@ export function safeReturnUrl(candidate: string | undefined, allowedOrigins: str
     const u = new URL(candidate);
     const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
     if (!local && u.protocol !== 'https:') return null;
-    if (local || allowedOrigins.includes(u.origin)) return u.origin;
+    if (local) return u.origin;
+    // Erlaubt sind App-Adressen mit optionalem Pfad (z. B. GitHub Pages: https://name.github.io/clippilot)
+    const target = `${u.origin}${u.pathname}`.replace(/\/+$/, '');
+    for (const entry of allowedOrigins) {
+      const base = entry.replace(/\/+$/, '');
+      if (target === base || target.startsWith(`${base}/`)) return base;
+    }
     return null;
   } catch {
     return null;

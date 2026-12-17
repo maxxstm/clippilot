@@ -43,6 +43,11 @@ export const en: Translations = {
     callbackLoading: 'Signing you in …',
     callbackError: 'The login link is invalid or expired. Just request a new one.',
     toLogin: 'Go to login',
+    perks: {
+      ideas: '3 ideas every morning, based on viral videos in your niche',
+      edit: 'Record and auto-edit right in the app',
+      post: 'Post to Instagram, TikTok and YouTube',
+    },
     signOut: 'Sign out',
     errors: {
       rateLimit: 'Too many attempts. Please wait a moment and try again.',
@@ -188,6 +193,8 @@ export const en: Translations = {
       partsInvalid: 'Choose between 1 and 50 parts.',
     },
     reels: {
+      emptyTitle: 'No role models yet',
+      emptyBody: 'Add 3 to 6 creators or reels that do well in your niche. Your daily ideas are based on them.',
       title: 'Model creators',
       body: 'Creators in your niche whose reels perform well. Every day the app fetches their most viral reels with views, likes, comments and shares and turns them into your ideas.',
       label: 'Creator or reel',
@@ -291,6 +298,7 @@ export const en: Translations = {
   },
   editor: {
     title: 'Editor',
+    eyebrow: 'Record and edit',
     newVideo: 'New video',
     emptyTitle: 'No videos yet',
     emptyBody: 'Start a new video – ideally right from a daily idea.',
@@ -353,6 +361,7 @@ export const en: Translations = {
   },
   publish: {
     title: 'Publish & log',
+    eyebrow: 'Finished videos and history',
     emptyTitle: 'No finished videos yet',
     emptyBody: 'Create a video in the editor, then post it here.',
     ready: 'Ready to post',

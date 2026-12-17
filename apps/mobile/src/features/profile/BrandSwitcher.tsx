@@ -1,10 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
 import { useIsAdmin } from '@/features/settings/api';
 import { requireSupabase } from '@/lib/supabase';
 import { useTheme } from '@/theme/useTheme';
@@ -71,7 +71,7 @@ export function BrandSwitcher() {
                   {b.name.slice(0, 1).toUpperCase()}
                 </AppText>
               </View>
-              <AppText variant="label" numberOfLines={1}>
+              <AppText variant="label" numberOfLines={2}>
                 {b.name}
               </AppText>
               <AppText variant="muted" numberOfLines={1}>
@@ -80,19 +80,32 @@ export function BrandSwitcher() {
             </Pressable>
           );
         })}
+        <Pressable
+          testID="brand-add"
+          accessibilityRole="button"
+          accessibilityLabel={t('brands.add')}
+          accessibilityState={{ disabled: !canAdd }}
+          disabled={!canAdd}
+          onPress={() => router.push('/brand-new')}
+          style={({ pressed }) => [
+            styles.brand,
+            styles.add,
+            { borderRadius: radius.lg, borderColor: colors.border, opacity: !canAdd ? 0.5 : pressed ? 0.8 : 1 },
+          ]}
+        >
+          <View style={[styles.avatar, { backgroundColor: `${colors.primary}22` }]}>
+            <Ionicons name="add" size={24} color={colors.primary} accessible={false} />
+          </View>
+          <AppText variant="label" numberOfLines={2}>
+            {t('brands.add')}
+          </AppText>
+        </Pressable>
       </ScrollView>
       <AppText variant="muted">
         {isAdmin.data
           ? t('brands.planUnlimited', { plan: plan?.name ?? '' })
           : t('brands.plan', { plan: plan?.name ?? '', used, max: maxBrands })}
       </AppText>
-      <Button
-        size="sm"
-        variant="secondary"
-        label={t('brands.add')}
-        onPress={() => router.push('/brand-new')}
-        disabled={!canAdd}
-      />
     </View>
   );
 }
@@ -100,6 +113,7 @@ export function BrandSwitcher() {
 const styles = StyleSheet.create({
   section: { gap: 12 },
   row: { gap: 12, paddingVertical: 2 },
-  brand: { width: 136, borderWidth: 1.5, padding: 14, gap: 6 },
+  brand: { width: 164, borderWidth: 1.5, padding: 14, gap: 6 },
+  add: { borderStyle: 'dashed', justifyContent: 'center' },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
 });

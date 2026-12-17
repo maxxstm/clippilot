@@ -38,14 +38,18 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
         { borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.8 : 1 },
       ]}
     >
-      <Ionicons name={ICONS[platformKey]} size={24} color={colors.primary} accessibilityElementsHidden />
+      <View style={[styles.icon, { backgroundColor: `${colors.primary}22`, borderRadius: radius.sm }]}>
+        <Ionicons name={ICONS[platformKey]} size={20} color={colors.primary} accessibilityElementsHidden />
+      </View>
       <View style={styles.text}>
-        <AppText variant="label">{reference.creator_handle ? `${label} · ${reference.creator_handle}` : label}</AppText>
         {reference.is_source ? (
           <AppText variant="eyebrow" style={{ color: colors.accentPink }}>
             {t('ideas.sourceVideo')}
           </AppText>
         ) : null}
+        <AppText variant="label" numberOfLines={1}>
+          {reference.creator_handle ?? t(`platforms.${platformKey}`)}
+        </AppText>
         {reference.title ? (
           <AppText variant="muted" numberOfLines={2}>
             „{reference.title}“
@@ -53,13 +57,24 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
         ) : null}
         {kpiLine(reference) ? <AppText variant="label">{kpiLine(reference)}</AppText> : null}
         {reference.why_it_works ? <AppText variant="muted">{reference.why_it_works}</AppText> : null}
+        <AppText variant="muted" style={{ color: colors.primary }}>
+          {label}
+        </AppText>
       </View>
-      <Ionicons name="open-outline" size={18} color={colors.textMuted} accessibilityElementsHidden />
+      <Ionicons
+        name="open-outline"
+        size={18}
+        color={colors.textMuted}
+        accessibilityElementsHidden
+        style={styles.open}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, padding: 12, minHeight: 48 },
-  text: { flex: 1, gap: 2 },
+  icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderWidth: 1, padding: 12, minHeight: 48 },
+  text: { flex: 1, gap: 3 },
+  open: { marginTop: 8 },
 });

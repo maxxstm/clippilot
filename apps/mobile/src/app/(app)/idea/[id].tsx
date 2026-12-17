@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
@@ -171,16 +172,14 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
       <Stack.Screen
         options={{ title: idea.source === 'custom' ? t('ideas.custom') : t('ideas.position', { n: idea.position }) }}
       />
-      <View style={{ gap: 6 }}>
-        <AppText variant="eyebrow">
-          {[
-            idea.platforms.map((p) => t(`platforms.${p as 'instagram'}`)).join(' · '),
-            idea.best_time ? t('ideas.bestTime', { time: idea.best_time }) : null,
-          ]
-            .filter(Boolean)
-            .join('  ·  ')}
-        </AppText>
+      <View style={{ gap: 10 }}>
         <AppText variant="title">{idea.title}</AppText>
+        <View style={styles.chips}>
+          {idea.platforms.map((p) => (
+            <Badge key={p} label={t(`platforms.${p as 'instagram'}`)} tone="primary" />
+          ))}
+          {idea.best_time ? <Badge label={t('ideas.bestTime', { time: idea.best_time })} tone="muted" /> : null}
+        </View>
       </View>
 
       <View style={{ gap: 10 }}>
@@ -255,6 +254,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   section: { gap: 8 },
   hook: { fontSize: 18, fontStyle: 'italic', lineHeight: 26 },
   shot: { gap: 2, paddingVertical: 4 },

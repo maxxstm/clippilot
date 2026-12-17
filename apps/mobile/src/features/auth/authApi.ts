@@ -2,6 +2,7 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
+import { webAppUrl } from '@/lib/basePath';
 import { requireSupabase } from '@/lib/supabase';
 
 export const emailSchema = z.email();
@@ -10,7 +11,7 @@ export const otpSchema = z.string().regex(/^\d{6}$/);
 /** Ziel-URL für den Magic Link: Web → <origin>/auth/callback, Native → clippilot://auth/callback */
 export function authRedirectUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return `${window.location.origin}/auth/callback`;
+    return webAppUrl('/auth/callback');
   }
   return Linking.createURL('/auth/callback');
 }

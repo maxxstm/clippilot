@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -7,6 +8,7 @@ import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { TextField } from '@/components/TextField';
+import { useTheme } from '@/theme/useTheme';
 
 import {
   ACCOUNT_PLATFORMS,
@@ -198,6 +200,7 @@ export function FormatsSection({ brandId }: { brandId: string }) {
 
 export function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const reels = useModelReels(brandId);
   const add = useAddModelReel(brandId, niche);
   const remove = useDeleteModelReel(brandId);
@@ -213,9 +216,26 @@ export function ReelsSection({ brandId, niche }: { brandId: string; niche: strin
     <View style={styles.section} testID="niche-reels">
       <AppText variant="muted">{t('niche.reels.body')}</AppText>
       <Card>
+        {reels.isSuccess && reels.data.length === 0 ? (
+          <View style={styles.empty} testID="reels-empty">
+            <View style={[styles.emptyIcon, { backgroundColor: `${colors.accentPink}22` }]}>
+              <Ionicons name="flame-outline" size={22} color={colors.accentPink} accessible={false} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="label">{t('niche.reels.emptyTitle')}</AppText>
+              <AppText variant="muted">{t('niche.reels.emptyBody')}</AppText>
+            </View>
+          </View>
+        ) : null}
         {(reels.data ?? []).map((r) => (
           <View key={r.id} style={styles.head}>
-            <AppText variant="muted" numberOfLines={1} style={{ flex: 1 }}>
+            <Ionicons
+              name={/tiktok\.com/.test(r.url) ? 'logo-tiktok' : /youtu/.test(r.url) ? 'logo-youtube' : 'logo-instagram'}
+              size={18}
+              color={colors.primary}
+              accessible={false}
+            />
+            <AppText numberOfLines={1} style={{ flex: 1 }}>
               {r.url.replace(/^https:\/\/(www\.)?/, '')}
             </AppText>
             <Button size="sm" variant="ghost" label={t('niche.reels.remove')} onPress={() => remove.mutate(r.id)} />
@@ -242,4 +262,6 @@ const styles = StyleSheet.create({
   section: { gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
+  empty: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 4 },
+  emptyIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

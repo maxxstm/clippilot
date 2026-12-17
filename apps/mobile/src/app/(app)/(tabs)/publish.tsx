@@ -6,6 +6,7 @@ import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
 import { useProjects } from '@/features/editor/api';
 import { usePosts } from '@/features/publish/api';
@@ -30,7 +31,8 @@ export default function PublishScreen() {
     );
 
   return (
-    <Screen edges={['left', 'right']}>
+    <Screen>
+      <ScreenHeader eyebrow={t('publish.eyebrow')} title={t('tabs.publish')} />
       <AppText variant="heading">{t('publish.ready')}</AppText>
       {!ready.length ? (
         <EmptyState icon="paper-plane-outline" title={t('publish.emptyTitle')} body={t('publish.emptyBody')} />
@@ -71,8 +73,10 @@ export default function PublishScreen() {
                 />
               </View>
               <AppText variant="muted">
-                {(post.projects as { title?: string } | null)?.title || t('editor.untitled')} ·{' '}
-                {new Date(when).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
+                {(post.projects as { title?: string } | null)?.title ||
+                  post.caption?.split('\n')[0]?.slice(0, 60) ||
+                  t('editor.untitled')}{' '}
+                · {new Date(when).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
                 {t(`publish.via.${post.method as 'api'}`)}
               </AppText>
               {post.error ? <AppText variant="error">{post.error}</AppText> : null}

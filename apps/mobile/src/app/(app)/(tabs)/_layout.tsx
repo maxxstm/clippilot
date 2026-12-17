@@ -10,11 +10,12 @@ const TABS: {
   name: string;
   key: 'today' | 'editor' | 'publish' | 'settings';
   icon: IconName;
+  active: IconName;
 }[] = [
-  { name: 'index', key: 'today', icon: 'bulb-outline' },
-  { name: 'editor', key: 'editor', icon: 'film-outline' },
-  { name: 'publish', key: 'publish', icon: 'paper-plane-outline' },
-  { name: 'settings', key: 'settings', icon: 'settings-outline' },
+  { name: 'index', key: 'today', icon: 'bulb-outline', active: 'bulb' },
+  { name: 'editor', key: 'editor', icon: 'film-outline', active: 'film' },
+  { name: 'publish', key: 'publish', icon: 'paper-plane-outline', active: 'paper-plane' },
+  { name: 'settings', key: 'settings', icon: 'person-circle-outline', active: 'person-circle' },
 ];
 
 export default function TabsLayout() {
@@ -23,12 +24,16 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTitleStyle: { color: colors.text },
+        // Jede Tab-Seite zeigt ihren eigenen großen Titel (ScreenHeader)
+        headerShown: false,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
+          height: 64,
+          paddingTop: 6,
+          paddingBottom: 8,
         },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         sceneStyle: { backgroundColor: colors.background },
@@ -40,10 +45,13 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: t(`tabs.${tab.key}`),
-            headerShown: tab.name !== 'index',
             tabBarAccessibilityLabel: t(`tabs.${tab.key}`),
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name={tab.icon} color={typeof color === 'string' ? color : colors.textMuted} size={size} />
+            tabBarIcon: ({ color, size, focused }) => (
+              <Ionicons
+                name={focused ? tab.active : tab.icon}
+                color={typeof color === 'string' ? color : colors.textMuted}
+                size={size}
+              />
             ),
           }}
         />

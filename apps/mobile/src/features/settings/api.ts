@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { webAppUrl } from '@/lib/basePath';
 import { requireSupabase } from '@/lib/supabase';
 
 /** Schlüssel, die in der App gepflegt werden (Reihenfolge = Anzeige). */
@@ -81,7 +82,7 @@ export function useSocialAccounts() {
 export function useConnectInstagram() {
   return useMutation({
     mutationFn: async () => {
-      const returnTo = typeof window !== 'undefined' ? window.location.origin : '';
+      const returnTo = typeof window !== 'undefined' ? webAppUrl() : '';
       const { data, error } = await requireSupabase().functions.invoke<{ url?: string; error?: string }>(
         'instagram-oauth',
         { body: { returnTo } },

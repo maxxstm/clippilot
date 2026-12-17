@@ -7,6 +7,7 @@ import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
 import { useCreateProject, useProjects } from '@/features/editor/api';
 
@@ -21,14 +22,22 @@ export default function EditorScreen() {
     create.mutate(undefined, { onSuccess: (id) => router.push({ pathname: '/project/[id]', params: { id } }) });
 
   return (
-    <Screen edges={['left', 'right']}>
-      <Button label={t('editor.newVideo')} onPress={newVideo} loading={create.isPending} testID="new-video" />
+    <Screen>
+      <ScreenHeader eyebrow={t('editor.eyebrow')} title={t('tabs.editor')} />
+      {projects.isSuccess && !projects.data.length ? null : (
+        <Button label={t('editor.newVideo')} onPress={newVideo} loading={create.isPending} testID="new-video" />
+      )}
       {projects.isPending ? (
         <LoadingState />
       ) : projects.isError ? (
         <ErrorState onRetry={() => void projects.refetch()} />
       ) : !projects.data.length ? (
-        <EmptyState icon="film-outline" title={t('editor.emptyTitle')} body={t('editor.emptyBody')} />
+        <EmptyState
+          icon="film-outline"
+          title={t('editor.emptyTitle')}
+          body={t('editor.emptyBody')}
+          action={{ label: t('editor.newVideo'), onPress: newVideo, testID: 'new-video' }}
+        />
       ) : (
         <View style={styles.list}>
           {projects.data.map((p) => (
