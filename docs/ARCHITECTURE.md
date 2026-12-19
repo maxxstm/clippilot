@@ -42,7 +42,7 @@ E-Mail ohne Passwort (`signInWithOtp`, PKCE). Die Mail enthält Link **und** 6-s
 
 ## Datenbank
 
-Schema in `supabase/migrations/20261215180559_initial_schema.sql`, Überblick in `CLAUDE.md` §4. Prinzipien:
+Schema in `supabase/migrations/20261219145543_initial_schema.sql`, Überblick in `CLAUDE.md` §4. Prinzipien:
 RLS auf allen Tabellen, `(select auth.uid())`-Policies, explizite GRANTs, zusammengesetzte FKs gegen
 Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_role (D-011 – D-014). Tests: `supabase/tests/rls.test.sql`.
 
