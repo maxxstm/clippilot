@@ -69,7 +69,7 @@ Scopes: `footage:read`, `projects:write`, `renders:write`, `posts:write`, `posts
 Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durchbauen bis zum echten Posten. Ziel: erstes Video diese Woche über die App veröffentlichen.
 
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
-2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mcpaiopgxzddlwluyyzi` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
+2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** ✅ – Clips wählen (bleiben auf dem Gerät), Reihenfolge, Trimmen, Untertitel (manuell + automatisch per Gemini), Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
 4. **Veröffentlichen & Tracking** ✅ (ohne Planen) – Instagram verbinden + Reel posten, TikTok/YouTube per Teilen-Menü, Post-Log; App-Schlüssel und Verbindungen in den Einstellungen (D-035). Offen: Planen, TikTok/YouTube-API nach Audit.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
