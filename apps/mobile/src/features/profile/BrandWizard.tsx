@@ -8,7 +8,7 @@ import { ChipGroup } from '@/components/ChipGroup';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { BrandLimitError, useCreateBrand } from '@/features/profile/brands';
-import { emptyProfileForm, type Platform, type ProfileFormValues } from '@/features/profile/schema';
+import { emptyProfileForm, PROFILE_LIMITS, type Platform, type ProfileFormValues } from '@/features/profile/schema';
 import { useProfileForm } from '@/features/profile/useProfileForm';
 import { useTheme } from '@/theme/useTheme';
 
@@ -72,7 +72,8 @@ export function BrandWizard({ completeOnboarding, onDone }: { completeOnboarding
             value={values.niche}
             onChangeText={(v) => onChange('niche', v)}
             error={errorText('niche')}
-            maxLength={120}
+            multiline
+            limit={PROFILE_LIMITS.niche}
             autoFocus
           />
           <ChipGroup
@@ -93,7 +94,7 @@ export function BrandWizard({ completeOnboarding, onDone }: { completeOnboarding
           onChangeText={(v) => onChange('audienceDescription', v)}
           error={errorText('audienceDescription')}
           multiline
-          maxLength={1000}
+          limit={PROFILE_LIMITS.audienceDescription}
           autoFocus
         />
       ) : null}

@@ -118,6 +118,7 @@ export const en: Translations = {
       ageInvalid: 'Please enter a number between 13 and 100.',
       frequencyInvalid: 'Please enter a number between 1 and 21.',
       tooLong: 'This text is too long.',
+      listTooLong: 'At most 30 entries with 300 characters each.',
     },
     saveSuccess: 'Profile saved.',
   },

@@ -9,11 +9,15 @@ type Props = Omit<TextInputProps, 'style'> & {
   label: string;
   error?: string;
   hint?: string;
+  /** Zeichenlimit mit Zähler. Anders als maxLength wird eingefügter Text nicht stillschweigend abgeschnitten. */
+  limit?: number;
 };
 
-export function TextField({ label, error, hint, multiline, ...rest }: Props) {
+export function TextField({ label, error, hint, multiline, limit, ...rest }: Props) {
   const { colors, radius } = useTheme();
   const id = useId();
+  const length = rest.value?.length ?? 0;
+  const over = limit !== undefined && length > limit;
   return (
     <View style={styles.wrap}>
       <AppText variant="label" nativeID={id}>
@@ -31,7 +35,7 @@ export function TextField({ label, error, hint, multiline, ...rest }: Props) {
           {
             color: colors.text,
             backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
+            borderColor: error || over ? colors.danger : colors.border,
             borderRadius: radius.sm,
             minHeight: multiline ? 96 : 48,
             textAlignVertical: multiline ? 'top' : 'center',
@@ -39,6 +43,11 @@ export function TextField({ label, error, hint, multiline, ...rest }: Props) {
         ]}
         {...rest}
       />
+      {limit !== undefined && length >= limit * 0.8 ? (
+        <AppText variant={over ? 'error' : 'muted'} style={styles.counter}>
+          {`${length} / ${limit}`}
+        </AppText>
+      ) : null}
       {error ? (
         <AppText variant="error" accessibilityLiveRegion="polite" role="alert">
           {error}
@@ -52,6 +61,7 @@ export function TextField({ label, error, hint, multiline, ...rest }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
+  counter: { textAlign: 'right' },
   input: {
     borderWidth: 1.5,
     paddingHorizontal: 12,
