@@ -29,18 +29,24 @@ export async function loginWithCode(page: Page, request: APIRequestContext, emai
 }
 
 export async function completeOnboarding(page: Page, niche = 'Fitness für Berufstätige') {
-  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeVisible();
-  await page.getByLabel('Nische', { exact: true }).fill(niche);
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByLabel('Wer ist deine Zielgruppe?').fill('Angestellte mit wenig Zeit');
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  const next = () => page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
+  await next();
+  await page.getByLabel('In deinen Worten').fill(niche);
+  await next();
+  await page.getByRole('checkbox', { name: 'Angestellte' }).click();
+  await next();
+  // Feste Vorschläge oder KI-Vorschläge, je nachdem ob setup-assistant läuft
+  await expect(page.getByRole('heading', { name: 'Was beschäftigt sie?' })).toBeVisible();
+  await page.getByRole('checkbox').first().click();
+  await next();
+  await next();
   // Instagram, TikTok und YouTube sind vorausgewählt
   await page.getByRole('checkbox', { name: 'YouTube' }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('radio', { name: /5/ }).click();
-  await page.getByRole('button', { name: 'Los geht’s' }).click();
+  await page.getByRole('radio', { name: '5× pro Woche' }).click();
+  await page.getByRole('button', { name: 'Meine erste Idee erstellen' }).click();
   // Warten, bis die Nische gespeichert ist und der Heute-Tab steht
-  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Wo und wie oft postest du?' })).toBeHidden();
   await expect(page.getByText('Heute', { exact: true }).first()).toBeVisible();
 }
 

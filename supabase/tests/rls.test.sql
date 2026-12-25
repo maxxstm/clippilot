@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(61);
+select plan(64);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -201,6 +201,17 @@ select is((select hint from public.app_secrets where name = 'gemini_api_key'), '
 select throws_ok($$select public.get_app_secret('gemini_api_key')$$, '42501', null, 'Klartext nur für service_role');
 reset role;
 select is(public.get_app_secret('gemini_api_key'), 'geheim1234', 'service_role liest den Schlüssel aus dem Vault');
+
+-- KI-Kontingent (D-054): Clients kommen nicht heran, das Limit greift
+reset role;
+set local role authenticated;
+select throws_ok('select * from public.ai_usage', '42501', null, 'ai_usage ist für Clients gesperrt');
+select throws_ok($$select public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 'setup', 1)$$, '42501', null, 'Clients dürfen kein Kontingent verbuchen');
+reset role;
+select is(
+  array[public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 'setup', 1),
+        public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 'setup', 1)],
+  array[true, false], 'zweiter Aufruf über dem Limit wird abgelehnt');
 
 select * from finish();
 rollback;

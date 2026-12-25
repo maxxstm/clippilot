@@ -1,10 +1,4 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   graphql_public: {
@@ -15,15 +9,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json;
-          operationName?: string;
-          query?: string;
-          variables?: Json;
-        };
-        Returns: Json;
-      };
+      graphql: { Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }; Returns: Json };
     };
     Enums: {
       [_ in never]: never;
@@ -65,13 +51,35 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "agent_runs_api_key_id_user_id_fkey";
-            columns: ["api_key_id", "user_id"];
+            foreignKeyName: 'agent_runs_api_key_id_user_id_fkey';
+            columns: ['api_key_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "api_keys";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'api_keys';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
+      };
+      ai_usage: {
+        Row: {
+          count: number;
+          day: string;
+          kind: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          count?: number;
+          day?: string;
+          kind: string;
+          user_id: string;
+        };
+        Update: {
+          count?: number;
+          day?: string;
+          kind?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       api_keys: {
         Row: {
@@ -179,11 +187,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "brand_accounts_brand_id_user_id_fkey";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'brand_accounts_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -230,11 +238,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "brand_formats_brand_id_user_id_fkey";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'brand_formats_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -243,9 +251,15 @@ export type Database = {
           audience_age_max: number | null;
           audience_age_min: number | null;
           audience_description: string;
+          audience_groups: string[];
           audience_interests: string[];
           audience_pain_points: string[];
+          audience_region: string | null;
+          camera_style: string | null;
+          content_pillars: string[];
           created_at: string;
+          extra_notes: string;
+          goal: string | null;
           id: string;
           is_demo: boolean;
           language: string;
@@ -263,9 +277,15 @@ export type Database = {
           audience_age_max?: number | null;
           audience_age_min?: number | null;
           audience_description?: string;
+          audience_groups?: string[];
           audience_interests?: string[];
           audience_pain_points?: string[];
+          audience_region?: string | null;
+          camera_style?: string | null;
+          content_pillars?: string[];
           created_at?: string;
+          extra_notes?: string;
+          goal?: string | null;
           id?: string;
           is_demo?: boolean;
           language?: string;
@@ -282,9 +302,15 @@ export type Database = {
           audience_age_max?: number | null;
           audience_age_min?: number | null;
           audience_description?: string;
+          audience_groups?: string[];
           audience_interests?: string[];
           audience_pain_points?: string[];
+          audience_region?: string | null;
+          camera_style?: string | null;
+          content_pillars?: string[];
           created_at?: string;
+          extra_notes?: string;
+          goal?: string | null;
           id?: string;
           is_demo?: boolean;
           language?: string;
@@ -387,18 +413,18 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "daily_ideas_brand_fk";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'daily_ideas_brand_fk';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
           {
-            foreignKeyName: "daily_ideas_format_id_fkey";
-            columns: ["format_id"];
+            foreignKeyName: 'daily_ideas_format_id_fkey';
+            columns: ['format_id'];
             isOneToOne: false;
-            referencedRelation: "brand_formats";
-            referencedColumns: ["id"];
+            referencedRelation: 'brand_formats';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -460,11 +486,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "idea_references_idea_id_user_id_fkey";
-            columns: ["idea_id", "user_id"];
+            foreignKeyName: 'idea_references_idea_id_user_id_fkey';
+            columns: ['idea_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "daily_ideas";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'daily_ideas';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -588,25 +614,25 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "posts_agent_id_user_id_fkey";
-            columns: ["agent_id", "user_id"];
+            foreignKeyName: 'posts_agent_id_user_id_fkey';
+            columns: ['agent_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "api_keys";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'api_keys';
+            referencedColumns: ['id', 'user_id'];
           },
           {
-            foreignKeyName: "posts_brand_fk";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'posts_brand_fk';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
           {
-            foreignKeyName: "posts_project_id_user_id_fkey";
-            columns: ["project_id", "user_id"];
+            foreignKeyName: 'posts_project_id_user_id_fkey';
+            columns: ['project_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'projects';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -647,18 +673,18 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "profiles_active_brand_fk";
-            columns: ["active_brand_id", "user_id"];
+            foreignKeyName: 'profiles_active_brand_fk';
+            columns: ['active_brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
           {
-            foreignKeyName: "profiles_plan_fkey";
-            columns: ["plan"];
+            foreignKeyName: 'profiles_plan_fkey';
+            columns: ['plan'];
             isOneToOne: false;
-            referencedRelation: "plans";
-            referencedColumns: ["id"];
+            referencedRelation: 'plans';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -711,18 +737,18 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "projects_brand_fk";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'projects_brand_fk';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
           {
-            foreignKeyName: "projects_idea_id_user_id_fkey";
-            columns: ["idea_id", "user_id"];
+            foreignKeyName: 'projects_idea_id_user_id_fkey';
+            columns: ['idea_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "daily_ideas";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'daily_ideas';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -766,11 +792,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "render_jobs_project_id_user_id_fkey";
-            columns: ["project_id", "user_id"];
+            foreignKeyName: 'render_jobs_project_id_user_id_fkey';
+            columns: ['project_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "projects";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'projects';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -814,11 +840,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "social_accounts_brand_fk";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'social_accounts_brand_fk';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -847,11 +873,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "social_tokens_social_account_id_fkey";
-            columns: ["social_account_id"];
+            foreignKeyName: 'social_tokens_social_account_id_fkey';
+            columns: ['social_account_id'];
             isOneToOne: true;
-            referencedRelation: "social_accounts";
-            referencedColumns: ["id"];
+            referencedRelation: 'social_accounts';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -892,11 +918,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "viral_references_brand_fk";
-            columns: ["brand_id", "user_id"];
+            foreignKeyName: 'viral_references_brand_fk';
+            columns: ['brand_id', 'user_id'];
             isOneToOne: false;
-            referencedRelation: "brands";
-            referencedColumns: ["id", "user_id"];
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -905,16 +931,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
       disable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       enable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       get_app_secret: { Args: { secret_name: string }; Returns: string };
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
-      set_app_secret: {
-        Args: { secret_name: string; secret_value: string };
-        Returns: undefined;
-      };
+      set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };
     };
     Enums: {
@@ -926,36 +950,28 @@ export type Database = {
   };
 };
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof (DefaultSchema['Tables'] & DefaultSchema['Views']) | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R;
       }
       ? R
@@ -963,23 +979,20 @@ export type Tables<
     : never;
 
 export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I;
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I;
       }
       ? I
@@ -987,23 +1000,20 @@ export type TablesInsert<
     : never;
 
 export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U;
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U;
       }
       ? U
@@ -1011,36 +1021,30 @@ export type TablesUpdate<
     : never;
 
 export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
     : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
     : never;
 
 export const Constants = {

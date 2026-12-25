@@ -37,7 +37,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 const BRAND_COLUMNS =
-  'id, user_id, name, niche, audience_description, audience_age_min, audience_age_max, audience_interests, audience_pain_points, tone, platforms, language, style_notes';
+  'id, user_id, name, niche, audience_description, audience_age_min, audience_age_max, audience_interests, audience_pain_points, tone, platforms, language, style_notes, goal, content_pillars, camera_style, audience_groups, audience_region, extra_notes';
 
 type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_completed_at'> & {
   id: string;
@@ -164,6 +164,34 @@ Deno.serve(async (req) => {
   const geminiKey = await getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k));
   const generator = createIdeaGenerator((k) => (k === 'GEMINI_API_KEY' ? geminiKey : Deno.env.get(k)));
   const results: RunResult[] = [];
+
+  // „Neu erstellen“: Beispiel-Ideen von heute durch echte ersetzen, sobald die KI verbunden ist (D-054).
+  // Nur unberührte Ideen des Demo-Generators; echte Ideen lassen sich so nicht beliebig oft neu würfeln.
+  if (onlyUserId && generator.id !== 'demo' && brands.length > 0) {
+    const body = (await req.json().catch(() => null)) as { replaceDemo?: unknown } | null;
+    if (body?.replaceDemo === true) {
+      for (const b of brands) {
+        const { data: today } = await admin
+          .from('daily_ideas')
+          .select('id, status, generator, projects(id)')
+          .eq('brand_id', b.id)
+          .eq('source', 'daily')
+          .eq('idea_date', date);
+        const untouched = (today ?? []).every(
+          (i) => i.status === 'new' && i.generator.startsWith('demo') && !(i.projects as unknown[]).length,
+        );
+        if (!today?.length || !untouched) continue;
+        const { error } = await admin
+          .from('daily_ideas')
+          .delete()
+          .in(
+            'id',
+            today.map((i) => i.id),
+          );
+        if (error) return json({ error: 'replace_failed' }, 500);
+      }
+    }
+  }
 
   const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
   const apifyToken = await getAppSecret(admin, 'apify_token', (k) => Deno.env.get(k));

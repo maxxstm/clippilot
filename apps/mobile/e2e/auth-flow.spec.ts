@@ -19,7 +19,7 @@ test('Login per Magic Link landet im Onboarding', async ({ page, request }) => {
   const link = /href="([^"]+)"/.exec(msg.HTML ?? '')?.[1]?.replaceAll('&amp;', '&');
   expect(link).toBeTruthy();
   await page.goto(link as string);
-  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
 });
 
 test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
@@ -32,31 +32,55 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   await page.getByLabel('Code aus der E-Mail').fill(await latestCode(request, email));
   await page.getByRole('button', { name: 'Code bestätigen' }).click();
 
-  // Frage 1: Nische (Pflicht)
-  await expect(page.getByRole('heading', { name: 'Worüber machst du Videos?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  const next = () => page.getByRole('button', { name: 'Weiter' }).click();
+  // 1: Ziel (vorausgewählt)
+  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Kunden gewinnen' }).click();
+  await next();
+
+  // 2: Nische (Pflicht); Thema antippen füllt das Feld, eigener Text bleibt erhalten
+  await next();
   await expect(page.getByText('Bitte gib deine Nische an.')).toBeVisible();
   await page.getByRole('radio', { name: 'Fitness' }).click();
-  await page.getByLabel('Nische', { exact: true }).fill('Fitness für Berufstätige');
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByLabel('In deinen Worten')).toHaveValue('Fitness');
+  await page.getByLabel('In deinen Worten').fill('Fitness für Berufstätige');
+  await page.getByRole('radio', { name: 'Food' }).click();
+  await expect(page.getByLabel('In deinen Worten')).toHaveValue('Fitness für Berufstätige');
+  await next();
 
-  // Frage 2: Zielgruppe
+  // 3: Zielgruppe (Gruppe oder Text nötig)
   await expect(page.getByRole('heading', { name: 'Für wen machst du sie?' })).toBeVisible();
-  await page.getByLabel('Wer ist deine Zielgruppe?').fill('Angestellte mit wenig Zeit');
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await next();
+  await expect(page.getByText('Beschreib deine Zielgruppe in ein paar Worten.')).toBeVisible();
+  await page.getByRole('checkbox', { name: '25–34' }).click();
+  await page.getByRole('checkbox', { name: 'Angestellte' }).click();
+  await expect(page.getByText('Beschreib deine Zielgruppe in ein paar Worten.')).toBeHidden();
+  await next();
 
-  // Frage 3: Plattformen (alle vorausgewählt, mindestens eine nötig)
-  await expect(page.getByRole('heading', { name: 'Wo postest du?' })).toBeVisible();
+  // 4: Probleme (Vorschläge zum Thema, eigenes hinzufügen), zurück und wieder vor behält die Auswahl
+  await page.getByRole('checkbox', { name: 'Keine Zeit fürs Training' }).click();
+  await page.getByRole('button', { name: '+ Eigenes Problem hinzufügen' }).click();
+  await page.getByLabel('Eigenes Problem hinzufügen').fill('Rücken, Nacken, Schulter');
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await next();
+  await expect(page.getByRole('checkbox', { name: 'Rücken, Nacken, Schulter' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Keine Zeit fürs Training' })).toBeChecked();
+  await next();
+
+  // 5: Stil
+  await page.getByRole('radio', { name: 'Ohne Gesicht' }).click();
+  await page.getByRole('checkbox', { name: 'Tutorials' }).click();
+  await next();
+
+  // 6: Plattformen (mindestens eine), Rhythmus, Sprache
+  await expect(page.getByRole('heading', { name: 'Wo und wie oft postest du?' })).toBeVisible();
   for (const p of ['Instagram', 'TikTok', 'YouTube']) await page.getByRole('checkbox', { name: p }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Meine erste Idee erstellen' }).click();
   await expect(page.getByText('Wähle mindestens eine Plattform.')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Instagram' }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-
-  // Frage 4: Häufigkeit
-  await expect(page.getByRole('heading', { name: 'Wie oft willst du posten?' })).toBeVisible();
-  await page.getByRole('radio', { name: /5/ }).click();
-  await page.getByRole('button', { name: 'Los geht’s' }).click();
+  await page.getByRole('radio', { name: '5× pro Woche' }).click();
+  await page.getByRole('button', { name: 'Meine erste Idee erstellen' }).click();
 
   // App mit Tabs; erste Marke ist aktiv
   await expect(page.getByRole('tab', { name: 'Heute' })).toBeVisible();
@@ -66,6 +90,8 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Nische bearbeiten' }).click();
   await expect(page.getByLabel('Nische', { exact: true })).toHaveValue('Fitness für Berufstätige');
   await expect(page.getByLabel('Videos pro Woche')).toHaveValue('5');
+  await expect(page.getByLabel(/^Schmerzpunkte/)).toHaveValue('- Keine Zeit fürs Training\n- Rücken, Nacken, Schulter');
+  await expect(page.getByLabel(/^Worum drehen sich/)).toHaveValue('Tutorials');
 
   // Marke ändern und speichern
   await page.getByLabel('Nische', { exact: true }).fill('Fitness im Homeoffice');

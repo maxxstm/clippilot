@@ -1,211 +1,518 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform as RNPlatform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ChipGroup } from '@/components/ChipGroup';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { BrandLimitError, useCreateBrand } from '@/features/profile/brands';
-import { emptyProfileForm, PROFILE_LIMITS, type Platform, type ProfileFormValues } from '@/features/profile/schema';
+import { firstIdeaKey } from '@/features/ideas/api';
+import { BrandLimitError, useCreateBrand, useUpdateBrand } from '@/features/profile/brands';
+import {
+  CAMERA_STYLES,
+  CONTENT_LANGUAGES,
+  emptyProfileForm,
+  fromBrandRow,
+  GOALS,
+  PROFILE_LIMITS,
+  REGIONS,
+  splitList,
+  type BrandRow,
+  type Platform,
+  type ProfileFormValues,
+} from '@/features/profile/schema';
 import { useProfileForm } from '@/features/profile/useProfileForm';
+
 import { useTheme } from '@/theme/useTheme';
 
-/** 4 kurze Fragen (Plan 2026-12-16). Danach entsteht die erste Marke; Details später im Profil. */
-const STEPS = ['niche', 'audience', 'platforms', 'frequency'] as const;
+import { AddOwn, PickRow } from './PickList';
+import { useImportSetupText, useSuggestPainPoints } from './setupApi';
+import { IMPORT_MAX } from './setupImport';
+import {
+  AGE_RANGES,
+  GROUPS,
+  PILLARS,
+  selectedAges,
+  toggleAge,
+  toggleInList,
+  TONES,
+  topicOf,
+  TOPICS,
+} from './setupOptions';
+
+/** Geführtes Setup in 6 Schritten (D-054): fast alles per Tipp, danach sofort die erste Idee. */
+const STEPS = ['goal', 'niche', 'audience', 'pains', 'style', 'platforms'] as const;
 type Step = (typeof STEPS)[number];
 const STEP_FIELDS: Record<Step, (keyof ProfileFormValues)[]> = {
+  goal: ['goal'],
   niche: ['niche'],
-  audience: ['audienceDescription'],
-  platforms: ['platforms'],
-  frequency: ['frequency'],
+  audience: ['audienceDescription', 'audienceGroups', 'ageMin', 'ageMax'],
+  pains: ['painPoints'],
+  style: ['contentPillars', 'tone', 'extraNotes'],
+  platforms: ['platforms', 'frequency'],
 };
+const GOAL_ICONS = {
+  followers: 'trending-up',
+  customers: 'people-outline',
+  sales: 'cart-outline',
+  authority: 'ribbon-outline',
+} as const;
 const MAIN_PLATFORMS: Platform[] = ['instagram', 'tiktok', 'youtube', 'snapchat'];
 const FREQUENCIES = ['2', '3', '5', '7'];
-const NICHE_SUGGESTIONS = ['Fitness', 'Food', 'Business', 'Beauty', 'Reisen', 'Finanzen', 'Tech'];
 
-/** 4-Fragen-Assistent für eine neue Marke; beim ersten Mal ist er das Onboarding. */
-export function BrandWizard({ completeOnboarding, onDone }: { completeOnboarding?: boolean; onDone?: () => void }) {
+type Props = {
+  completeOnboarding?: boolean;
+  /** Vorhandene Nische noch einmal durchgehen */
+  brand?: BrandRow;
+  onDone?: () => void;
+};
+
+export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const create = useCreateBrand();
-  const form = useProfileForm({ ...emptyProfileForm, platforms: MAIN_PLATFORMS.filter((p) => p !== 'snapchat') });
+  const update = useUpdateBrand();
+  const form = useProfileForm(
+    brand
+      ? fromBrandRow(brand)
+      : { ...emptyProfileForm, goal: 'followers', cameraStyle: 'both', platforms: ['instagram', 'tiktok', 'youtube'] },
+  );
   const [index, setIndex] = useState(0);
-  const { colors, radius } = useTheme();
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState(false);
 
-  const step = STEPS[index] ?? 'niche';
+  const step = STEPS[index] ?? 'goal';
   const isLast = index === STEPS.length - 1;
-  const { values, errors, onChange } = form;
-  const errorText = (k: keyof ProfileFormValues) => (errors[k] ? t(`profile.errors.${errors[k]}`) : undefined);
+  const busy = create.isPending || update.isPending;
+  const failure = create.error ?? update.error;
 
   const onNext = () => {
     if (!form.validate(STEP_FIELDS[step]).ok) return;
     if (!isLast) return setIndex((i) => i + 1);
     const full = form.validate();
+    if (!full.ok) {
+      // z. B. zu langer importierter Text: zum ersten betroffenen Schritt springen
+      const bad = STEPS.findIndex((s) => STEP_FIELDS[s].some((f) => full.errors[f]));
+      if (bad >= 0) setIndex(bad);
+      return;
+    }
+    if (brand) return update.mutate({ id: brand.id, data: full.data }, { onSuccess: () => onDone?.() });
+    // Der Heute-Tab zeigt nach dem Onboarding zuerst groß die erste Idee
+    if (completeOnboarding) queryClient.setQueryData(firstIdeaKey, true);
     // Nach Erfolg schaltet der Root-Navigator automatisch in die App.
-    if (full.ok) create.mutate({ data: full.data, completeOnboarding }, { onSuccess: () => onDone?.() });
+    create.mutate({ data: full.data, completeOnboarding }, { onSuccess: () => onDone?.() });
   };
 
+  if (importing) {
+    return (
+      <ImportText
+        onCancel={() => setImporting(false)}
+        onImported={(values) => {
+          form.reset({ ...form.values, ...values });
+          setImported(true);
+          setImporting(false);
+        }}
+      />
+    );
+  }
+
+  const eyebrow = completeOnboarding ? t('onboarding.title') : brand ? t('setup.redoTitle') : t('brands.newTitle');
   return (
-    <Screen>
-      <AppText variant="eyebrow">{completeOnboarding ? t('onboarding.title') : t('brands.newTitle')}</AppText>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 1, max: STEPS.length, now: index + 1 }}
-        accessibilityLabel={t('onboarding.stepOf', { current: index + 1, total: STEPS.length })}
-        style={styles.progress}
-      >
-        {STEPS.map((s, i) => (
-          <View key={s} style={[styles.bar, { backgroundColor: i <= index ? colors.primary : colors.border }]} />
-        ))}
-      </View>
+    // Neuer Schritt = neuer Bildschirm, damit er oben beginnt
+    <Screen key={step}>
+      <AppText variant="eyebrow">{eyebrow}</AppText>
+      <Progress index={index} />
       <View style={{ gap: 6 }}>
-        <AppText variant="display">{t(`onboarding.steps.${step}`)}</AppText>
-        <AppText variant="muted">{t(`onboarding.hints.${step}`)}</AppText>
+        <AppText variant="title">{t(`setup.steps.${step}`)}</AppText>
+        <AppText variant="muted">{t(`setup.hints.${step}`)}</AppText>
       </View>
-
-      {step === 'niche' ? (
-        <View style={{ gap: 16 }}>
-          <TextField
-            label={t('profile.fields.niche')}
-            placeholder={t('profile.fields.nichePlaceholder')}
-            value={values.niche}
-            onChangeText={(v) => onChange('niche', v)}
-            error={errorText('niche')}
-            multiline
-            limit={PROFILE_LIMITS.niche}
-            autoFocus
-          />
-          <ChipGroup
-            label={t('onboarding.nicheSuggestions')}
-            multiple={false}
-            options={NICHE_SUGGESTIONS.map((n) => ({ value: n, label: n }))}
-            selected={[values.niche]}
-            onToggle={(n) => onChange('niche', n)}
-          />
-        </View>
-      ) : null}
-
-      {step === 'audience' ? (
-        <TextField
-          label={t('profile.fields.audienceDescription')}
-          placeholder={t('profile.fields.audienceDescriptionPlaceholder')}
-          value={values.audienceDescription}
-          onChangeText={(v) => onChange('audienceDescription', v)}
-          error={errorText('audienceDescription')}
-          multiline
-          limit={PROFILE_LIMITS.audienceDescription}
-          autoFocus
-        />
-      ) : null}
-
-      {step === 'platforms' ? (
-        <View style={{ gap: 12 }} accessibilityLabel={t('profile.fields.platforms')}>
-          {MAIN_PLATFORMS.map((p) => {
-            const active = values.platforms.includes(p);
-            return (
-              <Pressable
-                key={p}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: active }}
-                accessibilityLabel={t(`platforms.${p}`)}
-                onPress={() =>
-                  onChange('platforms', active ? values.platforms.filter((x) => x !== p) : [...values.platforms, p])
-                }
-                style={[
-                  styles.option,
-                  {
-                    borderRadius: radius.lg,
-                    borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? colors.surfaceRaised : colors.surface,
-                  },
-                ]}
-              >
-                <AppText variant="heading">{t(`platforms.${p}`)}</AppText>
-                <View
-                  style={[
-                    styles.check,
-                    {
-                      borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary : 'transparent',
-                    },
-                  ]}
-                >
-                  {active ? <AppText style={{ color: colors.onPrimary, fontWeight: '800' }}>✓</AppText> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-          {errorText('platforms') ? (
-            <AppText variant="error" role="alert">
-              {errorText('platforms')}
-            </AppText>
-          ) : null}
-        </View>
-      ) : null}
-
-      {step === 'frequency' ? (
-        <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={t('profile.fields.frequency')}>
-          {FREQUENCIES.map((f) => {
-            const active = values.frequency === f;
-            return (
-              <Pressable
-                key={f}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
-                onPress={() => onChange('frequency', f)}
-                style={[
-                  styles.tile,
-                  {
-                    borderRadius: radius.lg,
-                    borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active ? colors.surfaceRaised : colors.surface,
-                  },
-                ]}
-              >
-                <AppText variant="display" style={{ color: active ? colors.primary : colors.text }}>
-                  {f}
-                </AppText>
-                <AppText variant="muted">{t('onboarding.frequencyOption', { count: Number(f) })}</AppText>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {create.isError ? (
-        <AppText variant="error" role="alert">
-          {create.error instanceof BrandLimitError ? t('brands.limitReached') : t('common.errorGeneric')}
+      {imported && index === 0 ? (
+        <AppText variant="body" role="status">
+          {t('setup.import.done')}
         </AppText>
       ) : null}
 
-      <View style={{ gap: 8, marginTop: 'auto' }}>
+      <StepBody step={step} form={form} />
+
+      {failure ? (
+        <AppText variant="error" role="alert">
+          {failure instanceof BrandLimitError ? t('brands.limitReached') : t('common.errorGeneric')}
+        </AppText>
+      ) : null}
+
+      <View style={{ gap: 8, marginTop: 'auto', paddingBottom: 16 }}>
         <Button
-          label={isLast ? (create.isPending ? t('onboarding.finishing') : t('onboarding.finish')) : t('common.next')}
+          label={
+            !isLast ? t('common.next') : busy ? t('onboarding.finishing') : brand ? t('common.save') : t('setup.finish')
+          }
           onPress={onNext}
-          loading={create.isPending}
+          loading={busy}
         />
-        {index > 0 ? (
+        {index === 0 ? (
+          <Button variant="ghost" label={t('setup.import.open')} onPress={() => setImporting(true)} />
+        ) : (
           <Button variant="ghost" label={t('common.back')} onPress={() => setIndex((i) => i - 1)} />
-        ) : onDone ? (
-          <Button variant="ghost" label={t('common.cancel')} onPress={onDone} />
-        ) : null}
+        )}
+        {index === 0 && onDone ? <Button variant="ghost" label={t('common.cancel')} onPress={onDone} /> : null}
+      </View>
+    </Screen>
+  );
+}
+
+function Progress({ index }: { index: number }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityRole="progressbar"
+      aria-valuemin={1}
+      aria-valuemax={STEPS.length}
+      aria-valuenow={index + 1}
+      accessibilityLabel={t('onboarding.stepOf', { current: index + 1, total: STEPS.length })}
+      style={styles.progress}
+    >
+      {STEPS.map((s, i) => (
+        <View key={s} style={[styles.bar, { backgroundColor: i <= index ? colors.primary : colors.border }]} />
+      ))}
+      <AppText variant="muted">{`${index + 1}/${STEPS.length}`}</AppText>
+    </View>
+  );
+}
+
+type FormApi = ReturnType<typeof useProfileForm>;
+
+function StepBody({ step, form }: { step: Step; form: FormApi }) {
+  switch (step) {
+    case 'goal':
+      return <GoalStep form={form} />;
+    case 'niche':
+      return <NicheStep form={form} />;
+    case 'audience':
+      return <AudienceStep form={form} />;
+    case 'pains':
+      return <PainStep form={form} />;
+    case 'style':
+      return <StyleStep form={form} />;
+    case 'platforms':
+      return <PlatformStep form={form} />;
+  }
+}
+
+function useErrorText(form: FormApi) {
+  const { t } = useTranslation();
+  return (k: keyof ProfileFormValues) => (form.errors[k] ? t(`profile.errors.${form.errors[k]}`) : undefined);
+}
+
+function GoalStep({ form }: { form: FormApi }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={t('setup.steps.goal')}>
+      {GOALS.map((g) => (
+        <PickRow
+          key={g}
+          single
+          icon={GOAL_ICONS[g]}
+          title={t(`setup.goals.${g}`)}
+          subtitle={t(`setup.goalHints.${g}`)}
+          active={form.values.goal === g}
+          onPress={() => form.onChange('goal', g)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function NicheStep({ form }: { form: FormApi }) {
+  const { t } = useTranslation();
+  const error = useErrorText(form);
+  const { niche } = form.values;
+  const topics = TOPICS.map(([v]) => ({ value: v, label: t(`setup.topics.${v}`) }));
+  const isPreset = topics.some((o) => o.label === niche.trim());
+  const active = topics.find((o) => o.label === niche.trim())?.value ?? topicOf(niche);
+  return (
+    <View style={styles.section}>
+      <ChipGroup
+        label={t('setup.topic')}
+        multiple={false}
+        options={topics}
+        selected={active ? [active] : []}
+        // Eigenen Text nie überschreiben
+        onToggle={(v) => {
+          if (!niche.trim() || isPreset) form.onChange('niche', t(`setup.topics.${v}`));
+        }}
+      />
+      <TextField
+        label={t('setup.ownWords')}
+        placeholder={t('setup.nichePlaceholder')}
+        value={niche}
+        onChangeText={(v) => form.onChange('niche', v)}
+        error={error('niche')}
+        multiline
+        limit={PROFILE_LIMITS.niche}
+      />
+    </View>
+  );
+}
+
+function AudienceStep({ form }: { form: FormApi }) {
+  const { t } = useTranslation();
+  const error = useErrorText(form);
+  const { values, onChange } = form;
+  const groups = splitList(values.audienceGroups);
+  const presets = GROUPS.map((g) => t(`setup.groups.${g}`));
+  const options = [...presets, ...groups.filter((g) => !presets.includes(g))];
+  return (
+    <View style={styles.section}>
+      <ChipGroup
+        label={t('setup.age')}
+        options={AGE_RANGES.map((r) => ({ value: r.label as string, label: r.label }))}
+        selected={selectedAges(values)}
+        error={error('ageMin') ?? error('ageMax')}
+        onToggle={(label) => {
+          const next = toggleAge(values, label);
+          onChange('ageMin', next.ageMin);
+          onChange('ageMax', next.ageMax);
+        }}
+      />
+      <ChipGroup
+        label={t('setup.who')}
+        options={options.map((o) => ({ value: o, label: o }))}
+        selected={groups}
+        error={error('audienceGroups')}
+        onToggle={(g) => {
+          onChange('audienceGroups', toggleInList(values.audienceGroups, g));
+          // Ein Fehler "Zielgruppe fehlt" ist damit erledigt
+          onChange('audienceDescription', values.audienceDescription);
+        }}
+      />
+      <ChipGroup
+        label={t('setup.region')}
+        multiple={false}
+        options={REGIONS.map((r) => ({ value: r, label: t(`setup.regions.${r}`) }))}
+        selected={values.audienceRegion ? [values.audienceRegion] : []}
+        onToggle={(r) => onChange('audienceRegion', r)}
+      />
+      <TextField
+        label={`${t('setup.audienceMore')} (${t('common.optional')})`}
+        placeholder={t('profile.fields.audienceDescriptionPlaceholder')}
+        value={values.audienceDescription}
+        onChangeText={(v) => onChange('audienceDescription', v)}
+        error={error('audienceDescription')}
+        multiline
+        limit={PROFILE_LIMITS.audienceDescription}
+      />
+    </View>
+  );
+}
+
+function PainStep({ form }: { form: FormApi }) {
+  const { t } = useTranslation();
+  const error = useErrorText(form);
+  const { values, onChange } = form;
+  const suggest = useSuggestPainPoints();
+  const asked = useRef(false);
+  const audience = [values.audienceGroups, values.audienceDescription].filter(Boolean).join('. ');
+  // Beim Öffnen des Schritts einmal KI-Vorschläge holen; ohne KI bleiben die festen Vorschläge stehen
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    suggest.mutate({ niche: values.niche, audience });
+  }, [suggest, values.niche, audience]);
+
+  // Einmal gezeigte eigene Einträge bleiben sichtbar, auch wenn sie abgewählt werden
+  const [own, setOwn] = useState(() => splitList(values.painPoints));
+  const selected = splitList(values.painPoints);
+  const fixed = t(`setup.pains.${topicOf(values.niche) ?? 'general'}`).split('|');
+  const suggestions = suggest.data?.length ? suggest.data : suggest.isError ? fixed : [];
+  const options = [...new Set([...own, ...selected, ...suggestions])];
+  return (
+    <View style={styles.section}>
+      <View style={styles.list} accessibilityLabel={t('setup.steps.pains')}>
+        {options.map((p) => (
+          <PickRow
+            key={p}
+            title={p}
+            active={selected.includes(p)}
+            onPress={() => {
+              if (!own.includes(p) && !selected.includes(p)) setOwn((o) => [...o, p]);
+              onChange('painPoints', toggleInList(values.painPoints, p));
+            }}
+          />
+        ))}
+      </View>
+      {suggest.isPending ? (
+        <AppText variant="muted" role="status">
+          {t('setup.suggesting')}
+        </AppText>
+      ) : null}
+      {error('painPoints') ? (
+        <AppText variant="error" role="alert">
+          {error('painPoints')}
+        </AppText>
+      ) : null}
+      <AddOwn
+        label={t('setup.addPain')}
+        onAdd={(p) => {
+          setOwn((o) => [...o, p]);
+          if (!selected.includes(p)) onChange('painPoints', toggleInList(values.painPoints, p));
+        }}
+      />
+    </View>
+  );
+}
+
+function StyleStep({ form }: { form: FormApi }) {
+  const { t } = useTranslation();
+  const error = useErrorText(form);
+  const { values, onChange } = form;
+  const pillars = splitList(values.contentPillars);
+  const presets = PILLARS.map((p) => t(`setup.pillars.${p}`));
+  const [own, setOwn] = useState(() => pillars.filter((p) => !presets.includes(p)));
+  const tones = TONES.map((v) => t(`setup.tones.${v}`));
+  return (
+    <View style={styles.section}>
+      <ChipGroup
+        label={t('setup.camera')}
+        multiple={false}
+        options={CAMERA_STYLES.map((c) => ({ value: c, label: t(`setup.cameras.${c}`) }))}
+        selected={values.cameraStyle ? [values.cameraStyle] : []}
+        onToggle={(c) => onChange('cameraStyle', c)}
+      />
+      <ChipGroup
+        label={t('setup.pillarsLabel')}
+        options={presets.map((p) => ({ value: p, label: p }))}
+        selected={pillars}
+        error={error('contentPillars')}
+        onToggle={(p) => onChange('contentPillars', toggleInList(values.contentPillars, p))}
+      />
+      {own.map((p) => (
+        <PickRow
+          key={p}
+          title={p}
+          active={pillars.includes(p)}
+          onPress={() => onChange('contentPillars', toggleInList(values.contentPillars, p))}
+        />
+      ))}
+      <AddOwn
+        label={t('setup.addPillar')}
+        onAdd={(p) => {
+          if (!presets.includes(p)) setOwn((o) => [...new Set([...o, p])]);
+          if (!pillars.includes(p)) onChange('contentPillars', toggleInList(values.contentPillars, p));
+        }}
+      />
+      <ChipGroup
+        label={t('profile.fields.tone')}
+        multiple={false}
+        options={[...tones, ...(values.tone && !tones.includes(values.tone) ? [values.tone] : [])].map((v) => ({
+          value: v,
+          label: v,
+        }))}
+        selected={[values.tone]}
+        error={error('tone')}
+        onToggle={(v) => onChange('tone', v)}
+      />
+      <TextField
+        label={`${t('setup.notes')} (${t('common.optional')})`}
+        placeholder={t('setup.notesPlaceholder')}
+        value={values.extraNotes}
+        onChangeText={(v) => onChange('extraNotes', v)}
+        error={error('extraNotes')}
+        multiline
+        limit={PROFILE_LIMITS.extraNotes}
+      />
+    </View>
+  );
+}
+
+function PlatformStep({ form }: { form: FormApi }) {
+  const { t } = useTranslation();
+  const error = useErrorText(form);
+  const { values, onChange } = form;
+  const platforms = [...MAIN_PLATFORMS, ...values.platforms.filter((p) => !MAIN_PLATFORMS.includes(p))];
+  const frequencies = FREQUENCIES.includes(values.frequency) ? FREQUENCIES : [...FREQUENCIES, values.frequency];
+  return (
+    <View style={styles.section}>
+      <ChipGroup
+        label={t('profile.fields.platforms')}
+        options={platforms.map((p) => ({ value: p, label: t(`platforms.${p}`) }))}
+        selected={values.platforms}
+        error={error('platforms')}
+        onToggle={(p) =>
+          onChange(
+            'platforms',
+            values.platforms.includes(p) ? values.platforms.filter((x) => x !== p) : [...values.platforms, p],
+          )
+        }
+      />
+      <ChipGroup
+        label={t('profile.fields.frequency')}
+        multiple={false}
+        options={frequencies
+          .filter(Boolean)
+          .map((f) => ({ value: f, label: f === '7' ? t('setup.daily') : t('setup.perWeek', { count: Number(f) }) }))}
+        selected={[values.frequency]}
+        error={error('frequency')}
+        onToggle={(f) => onChange('frequency', f)}
+      />
+      <ChipGroup
+        label={t('profile.fields.language')}
+        multiple={false}
+        options={CONTENT_LANGUAGES.map((l) => ({ value: l, label: t(`profile.languages.${l}`) }))}
+        selected={[values.language]}
+        onToggle={(l) => onChange('language', l)}
+      />
+    </View>
+  );
+}
+
+/** Abkürzung: fertigen Text einfügen, die App verteilt ihn auf die Schritte. */
+function ImportText({
+  onCancel,
+  onImported,
+}: {
+  onCancel: () => void;
+  onImported: (values: Partial<ProfileFormValues>) => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const run = useImportSetupText();
+  const length = text.trim().length;
+  return (
+    <Screen>
+      <AppText variant="title">{t('setup.import.title')}</AppText>
+      <AppText variant="muted">{t('setup.import.body')}</AppText>
+      <TextField
+        label={t('setup.import.label')}
+        value={text}
+        onChangeText={setText}
+        multiline
+        limit={IMPORT_MAX}
+        numberOfLines={RNPlatform.OS === 'web' ? 14 : undefined}
+        autoFocus
+      />
+      {run.isError ? (
+        <AppText variant="error" role="alert">
+          {t('setup.import.failed')}
+        </AppText>
+      ) : null}
+      <View style={{ gap: 8, marginTop: 'auto', paddingBottom: 16 }}>
+        <Button
+          label={run.isPending ? t('setup.import.running') : t('setup.import.submit')}
+          loading={run.isPending}
+          disabled={length < 20 || length > IMPORT_MAX}
+          onPress={() => run.mutate(text.trim(), { onSuccess: onImported })}
+        />
+        <Button variant="ghost" label={t('common.back')} onPress={onCancel} />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  progress: { flexDirection: 'row', gap: 6 },
+  progress: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   bar: { flex: 1, height: 4, borderRadius: 2 },
-  option: {
-    borderWidth: 1.5,
-    padding: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  check: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tile: { borderWidth: 1.5, padding: 18, gap: 4, width: '47%', alignItems: 'flex-start' },
+  section: { gap: 20 },
+  list: { gap: 10 },
 });

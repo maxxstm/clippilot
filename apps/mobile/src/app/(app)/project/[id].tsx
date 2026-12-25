@@ -259,7 +259,7 @@ function Editor({ project }: { project: ProjectRow }) {
         <AppText variant="heading">{t('editor.subtitles')}</AppText>
         <Pressable
           accessibilityRole="switch"
-          accessibilityState={{ checked: timeline.subtitlesEnabled }}
+          aria-checked={timeline.subtitlesEnabled}
           onPress={() => setTimeline((tl) => ({ ...tl, subtitlesEnabled: !tl.subtitlesEnabled }))}
           style={styles.toggle}
         >
@@ -338,7 +338,9 @@ function Editor({ project }: { project: ProjectRow }) {
         {progress ? (
           <View
             accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: 100, now: Math.round(progress.ratio * 100) }}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress.ratio * 100)}
           >
             <AppText variant="label">
               {t('editor.rendering', {
@@ -401,7 +403,7 @@ function SmallButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      aria-disabled={!!disabled}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

@@ -16,6 +16,13 @@ export type CreatorProfile = {
   tone: string | null;
   platforms: string[];
   language: 'de' | 'en';
+  /** Angaben aus dem geführten Setup (D-054) */
+  goal?: 'followers' | 'customers' | 'sales' | 'authority' | null;
+  contentPillars?: string[];
+  cameraStyle?: 'face' | 'faceless' | 'both' | null;
+  audienceGroups?: string[];
+  audienceRegion?: 'dach' | 'international' | 'both' | null;
+  extraNotes?: string | null;
   /** Stil aus der Konto-Analyse (optional) */
   styleNotes?: string | null;
 };

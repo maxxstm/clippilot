@@ -52,7 +52,7 @@ export function BrandSwitcher() {
               testID={b.is_demo ? 'brand-demo' : undefined}
               key={b.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: isActive }}
+              aria-current={isActive}
               accessibilityLabel={
                 isActive ? `${b.name}, ${t('brands.active')}` : t('brands.switchTo', { name: b.name })
               }
@@ -84,7 +84,7 @@ export function BrandSwitcher() {
           testID="brand-add"
           accessibilityRole="button"
           accessibilityLabel={t('brands.add')}
-          accessibilityState={{ disabled: !canAdd }}
+          aria-disabled={!canAdd}
           disabled={!canAdd}
           onPress={() => router.push('/brand-new')}
           style={({ pressed }) => [

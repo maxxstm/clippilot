@@ -23,7 +23,7 @@ export function DemoToggle() {
       <Pressable
         testID="demo-toggle"
         accessibilityRole="switch"
-        accessibilityState={{ checked: on }}
+        aria-checked={on}
         accessibilityLabel={t('demo.label')}
         onPress={() => setAsking(true)}
         style={[
