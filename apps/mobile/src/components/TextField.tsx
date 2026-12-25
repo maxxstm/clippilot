@@ -37,7 +37,7 @@ export function TextField({ label, error, hint, multiline, limit, ...rest }: Pro
             backgroundColor: colors.surface,
             borderColor: error || over ? colors.danger : colors.border,
             borderRadius: radius.sm,
-            minHeight: multiline ? 96 : 48,
+            minHeight: multiline ? (limit ? 160 : 96) : 48,
             textAlignVertical: multiline ? 'top' : 'center',
           },
         ]}
