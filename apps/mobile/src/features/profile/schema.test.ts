@@ -4,6 +4,9 @@ import {
   emptyProfileForm,
   fromBrandRow,
   isOnboarded,
+  joinList,
+  PROFILE_LIMITS,
+  shortNicheName,
   splitList,
   toBrandValues,
   validateProfile,
@@ -29,6 +32,46 @@ const valid: ProfileFormValues = {
 describe('splitList', () => {
   it('trennt, trimmt und entfernt Duplikate und Leeres', () => {
     expect(splitList(' a, b ,, a\nc ')).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('splitList / joinList mit eingefügten Aufzählungen', () => {
+  const pasted = '- Tool-Overload: jede Woche neue Tools, unklar, was sich lohnt\n- Wenig Zeit neben Uni oder Job';
+  const items = ['Tool-Overload: jede Woche neue Tools, unklar, was sich lohnt', 'Wenig Zeit neben Uni oder Job'];
+  it('nimmt pro Zeile einen Eintrag und behält Kommas', () => {
+    expect(splitList(pasted)).toEqual(items);
+    expect(splitList('1. Value\n2. Vlog, Alltag')).toEqual(['Value', 'Vlog, Alltag']);
+  });
+  it('übersteht Speichern und erneutes Laden', () => {
+    for (const list of [items, [items[0]!], ['a', 'b'], ['a'], [], ['- x', 'y']]) {
+      expect(splitList(joinList(list))).toEqual(list);
+    }
+  });
+});
+
+describe('Zeichenlimits', () => {
+  const at = (over: number) => ({
+    ...valid,
+    niche: 'n'.repeat(PROFILE_LIMITS.niche + over),
+    audienceDescription: 'a'.repeat(PROFILE_LIMITS.audienceDescription + over),
+    tone: 't'.repeat(PROFILE_LIMITS.tone + over),
+    painPoints: 'p'.repeat(PROFILE_LIMITS.listItemLength + over),
+  });
+  it('erlaubt Texte bis genau zum Limit und meldet längere', () => {
+    expect(validateProfile(at(0)).ok).toBe(true);
+    expect(validateProfile(at(1))).toEqual({
+      ok: false,
+      errors: { niche: 'tooLong', audienceDescription: 'tooLong', tone: 'tooLong', painPoints: 'listTooLong' },
+    });
+  });
+  it('leitet aus langen Nischen einen kurzen Namen ab', () => {
+    expect(shortNicheName('AI für Developer und Student-Founder. Ich zeige meine Journey.')).toBe(
+      'AI für Developer und Student-Founder',
+    );
+    const long = shortNicheName('wort '.repeat(40));
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long.endsWith('wort')).toBe(true);
+    expect(shortNicheName('x'.repeat(200))).toHaveLength(60);
   });
 });
 

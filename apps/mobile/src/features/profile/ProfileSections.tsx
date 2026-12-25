@@ -7,6 +7,7 @@ import { TextField } from '@/components/TextField';
 import {
   CONTENT_LANGUAGES,
   PLATFORMS,
+  PROFILE_LIMITS,
   TONE_PRESETS,
   type FieldErrors,
   type ProfileFormValues,
@@ -48,7 +49,7 @@ export function BasicsSection({ values, errors, onChange }: SectionProps) {
         onChangeText={(v) => onChange('displayName', v)}
         error={err('displayName')}
         autoComplete="name"
-        maxLength={80}
+        maxLength={PROFILE_LIMITS.displayName}
       />
       <TextField
         label={t('profile.fields.niche')}
@@ -56,7 +57,8 @@ export function BasicsSection({ values, errors, onChange }: SectionProps) {
         value={values.niche}
         onChangeText={(v) => onChange('niche', v)}
         error={err('niche')}
-        maxLength={120}
+        multiline
+        limit={PROFILE_LIMITS.niche}
       />
     </View>
   );
@@ -74,7 +76,7 @@ export function AudienceSection({ values, errors, onChange }: SectionProps) {
         onChangeText={(v) => onChange('audienceDescription', v)}
         error={err('audienceDescription')}
         multiline
-        maxLength={1000}
+        limit={PROFILE_LIMITS.audienceDescription}
       />
       <View style={styles.row}>
         <View style={styles.flex}>
@@ -106,6 +108,7 @@ export function AudienceSection({ values, errors, onChange }: SectionProps) {
         value={values.interests}
         onChangeText={(v) => onChange('interests', v)}
         error={err('interests')}
+        multiline
       />
       <TextField
         label={`${t('profile.fields.painPoints')} (${t('common.optional')})`}
@@ -113,6 +116,7 @@ export function AudienceSection({ values, errors, onChange }: SectionProps) {
         value={values.painPoints}
         onChangeText={(v) => onChange('painPoints', v)}
         error={err('painPoints')}
+        multiline
       />
     </View>
   );
@@ -141,7 +145,8 @@ export function StyleSection({ values, errors, onChange }: SectionProps) {
         value={values.tone}
         onChangeText={(v) => onChange('tone', v)}
         error={err('tone')}
-        maxLength={120}
+        multiline
+        limit={PROFILE_LIMITS.tone}
       />
       <ChipGroup
         label={t('profile.fields.platforms')}

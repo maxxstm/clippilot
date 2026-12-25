@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(61);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -11,6 +11,14 @@ insert into auth.users (id, email) values
 select is((select count(*)::int from public.profiles where user_id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')), 2, 'Trigger legt Profile bei Registrierung an');
 
 -- Testdaten als Superuser
+-- Zeichenlimits der Marke (D-053), als Superuser
+select lives_ok(
+  $$insert into public.brands (id, user_id, name, niche, audience_description, tone) values ('30000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-00000000000a', 'Lang', repeat('n', 500), repeat('a', 4000), repeat('t', 500))$$,
+  'lange Setup-Texte passen in brands');
+delete from public.brands where id = '30000000-0000-0000-0000-0000000000ff';
+select throws_ok(
+  $$insert into public.brands (user_id, name, niche) values ('00000000-0000-0000-0000-00000000000a', 'Zu lang', repeat('n', 501))$$,
+  '23514', null, 'Nische über 500 Zeichen wird abgelehnt');
 delete from public.app_admins;
 insert into public.app_admins (user_id) values ('00000000-0000-0000-0000-00000000000a');
 insert into public.viral_references (niche, url, platform) values ('fitness', 'https://www.instagram.com/reel/x', 'instagram');

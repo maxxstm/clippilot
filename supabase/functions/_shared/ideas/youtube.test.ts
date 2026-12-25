@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ViralSource } from './types.ts';
-import { CombinedViralSource, YouTubeShortsViralSource } from './youtubeViralSource.ts';
+import { CombinedViralSource, searchTerm, YouTubeShortsViralSource } from './youtubeViralSource.ts';
 
 describe('YouTubeShortsViralSource', () => {
   it('sucht meistgesehene Shorts der letzten 30 Tage und baut Shorts-Links', async () => {
@@ -66,5 +66,15 @@ describe('CombinedViralSource', () => {
     );
     expect((await combined.findForNiche('n', [], 3)).map((r) => r.url)).toEqual(['https://t/1']);
     expect(onError).toHaveBeenCalled();
+  });
+});
+
+describe('searchTerm', () => {
+  it('sucht bei langen Nischen nur mit dem ersten Satz', () => {
+    expect(searchTerm('AI für Developer und Student-Founder. Ich zeige meine Journey als Student.')).toBe(
+      'AI für Developer und Student-Founder',
+    );
+    expect(searchTerm('Fitness')).toBe('Fitness');
+    expect(searchTerm('wort '.repeat(40)).length).toBeLessThanOrEqual(60);
   });
 });

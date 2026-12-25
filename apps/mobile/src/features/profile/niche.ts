@@ -5,6 +5,7 @@ import type { Tables } from '@/lib/database.types';
 import { requireSupabase } from '@/lib/supabase';
 
 import { ACCOUNT_PLATFORMS, normalizeHandle, type AccountPlatform } from './nicheInput';
+import { shortNicheName } from './schema';
 
 export { ACCOUNT_PLATFORMS, isReelUrl, normalizeHandle, toModelUrl, type AccountPlatform } from './nicheInput';
 
@@ -143,7 +144,7 @@ export function useAddModelReel(brandId: string | undefined, niche: string | und
         .insert({
           user_id: session.user.id,
           brand_id: brandId,
-          niche: niche || 'allgemein',
+          niche: niche ? shortNicheName(niche) : 'allgemein',
           url: url.trim(),
           platform: 'instagram',
         });

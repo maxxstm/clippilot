@@ -6,6 +6,19 @@ type SearchResponse = {
   items?: { id?: { videoId?: string }; snippet?: { title?: string; channelTitle?: string } }[];
 };
 
+/** Suchbegriff aus einer (evtl. langen) Nischen-Beschreibung: erster Satz, max. 60 Zeichen an der Wortgrenze (D-053). */
+export function searchTerm(niche: string, max = 60): string {
+  const first =
+    niche
+      .trim()
+      .split(/[.!?](?:\s|$)|\n/)[0]
+      ?.trim() || niche.trim();
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return (space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:–-]+$/, '');
+}
+
 /**
  * Automatische, kostenlose Quelle: meistgesehene YouTube Shorts der letzten 30 Tage zur Nische
  * (YouTube Data API v3, Free-Kontingent 10.000 Einheiten/Tag; eine Suche = 100 Einheiten).
@@ -22,7 +35,7 @@ export class YouTubeShortsViralSource implements ViralSource {
     const since = new Date(this.now().getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const params = new URLSearchParams({
       part: 'snippet',
-      q: `${niche} #shorts`,
+      q: `${searchTerm(niche)} #shorts`,
       type: 'video',
       videoDuration: 'short',
       order: 'viewCount',
