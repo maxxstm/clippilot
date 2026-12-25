@@ -22,12 +22,14 @@ import { EmptyState, ErrorState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import {
   CustomIdeaError,
+  useFirstIdeaIntro,
   useCreateCustomIdea,
   useGenerateIdeas,
   useIdeaProjects,
   usePostingStats,
   useTodayIdeas,
 } from '@/features/ideas/api';
+import { FirstIdea } from '@/features/ideas/FirstIdea';
 import { IdeaHeroCard } from '@/features/ideas/IdeaHeroCard';
 import { isDemo, type Idea } from '@/features/ideas/model';
 import { ideaProgress, latestProjectByIdea } from '@/features/ideas/progress';
@@ -52,6 +54,7 @@ export default function TodayScreen() {
   const generate = useGenerateIdeas();
   const triedAuto = useRef(false);
   const activeBrand = useActiveBrand();
+  const [showFirst, hideFirst] = useFirstIdeaIntro();
 
   const daily = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'daily'), [ideas.data]);
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
@@ -60,7 +63,7 @@ export default function TodayScreen() {
   useEffect(() => {
     if (ideas.isSuccess && daily.length === 0 && !triedAuto.current && !activeBrand.brand?.is_demo) {
       triedAuto.current = true;
-      generate.mutate();
+      generate.mutate({});
     }
   }, [ideas.isSuccess, daily.length, generate, activeBrand.brand?.is_demo]);
 
@@ -97,6 +100,8 @@ export default function TodayScreen() {
     );
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
+  } else if (showFirst && daily[0] && !activeBrand.brand?.is_demo) {
+    content = <FirstIdea idea={daily[0]} total={daily.length} onDone={hideFirst} />;
   } else {
     content = (
       <View style={styles.list}>
@@ -110,10 +115,22 @@ export default function TodayScreen() {
               title={t('today.emptyTitle')}
               body={generate.isError ? t('today.generateError') : t('today.emptyBody')}
             />
-            <Button label={t('today.generate')} onPress={() => generate.mutate()} />
+            <Button label={t('today.generate')} onPress={() => generate.mutate({})} />
           </View>
         )}
-        {isDemo(daily) ? <AppText variant="muted">{t('today.demoHint')}</AppText> : null}
+        {isDemo(daily) && !activeBrand.brand?.is_demo ? (
+          <View style={{ gap: 8 }}>
+            <AppText variant="muted">{t('today.demoHint')}</AppText>
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t('today.replaceDemo')}
+              onPress={() => generate.mutate({ replaceDemo: true })}
+            />
+          </View>
+        ) : isDemo(daily) ? (
+          <AppText variant="muted">{t('today.demoHint')}</AppText>
+        ) : null}
         <InstagramBanner />
         <CustomIdeas ideas={custom} />
       </View>

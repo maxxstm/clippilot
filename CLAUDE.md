@@ -45,6 +45,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | Tabelle            | Zweck                                                                                                                                                                                   |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `profiles`         | Nische, Zielgruppe (Beschreibung, Alter, Interessen, Schmerzpunkte), Tonalität, Plattformen, Frequenz, Sprache, `onboarding_completed_at`. Wird per Trigger bei Registrierung angelegt. |
+| `brands`           | Nischen des Nutzers: Zielgruppe, Ziel, Content-Säulen, Kamera-Stil, Region, Zusatzwünsche, Plattformen, Frequenz (D-039, D-054)                                                         |
 | `daily_ideas`      | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
 | `idea_references`  | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
 | `viral_references` | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
@@ -53,6 +54,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `render_jobs`      | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
 | `social_accounts`  | verbundene Plattformen                                                                                                                                                                  |
 | `posts`            | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent); Agent-Posts nur per service_role                                                                                           |
+| `ai_usage`         | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
 | `api_keys`         | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
 | `agent_runs`       | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
 
@@ -86,6 +88,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 - Alle UI-Texte in `apps/mobile/src/i18n/de.ts` (locker-professionell, Du-Form), nie hartcodiert. `en.ts` muss dieselben Schlüssel haben (Test erzwingt das).
 - Benötigt Max etwas (Konto, Key, Domain): am Phasenende als nummerierte To-do-Liste mit exakten Klickpfaden.
 - Max will keine Start-/Öffnen-Anleitungen: nach jeder Änderung die aktuelle Version selbst für ihn in Microsoft Edge öffnen.
+- Zustände an Bedienelementen mit `aria-checked`/`aria-expanded`/… setzen, nicht mit `accessibilityState` (wird im Web ignoriert, D-054).
 - Expo ändert APIs pro SDK: vor Expo-/RN-Code die versionierte Doku prüfen (siehe `apps/mobile/AGENTS.md`).
 
 ## 8. Definition of Done pro Phase
@@ -128,8 +131,9 @@ apps/mobile/            Expo-App
   public/               PWA-Manifest, Icons, Cloudflare _headers
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, transcribe/, instagram-oauth/, publish-instagram/,
-                        _shared/ideas, _shared/media (Transcriber), _shared/social (Instagram, OAuth-State), secrets.ts
+  functions/            generate-daily-ideas/, create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
+                        transcribe/, instagram-oauth/, publish-instagram/,
+                        _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/social (Instagram, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md
 .github/workflows/      ci.yml, deploy.yml
 ```

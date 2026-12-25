@@ -202,7 +202,8 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: isOpen, disabled: !enabled }}
+                aria-expanded={isOpen}
+                aria-disabled={!enabled}
                 accessibilityLabel={`${i + 1}. ${t(`ideas.steps.${s}`)}${done ? `, ${t('ideas.stepDone')}` : ''}`}
                 accessibilityHint={enabled ? undefined : t('ideas.lockedHint')}
                 disabled={!enabled}

@@ -19,6 +19,12 @@ export type ProfileRow = {
   language: string;
   onboarding_completed_at: string | null;
   style_notes?: string | null;
+  goal?: string | null;
+  content_pillars?: string[];
+  camera_style?: string | null;
+  audience_groups?: string[];
+  audience_region?: string | null;
+  extra_notes?: string | null;
   /** Aktives Format der Nische, dessen nächster Part heute dran ist */
   format?: FormatRow | null;
 };
@@ -103,11 +109,12 @@ export interface IdeasRepository {
 }
 
 export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
-  if (!row.onboarding_completed_at || !row.niche || !row.audience_description) return null;
+  if (!row.onboarding_completed_at || !row.niche) return null;
+  if (!row.audience_description && !row.audience_groups?.length) return null;
   return {
     displayName: row.display_name,
     niche: row.niche,
-    audienceDescription: row.audience_description,
+    audienceDescription: row.audience_description ?? '',
     ageMin: row.audience_age_min,
     ageMax: row.audience_age_max,
     interests: row.audience_interests,
@@ -116,6 +123,12 @@ export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
     platforms: row.platforms,
     language: row.language === 'en' ? 'en' : 'de',
     styleNotes: row.style_notes ?? null,
+    goal: (row.goal ?? null) as CreatorProfile['goal'],
+    contentPillars: row.content_pillars ?? [],
+    cameraStyle: (row.camera_style ?? null) as CreatorProfile['cameraStyle'],
+    audienceGroups: row.audience_groups ?? [],
+    audienceRegion: (row.audience_region ?? null) as CreatorProfile['audienceRegion'],
+    extraNotes: row.extra_notes || null,
   };
 }
 

@@ -54,6 +54,13 @@ export default function SettingsScreen() {
             testID="menu-edit"
           />
           <MenuRow
+            icon="sparkles-outline"
+            title={t('setup.redo')}
+            subtitle={t('setup.redoHint')}
+            onPress={go('/setup')}
+            testID="menu-setup"
+          />
+          <MenuRow
             icon="at-outline"
             tint={colors.accentPink}
             title={t('menu.accounts')}

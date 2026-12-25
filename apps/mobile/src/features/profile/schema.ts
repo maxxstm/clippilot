@@ -10,12 +10,20 @@ export type TonePreset = (typeof TONE_PRESETS)[number];
 
 export const CONTENT_LANGUAGES = ['de', 'en'] as const;
 
+export const GOALS = ['followers', 'customers', 'sales', 'authority'] as const;
+export type Goal = (typeof GOALS)[number];
+export const CAMERA_STYLES = ['face', 'faceless', 'both'] as const;
+export type CameraStyle = (typeof CAMERA_STYLES)[number];
+export const REGIONS = ['dach', 'international', 'both'] as const;
+export type Region = (typeof REGIONS)[number];
+
 /** Zeichenlimits (D-053); die Datenbank prüft dieselben Werte in public.brands. */
 export const PROFILE_LIMITS = {
   displayName: 80,
   niche: 500,
   audienceDescription: 4000,
   tone: 500,
+  extraNotes: 4000,
   /** Interessen und Schmerzpunkte: Einträge × Zeichen pro Eintrag */
   listItems: 30,
   listItemLength: 300,
@@ -45,6 +53,13 @@ export type ProfileFormValues = {
   platforms: Platform[];
   frequency: string;
   language: (typeof CONTENT_LANGUAGES)[number];
+  /** Geführtes Setup (D-054); '' = keine Angabe */
+  goal: Goal | '';
+  contentPillars: string;
+  cameraStyle: CameraStyle | '';
+  audienceGroups: string;
+  audienceRegion: Region | '';
+  extraNotes: string;
 };
 
 export const emptyProfileForm: ProfileFormValues = {
@@ -59,6 +74,12 @@ export const emptyProfileForm: ProfileFormValues = {
   platforms: [],
   frequency: '3',
   language: 'de',
+  goal: '',
+  contentPillars: '',
+  cameraStyle: '',
+  audienceGroups: '',
+  audienceRegion: '',
+  extraNotes: '',
 };
 
 const BULLET = /^\s*(?:[-–•*]|\d{1,2}[.)])\s+/;
@@ -129,7 +150,7 @@ export const profileFormSchema = z
   .object({
     displayName: text(PROFILE_LIMITS.displayName),
     niche: text(PROFILE_LIMITS.niche).min(1, 'nicheRequired' satisfies ProfileErrorKey),
-    audienceDescription: text(PROFILE_LIMITS.audienceDescription).min(3, 'audienceRequired' satisfies ProfileErrorKey),
+    audienceDescription: text(PROFILE_LIMITS.audienceDescription),
     ageMin: optionalInt(13, 100, 'ageInvalid'),
     ageMax: optionalInt(13, 100, 'ageInvalid'),
     interests: list,
@@ -138,6 +159,12 @@ export const profileFormSchema = z
     platforms: z.array(z.enum(PLATFORMS)).min(1, 'platformsRequired' satisfies ProfileErrorKey),
     frequency: optionalInt(1, 21, 'frequencyInvalid'),
     language: z.enum(CONTENT_LANGUAGES),
+    goal: z.enum(['', ...GOALS]),
+    contentPillars: list,
+    cameraStyle: z.enum(['', ...CAMERA_STYLES]),
+    audienceGroups: list,
+    audienceRegion: z.enum(['', ...REGIONS]),
+    extraNotes: text(PROFILE_LIMITS.extraNotes),
   })
   .superRefine((v, ctx) => {
     if (v.ageMin !== null && v.ageMax !== null && v.ageMin > v.ageMax) {
@@ -158,9 +185,14 @@ export function validateProfile(
   fields?: (keyof ProfileFormValues)[],
 ): { ok: true; data: ProfileFormOutput } | { ok: false; errors: FieldErrors } {
   const result = profileFormSchema.safeParse(values);
-  if (result.success) return { ok: true, data: result.data };
+  // Zielgruppe: angetippte Gruppen oder eine eigene Beschreibung reichen
+  const audienceMissing = values.audienceDescription.trim().length < 3 && !splitList(values.audienceGroups).length;
+  if (result.success && !audienceMissing) return { ok: true, data: result.data };
   const errors: FieldErrors = {};
-  for (const issue of result.error.issues) {
+  if (audienceMissing && (!fields || fields.includes('audienceDescription'))) {
+    errors.audienceDescription = 'audienceRequired';
+  }
+  for (const issue of result.error?.issues ?? []) {
     const field = issue.path[0] as keyof ProfileFormValues | undefined;
     if (!field || (fields && !fields.includes(field)) || errors[field]) continue;
     errors[field] = issue.message as ProfileErrorKey;
@@ -189,6 +221,12 @@ export function toBrandValues(data: ProfileFormOutput): TablesUpdate<'brands'> &
     platforms: data.platforms,
     posting_frequency_per_week: Math.min(21, Math.max(1, data.frequency ?? 3)),
     language: data.language,
+    goal: data.goal || null,
+    content_pillars: data.contentPillars,
+    camera_style: data.cameraStyle || null,
+    audience_groups: data.audienceGroups,
+    audience_region: data.audienceRegion || null,
+    extra_notes: data.extraNotes,
   };
 }
 
@@ -206,6 +244,12 @@ export function fromBrandRow(row: BrandRow | null | undefined): ProfileFormValue
     platforms: row.platforms.filter((p): p is Platform => (PLATFORMS as readonly string[]).includes(p)),
     frequency: row.posting_frequency_per_week.toString(),
     language: row.language === 'en' ? 'en' : 'de',
+    goal: GOALS.find((g) => g === row.goal) ?? '',
+    contentPillars: joinList(row.content_pillars),
+    cameraStyle: CAMERA_STYLES.find((c) => c === row.camera_style) ?? '',
+    audienceGroups: joinList(row.audience_groups),
+    audienceRegion: REGIONS.find((r) => r === row.audience_region) ?? '',
+    extraNotes: row.extra_notes,
   };
 }
 

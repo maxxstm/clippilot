@@ -300,3 +300,67 @@ describe('generateForUser', () => {
     expect(refs.length).toBeGreaterThan(0);
   });
 });
+
+describe('Angaben aus dem geführten Setup (D-054)', () => {
+  const guided: ProfileRow = {
+    ...profileRow,
+    audience_description: '',
+    audience_groups: ['Studenten', 'Developer'],
+    audience_region: 'international',
+    goal: 'followers',
+    content_pillars: ['Tipps & Hacks', 'Tutorials'],
+    camera_style: 'faceless',
+    extra_notes: 'Videos 20 bis 60 Sekunden',
+    language: 'en',
+  };
+
+  it('stehen im Prompt', () => {
+    const p = toCreatorProfile(guided);
+    if (!p) throw new Error('unvollständig');
+    const prompt = buildIdeaPrompt(p, '2026-12-25', []);
+    for (const part of [
+      'Zielgruppe: Studenten, Developer (Alter: 25–40 Jahre, Region: international)',
+      'mehr Follower',
+      'Tipps & Hacks | Tutorials',
+      'ohne Gesicht',
+      'Videos 20 bis 60 Sekunden',
+      'Sprache aller Texte: Englisch',
+    ])
+      expect(prompt).toContain(part);
+  });
+
+  it('bleiben ohne Setup-Angaben weg', () => {
+    const prompt = buildIdeaPrompt(profile, '2026-12-25', []);
+    expect(prompt).not.toMatch(/Content-Säulen|Ziel des Creators|Kamera: |Weitere Wünsche|undefined/);
+  });
+
+  it('ohne Gruppen und Beschreibung ist das Profil unvollständig', () => {
+    expect(toCreatorProfile({ ...guided, audience_groups: [] })).toBeNull();
+  });
+});
+
+describe('Demo-Generator mit langen Setup-Texten (D-054)', () => {
+  it('liefert für jede Vorlage gültige Ideen, auch bei maximaler Länge', async () => {
+    const long = (n: number) => 'Tutorial-Hell: viel lernen, nie etwas fertig shippen '.repeat(100).slice(0, n);
+    const p: CreatorProfile = {
+      ...profile,
+      niche: 'AI für Developer und Student-Founder. ' + long(460),
+      audienceDescription: long(4000),
+      painPoints: [long(300)],
+      interests: [],
+    };
+    for (let day = 1; day <= 20; day++) {
+      const date = `2026-12-${String(day).padStart(2, '0')}`;
+      const ideas = await new DemoIdeaGenerator().generate({ profile: p, date, references: [] });
+      expect(ideas).toHaveLength(3);
+      expect(ideas.every((i) => i.title.length <= 180)).toBe(true);
+    }
+    // ohne Leerzeichen und als eigenes Thema
+    await new DemoIdeaGenerator().generate({
+      profile: { ...p, painPoints: ['x'.repeat(300)] },
+      date: '2026-12-25',
+      references: [],
+      topic: 'y'.repeat(500),
+    });
+  });
+});

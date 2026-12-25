@@ -21,6 +21,19 @@ function slug(text: string): string {
     .slice(0, 30);
 }
 
+/** Kürzt lange Profil-Texte (seit D-053 bis 4000 Zeichen) auf einen Satzteil, der in Titel und Skript passt. */
+export function short(text: string, max: number): string {
+  const first =
+    text
+      .trim()
+      .split(/[.!?](?:\s|$)|\n/)[0]
+      ?.trim() ?? '';
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max + 1);
+  const space = cut.lastIndexOf(' ');
+  return cut.slice(0, space > 0 ? space : max).replace(/[\s,;:–-]+$/, '');
+}
+
 type Template = (
   p: Ctx,
 ) => Omit<GeneratedIdea, 'platforms' | 'referenceNotes' | 'hashtags' | 'visualQuery'> & { tags: string[] };
@@ -120,14 +133,17 @@ export class DemoIdeaGenerator implements IdeaGenerator {
   generate({ profile, date, topic, format }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
     const ctx: Ctx = {
       // Eigenes Thema ersetzt die Nische in den Vorlagen
-      niche: topic?.trim() || profile.niche,
-      audience: profile.audienceDescription,
-      pain: profile.painPoints[0] ?? 'wenig Zeit',
-      interest: profile.interests[0] ?? profile.niche,
+      niche: short(topic?.trim() || profile.niche, 60),
+      audience: short(
+        profile.audienceGroups?.length ? profile.audienceGroups.join(', ') : profile.audienceDescription,
+        160,
+      ),
+      pain: short(profile.painPoints[0] ?? '', 80) || 'wenig Zeit',
+      interest: short(profile.interests[0] ?? profile.niche, 60),
     };
     const start = seededIndex(`${date}:${topic ?? profile.niche}`, TEMPLATES.length);
     const platforms = (profile.platforms.length ? profile.platforms : ['instagram', 'tiktok']).slice(0, 3);
-    const nicheTag = slug(profile.niche) || 'content';
+    const nicheTag = slug(short(profile.niche, 60)) || 'content';
     const ideas = [0, 1, 2].map((i) => {
       const t = (TEMPLATES[(start + i) % TEMPLATES.length] as Template)(ctx);
       const { tags, ...rest } = t;

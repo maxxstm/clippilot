@@ -136,6 +136,12 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
     posting_frequency_per_week: 3,
     language: 'de',
     style_notes: null,
+    goal: 'followers',
+    content_pillars: ['Tipps'],
+    camera_style: 'both',
+    audience_groups: [],
+    audience_region: null,
+    extra_notes: '',
     created_at: '',
     is_demo: false,
     updated_at: '',
@@ -160,6 +166,10 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
       ageMax: '',
       platforms: ['youtube'],
       frequency: '3',
+      goal: 'followers',
+      contentPillars: 'Tipps',
+      cameraStyle: 'both',
+      audienceRegion: '',
     });
     expect(fromBrandRow(null)).toEqual(emptyProfileForm);
   });

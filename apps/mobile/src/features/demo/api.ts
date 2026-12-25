@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { firstIdeaKey } from '@/features/ideas/api';
 import { requireSupabase } from '@/lib/supabase';
 
 /**
@@ -17,6 +18,10 @@ export function useToggleDemo() {
       if (on) await supabase.functions.invoke('generate-daily-ideas', { body: {} }).catch(() => undefined);
     },
     // Alles neu laden: Profil, Nischen, Ideen, Videos, Posts
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: () => {
+      // Wer die Demo ansieht, ist über den Einstieg „erste Idee“ (D-054) hinaus
+      queryClient.setQueryData(firstIdeaKey, false);
+      return queryClient.invalidateQueries();
+    },
   });
 }

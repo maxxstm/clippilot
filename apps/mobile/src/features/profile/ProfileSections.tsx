@@ -5,9 +5,12 @@ import { ChipGroup } from '@/components/ChipGroup';
 import { TextField } from '@/components/TextField';
 
 import {
+  CAMERA_STYLES,
   CONTENT_LANGUAGES,
+  GOALS,
   PLATFORMS,
   PROFILE_LIMITS,
+  REGIONS,
   TONE_PRESETS,
   type FieldErrors,
   type ProfileFormValues,
@@ -22,9 +25,9 @@ export type SectionProps = {
 
 /** Felder je Abschnitt – Onboarding validiert schrittweise genau diese Felder. */
 export const SECTION_FIELDS = {
-  basics: ['displayName', 'niche'],
-  audience: ['audienceDescription', 'ageMin', 'ageMax', 'interests', 'painPoints'],
-  style: ['tone', 'platforms', 'frequency', 'language'],
+  basics: ['displayName', 'goal', 'niche'],
+  audience: ['audienceGroups', 'audienceRegion', 'audienceDescription', 'ageMin', 'ageMax', 'interests', 'painPoints'],
+  style: ['cameraStyle', 'contentPillars', 'extraNotes', 'tone', 'platforms', 'frequency', 'language'],
 } as const satisfies Record<string, readonly (keyof ProfileFormValues)[]>;
 
 export type SectionKey = keyof typeof SECTION_FIELDS;
@@ -50,6 +53,13 @@ export function BasicsSection({ values, errors, onChange }: SectionProps) {
         error={err('displayName')}
         autoComplete="name"
         maxLength={PROFILE_LIMITS.displayName}
+      />
+      <ChipGroup
+        label={t('setup.goal')}
+        multiple={false}
+        options={GOALS.map((g) => ({ value: g, label: t(`setup.goals.${g}`) }))}
+        selected={values.goal ? [values.goal] : []}
+        onToggle={(g) => onChange('goal', g)}
       />
       <TextField
         label={t('profile.fields.niche')}
@@ -77,6 +87,21 @@ export function AudienceSection({ values, errors, onChange }: SectionProps) {
         error={err('audienceDescription')}
         multiline
         limit={PROFILE_LIMITS.audienceDescription}
+      />
+      <TextField
+        label={`${t('setup.who')} (${t('common.optional')})`}
+        placeholder={t('setup.whoPlaceholder')}
+        value={values.audienceGroups}
+        onChangeText={(v) => onChange('audienceGroups', v)}
+        error={err('audienceGroups')}
+        multiline
+      />
+      <ChipGroup
+        label={t('setup.region')}
+        multiple={false}
+        options={REGIONS.map((r) => ({ value: r, label: t(`setup.regions.${r}`) }))}
+        selected={values.audienceRegion ? [values.audienceRegion] : []}
+        onToggle={(r) => onChange('audienceRegion', r)}
       />
       <View style={styles.row}>
         <View style={styles.flex}>
@@ -132,6 +157,21 @@ export function StyleSection({ values, errors, onChange }: SectionProps) {
   const selectedTone = toneLabels.filter((o) => o.label === values.tone).map((o) => o.value);
   return (
     <View style={styles.section}>
+      <ChipGroup
+        label={t('setup.camera')}
+        multiple={false}
+        options={CAMERA_STYLES.map((c) => ({ value: c, label: t(`setup.cameras.${c}`) }))}
+        selected={values.cameraStyle ? [values.cameraStyle] : []}
+        onToggle={(c) => onChange('cameraStyle', c)}
+      />
+      <TextField
+        label={`${t('setup.pillarsLabel')} (${t('common.optional')})`}
+        placeholder={t('setup.pillarsPlaceholder')}
+        value={values.contentPillars}
+        onChangeText={(v) => onChange('contentPillars', v)}
+        error={err('contentPillars')}
+        multiline
+      />
       <ChipGroup<TonePreset>
         label={t('profile.fields.tone')}
         multiple={false}
@@ -181,6 +221,15 @@ export function StyleSection({ values, errors, onChange }: SectionProps) {
         }))}
         selected={[values.language]}
         onToggle={(l) => onChange('language', l)}
+      />
+      <TextField
+        label={`${t('setup.notes')} (${t('common.optional')})`}
+        placeholder={t('setup.notesPlaceholder')}
+        value={values.extraNotes}
+        onChangeText={(v) => onChange('extraNotes', v)}
+        error={err('extraNotes')}
+        multiline
+        limit={PROFILE_LIMITS.extraNotes}
       />
     </View>
   );

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useActiveBrandId } from '@/features/profile/api';
@@ -12,6 +12,15 @@ const SELECT =
   '*, idea_references(id, url, platform, creator_handle, why_it_works, is_source, title, view_count, like_count, comment_count, share_count, video_url, thumbnail_url)';
 
 export const todayIdeasKey = (brandId: string | undefined, date: string) => ['ideas', brandId, date] as const;
+
+/** true = nach dem Onboarding zuerst groß die erste Idee zeigen */
+export const firstIdeaKey = ['first-idea'] as const;
+
+export function useFirstIdeaIntro(): [boolean, () => void] {
+  const queryClient = useQueryClient();
+  const { data } = useQuery<boolean>({ queryKey: firstIdeaKey, queryFn: skipToken });
+  return [data === true, () => queryClient.setQueryData(firstIdeaKey, false)];
+}
 
 export function useTodayIdeas() {
   const { session } = useAuth();
@@ -54,8 +63,8 @@ export function useIdea(id: string | undefined) {
 export function useGenerateIdeas() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const { error } = await requireSupabase().functions.invoke('generate-daily-ideas', { body: {} });
+    mutationFn: async ({ replaceDemo = false }: { replaceDemo?: boolean } = {}) => {
+      const { error } = await requireSupabase().functions.invoke('generate-daily-ideas', { body: { replaceDemo } });
       if (error) throw error;
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['ideas'] }),

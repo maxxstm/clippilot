@@ -1,5 +1,18 @@
 import type { CreatorProfile, SeriesFormat, ViralReference } from './types.ts';
 
+const GOALS = {
+  followers: 'Reichweite und mehr Follower (Call to Action: folgen, speichern, kommentieren)',
+  customers: 'Kunden und Anfragen gewinnen (Call to Action: Nachricht schreiben, Termin anfragen)',
+  sales: 'ein eigenes Produkt verkaufen (Call to Action: Produkt ansehen)',
+  authority: 'als Experte bekannt werden (Call to Action: folgen, Frage stellen)',
+} as const;
+const CAMERA = {
+  face: 'Creator zeigt sein Gesicht',
+  faceless: 'ohne Gesicht (z. B. Bildschirmaufnahme mit Voiceover, Hände, Text im Bild). Kein Talking Head',
+  both: 'Mix: mindestens eine Idee mit Gesicht und mindestens eine ohne Gesicht',
+} as const;
+const REGIONS = { dach: 'DACH', international: 'international', both: 'DACH und international' } as const;
+
 export function buildIdeaPrompt(
   profile: CreatorProfile,
   date: string,
@@ -34,17 +47,17 @@ export function buildIdeaPrompt(
         .join('\n')
     : 'keine';
   const sourced = references.some((r) => r.views != null || r.transcript);
-  return `Du bist ein erfahrener Short-Form-Video-Stratege für den DACH-Markt.
+  return `Du bist ein erfahrener Short-Form-Video-Stratege.
 Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}${format ? `\nIdee 1 ist Part ${format.part} von ${format.parts} der wiederkehrenden Serie "${format.name.replace(/"/g, "'")}". Der title beginnt mit "${format.name.replace(/"/g, "'")} – Part ${format.part}".${format.intro ? ` Der hook ist immer dieser feste Einstieg (sinngemäß angepasst): "${format.intro.replace(/"/g, "'")}".` : ''}${format.style ? ` Videostil der Serie: ${format.style}.` : ''} Die Ideen 2 und 3 sind frei und gehören nicht zur Serie.` : ''}
 
 Creator:
 - Name/Marke: ${profile.displayName ?? 'unbekannt'}
 - Nische: ${profile.niche}
-- Zielgruppe: ${profile.audienceDescription} (Alter: ${age})
+- Zielgruppe: ${[profile.audienceGroups?.join(', '), profile.audienceDescription].filter(Boolean).join('. ')} (Alter: ${age}${profile.audienceRegion ? `, Region: ${REGIONS[profile.audienceRegion]}` : ''})
 - Interessen der Zielgruppe: ${profile.interests.join(', ') || 'keine Angabe'}
 - Schmerzpunkte der Zielgruppe: ${profile.painPoints.join(', ') || 'keine Angabe'}
-- Tonalität: ${profile.tone ?? 'locker-professionell'}${profile.styleNotes ? `\n- Bisheriger Stil des Creators: ${profile.styleNotes}` : ''}
-- Plattformen: ${profile.platforms.join(', ') || 'instagram, tiktok'}
+${profile.goal ? `- Ziel des Creators: ${GOALS[profile.goal]}\n` : ''}${profile.contentPillars?.length ? `- Content-Säulen (jede Idee gehört zu einer, möglichst verschiedene): ${profile.contentPillars.join(' | ')}\n` : ''}${profile.cameraStyle ? `- Kamera: ${CAMERA[profile.cameraStyle]}\n` : ''}- Tonalität: ${profile.tone ?? 'locker-professionell'}${profile.styleNotes ? `\n- Bisheriger Stil des Creators: ${profile.styleNotes}` : ''}
+- Plattformen: ${profile.platforms.join(', ') || 'instagram, tiktok'}${profile.extraNotes ? `\n- Weitere Wünsche des Creators: ${profile.extraNotes}` : ''}
 
 ${sourced ? 'Virale Vorlagen echter Creator (nachweislich erfolgreich):' : 'Beispiel-Referenzen (Stil-Vorbilder):'}
 ${refs}${
