@@ -1,0 +1,213 @@
+// Edge Function: Plattformen verbinden (geführter Ablauf, D-055).
+// POST {action:'start', platform, returnTo}  → {url} zum Anmelden
+// POST {action:'verify', service, …}         → Schlüssel beim Anbieter prüfen, bevor die App ihn speichert
+// POST {action:'disconnect', accountId}      → beim Anbieter abmelden und Konto entfernen
+// GET  (Rücksprung vom Anbieter)             → Konto speichern → zurück in die App
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+
+import { bearer, corsHeaders, json } from '../_shared/http.ts';
+import { getAppSecret } from '../_shared/secrets.ts';
+import { ConnectError, connectErrorCode, type ConnectErrorCode } from '../_shared/social/connectError.ts';
+import { InstagramClient } from '../_shared/social/instagram.ts';
+import { appOrigins, safeReturnUrl, signState, verifyState } from '../_shared/social/state.ts';
+import { TikTokClient } from '../_shared/social/tiktok.ts';
+import { YouTubeClient } from '../_shared/social/youtube.ts';
+
+const platformSchema = z.enum(['instagram', 'tiktok', 'youtube']);
+type Platform = z.infer<typeof platformSchema>;
+
+const key = z.string().trim().min(4).max(500);
+const bodySchema = z.union([
+  z.object({ action: z.literal('start'), platform: platformSchema, returnTo: z.string().max(500) }),
+  z.object({ action: z.literal('verify'), service: z.literal('gemini'), id: key }),
+  z.object({ action: z.literal('verify'), service: platformSchema, id: key, secret: key }),
+  z.object({ action: z.literal('disconnect'), accountId: z.uuid() }),
+]);
+
+const env = (k: string) => Deno.env.get(k);
+
+function back(ret: string, platform: string, code?: ConnectErrorCode): Response {
+  const q = new URLSearchParams({ result: code ?? 'connected' });
+  return new Response(null, { status: 302, headers: { Location: `${ret}/connect/${platform}?${q}` } });
+}
+
+type NewAccount = { platform: Platform; provider: string; externalId: string; name: string };
+
+async function saveAccount(
+  admin: SupabaseClient,
+  userId: string,
+  a: NewAccount,
+  tokens: { access: string; refresh?: string; expiresIn: number },
+) {
+  const { data, error } = await admin
+    .from('social_accounts')
+    .upsert(
+      {
+        user_id: userId,
+        platform: a.platform,
+        provider: a.provider,
+        external_profile_id: a.externalId,
+        display_name: a.name,
+        status: 'connected',
+      },
+      { onConflict: 'user_id,platform,provider,external_profile_id' },
+    )
+    .select('id')
+    .single();
+  if (error || !data) throw error ?? new Error('Konto nicht gespeichert');
+  const { error: tokenError } = await admin.from('social_tokens').upsert({
+    social_account_id: data.id,
+    user_id: userId,
+    access_token: tokens.access,
+    refresh_token: tokens.refresh ?? null,
+    expires_at: new Date(Date.now() + tokens.expiresIn * 1000).toISOString(),
+  });
+  if (tokenError) throw tokenError;
+}
+
+type Keys = { id: string; secret: string };
+/** Welche App-Schlüssel zu welcher Plattform gehören (hinterlegt vom Betreiber). */
+const KEY_NAMES = {
+  instagram: ['instagram_app_id', 'instagram_app_secret'],
+  tiktok: ['tiktok_client_key', 'tiktok_client_secret'],
+  youtube: ['google_client_id', 'google_client_secret'],
+} as const;
+
+function clients(redirectUri: string) {
+  return {
+    instagram: (k: Keys) => new InstagramClient({ appId: k.id, appSecret: k.secret, redirectUri }),
+    tiktok: (k: Keys) => new TikTokClient({ clientKey: k.id, clientSecret: k.secret, redirectUri }),
+    youtube: (k: Keys) => new YouTubeClient({ clientId: k.id, clientSecret: k.secret, redirectUri }),
+  };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const url = env('SUPABASE_URL');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceKey) return json({ error: 'server_misconfigured' }, 500);
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const redirectUri = `${url}/functions/v1/social-connect`;
+
+  const client = clients(redirectUri);
+  const keys = async (platform: Platform): Promise<Keys> => {
+    const [idName, secretName] = KEY_NAMES[platform];
+    const id = await getAppSecret(admin, idName, env);
+    const secret = await getAppSecret(admin, secretName, env);
+    if (!id || !secret) throw new ConnectError('needs_setup');
+    return { id, secret };
+  };
+
+  if (req.method === 'GET') {
+    const params = new URL(req.url).searchParams;
+    const state = await verifyState(params.get('state') ?? '', serviceKey);
+    const platform = platformSchema.safeParse(state?.platform);
+    if (!state || !platform.success) return back(appOrigins(env('APP_ORIGINS'))[0] as string, 'instagram', 'expired');
+    try {
+      const code = params.get('code');
+      if (!code) throw new ConnectError('cancelled', params.get('error_description') ?? 'Anmeldung abgebrochen');
+      const k = await keys(platform.data);
+      if (platform.data === 'youtube') {
+        const r = await client.youtube(k).exchangeCode(code);
+        await saveAccount(
+          admin,
+          state.uid,
+          { platform: 'youtube', provider: 'google', externalId: r.channel.id, name: r.channel.title },
+          { access: r.accessToken, refresh: r.refreshToken, expiresIn: r.expiresIn },
+        );
+      } else if (platform.data === 'tiktok') {
+        const r = await client.tiktok(k).exchangeCode(code);
+        await saveAccount(
+          admin,
+          state.uid,
+          { platform: 'tiktok', provider: 'tiktok_login', externalId: r.openId, name: r.name },
+          { access: r.accessToken, refresh: r.refreshToken, expiresIn: r.expiresIn },
+        );
+      } else {
+        const r = await client.instagram(k).exchangeCode(code);
+        await saveAccount(
+          admin,
+          state.uid,
+          { platform: 'instagram', provider: 'instagram_login', externalId: String(r.userId), name: r.username },
+          { access: r.accessToken, expiresIn: r.expiresIn },
+        );
+      }
+      return back(state.ret, platform.data);
+    } catch (err) {
+      console.error('Verbinden fehlgeschlagen', err);
+      return back(state.ret, platform.data, connectErrorCode(err));
+    }
+  }
+
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const token = bearer(req);
+  if (!token) return json({ error: 'unauthorized' }, 401);
+  const { data: auth, error: authError } = await admin.auth.getUser(token);
+  if (authError || !auth.user) return json({ error: 'unauthorized' }, 401);
+  const userId = auth.user.id;
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: 'invalid_key' }, 400);
+  const body = parsed.data;
+  const isAdmin = async () =>
+    !!(await admin.from('app_admins').select('user_id').eq('user_id', userId).maybeSingle()).data;
+
+  try {
+    if (body.action === 'disconnect') {
+      const { data: account } = await admin
+        .from('social_accounts')
+        .select('id, platform')
+        .eq('id', body.accountId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!account) return json({ ok: true });
+      const { data: tok } = await admin
+        .from('social_tokens')
+        .select('access_token, refresh_token')
+        .eq('social_account_id', account.id)
+        .maybeSingle();
+      // Beim Anbieter abmelden, soweit möglich; das Trennen in der App klappt in jedem Fall
+      try {
+        if (tok && account.platform === 'youtube')
+          await client.youtube(await keys('youtube')).revoke(tok.refresh_token ?? tok.access_token);
+        else if (tok && account.platform === 'tiktok')
+          await client.tiktok(await keys('tiktok')).revoke(tok.access_token);
+      } catch (err) {
+        console.warn('Abmeldung beim Anbieter fehlgeschlagen', err);
+      }
+      const { error } = await admin.from('social_accounts').delete().eq('id', account.id);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (body.action === 'verify') {
+      if (!(await isAdmin())) throw new ConnectError('not_admin');
+      if (body.service === 'gemini') {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+          headers: { 'x-goog-api-key': body.id },
+        });
+        await res.body?.cancel();
+        if ([400, 401, 403].includes(res.status)) throw new ConnectError('invalid_key');
+        if (!res.ok) throw new ConnectError('failed');
+      } else {
+        await client[body.service]({ id: body.id, secret: body.secret }).verifyClient();
+      }
+      return json({ ok: true });
+    }
+
+    const ret = safeReturnUrl(body.returnTo, appOrigins(env('APP_ORIGINS')));
+    if (!ret) return json({ error: 'invalid_return' }, 400);
+    const k = await keys(body.platform).catch(async (err) => {
+      // Nur der Betreiber kann die Schlüssel einrichten; alle anderen sehen „noch nicht freigeschaltet“
+      throw (await isAdmin()) ? err : new ConnectError('not_admin');
+    });
+    const state = await signState(
+      { uid: userId, ret, platform: body.platform, exp: Date.now() + 15 * 60_000 },
+      serviceKey,
+    );
+    return json({ url: client[body.platform](k).authorizeUrl(state) });
+  } catch (err) {
+    console.error(err);
+    return json({ error: connectErrorCode(err) }, 422);
+  }
+});

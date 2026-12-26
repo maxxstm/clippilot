@@ -1,6 +1,5 @@
 import Constants from 'expo-constants';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useEffect } from 'react';
+import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -22,21 +21,15 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { session } = useAuth();
-  const { instagram } = useLocalSearchParams<{ instagram?: string }>();
   const { brand } = useActiveBrand();
   const accounts = useBrandAccounts(brand?.id);
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
   const social = useSocialAccounts();
 
-  // Alte OAuth-Rückleitung auf /settings weiterreichen
-  useEffect(() => {
-    if (instagram) router.replace({ pathname: '/connections', params: { instagram } });
-  }, [instagram]);
-
   const go = (href: Href) => () => router.push(href);
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
-  const igConnected = (social.data ?? []).some((a) => a.platform === 'instagram' && a.status === 'connected');
+  const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
     <Screen>
@@ -92,10 +85,14 @@ export default function SettingsScreen() {
       <View style={styles.group}>
         <AppText variant="eyebrow">{t('menu.app')}</AppText>
         <MenuRow
-          icon="key-outline"
+          icon="link-outline"
           tint={colors.accentCyan}
           title={t('menu.connections')}
-          subtitle={igConnected ? t('menu.connectionsOn') : t('menu.connectionsOff')}
+          subtitle={
+            connected.length
+              ? connected.map((a) => t(`platforms.${a.platform as 'instagram'}`)).join(' · ')
+              : t('menu.connectionsOff')
+          }
           onPress={go('/connections')}
           testID="menu-connections"
         />

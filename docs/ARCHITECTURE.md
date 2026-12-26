@@ -62,13 +62,13 @@ Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → A
 
 Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functions/_shared/`):
 
-| Interface       | Erste Implementierung                         | Später                              |
-| --------------- | --------------------------------------------- | ----------------------------------- |
-| `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget)    | beliebiges LLM                      |
-| `ViralSource`   | YouTube Data API + Tabelle `viral_references` | Scraper-Dienst (Instagram/TikTok)   |
-| `Publisher`     | Teilen-Menü/Export                            | Upload-Post, direkte Plattform-APIs |
-| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions            | VPS                                 |
-| `Storage`       | Supabase Storage                              | S3-kompatibel                       |
+| Interface       | Erste Implementierung                         | Später                            |
+| --------------- | --------------------------------------------- | --------------------------------- |
+| `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget)    | beliebiges LLM                    |
+| `ViralSource`   | YouTube Data API + Tabelle `viral_references` | Scraper-Dienst (Instagram/TikTok) |
+| `Publisher`     | Instagram, TikTok, YouTube (`publish-post`)   | weitere Plattformen               |
+| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions            | VPS                               |
+| `Storage`       | Supabase Storage                              | S3-kompatibel                     |
 
 ## CI/CD
 

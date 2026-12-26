@@ -9,6 +9,9 @@ import { TextField } from '@/components/TextField';
 
 import { useDeleteAppSecret, useSetAppSecret, type AppSecretName } from './api';
 
+/** Kennungen ohne Geheimnis: im Klartext eingeben, damit man Tippfehler sieht */
+const NOT_SECRET: AppSecretName[] = ['instagram_app_id', 'google_client_id', 'tiktok_client_key'];
+
 export function SecretRow({ name, hint }: { name: AppSecretName; hint: string | undefined }) {
   const { t } = useTranslation();
   const [value, setValue] = useState('');
@@ -50,7 +53,7 @@ export function SecretRow({ name, hint }: { name: AppSecretName; hint: string | 
           setValue(v);
           setSaved(false);
         }}
-        secureTextEntry={name !== 'instagram_app_id'}
+        secureTextEntry={!NOT_SECRET.includes(name)}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="off"

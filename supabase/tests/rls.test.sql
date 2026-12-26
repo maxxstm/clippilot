@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(68);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -197,6 +197,10 @@ select throws_ok($$select public.set_app_secret('gemini_api_key', 'geheim1234')$
 select is((select count(*)::int from public.app_secrets), 0, 'Nicht-Admin sieht keine Schlüssel-Metadaten');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok($$select public.set_app_secret('gemini_api_key', 'geheim1234')$$, 'Admin setzt App-Schlüssel');
+select lives_ok($$select public.set_app_secret('google_client_secret', 'geheim1234')$$, 'Admin setzt Google-Schlüssel');
+select lives_ok($$select public.set_app_secret('tiktok_client_key', 'geheim1234')$$, 'Admin setzt TikTok-Schlüssel');
+select throws_ok($$delete from public.social_accounts$$, '42501', null, 'Konten trennt nur der Server (Abmeldung beim Anbieter)');
+select throws_ok($$select refresh_token from public.social_tokens$$, '42501', null, 'Refresh-Tokens sind für Clients unlesbar');
 select is((select hint from public.app_secrets where name = 'gemini_api_key'), '1234', 'nur die letzten 4 Zeichen sind sichtbar');
 select throws_ok($$select public.get_app_secret('gemini_api_key')$$, '42501', null, 'Klartext nur für service_role');
 reset role;

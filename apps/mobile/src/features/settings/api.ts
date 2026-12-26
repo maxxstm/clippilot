@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
-import { webAppUrl } from '@/lib/basePath';
 import { requireSupabase } from '@/lib/supabase';
 
 /** Schlüssel, die in der App gepflegt werden (Reihenfolge = Anzeige). */
 export const APP_SECRET_NAMES = [
   'gemini_api_key',
+  'google_client_id',
+  'google_client_secret',
+  'tiktok_client_key',
+  'tiktok_client_secret',
   'apify_token',
   'pexels_api_key',
   'youtube_api_key',
@@ -75,32 +78,5 @@ export function useSocialAccounts() {
       if (error) throw error;
       return data ?? [];
     },
-  });
-}
-
-/** Holt die Instagram-Anmelde-URL (signierter State) und leitet dorthin weiter. */
-export function useConnectInstagram() {
-  return useMutation({
-    mutationFn: async () => {
-      const returnTo = typeof window !== 'undefined' ? webAppUrl() : '';
-      const { data, error } = await requireSupabase().functions.invoke<{ url?: string; error?: string }>(
-        'instagram-oauth',
-        { body: { returnTo } },
-      );
-      if (error) throw error;
-      if (!data?.url) throw new Error(data?.error ?? 'no_url');
-      window.location.assign(data.url);
-    },
-  });
-}
-
-export function useDisconnectAccount() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await requireSupabase().from('social_accounts').delete().eq('id', id);
-      if (error) throw error;
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
   });
 }

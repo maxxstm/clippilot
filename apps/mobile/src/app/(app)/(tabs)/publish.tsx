@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
 import { useProjects } from '@/features/editor/api';
-import { usePosts } from '@/features/publish/api';
+import { usePosts, useSyncPosts } from '@/features/publish/api';
 
 type PostStatus = 'draft' | 'scheduled' | 'published' | 'failed';
 
@@ -17,6 +17,7 @@ export default function PublishScreen() {
   const { t, i18n } = useTranslation();
   const projects = useProjects();
   const posts = usePosts();
+  useSyncPosts(posts.data);
   const ready = (projects.data ?? []).filter((p) => p.output_path);
 
   if (projects.isPending || posts.isPending) return <LoadingState />;
@@ -86,7 +87,7 @@ export default function PublishScreen() {
                   style={styles.link}
                   onPress={() => void Linking.openURL(post.permalink as string)}
                 >
-                  {t('publish.instagram.viewPost')} ↗
+                  {t('publish.viewPost')} ↗
                 </AppText>
               ) : null}
             </Card>

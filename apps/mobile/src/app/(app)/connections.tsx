@@ -1,107 +1,150 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Screen } from '@/components/Screen';
-import {
-  APP_SECRET_NAMES,
-  useAppSecrets,
-  useConnectInstagram,
-  useDisconnectAccount,
-  useIsAdmin,
-  useSocialAccounts,
-} from '@/features/settings/api';
-import { SecretRow } from '@/features/settings/SecretRow';
-import { envResult } from '@/lib/env';
+import { ErrorState, LoadingState } from '@/components/StateViews';
+import { useConnectionState, useDisconnectAccount } from '@/features/connect/api';
+import { POST_PLATFORMS, type ConnectTarget, type PostPlatform } from '@/features/connect/steps';
+import { Notice, Pill, PLATFORM_ICONS, PlatformRow, StatusIcon } from '@/features/connect/ui';
+import { useTheme } from '@/theme/useTheme';
 
-type IgResult = 'verbunden' | 'fehler' | 'abgebrochen';
-
+/** Übersicht „Wo willst du posten?“ (D-055): ein Status pro Plattform, ein Tipp startet die Führung. */
 export default function ConnectionsScreen() {
   const { t } = useTranslation();
-  const { instagram } = useLocalSearchParams<{ instagram?: string }>();
-  const isAdmin = useIsAdmin();
-  const secrets = useAppSecrets(isAdmin.data === true);
-  const accounts = useSocialAccounts();
-  const connect = useConnectInstagram();
+  const { colors } = useTheme();
+  const state = useConnectionState();
   const disconnect = useDisconnectAccount();
+  const [removing, setRemoving] = useState<PostPlatform | null>(null);
 
-  const ig = accounts.data?.find((a) => a.platform === 'instagram' && a.status === 'connected');
-  const igKeysMissing =
-    isAdmin.data === true &&
-    !!secrets.data &&
-    (!secrets.data.has('instagram_app_id') || !secrets.data.has('instagram_app_secret'));
-  const result = (['verbunden', 'fehler', 'abgebrochen'] as const).includes(instagram as IgResult)
-    ? (instagram as IgResult)
-    : null;
-  const redirectUrl = envResult.ok ? `${envResult.env.supabaseUrl}/functions/v1/instagram-oauth` : '';
+  if (state.isPending) return <LoadingState />;
+  if (state.isError) return <ErrorState onRetry={() => void state.refetch()} />;
+
+  const open = (target: ConnectTarget) =>
+    router.push({ pathname: '/connect/[target]', params: { target } } as unknown as Href);
+  const isOn = (p: PostPlatform) => state.account(p)?.status === 'connected';
+  const count = POST_PLATFORMS.filter(isOn).length;
+  const next = POST_PLATFORMS.find((p) => !isOn(p));
+  const removingAccount = removing ? state.account(removing) : undefined;
 
   return (
     <Screen edges={['left', 'right', 'bottom']}>
-      <View style={styles.section}>
-        <AppText variant="heading">{t('settings.connections')}</AppText>
-        {result ? (
-          <AppText variant={result === 'verbunden' ? 'body' : 'error'} role="status">
-            {t(`settings.instagram.result.${result}`)}
-          </AppText>
-        ) : null}
-        <Card testID="instagram-card">
-          <View style={styles.head}>
-            <AppText variant="label">{t('settings.instagram.title')}</AppText>
-            {ig ? <Badge label="✓" tone="success" /> : null}
-          </View>
-          <AppText variant="muted">
-            {ig
-              ? t('settings.instagram.connected', { name: ig.display_name ?? '' })
-              : t('settings.instagram.notConnected')}
-          </AppText>
-          {igKeysMissing ? <AppText variant="muted">{t('settings.instagram.needsKeys')}</AppText> : null}
-          {ig ? (
-            <Button
-              label={t('settings.instagram.disconnect')}
-              variant="ghost"
-              onPress={() => disconnect.mutate(ig.id)}
-              loading={disconnect.isPending}
-            />
-          ) : (
-            <Button
-              label={t('settings.instagram.connect')}
-              variant="secondary"
-              onPress={() => connect.mutate()}
-              loading={connect.isPending}
-              disabled={Platform.OS !== 'web' || igKeysMissing}
-            />
-          )}
-          {connect.isError ? <AppText variant="error">{t('settings.instagram.result.fehler')}</AppText> : null}
-        </Card>
-        <Card>
-          <AppText variant="label">{t('settings.shareOnly.title')}</AppText>
-          <AppText variant="muted">{t('settings.shareOnly.body')}</AppText>
-        </Card>
+      <View style={styles.head}>
+        <AppText variant="title">{t(next ? 'connect.title' : 'connect.titleDone')}</AppText>
+        <AppText variant="muted">
+          {count ? t('connect.progress', { count, total: POST_PLATFORMS.length }) : t('connect.subtitle')}
+        </AppText>
       </View>
-
-      {isAdmin.data ? (
-        <View style={styles.section} testID="app-keys">
-          <AppText variant="heading">{t('settings.keys.title')}</AppText>
-          <AppText variant="muted">{t('settings.keys.body')}</AppText>
-          <Card>
-            {APP_SECRET_NAMES.map((name) => (
-              <SecretRow key={name} name={name} hint={secrets.data?.get(name)?.hint} />
-            ))}
-            <AppText variant="muted" selectable>
-              {t('settings.keys.redirect', { url: redirectUrl })}
-            </AppText>
-          </Card>
+      {count ? (
+        <View style={[styles.track, { backgroundColor: colors.border }]}>
+          <View
+            style={[
+              styles.fill,
+              { backgroundColor: colors.primary, width: `${(count / POST_PLATFORMS.length) * 100}%` },
+            ]}
+          />
         </View>
       ) : null}
+
+      <View style={styles.list}>
+        {POST_PLATFORMS.map((p) => {
+          const account = state.account(p);
+          const on = account?.status === 'connected';
+          return (
+            <PlatformRow
+              key={p}
+              testID={`connect-${p}`}
+              icon={PLATFORM_ICONS[p]}
+              title={t(`platforms.${p}`)}
+              subtitle={
+                on ? (account.display_name ?? '') : t(account ? 'connect.status.expired' : 'connect.status.off')
+              }
+              done={on}
+              onPress={() => (on ? setRemoving(p) : open(p))}
+              right={
+                on ? (
+                  <StatusIcon name="checkmark-circle" tone="success" />
+                ) : (
+                  <Pill label={t(account ? 'connect.renew' : 'connect.connect')} />
+                )
+              }
+            />
+          );
+        })}
+        <PlatformRow
+          testID="connect-snapchat"
+          icon={PLATFORM_ICONS.snapchat}
+          title={t('platforms.snapchat')}
+          subtitle={t('connect.status.share')}
+        />
+      </View>
+      <Notice icon="information-circle-outline" text={t('connect.snapchatHint')} />
+
+      {state.isAdmin ? (
+        <View style={styles.list}>
+          <AppText variant="heading">{t('connect.extras')}</AppText>
+          <PlatformRow
+            testID="connect-gemini"
+            icon={PLATFORM_ICONS.gemini}
+            title="Gemini"
+            subtitle={t('connect.geminiUse')}
+            done={state.has('gemini_api_key')}
+            onPress={() => open('gemini')}
+            right={
+              state.has('gemini_api_key') ? (
+                <StatusIcon name="checkmark-circle" tone="success" />
+              ) : (
+                <Pill label={t('connect.connect')} />
+              )
+            }
+          />
+          <PlatformRow
+            testID="connect-keys"
+            icon="options-outline"
+            title={t('connect.moreKeys')}
+            subtitle={t('connect.moreKeysHint')}
+            onPress={() => router.push('/keys' as Href)}
+            right={<StatusIcon name="chevron-forward" tone="textMuted" />}
+          />
+        </View>
+      ) : null}
+
+      {next ? (
+        <View style={styles.footer}>
+          <Button
+            label={t(count ? 'connect.continueWith' : 'connect.startWith', { platform: t(`platforms.${next}`) })}
+            onPress={() => open(next)}
+          />
+        </View>
+      ) : null}
+
+      <ConfirmDialog
+        visible={!!removingAccount}
+        title={t('connect.disconnectTitle', { platform: removing ? t(`platforms.${removing}`) : '' })}
+        body={disconnect.isError ? t('common.errorGeneric') : t('connect.disconnectBody')}
+        confirmLabel={t('connect.disconnect')}
+        cancelLabel={t('common.cancel')}
+        loading={disconnect.isPending}
+        onCancel={() => {
+          disconnect.reset();
+          setRemoving(null);
+        }}
+        onConfirm={() =>
+          removingAccount && disconnect.mutate(removingAccount.id, { onSuccess: () => setRemoving(null) })
+        }
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  head: { gap: 6 },
+  list: { gap: 10 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  footer: { marginTop: 'auto', paddingBottom: 16 },
 });

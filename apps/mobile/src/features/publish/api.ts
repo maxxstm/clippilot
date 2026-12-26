@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import type { PostPlatform } from '@/features/connect/steps';
 import { useActiveBrandId } from '@/features/profile/api';
+import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
-export type SharePlatform = 'tiktok' | 'youtube';
+export type SharePlatform = PostPlatform | 'snapchat';
 
 export function usePosts() {
   const { session } = useAuth();
@@ -12,7 +14,6 @@ export function usePosts() {
   return useQuery({
     queryKey: ['posts', brandId],
     enabled: Boolean(session && brandId),
-    refetchInterval: (q) => (q.state.data?.some((p) => p.status === 'scheduled') ? 10_000 : false),
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('posts')
@@ -59,46 +60,58 @@ export function useMarkPosted() {
   });
 }
 
-type IgResponse = {
+type PublishResponse = {
   postId?: string;
-  status?: 'processing' | 'published' | 'failed';
+  status?: 'processing' | 'inbox' | 'published' | 'failed';
   permalink?: string | null;
   message?: string;
-  error?: string;
+};
+export type PublishResult = {
+  status: 'inbox' | 'published' | 'failed' | 'timeout';
+  permalink?: string | null;
+  message?: string;
 };
 
-async function callIg(body: Record<string, unknown>): Promise<IgResponse> {
-  const { data, error } = await requireSupabase().functions.invoke<IgResponse>('publish-instagram', { body });
-  if (error) {
-    let detail: IgResponse | undefined;
-    try {
-      detail = (await (error as { context?: Response }).context?.json()) as IgResponse;
-    } catch {
-      detail = undefined;
-    }
-    throw new Error(detail?.message ?? detail?.error ?? 'failed');
-  }
-  return data ?? {};
-}
-
+const checkPost = (postId: string) => invokeFunction<PublishResponse>('publish-post', { action: 'check', postId });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Startet den Upload und fragt alle 5 s nach, bis Instagram fertig ist (max. ~5 Minuten). */
-export async function publishToInstagram(
-  projectId: string,
-  caption: string,
-  onStatus: (s: 'processing') => void,
-): Promise<{ status: 'published' | 'failed' | 'timeout'; permalink?: string | null; message?: string }> {
-  const created = await callIg({ action: 'create', projectId, caption });
-  if (!created.postId) throw new Error(created.error ?? 'failed');
-  onStatus('processing');
+/** Startet den Upload und fragt alle 5 s nach, bis die Plattform fertig ist (max. ~5 Minuten). */
+export async function publishToPlatform(p: {
+  projectId: string;
+  platform: PostPlatform;
+  caption: string;
+}): Promise<PublishResult> {
+  let r = await invokeFunction<PublishResponse>('publish-post', { action: 'create', ...p });
+  const postId = r.postId;
+  if (!postId) return { status: 'failed' };
   for (let i = 0; i < 60; i++) {
-    await sleep(5000);
-    const r = await callIg({ action: 'check', postId: created.postId });
     if (r.status === 'published') return { status: 'published', permalink: r.permalink };
-    if (r.status === 'failed') return { status: 'failed', message: r.message ?? undefined };
+    if (r.status === 'failed') return { status: 'failed', message: r.message };
+    if (r.status === 'inbox') return { status: 'inbox' };
+    await sleep(5000);
+    // Ein Netzwerkfehler beim Nachfragen bedeutet nicht, dass der Post gescheitert ist
+    r = await checkPost(postId).catch((): PublishResponse => ({ status: 'processing' }));
   }
   return { status: 'timeout' };
+}
+
+/** Hält laufende Posts und Entwürfe im Plattform-Posteingang aktuell, auch wenn der Posten-Bildschirm geschlossen ist. */
+export function useSyncPosts(posts: ReturnType<typeof usePosts>['data']) {
+  const qc = useQueryClient();
+  const open = (posts ?? [])
+    .filter((p) => p.method === 'api' && (p.status === 'scheduled' || p.status === 'draft'))
+    .map((p) => p.id)
+    .join(',');
+  useQuery({
+    queryKey: ['posts-sync', open],
+    enabled: open !== '',
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      await Promise.allSettled(open.split(',').map(checkPost));
+      await qc.invalidateQueries({ queryKey: ['posts'] });
+      return true;
+    },
+  });
 }
 
 /** Video als Datei teilen (Web Share API Level 2) – sonst Download. */
