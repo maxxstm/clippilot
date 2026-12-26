@@ -1,0 +1,149 @@
+import * as Clipboard from 'expo-clipboard';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { Appear } from '@/components/Appear';
+import { AppText } from '@/components/AppText';
+import { Button, IconButton } from '@/components/Button';
+import { StepNumber } from '@/components/StepNumber';
+import { TextField } from '@/components/TextField';
+import { useTheme } from '@/theme/useTheme';
+
+export type Instruction = { title: string; body?: string; content?: ReactNode };
+
+/**
+ * Anweisungen für eine Seite außerhalb der App. Nur die aktuelle zeigt Erklärung und Knopf,
+ * die anderen bleiben als Überschrift sichtbar und lassen sich antippen.
+ */
+export function Instructions({
+  items,
+  current,
+  onSelect,
+}: {
+  items: Instruction[];
+  current: number;
+  onSelect: (index: number) => void;
+}) {
+  const { colors, radius } = useTheme();
+  return (
+    <View style={styles.list}>
+      {items.map((item, i) => {
+        const open = i === current;
+        return (
+          <View
+            key={item.title}
+            style={[styles.item, { borderRadius: radius.lg, backgroundColor: open ? colors.surface : 'transparent' }]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              aria-expanded={open}
+              accessibilityLabel={`${i + 1}. ${item.title}`}
+              onPress={() => onSelect(i)}
+              style={styles.head}
+            >
+              <StepNumber n={i + 1} state={open ? 'active' : i < current ? 'done' : 'open'} />
+              <AppText variant="label" tone={open ? 'text' : 'textMuted'} style={styles.flex}>
+                {item.title}
+              </AppText>
+            </Pressable>
+            {open ? (
+              <Appear style={styles.body}>
+                {item.body ? <AppText variant="muted">{item.body}</AppText> : null}
+                {item.content}
+              </Appear>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export function LinkButton({ label, url }: { label: string; url: string }) {
+  return (
+    <View style={styles.start}>
+      <Button size="sm" variant="secondary" external label={label} onPress={() => void Linking.openURL(url)} />
+    </View>
+  );
+}
+
+/** Wert zum Kopieren (z. B. Weiterleitungs-Adresse), damit niemand abtippen muss. */
+export function CopyValue({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  const [copied, setCopied] = useState(false);
+  return (
+    <View style={styles.copy}>
+      <View style={[styles.value, { backgroundColor: colors.background, borderRadius: radius.md }]}>
+        <AppText variant="caption" tone="text" selectable>
+          {value}
+        </AppText>
+      </View>
+      <View style={styles.start}>
+        <Button
+          size="sm"
+          variant="secondary"
+          icon={copied ? 'checkmark' : 'copy-outline'}
+          label={copied ? t('connect.copied') : label}
+          onPress={() => void Clipboard.setStringAsync(value).then(() => setCopied(true))}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Schlüsselfeld mit Einfügen-Knopf. */
+export function KeyField({
+  label,
+  value,
+  onChange,
+  error,
+  secret = true,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  secret?: boolean;
+}) {
+  const { t } = useTranslation();
+  const paste = async () => {
+    // Manche Browser verweigern den Zugriff; dann bleibt das normale Einfügen im Feld
+    const text = await Clipboard.getStringAsync().catch(() => '');
+    if (text) onChange(text.trim());
+  };
+  return (
+    <View style={styles.key}>
+      <View style={styles.flex}>
+        <TextField
+          label={label}
+          value={value}
+          onChangeText={(v) => onChange(v.trim())}
+          secureTextEntry={secret}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
+          error={error}
+        />
+      </View>
+      <View style={styles.paste}>
+        <IconButton icon="clipboard-outline" label={t('connect.paste')} onPress={() => void paste()} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  start: { alignItems: 'flex-start' },
+  list: { gap: 4, marginHorizontal: -4 },
+  item: { paddingHorizontal: 14 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60 },
+  body: { gap: 14, paddingLeft: 44, paddingBottom: 18 },
+  copy: { gap: 10 },
+  value: { padding: 14 },
+  key: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  // Beschriftung (21) + Abstand (8) + halbe Differenz zur Feldhöhe
+  paste: { paddingTop: 33 },
+});

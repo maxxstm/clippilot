@@ -2,15 +2,22 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
-import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { ListRow } from '@/components/List';
 import { TextField } from '@/components/TextField';
 
 import { useDeleteAppSecret, useSetAppSecret, type AppSecretName } from './api';
 
+/** Kennungen ohne Geheimnis: im Klartext eingeben, damit man Tippfehler sieht */
+const NOT_SECRET: AppSecretName[] = ['instagram_app_id', 'google_client_id', 'tiktok_client_key'];
+
+/** Ein App-Schlüssel: Status in der Zeile, Feld und Erklärung erst beim Öffnen. */
 export function SecretRow({ name, hint }: { name: AppSecretName; hint: string | undefined }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [saved, setSaved] = useState(false);
@@ -34,46 +41,56 @@ export function SecretRow({ name, hint }: { name: AppSecretName; hint: string | 
   };
 
   return (
-    <View style={styles.row} testID={`secret-${name}`}>
-      <View style={styles.head}>
-        <AppText variant="label">{t(`settings.keys.names.${name}`)}</AppText>
-        <Badge
-          label={hint ? t('settings.keys.set', { hint }) : t('settings.keys.notSet')}
-          tone={hint ? 'success' : 'muted'}
-        />
-      </View>
-      <AppText variant="muted">{t(`settings.keys.help.${name}`)}</AppText>
-      <TextField
-        label={t('settings.keys.placeholder')}
-        value={value}
-        onChangeText={(v) => {
-          setValue(v);
-          setSaved(false);
-        }}
-        secureTextEntry={name !== 'instagram_app_id'}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        error={error}
-        hint={saved ? t('settings.keys.saved') : undefined}
+    <View testID={`secret-${name}`}>
+      <ListRow
+        title={t(`settings.keys.names.${name}`)}
+        subtitle={hint ? t('settings.keys.set', { hint }) : t('settings.keys.notSet')}
+        subtitleTone={hint ? 'success' : undefined}
+        onPress={() => setOpen(!open)}
+        right={<Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} tone="textMuted" />}
       />
-      <View style={styles.actions}>
-        <Button label={t('settings.keys.save')} onPress={onSave} loading={save.isPending} disabled={!value.trim()} />
-        {hint ? (
-          <Button
-            label={t('settings.keys.remove')}
-            variant="ghost"
-            onPress={() => remove.mutate(name)}
-            loading={remove.isPending}
+      {open ? (
+        <Appear style={styles.body}>
+          <AppText variant="muted">{t(`settings.keys.help.${name}`)}</AppText>
+          <TextField
+            label={t('settings.keys.placeholder')}
+            value={value}
+            onChangeText={(v) => {
+              setValue(v);
+              setSaved(false);
+            }}
+            secureTextEntry={!NOT_SECRET.includes(name)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            error={error}
+            hint={saved ? t('settings.keys.saved') : undefined}
           />
-        ) : null}
-      </View>
+          <View style={styles.actions}>
+            <Button
+              size="sm"
+              label={t('settings.keys.save')}
+              onPress={onSave}
+              loading={save.isPending}
+              disabled={!value.trim()}
+            />
+            {hint ? (
+              <Button
+                size="sm"
+                label={t('settings.keys.remove')}
+                variant="danger"
+                onPress={() => remove.mutate(name)}
+                loading={remove.isPending}
+              />
+            ) : null}
+          </View>
+        </Appear>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 8, paddingVertical: 8 },
-  head: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
+  body: { gap: 12, paddingHorizontal: 16, paddingBottom: 18 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

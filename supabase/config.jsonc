@@ -510,10 +510,10 @@
     "transcribe": {
       "verify_jwt": false
     },
-    "instagram-oauth": {
+    "social-connect": {
       "verify_jwt": false
     },
-    "publish-instagram": {
+    "publish-post": {
       "verify_jwt": false
     },
     "setup-assistant": {

@@ -18,7 +18,7 @@ async function hmac(secret: string, data: string): Promise<string> {
   return b64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data))));
 }
 
-export type OAuthState = { uid: string; ret: string; exp: number };
+export type OAuthState = { uid: string; ret: string; exp: number; platform?: string };
 
 export async function signState(state: OAuthState, secret: string): Promise<string> {
   const payload = b64url(enc.encode(JSON.stringify(state)));
@@ -40,6 +40,16 @@ export async function verifyState(token: string, secret: string, nowMs = Date.no
   } catch {
     return null;
   }
+}
+
+/** Live-Adresse der App, falls das Secret APP_ORIGINS nicht gesetzt ist (D-051, D-055). */
+const DEFAULT_APP_ORIGINS = 'https://maxxstm.github.io/clippilot';
+
+export function appOrigins(value: string | undefined): string[] {
+  return (value || DEFAULT_APP_ORIGINS)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 /** Rücksprung nur auf erlaubte App-Adressen (kein offener Redirect). */

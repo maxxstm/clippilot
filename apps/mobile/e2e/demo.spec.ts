@@ -15,7 +15,7 @@ test('DEMO füllt die App, Ausschalten führt zurück, Nische löschen startet l
   await page.getByRole('button', { name: 'Demo starten' }).click();
   await expect(page.getByTestId('demo-toggle')).toContainText('DEMO AN');
   await expect(page.getByTestId('idea-card-1')).toContainText('Mythos-Montag – Part 3');
-  await expect(page.getByTestId('idea-card-1')).toContainText('👁 2,4');
+  await expect(page.getByTestId('idea-card-1')).toContainText('2,4');
   await expect(page.getByTestId('today-stats')).toContainText('4');
   await expect(
     page.getByText('Fitness-Snacks für unterwegs').or(page.getByText('Fünf Snacks, die in jede Tasche passen')),

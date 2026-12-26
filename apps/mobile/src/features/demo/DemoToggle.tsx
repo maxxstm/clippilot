@@ -5,6 +5,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useActiveBrand } from '@/features/profile/brands';
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { useToggleDemo } from './api';
@@ -12,7 +13,7 @@ import { useToggleDemo } from './api';
 /** DEMO-Schalter im Heute-Tab (Max, 2026-12-16: nur für ihn und die Entwicklung). */
 export function DemoToggle() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const { brand } = useActiveBrand();
   const toggle = useToggleDemo();
   const [asking, setAsking] = useState(false);
@@ -26,15 +27,18 @@ export function DemoToggle() {
         aria-checked={on}
         accessibilityLabel={t('demo.label')}
         onPress={() => setAsking(true)}
-        style={[
+        style={({ pressed }) => [
           styles.pill,
+          transition,
           {
-            borderColor: on ? colors.accentPink : colors.border,
-            backgroundColor: on ? 'rgba(244,114,182,0.18)' : colors.surface,
+            borderRadius: radius.pill,
+            borderColor: on ? colors.primary : colors.borderStrong,
+            backgroundColor: on ? colors.primarySoft : 'transparent',
+            opacity: pressed ? 0.7 : 1,
           },
         ]}
       >
-        <AppText variant="label" style={{ color: on ? colors.accentPink : colors.textMuted, letterSpacing: 1 }}>
+        <AppText variant="caption" tone={on ? 'primary' : 'textMuted'}>
           {on ? t('demo.on') : t('demo.off')}
         </AppText>
       </Pressable>
@@ -53,5 +57,5 @@ export function DemoToggle() {
 }
 
 const styles = StyleSheet.create({
-  pill: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  pill: { borderWidth: 1, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center' },
 });

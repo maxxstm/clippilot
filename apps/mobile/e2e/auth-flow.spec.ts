@@ -59,7 +59,7 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
 
   // 4: Probleme (Vorschläge zum Thema, eigenes hinzufügen), zurück und wieder vor behält die Auswahl
   await page.getByRole('checkbox', { name: 'Keine Zeit fürs Training' }).click();
-  await page.getByRole('button', { name: '+ Eigenes Problem hinzufügen' }).click();
+  await page.getByRole('button', { name: 'Eigenes Problem hinzufügen' }).click();
   await page.getByLabel('Eigenes Problem hinzufügen').fill('Rücken, Nacken, Schulter');
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await page.getByRole('button', { name: 'Zurück' }).click();
@@ -89,11 +89,14 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   await expect(page.getByText(/^Tarif Free/)).toBeVisible();
   await page.getByRole('button', { name: 'Nische bearbeiten' }).click();
   await expect(page.getByLabel('Nische', { exact: true })).toHaveValue('Fitness für Berufstätige');
-  await expect(page.getByLabel('Videos pro Woche')).toHaveValue('5');
+  await page.getByRole('tab', { name: 'Zielgruppe' }).click();
   await expect(page.getByLabel(/^Schmerzpunkte/)).toHaveValue('- Keine Zeit fürs Training\n- Rücken, Nacken, Schulter');
+  await page.getByRole('tab', { name: 'Stil' }).click();
+  await expect(page.getByLabel('Videos pro Woche')).toHaveValue('5');
   await expect(page.getByLabel(/^Worum drehen sich/)).toHaveValue('Tutorials');
 
   // Marke ändern und speichern
+  await page.getByRole('tab', { name: 'Basis' }).click();
   await page.getByLabel('Nische', { exact: true }).fill('Fitness im Homeoffice');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Profil gespeichert.')).toBeVisible();

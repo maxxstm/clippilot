@@ -2,6 +2,8 @@
  * Instagram API mit Instagram-Login (kein Facebook-Seiten-Zwang). Erfordert ein Creator- oder Business-Konto.
  * Doku: developers.facebook.com/docs/instagram-platform (Business Login, Content Publishing).
  */
+import { ConnectError } from './connectError.ts';
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export const IG_SCOPES = ['instagram_business_basic', 'instagram_business_content_publish'];
@@ -37,6 +39,27 @@ export class InstagramClient {
       state,
     });
     return `https://www.instagram.com/oauth/authorize?${p.toString()}`;
+  }
+
+  /**
+   * Prüft App-ID und Secret ohne Anmeldung mit einem erfundenen Code. Abgelehnt wird nur, wenn Meta
+   * ausdrücklich App oder Secret bemängelt; „ungültiger Code“ heißt, dass die Schlüssel stimmen.
+   */
+  async verifyClient(): Promise<void> {
+    const res = await this.fetchImpl('https://api.instagram.com/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: this.cfg.appId,
+        client_secret: this.cfg.appSecret,
+        grant_type: 'authorization_code',
+        redirect_uri: this.cfg.redirectUri,
+        code: 'clippilot-check',
+      }).toString(),
+    });
+    const text = await res.text();
+    if (/client secret|client_secret|platform app|client_id|application/i.test(text))
+      throw new ConnectError('invalid_key');
   }
 
   /** Code → kurzlebiger Token → langlebiger Token (60 Tage) + Profil. */

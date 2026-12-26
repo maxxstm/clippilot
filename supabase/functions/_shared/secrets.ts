@@ -10,6 +10,8 @@ export const APP_SECRET_ENV: Record<string, string> = {
   pexels_api_key: 'PEXELS_API_KEY',
   instagram_app_id: 'INSTAGRAM_APP_ID',
   instagram_app_secret: 'INSTAGRAM_APP_SECRET',
+  google_client_id: 'GOOGLE_CLIENT_ID',
+  google_client_secret: 'GOOGLE_CLIENT_SECRET',
   tiktok_client_key: 'TIKTOK_CLIENT_KEY',
   tiktok_client_secret: 'TIKTOK_CLIENT_SECRET',
 };

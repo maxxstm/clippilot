@@ -10,6 +10,20 @@ if (!existsSync(file)) {
   process.exit(1);
 }
 
+// Globale Regeln, die es nur im Browser gibt (Farben wie in src/theme/colors.ts)
+const css = [
+  'html,body{background:#0E0C11;color-scheme:dark}',
+  'body{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}',
+  '::selection{background:#FFB37D;color:#26130A}',
+  // Tastatur-Fokus überall sichtbar; Felder zeigen ihn über ihren Rahmen
+  ':focus:not(:focus-visible){outline:none}',
+  ':focus-visible{outline:2px solid #FFB37D;outline-offset:2px}',
+  'input:focus-visible,textarea:focus-visible{outline:none}',
+  'input:-webkit-autofill{-webkit-text-fill-color:#F8F4EF;box-shadow:inset 0 0 0 1000px #231F29}',
+  '*{scrollbar-width:thin;scrollbar-color:#4B4455 transparent}',
+  '@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}',
+].join('');
+
 const MARKER = '<!-- clippilot-pwa -->';
 // Basis-Pfad beim Hosting in einem Unterordner (GitHub Pages: /clippilot), sonst leer (D-051)
 const raw = (process.env.EXPO_PUBLIC_BASE_PATH || '').trim().replace(/\/+$/, '');
@@ -26,6 +40,7 @@ if (!html.includes(MARKER)) {
     '<meta name="mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-title" content="ClipPilot" />',
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+    `<style>${css}</style>`,
   ].join('\n    ');
   html = html.replace('</head>', `    ${tags}\n  </head>`);
   html = html.replace(

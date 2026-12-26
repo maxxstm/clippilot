@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as reelModule from './reel';
-import { instagramEmbedUrl, kpiLine, sourceVideo, youtubeEmbedUrl } from './reel';
+import { instagramEmbedUrl, kpis, sourceVideo, youtubeEmbedUrl } from './reel';
 
 describe('Quell-Video der Idee', () => {
   it('baut Embed-URLs für Instagram und YouTube', () => {
@@ -28,15 +28,19 @@ describe('Quell-Video der Idee', () => {
 
   it('zeigt Kennzahlen kompakt', () => {
     expect(
-      kpiLine({
+      kpis({
         url: '',
         platform: 'instagram',
         view_count: 2400000,
         like_count: 120000,
         comment_count: 950,
         share_count: null,
-      }).replace(/[\u00a0\u202f]/g, ' '),
-    ).toBe('👁 2,4 Mio.  ❤ 120.000  💬 950');
+      }).map((k) => [k.key, k.value.replace(/[\u00a0\u202f]/g, ' ')]),
+    ).toEqual([
+      ['views', '2,4 Mio.'],
+      ['likes', '120.000'],
+      ['comments', '950'],
+    ]);
   });
 });
 

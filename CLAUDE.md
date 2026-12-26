@@ -1,7 +1,7 @@
 # CLAUDE.md – ClipPilot
 
 > Einzige Quelle der Wahrheit für dieses Repo. Bei jeder Architekturänderung aktualisieren.
-> Entscheidungen mit Begründung: `docs/DECISIONS.md`. Aufbau: `docs/ARCHITECTURE.md`.
+> Entscheidungen mit Begründung: `docs/DECISIONS.md`. Aufbau: `docs/ARCHITECTURE.md`. Design-System: `docs/DESIGN.md`.
 
 ## 1. Vision
 
@@ -34,7 +34,7 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 | Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker     |
 | Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)               |
 | Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031)           |
-| Veröffentlichen | Instagram direkt (Instagram-Login-API, Edge Functions); TikTok/YouTube per Teilen-Menü bis zum Plattform-Audit (D-036)     |
+| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055)      |
 | Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                        |
 | CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                |
 
@@ -73,7 +73,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** ✅ – Clips wählen (bleiben auf dem Gerät), Reihenfolge, Trimmen, Untertitel (manuell + automatisch per Gemini), Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
-4. **Veröffentlichen & Tracking** ✅ (ohne Planen) – Instagram verbinden + Reel posten, TikTok/YouTube per Teilen-Menü, Post-Log; App-Schlüssel und Verbindungen in den Einstellungen (D-035). Offen: Planen, TikTok/YouTube-API nach Audit.
+4. **Veröffentlichen & Tracking** ✅ (ohne Planen) – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Post-Log; App-Schlüssel in den Einstellungen (D-035). Offen: Planen, TikTok-Audit, Freigaben für Kundenkonten.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
 
@@ -85,6 +85,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 - Keine Platzhalter-Logik ohne `TODO(phase-x)` + Eintrag in `docs/DECISIONS.md`.
 - Keine unnötigen Abhängigkeiten; jede neue Library mit einem Satz Begründung in `docs/DECISIONS.md`. Expo-Pakete mit `npx expo install` hinzufügen.
 - Mobile-first, saubere Lade-/Fehler-/Leer-Zustände, Barrierefreiheit (Kontrast ≥ 4.5:1 – Test in `src/theme/contrast.test.ts`, Labels/Rollen an allen Bedienelementen).
+- Oberfläche nur aus den Bausteinen und Tokens des Design-Systems bauen (`docs/DESIGN.md`), eine Hauptaktion pro Bildschirm.
 - Alle UI-Texte in `apps/mobile/src/i18n/de.ts` (locker-professionell, Du-Form), nie hartcodiert. `en.ts` muss dieselben Schlüssel haben (Test erzwingt das).
 - Benötigt Max etwas (Konto, Key, Domain): am Phasenende als nummerierte To-do-Liste mit exakten Klickpfaden.
 - Max will keine Start-/Öffnen-Anleitungen: nach jeder Änderung die aktuelle Version selbst für ihn in Microsoft Edge öffnen.
@@ -122,18 +123,18 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 ```
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
-  src/components/       UI-Bausteine (Screen, Button, TextField, ChipGroup, StateViews)
-  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), publish/, settings/
+  src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
+  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), connect/ (geführtes Verbinden), publish/, settings/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
-  src/theme/            Farben (WCAG-geprüft), useTheme
+  src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
   public/               PWA-Manifest, Icons, Cloudflare _headers
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, instagram-oauth/, publish-instagram/,
-                        _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/social (Instagram, OAuth-State), secrets.ts
-docs/                   ARCHITECTURE.md, DECISIONS.md
+                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten),
+                        _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
+docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml
 ```

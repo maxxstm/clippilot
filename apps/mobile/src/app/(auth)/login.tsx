@@ -1,20 +1,23 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { LightCards } from '@/components/LightCards';
+import { Logo } from '@/components/Logo';
+import { Notice } from '@/components/Notice';
+import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
+import { StateIcon } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
-import { useTheme } from '@/theme/useTheme';
 import { emailSchema, mapAuthError, otpSchema, sendMagicLink, verifyEmailCode } from '@/features/auth/authApi';
+import { lightFor } from '@/theme/colors';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -48,41 +51,64 @@ export default function LoginScreen() {
     ? t(`auth.errors.${mapAuthError(apiError as { status?: number; code?: string })}`)
     : null;
 
-  return (
-    <Screen>
-      <View style={styles.hero}>
-        <LinearGradient
-          colors={colors.gradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.logo, { boxShadow: `0 0 32px ${colors.primary}66` }]}
-          accessible={false}
-        >
-          <Ionicons name="videocam" size={30} color={colors.onPrimary} />
-        </LinearGradient>
-        <AppText variant="eyebrow">ClipPilot</AppText>
-        <AppText variant="display">{t('auth.title')}</AppText>
-        <AppText variant="muted">{t('auth.subtitle')}</AppText>
-        <View style={styles.perks}>
-          {(
-            [
-              ['bulb-outline', 'ideas'],
-              ['cut-outline', 'edit'],
-              ['paper-plane-outline', 'post'],
-            ] as const
-          ).map(([icon, key]) => (
-            <View key={icon} style={styles.perk}>
-              <View style={[styles.perkIcon, { backgroundColor: `${colors.primary}22` }]}>
-                <Ionicons name={icon} size={16} color={colors.primary} accessible={false} />
-              </View>
-              <AppText style={styles.perkText}>{t(`auth.perks.${key}`)}</AppText>
-            </View>
-          ))}
-        </View>
-      </View>
+  const error = apiErrorText ? <Notice tone="danger" text={apiErrorText} /> : null;
 
-      {!sentTo ? (
-        <View style={{ gap: 16 }}>
+  if (sentTo) {
+    return (
+      <Screen glow={lightFor(1).accent}>
+        <Appear style={[styles.column, styles.sent]}>
+          <StateIcon name="mail-outline" />
+          <PageHead center title={t('auth.linkSentTitle')} body={t('auth.linkSentBody', { email: sentTo })} />
+          <View style={styles.form}>
+            <TextField
+              label={t('auth.codeLabel')}
+              placeholder={t('auth.codePlaceholder')}
+              value={code}
+              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+              error={fieldError}
+              hint={t('auth.codeHint')}
+              keyboardType="number-pad"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              textContentType="oneTimeCode"
+              maxLength={6}
+              onSubmitEditing={onVerify}
+            />
+            {error}
+            <Button
+              label={verify.isPending ? t('auth.verifying') : t('auth.verify')}
+              onPress={onVerify}
+              loading={verify.isPending}
+            />
+            <Button
+              variant="ghost"
+              label={t('auth.useOtherEmail')}
+              onPress={() => {
+                setSentTo(null);
+                setCode('');
+                setFieldError(undefined);
+                send.reset();
+                verify.reset();
+              }}
+            />
+          </View>
+        </Appear>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen glow={lightFor(1).accent}>
+      <View style={styles.column}>
+        <Logo />
+        <Appear style={styles.hero}>
+          <LightCards />
+        </Appear>
+        <View style={styles.text}>
+          <AppText variant="display">{t('auth.title')}</AppText>
+          <AppText tone="textMuted">{t('auth.subtitle')}</AppText>
+        </View>
+        <View style={styles.form}>
           <TextField
             testID="login-email"
             label={t('auth.emailLabel')}
@@ -90,6 +116,7 @@ export default function LoginScreen() {
             value={email}
             onChangeText={setEmail}
             error={fieldError}
+            hint={t('auth.emailHint')}
             keyboardType="email-address"
             inputMode="email"
             autoCapitalize="none"
@@ -97,6 +124,7 @@ export default function LoginScreen() {
             autoCorrect={false}
             onSubmitEditing={onSend}
           />
+          {error}
           <Button
             testID="login-send"
             label={send.isPending ? t('auth.sending') : t('auth.sendLink')}
@@ -104,56 +132,15 @@ export default function LoginScreen() {
             loading={send.isPending}
           />
         </View>
-      ) : (
-        <View style={{ gap: 16 }}>
-          <AppText variant="heading">{t('auth.linkSentTitle')}</AppText>
-          <AppText>{t('auth.linkSentBody', { email: sentTo })}</AppText>
-          <TextField
-            label={t('auth.codeLabel')}
-            placeholder={t('auth.codePlaceholder')}
-            value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-            error={fieldError}
-            hint={t('auth.codeHint')}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-            maxLength={6}
-            onSubmitEditing={onVerify}
-          />
-          <Button
-            label={verify.isPending ? t('auth.verifying') : t('auth.verify')}
-            onPress={onVerify}
-            loading={verify.isPending}
-          />
-          <Button
-            variant="ghost"
-            label={t('auth.useOtherEmail')}
-            onPress={() => {
-              setSentTo(null);
-              setCode('');
-              send.reset();
-              verify.reset();
-            }}
-          />
-        </View>
-      )}
-
-      {apiErrorText ? (
-        <AppText variant="error" role="alert" accessibilityLiveRegion="polite">
-          {apiErrorText}
-        </AppText>
-      ) : null}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { gap: 10, marginTop: 24 },
-  logo: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  perks: { gap: 10, marginTop: 8 },
-  perk: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  perkIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  perkText: { flex: 1 },
+  column: { width: '100%', maxWidth: 440, alignSelf: 'center', flexGrow: 1, gap: 28 },
+  hero: { paddingVertical: 12 },
+  text: { gap: 10 },
+  form: { gap: 16, alignSelf: 'stretch' },
+  sent: { alignItems: 'center', justifyContent: 'center' },
 });

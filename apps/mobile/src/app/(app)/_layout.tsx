@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { AppHeader } from '@/components/AppHeader';
 import { useTheme } from '@/theme/useTheme';
 
 export default function AppLayout() {
@@ -9,27 +10,19 @@ export default function AppLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
-        headerShadowVisible: false,
-        headerTintColor: colors.text,
-        headerTitleStyle: { color: colors.text, fontWeight: '700' },
+        header: (props) => <AppHeader {...props} />,
         contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="profile"
-        options={{
-          title: t('profile.title'),
-          headerBackTitle: t('common.back'),
-        }}
-      />
-      <Stack.Screen name="niche/[section]" options={{ headerBackTitle: t('common.back') }} />
-      <Stack.Screen name="connections" options={{ title: t('menu.connections'), headerBackTitle: t('common.back') }} />
+      <Stack.Screen name="profile" options={{ title: t('menu.edit') }} />
+      <Stack.Screen name="connections" options={{ title: t('menu.connections') }} />
+      <Stack.Screen name="connect/[target]" options={{ title: t('connect.header') }} />
+      <Stack.Screen name="keys" options={{ title: t('connect.moreKeys') }} />
       <Stack.Screen name="brand-new" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="setup" options={{ headerShown: false, presentation: 'modal' }} />
-      <Stack.Screen name="project/[id]" options={{ title: t('editor.title'), headerBackTitle: t('common.back') }} />
-      <Stack.Screen name="post/[id]" options={{ title: t('tabs.publish'), headerBackTitle: t('common.back') }} />
+      <Stack.Screen name="project/[id]" options={{ title: t('tabs.editor') }} />
+      <Stack.Screen name="post/[id]" options={{ title: t('tabs.publish') }} />
     </Stack>
   );
 }

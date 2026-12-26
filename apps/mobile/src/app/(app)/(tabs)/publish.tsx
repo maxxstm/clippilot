@@ -1,104 +1,119 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
-import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
+import { List, ListRow } from '@/components/List';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
+import { ListSkeleton } from '@/components/Skeleton';
+import { EmptyState, ErrorState } from '@/components/StateViews';
 import { useProjects } from '@/features/editor/api';
-import { usePosts } from '@/features/publish/api';
+import { platformIcon } from '@/features/platformIcons';
+import { usePosts, useSyncPosts } from '@/features/publish/api';
+import { lightFor } from '@/theme/colors';
 
-type PostStatus = 'draft' | 'scheduled' | 'published' | 'failed';
+const TONES = { draft: 'info', scheduled: 'info', published: 'success', failed: 'danger' } as const;
+type PostStatus = keyof typeof TONES;
 
 export default function PublishScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const projects = useProjects();
   const posts = usePosts();
+  useSyncPosts(posts.data);
   const ready = (projects.data ?? []).filter((p) => p.output_path);
 
-  if (projects.isPending || posts.isPending) return <LoadingState />;
-  if (projects.isError || posts.isError)
-    return (
-      <ErrorState
-        onRetry={() => {
-          void projects.refetch();
-          void posts.refetch();
-        }}
-      />
-    );
-
   return (
-    <Screen>
-      <ScreenHeader eyebrow={t('publish.eyebrow')} title={t('tabs.publish')} />
-      <AppText variant="heading">{t('publish.ready')}</AppText>
-      {!ready.length ? (
-        <EmptyState icon="paper-plane-outline" title={t('publish.emptyTitle')} body={t('publish.emptyBody')} />
+    <Screen kind="tab" glow={lightFor(3).accent}>
+      <ScreenHeader title={t('tabs.publish')} subtitle={t('publish.subtitle')} />
+      {projects.isPending || posts.isPending ? (
+        <ListSkeleton />
+      ) : projects.isError || posts.isError ? (
+        <ErrorState
+          onRetry={() => {
+            void projects.refetch();
+            void posts.refetch();
+          }}
+        />
       ) : (
-        ready.map((p) => (
-          <Pressable
-            key={p.id}
-            accessibilityRole="button"
-            accessibilityLabel={p.title || t('editor.untitled')}
-            onPress={() => router.push({ pathname: '/post/[id]', params: { id: p.id } })}
-          >
-            <Card>
-              <AppText variant="label">{p.title || t('editor.untitled')}</AppText>
-              <AppText variant="muted" numberOfLines={2}>
-                {p.caption}
-              </AppText>
-            </Card>
-          </Pressable>
-        ))
-      )}
-
-      <AppText variant="heading" style={styles.logTitle}>
-        {t('publish.log')}
-      </AppText>
-      {!posts.data.length ? (
-        <AppText variant="muted">{t('publish.logEmpty')}</AppText>
-      ) : (
-        posts.data.map((post) => {
-          const status = post.status as PostStatus;
-          const when = post.published_at ?? post.created_at;
-          return (
-            <Card key={post.id} testID="post-log-entry">
-              <View style={styles.row}>
-                <AppText variant="label">{t(`platforms.${post.platform as 'instagram'}`)}</AppText>
-                <Badge
-                  label={t(`publish.status.${status}`)}
-                  tone={status === 'published' ? 'success' : status === 'failed' ? 'muted' : 'primary'}
+        <>
+          {ready.length ? (
+            <List title={t('publish.ready')}>
+              {ready.map((p) => (
+                <ListRow
+                  key={p.id}
+                  icon="play"
+                  iconTone="primary"
+                  title={p.title || t('editor.untitled')}
+                  subtitle={p.caption?.split('\n')[0] || undefined}
+                  lines={1}
+                  onPress={() => router.push({ pathname: '/post/[id]', params: { id: p.id } })}
                 />
-              </View>
-              <AppText variant="muted">
-                {(post.projects as { title?: string } | null)?.title ||
-                  post.caption?.split('\n')[0]?.slice(0, 60) ||
-                  t('editor.untitled')}{' '}
-                · {new Date(when).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
-                {t(`publish.via.${post.method as 'api'}`)}
-              </AppText>
-              {post.error ? <AppText variant="error">{post.error}</AppText> : null}
-              {post.permalink ? (
-                <AppText
-                  accessibilityRole="link"
-                  style={styles.link}
-                  onPress={() => void Linking.openURL(post.permalink as string)}
-                >
-                  {t('publish.instagram.viewPost')} ↗
-                </AppText>
-              ) : null}
-            </Card>
-          );
-        })
+              ))}
+            </List>
+          ) : (
+            <EmptyState
+              icon="paper-plane-outline"
+              title={t('publish.emptyTitle')}
+              body={t('publish.emptyBody')}
+              action={
+                posts.data.length ? undefined : { label: t('publish.toStudio'), onPress: () => router.push('/editor') }
+              }
+            />
+          )}
+          {posts.data.length ? (
+            <List title={t('publish.log')}>
+              {posts.data.map((post) => (
+                <PostRow key={post.id} post={post} />
+              ))}
+            </List>
+          ) : null}
+        </>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logTitle: { marginTop: 16 },
-  link: { textDecorationLine: 'underline', fontWeight: '600' },
-});
+type Post = NonNullable<ReturnType<typeof usePosts>['data']>[number];
+
+function PostRow({ post }: { post: Post }) {
+  const { t, i18n } = useTranslation();
+  const status = post.status as PostStatus;
+  const platform = t(`platforms.${post.platform as 'instagram'}`);
+  const title =
+    (post.projects as { title?: string } | null)?.title ||
+    post.caption?.split('\n')[0]?.slice(0, 60) ||
+    t('editor.untitled');
+  const when = new Date(post.published_at ?? post.created_at).toLocaleString(i18n.language, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return (
+    <ListRow
+      testID="post-log-entry"
+      icon={platformIcon(post.platform)}
+      title={title}
+      subtitle={`${platform}, ${when} · ${t(`publish.via.${post.method as 'api'}`)}`}
+      right={<Badge label={t(`publish.status.${status}`)} tone={TONES[status]} />}
+    >
+      {post.error || post.permalink ? (
+        <View style={{ gap: 8, alignItems: 'flex-start' }}>
+          {post.error ? <AppText variant="error">{post.error}</AppText> : null}
+          {post.permalink ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              external
+              label={t('publish.viewPost')}
+              onPress={() => void Linking.openURL(post.permalink as string)}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </ListRow>
+  );
+}

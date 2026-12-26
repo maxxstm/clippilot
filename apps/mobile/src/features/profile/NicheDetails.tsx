@@ -1,14 +1,17 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
-import { Button } from '@/components/Button';
+import { Button, IconButton } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { List, ListRow } from '@/components/List';
+import { Notice } from '@/components/Notice';
+import { ListSkeleton } from '@/components/Skeleton';
+import { EmptyState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
-import { useTheme } from '@/theme/useTheme';
+import { platformIcon } from '@/features/platformIcons';
 
 import {
   ACCOUNT_PLATFORMS,
@@ -29,7 +32,7 @@ import {
 
 export function AccountsSection({ brandId }: { brandId: string }) {
   const accounts = useBrandAccounts(brandId);
-  if (accounts.isPending) return null;
+  if (accounts.isPending) return <ListSkeleton rows={4} />;
   return <AccountsForm brandId={brandId} accounts={accounts.data ?? []} />;
 }
 
@@ -43,33 +46,29 @@ function AccountsForm({ brandId, accounts }: { brandId: string; accounts: BrandA
   return (
     <View style={styles.section} testID="niche-accounts">
       <AppText variant="muted">{t('niche.accounts.body')}</AppText>
-      <Card>
-        {ACCOUNT_PLATFORMS.map((p) => (
-          <TextField
-            key={p}
-            label={t(`platforms.${p}`)}
-            placeholder={t('niche.accounts.placeholder')}
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={handles[p] ?? ''}
-            onChangeText={(v) => {
-              setSaved(false);
-              setHandles((h) => ({ ...h, [p]: v }));
-            }}
-            hint={p === 'snapchat' ? t('niche.accounts.snapchatHint') : undefined}
-          />
-        ))}
-        <View accessibilityLiveRegion="polite">
-          {save.isError ? <AppText variant="error">{t('common.errorGeneric')}</AppText> : null}
-          {saved ? <AppText variant="muted">{t('niche.accounts.saved')}</AppText> : null}
-        </View>
-        <Button
-          size="sm"
-          label={t('niche.accounts.save')}
-          loading={save.isPending}
-          onPress={() => save.mutate(handles, { onSuccess: () => setSaved(true) })}
+      {ACCOUNT_PLATFORMS.map((p) => (
+        <TextField
+          key={p}
+          label={t(`platforms.${p}`)}
+          placeholder={t('niche.accounts.placeholder')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={handles[p] ?? ''}
+          onChangeText={(v) => {
+            setSaved(false);
+            setHandles((h) => ({ ...h, [p]: v }));
+          }}
         />
-      </Card>
+      ))}
+      <View accessibilityLiveRegion="polite">
+        {save.isError ? <Notice tone="danger" text={t('common.errorGeneric')} /> : null}
+        {saved ? <Notice tone="success" text={t('niche.accounts.saved')} /> : null}
+      </View>
+      <Button
+        label={t('niche.accounts.save')}
+        loading={save.isPending}
+        onPress={() => save.mutate(handles, { onSuccess: () => setSaved(true) })}
+      />
     </View>
   );
 }
@@ -101,14 +100,19 @@ export function FormatsSection({ brandId }: { brandId: string }) {
     );
   };
 
+  if (formats.isPending) return <ListSkeleton rows={2} />;
+  const set = (key: keyof typeof EMPTY_FORMAT) => (value: string) => setDraft((d) => ({ ...d, [key]: value }));
+  const failure = error ?? (saveFormat.isError ? t('common.errorGeneric') : null);
+  const list = formats.data ?? [];
+
   return (
     <View style={styles.section} testID="niche-formats">
-      <AppText variant="muted">{t('niche.formats.body')}</AppText>
-      {(formats.data ?? []).map((f) =>
+      {list.length || editing ? <AppText variant="muted">{t('niche.formats.body')}</AppText> : null}
+      {list.map((f) =>
         editing === f.id ? null : (
-          <Card key={f.id}>
+          <Card key={f.id} style={styles.format}>
             <View style={styles.head}>
-              <AppText variant="label" style={{ flex: 1 }}>
+              <AppText variant="heading" style={styles.flex}>
                 {f.name}
               </AppText>
               <Badge
@@ -120,47 +124,50 @@ export function FormatsSection({ brandId }: { brandId: string }) {
                 tone={f.active ? 'success' : 'neutral'}
               />
             </View>
-            {f.intro ? <AppText variant="muted">„{f.intro}“</AppText> : null}
+            {f.intro ? <AppText variant="quote">„{f.intro}“</AppText> : null}
             {f.style ? <AppText variant="muted">{f.style}</AppText> : null}
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Button size="sm" variant="secondary" label={t('niche.formats.edit')} onPress={() => startEdit(f)} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  label={f.active ? t('niche.formats.pause') : t('niche.formats.resume')}
-                  onPress={() => toggle.mutate({ id: f.id, active: !f.active })}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  label={t('niche.formats.delete')}
-                  onPress={() => remove.mutate(f.id)}
-                />
-              </View>
+            <View style={styles.actions}>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="create-outline"
+                label={t('niche.formats.edit')}
+                onPress={() => startEdit(f)}
+              />
+              <View style={styles.flex} />
+              <IconButton
+                plain
+                tone="textMuted"
+                icon={f.active ? 'pause' : 'play'}
+                label={f.active ? t('niche.formats.pause') : t('niche.formats.resume')}
+                onPress={() => toggle.mutate({ id: f.id, active: !f.active })}
+              />
+              <IconButton
+                plain
+                tone="danger"
+                icon="trash-outline"
+                label={t('niche.formats.delete')}
+                onPress={() => remove.mutate(f.id)}
+              />
             </View>
           </Card>
         ),
       )}
       {editing ? (
-        <Card testID="format-form">
+        <Card testID="format-form" style={styles.form}>
           <TextField
             label={t('niche.formats.name')}
             placeholder={t('niche.formats.namePlaceholder')}
             value={draft.name}
             maxLength={80}
-            onChangeText={(name) => setDraft((d) => ({ ...d, name }))}
+            onChangeText={set('name')}
           />
           <TextField
             label={t('niche.formats.intro')}
             placeholder={t('niche.formats.introPlaceholder')}
             value={draft.intro}
             maxLength={500}
-            onChangeText={(intro) => setDraft((d) => ({ ...d, intro }))}
+            onChangeText={set('intro')}
           />
           <TextField
             label={t('niche.formats.style')}
@@ -168,39 +175,39 @@ export function FormatsSection({ brandId }: { brandId: string }) {
             value={draft.style}
             maxLength={1000}
             multiline
-            onChangeText={(style) => setDraft((d) => ({ ...d, style }))}
+            onChangeText={set('style')}
           />
           <TextField
             label={t('niche.formats.parts')}
             value={draft.parts}
             keyboardType="number-pad"
             maxLength={2}
-            onChangeText={(parts) => setDraft((d) => ({ ...d, parts: parts.replace(/\D/g, '') }))}
+            onChangeText={(parts) => set('parts')(parts.replace(/\D/g, ''))}
           />
-          {error || saveFormat.isError ? (
-            <AppText variant="error" role="alert">
-              {error ?? t('common.errorGeneric')}
-            </AppText>
-          ) : null}
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Button size="sm" variant="secondary" label={t('common.cancel')} onPress={() => setEditing(null)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button size="sm" label={t('common.save')} loading={saveFormat.isPending} onPress={onSave} />
-            </View>
+          {failure ? <Notice tone="danger" text={failure} /> : null}
+          <View>
+            <Button label={t('common.save')} loading={saveFormat.isPending} onPress={onSave} />
+            <Button variant="ghost" label={t('common.cancel')} onPress={() => setEditing(null)} />
           </View>
         </Card>
+      ) : list.length ? (
+        <Button variant="secondary" icon="add" label={t('niche.formats.add')} onPress={() => startEdit()} />
       ) : (
-        <Button size="sm" variant="secondary" label={t('niche.formats.add')} onPress={() => startEdit()} />
+        <EmptyState
+          icon="repeat-outline"
+          title={t('niche.formats.emptyTitle')}
+          body={t('niche.formats.body')}
+          action={{ label: t('niche.formats.add'), onPress: () => startEdit() }}
+        />
       )}
     </View>
   );
 }
 
+const reelHost = (url: string) => (/tiktok\.com/.test(url) ? 'tiktok' : /youtu/.test(url) ? 'youtube' : 'instagram');
+
 export function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const reels = useModelReels(brandId);
   const add = useAddModelReel(brandId, niche);
   const remove = useDeleteModelReel(brandId);
@@ -212,56 +219,59 @@ export function ReelsSection({ brandId, niche }: { brandId: string; niche: strin
     setError(null);
     add.mutate(model, { onSuccess: () => setUrl('') });
   };
+  if (reels.isPending) return <ListSkeleton rows={3} />;
+  const list = reels.data ?? [];
   return (
     <View style={styles.section} testID="niche-reels">
-      <AppText variant="muted">{t('niche.reels.body')}</AppText>
-      <Card>
-        {reels.isSuccess && reels.data.length === 0 ? (
-          <View style={styles.empty} testID="reels-empty">
-            <View style={[styles.emptyIcon, { backgroundColor: `${colors.accentPink}22` }]}>
-              <Ionicons name="flame-outline" size={22} color={colors.accentPink} accessible={false} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="label">{t('niche.reels.emptyTitle')}</AppText>
-              <AppText variant="muted">{t('niche.reels.emptyBody')}</AppText>
-            </View>
-          </View>
-        ) : null}
-        {(reels.data ?? []).map((r) => (
-          <View key={r.id} style={styles.head}>
-            <Ionicons
-              name={/tiktok\.com/.test(r.url) ? 'logo-tiktok' : /youtu/.test(r.url) ? 'logo-youtube' : 'logo-instagram'}
-              size={18}
-              color={colors.primary}
-              accessible={false}
+      {list.length ? (
+        <AppText variant="muted">{t('niche.reels.body')}</AppText>
+      ) : (
+        <View testID="reels-empty">
+          <EmptyState icon="flame-outline" title={t('niche.reels.emptyTitle')} body={t('niche.reels.emptyBody')} />
+        </View>
+      )}
+      <TextField
+        label={t('niche.reels.label')}
+        placeholder={t('niche.reels.placeholder')}
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+        value={url}
+        onChangeText={setUrl}
+        onSubmitEditing={() => (url.trim() ? onAdd() : undefined)}
+        error={error ?? (add.isError ? t('common.errorGeneric') : undefined)}
+      />
+      <Button icon="add" label={t('niche.reels.add')} loading={add.isPending} onPress={onAdd} disabled={!url.trim()} />
+      {list.length ? (
+        <List>
+          {list.map((r) => (
+            <ListRow
+              key={r.id}
+              icon={platformIcon(reelHost(r.url))}
+              title={r.url.replace(/^https:\/\/(www\.)?/, '')}
+              lines={1}
+              right={
+                <IconButton
+                  plain
+                  icon="close"
+                  tone="textMuted"
+                  label={t('niche.reels.remove')}
+                  onPress={() => remove.mutate(r.id)}
+                />
+              }
             />
-            <AppText numberOfLines={1} style={{ flex: 1 }}>
-              {r.url.replace(/^https:\/\/(www\.)?/, '')}
-            </AppText>
-            <Button size="sm" variant="ghost" label={t('niche.reels.remove')} onPress={() => remove.mutate(r.id)} />
-          </View>
-        ))}
-        <TextField
-          label={t('niche.reels.label')}
-          placeholder={t('niche.reels.placeholder')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          value={url}
-          onChangeText={setUrl}
-          error={error ?? (add.isError ? t('common.errorGeneric') : undefined)}
-        />
-        <Button size="sm" label={t('niche.reels.add')} loading={add.isPending} onPress={onAdd} disabled={!url.trim()} />
-      </Card>
+          ))}
+        </List>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 24 },
-  section: { gap: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  row: { flexDirection: 'row', gap: 8 },
-  empty: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 4 },
-  emptyIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1 },
+  section: { gap: 18, flexGrow: 1 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  format: { paddingBottom: 8 },
+  form: { gap: 20 },
+  actions: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -8 },
 });

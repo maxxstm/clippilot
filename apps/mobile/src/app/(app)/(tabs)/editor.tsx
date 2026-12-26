@@ -1,17 +1,24 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { List, ListRow } from '@/components/List';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
+import { ListSkeleton } from '@/components/Skeleton';
+import { EmptyState, ErrorState } from '@/components/StateViews';
 import { useCreateProject, useProjects } from '@/features/editor/api';
+import { lightFor } from '@/theme/colors';
 
-type Status = 'draft' | 'rendering' | 'ready' | 'failed' | 'archived';
+const TONES = {
+  draft: 'neutral',
+  rendering: 'info',
+  ready: 'success',
+  failed: 'danger',
+  archived: 'neutral',
+} as const;
+type Status = keyof typeof TONES;
 
 export default function EditorScreen() {
   const { t, i18n } = useTranslation();
@@ -22,13 +29,10 @@ export default function EditorScreen() {
     create.mutate(undefined, { onSuccess: (id) => router.push({ pathname: '/project/[id]', params: { id } }) });
 
   return (
-    <Screen>
-      <ScreenHeader eyebrow={t('editor.eyebrow')} title={t('tabs.editor')} />
-      {projects.isSuccess && !projects.data.length ? null : (
-        <Button label={t('editor.newVideo')} onPress={newVideo} loading={create.isPending} testID="new-video" />
-      )}
+    <Screen kind="tab" glow={lightFor(2).accent}>
+      <ScreenHeader title={t('tabs.editor')} subtitle={t('editor.subtitle')} />
       {projects.isPending ? (
-        <LoadingState />
+        <ListSkeleton />
       ) : projects.isError ? (
         <ErrorState onRetry={() => void projects.refetch()} />
       ) : !projects.data.length ? (
@@ -39,35 +43,32 @@ export default function EditorScreen() {
           action={{ label: t('editor.newVideo'), onPress: newVideo, testID: 'new-video' }}
         />
       ) : (
-        <View style={styles.list}>
-          {projects.data.map((p) => (
-            <Pressable
-              key={p.id}
-              accessibilityRole="button"
-              accessibilityLabel={p.title || t('editor.untitled')}
-              onPress={() => router.push({ pathname: '/project/[id]', params: { id: p.id } })}
-            >
-              <Card>
-                <View style={styles.row}>
-                  <Badge
-                    label={t(`editor.status.${p.status as Status}`)}
-                    tone={p.status === 'ready' ? 'success' : p.status === 'failed' ? 'muted' : 'primary'}
-                  />
-                  <AppText variant="muted">
-                    {new Date(p.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short' })}
-                  </AppText>
-                </View>
-                <AppText variant="label">{p.title || t('editor.untitled')}</AppText>
-              </Card>
-            </Pressable>
-          ))}
-        </View>
+        <>
+          <Button
+            icon="add"
+            label={t('editor.newVideo')}
+            onPress={newVideo}
+            loading={create.isPending}
+            testID="new-video"
+          />
+          <List>
+            {projects.data.map((p) => {
+              const status = p.status as Status;
+              return (
+                <ListRow
+                  key={p.id}
+                  icon={status === 'ready' ? 'play' : 'film-outline'}
+                  iconTone={status === 'ready' ? 'primary' : 'textMuted'}
+                  title={p.title || t('editor.untitled')}
+                  subtitle={new Date(p.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' })}
+                  onPress={() => router.push({ pathname: '/project/[id]', params: { id: p.id } })}
+                  right={<Badge label={t(`editor.status.${status}`)} tone={TONES[status]} />}
+                />
+              );
+            })}
+          </List>
+        </>
       )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  list: { gap: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-});

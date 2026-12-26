@@ -56,14 +56,15 @@ export function compactNumber(n: number, locale = 'de-DE'): string {
   return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
-/** Kennzahlen-Zeile für die Kachel: 👁 Aufrufe · ❤ Likes · 💬 Kommentare · ↗ Shares */
-export function kpiLine(ref: SourceRef, locale = 'de-DE'): string {
-  return [
-    ref.view_count != null ? `👁 ${compactNumber(ref.view_count, locale)}` : null,
-    ref.like_count != null ? `❤ ${compactNumber(ref.like_count, locale)}` : null,
-    ref.comment_count != null ? `💬 ${compactNumber(ref.comment_count, locale)}` : null,
-    ref.share_count != null ? `↗ ${compactNumber(ref.share_count, locale)}` : null,
-  ]
-    .filter(Boolean)
-    .join('  ');
+export type Kpi = { key: 'views' | 'likes' | 'comments' | 'shares'; value: string };
+
+/** Bekannte Kennzahlen der Vorlage in fester Reihenfolge. */
+export function kpis(ref: SourceRef, locale = 'de-DE'): Kpi[] {
+  const all = [
+    ['views', ref.view_count],
+    ['likes', ref.like_count],
+    ['comments', ref.comment_count],
+    ['shares', ref.share_count],
+  ] as const;
+  return all.flatMap(([key, n]) => (n == null ? [] : [{ key, value: compactNumber(n, locale) }]));
 }

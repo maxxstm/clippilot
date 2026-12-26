@@ -49,11 +49,12 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
     .getByText(/von 4 Schritten/)
     .click();
   await expect(page.getByTestId('step-prepare')).toContainText('Skript');
-  await expect(page.getByTestId('step-prepare')).toContainText('Shot-Liste');
+  await expect(page.getByTestId('step-prepare')).toContainText('Szenen');
+  await page.getByTestId('idea-references').click();
   await expect(page.getByRole('link', { name: /Auf (Instagram|TikTok|YouTube) öffnen/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Posten/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
-  await expect(page.getByTestId('step-shoot')).toContainText('Clips hochladen');
+  await expect(page.getByTestId('create-video')).toContainText('Clips hochladen');
   await expect(page.getByTestId('step-prepare')).toContainText('erledigt');
 
   // Caption steckt im Schritt Posten, erreichbar über Vorbereiten-Rückblick nicht nötig: Idee 1 zurück auf Heute

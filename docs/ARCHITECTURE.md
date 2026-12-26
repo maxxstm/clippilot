@@ -28,7 +28,7 @@
 - **Konfiguration:** `EXPO_PUBLIC_SUPABASE_URL` und `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Publishable Key) werden beim Build
   eingesetzt und per Zod geprüft (`src/lib/env.ts`). Fehlen sie, zeigt die App einen Hinweis statt abzustürzen.
 - **i18n:** `src/i18n/de.ts` ist die Quelle; Schlüssel sind typisiert, `en.ts` muss identisch aufgebaut sein.
-- **UI:** eigene kleine Bausteine in `src/components`, Theme mit hell/dunkel in `src/theme` (Kontrast per Test gesichert).
+- **UI:** eigene kleine Bausteine in `src/components`, Tokens in `src/theme` (nur dunkel, Kontrast per Test gesichert). Regeln und Übersicht: `docs/DESIGN.md`.
 - **PWA:** `public/manifest.webmanifest` + Icons; `scripts/postexport.mjs` ergänzt Manifest- und iOS-Tags in `dist/index.html`.
   `public/_headers` setzt Sicherheits- und Cache-Header auf Cloudflare Pages.
 
@@ -62,13 +62,13 @@ Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → A
 
 Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functions/_shared/`):
 
-| Interface       | Erste Implementierung                         | Später                              |
-| --------------- | --------------------------------------------- | ----------------------------------- |
-| `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget)    | beliebiges LLM                      |
-| `ViralSource`   | YouTube Data API + Tabelle `viral_references` | Scraper-Dienst (Instagram/TikTok)   |
-| `Publisher`     | Teilen-Menü/Export                            | Upload-Post, direkte Plattform-APIs |
-| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions            | VPS                                 |
-| `Storage`       | Supabase Storage                              | S3-kompatibel                       |
+| Interface       | Erste Implementierung                         | Später                            |
+| --------------- | --------------------------------------------- | --------------------------------- |
+| `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget)    | beliebiges LLM                    |
+| `ViralSource`   | YouTube Data API + Tabelle `viral_references` | Scraper-Dienst (Instagram/TikTok) |
+| `Publisher`     | Instagram, TikTok, YouTube (`publish-post`)   | weitere Plattformen               |
+| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions            | VPS                               |
+| `Storage`       | Supabase Storage                              | S3-kompatibel                     |
 
 ## CI/CD
 

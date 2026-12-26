@@ -4,22 +4,25 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Glass } from '@/components/Glass';
+import { Icon } from '@/components/Icon';
+import { StepProgress } from '@/components/Progress';
+import { Viewfinder } from '@/components/Viewfinder';
+import { lightFor } from '@/theme/colors';
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { KpiRow } from './KpiRow';
 import type { Idea } from './model';
-import { IDEA_STEPS, ideaProgress, type IdeaProject } from './progress';
-import { kpiLine, sourceMedia, sourceVideo } from './reel';
+import { ideaProgress, type IdeaProject } from './progress';
+import { kpis, sourceMedia, sourceVideo } from './reel';
 import { ReelBackground } from './ReelBackground';
 import { ReelEmbed } from './ReelEmbed';
 
-/** Drei Farbwelten für die drei Tagesideen (dunkel, Neon-Kante unten). */
-const TINTS: readonly (readonly [string, string])[] = [
-  ['#2A1B4D', '#0B0B12'],
-  ['#3A1530', '#0B0B12'],
-  ['#0E2A33', '#0B0B12'],
-];
+/** Seitenverhältnis der Karten im Heute-Tab. */
+export const CARD_RATIO = 1.42;
 
-/** Große Hochkant-Karte im Heute-Tab (Plan: 3 Karten seitlich wischen). */
+/** Große Hochkant-Karte im Heute-Tab: Blick durch den Sucher, jede Idee in ihrem Tageslicht. */
 export function IdeaHeroCard({
   idea,
   index,
@@ -35,20 +38,21 @@ export function IdeaHeroCard({
   const { colors, radius } = useTheme();
   const progress = ideaProgress(idea, project);
   const dismissed = idea.status === 'dismissed';
-  const accent = [colors.primary, colors.accentPink, colors.accentCyan][index % 3] ?? colors.primary;
-  const height = Math.round(width * 1.42);
-  // Virales Quell-Video, aus dem die Idee abgeleitet ist (D-047); nur im Web einbettbar
-  // Bevorzugt: gespiegeltes Video als Hintergrund (D-049), sonst eingebetteter Player
+  const light = lightFor(index + 1);
+  const height = Math.round(width * CARD_RATIO);
+  // Bevorzugt: gespiegeltes Vorlagen-Video (D-049), sonst Bild/Loop zur Nische (D-050), sonst eingebetteter Player (D-047)
   const cover =
     idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
-  // Ohne Vorlagen-Video: passendes Bild/Loop-Video zur Nische (D-050)
   const media = sourceMedia(idea.idea_references) ?? cover;
   const credit = media === cover ? idea.cover_credit : null;
   const source = !media && Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
   const reel = source?.embed ?? null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
   const kpiRef = idea.idea_references.find((r) => r.is_source) ?? source?.ref;
-  const kpis = kpiRef ? kpiLine(kpiRef) : '';
+  const status =
+    progress.count === 4
+      ? t('ideas.posted')
+      : `${t(`ideas.steps.${progress.current}`)} · ${t('today.progress', { count: progress.count })}`;
 
   return (
     <Pressable
@@ -58,107 +62,100 @@ export function IdeaHeroCard({
       onPress={() => router.push({ pathname: '/idea/[id]', params: { id: idea.id } })}
       style={({ pressed }) => [
         styles.card,
+        transition,
         {
           width,
           height,
           borderRadius: radius.xl,
-          borderColor: dismissed ? colors.border : accent,
+          backgroundColor: colors.surface,
           opacity: dismissed ? 0.5 : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          transform: [{ scale: pressed ? 0.985 : 1 }],
         },
       ]}
     >
       <LinearGradient
-        colors={TINTS[index % 3] ?? TINTS[0]!}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.4, y: 1 }}
-        style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
+        colors={light.scene}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.75, y: 1 }}
+        style={StyleSheet.absoluteFill}
       />
       {media ? (
         <>
           <ReelBackground video={media.video} poster={media.poster} />
           <LinearGradient
-            colors={['rgba(11,11,18,0.55)', 'rgba(11,11,18,0.05)', 'rgba(11,11,18,0.92)']}
-            locations={[0, 0.35, 0.8]}
-            style={[StyleSheet.absoluteFill, { borderRadius: radius.xl }]}
+            colors={['rgba(14,12,17,0.78)', 'rgba(14,12,17,0.12)', 'rgba(14,12,17,0.8)', 'rgba(14,12,17,0.95)']}
+            locations={[0, 0.27, 0.48, 1]}
+            style={StyleSheet.absoluteFill}
           />
         </>
       ) : null}
       {reel ? (
-        <View
-          testID="idea-reel"
-          style={[
-            styles.reel,
-            { height: Math.round(height * 0.55), borderColor: colors.border, borderRadius: radius.lg },
-          ]}
-        >
+        <View testID="idea-reel" style={{ height: Math.round(height * 0.5) }}>
           <ReelEmbed src={reel} title={t('today.reelTitle')} />
         </View>
-      ) : null}
-      <View style={styles.top}>
-        <AppText style={[reel ? styles.numberSmall : styles.number, { color: accent }]}>{index + 1}</AppText>
-        {idea.best_time ? (
-          <View style={[styles.pill, { borderColor: colors.border, backgroundColor: 'rgba(11,11,18,0.6)' }]}>
-            <AppText variant="label">⏰ {idea.best_time}</AppText>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.middle}>
-        {kpis ? (
-          <AppText variant="label" testID="idea-kpis" style={{ color: colors.textMuted }}>
-            {kpis}
-          </AppText>
-        ) : null}
-        <AppText variant="title" numberOfLines={reel ? 2 : 4} style={dismissed ? styles.strike : undefined}>
-          {idea.title}
-        </AppText>
+      ) : (
+        <Viewfinder
+          color={light.accent}
+          size={20}
+          stroke={2}
+          round={8}
+          style={[StyleSheet.absoluteFill, styles.finder]}
+        />
+      )}
+      <View style={[styles.content, reel ? styles.contentReel : null]}>
         {reel ? null : (
-          <AppText style={styles.hook} numberOfLines={3}>
-            „{idea.hook}“
-          </AppText>
+          <View style={styles.top}>
+            <AppText variant="label" style={{ color: media ? colors.text : light.accent }}>
+              {t('ideas.position', { n: index + 1 })}
+            </AppText>
+            {idea.best_time ? (
+              <Glass onImage style={[styles.time, { borderRadius: radius.pill }]}>
+                <Icon name="time-outline" size={15} />
+                <AppText variant="caption" tone="text">
+                  {idea.best_time}
+                </AppText>
+              </Glass>
+            ) : null}
+          </View>
         )}
-      </View>
-
-      <View style={styles.bottom}>
-        <AppText variant="muted" numberOfLines={1}>
-          {idea.platforms.map((p) => t(`platforms.${p as 'instagram'}`)).join(' · ')}
-        </AppText>
-        <View style={styles.steps}>
-          {IDEA_STEPS.map((s) => (
-            <View
-              key={s}
-              style={[styles.step, { backgroundColor: progress.done[s] ? accent : 'rgba(255,255,255,0.15)' }]}
-            />
-          ))}
-        </View>
-        {credit ? (
-          <AppText variant="muted" numberOfLines={1} testID="idea-credit" style={styles.credit}>
-            {credit}
+        <View style={styles.bottom}>
+          {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
+          <AppText variant="title" numberOfLines={reel ? 3 : 4} style={dismissed && styles.strike}>
+            {idea.title}
           </AppText>
-        ) : null}
-        <AppText variant="label">
-          {progress.count === 4
-            ? t('ideas.posted')
-            : `${t(`ideas.steps.${progress.current}`)} · ${t('today.progress', { count: progress.count })}`}
-        </AppText>
+          {reel ? null : (
+            <AppText numberOfLines={3} style={styles.hook}>
+              „{idea.hook}“
+            </AppText>
+          )}
+          <View style={styles.progress}>
+            <StepProgress index={progress.count - 1} total={4} color={light.accent} />
+            <AppText variant="caption" tone="text">
+              {status}
+            </AppText>
+          </View>
+          {credit ? (
+            <AppText variant="caption" numberOfLines={1} testID="idea-credit" style={styles.credit}>
+              {credit}
+            </AppText>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1.5, padding: 20, overflow: 'hidden', justifyContent: 'space-between' },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  number: { fontSize: 56, fontWeight: '900', lineHeight: 60 },
-  numberSmall: { fontSize: 28, fontWeight: '900', lineHeight: 32 },
-  reel: { overflow: 'hidden', borderWidth: 1, marginBottom: 12, backgroundColor: '#000' },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  middle: { gap: 12 },
-  hook: { fontSize: 17, lineHeight: 24, fontStyle: 'italic', opacity: 0.9 },
-  strike: { textDecorationLine: 'line-through' },
-  credit: { fontSize: 13, opacity: 0.8 },
+  card: { overflow: 'hidden', boxShadow: '0 24px 48px -24px rgba(0, 0, 0, 0.8)' },
+  finder: { margin: 14 },
+  content: { flex: 1, padding: 28, justifyContent: 'space-between' },
+  contentReel: { padding: 20, justifyContent: 'flex-end' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 6 },
   bottom: { gap: 10 },
-  steps: { flexDirection: 'row', gap: 6 },
-  step: { flex: 1, height: 5, borderRadius: 3 },
+  hook: { opacity: 0.92 },
+  strike: { textDecorationLine: 'line-through' },
+  progress: { gap: 9, marginTop: 8 },
+  credit: { fontSize: 12 },
 });
