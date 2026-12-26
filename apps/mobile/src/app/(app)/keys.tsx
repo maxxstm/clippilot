@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/AppText';
-import { Card } from '@/components/Card';
+import { List } from '@/components/List';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { APP_SECRET_NAMES, useAppSecrets, useIsAdmin } from '@/features/settings/api';
@@ -17,16 +17,16 @@ export default function KeysScreen() {
   if (!isAdmin.data) return <ErrorState message={t('connect.errors.not_admin')} />;
   const url = envResult.ok ? `${envResult.env.supabaseUrl}/functions/v1/social-connect` : '';
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <Screen kind="stack">
       <AppText variant="muted">{t('settings.keys.body')}</AppText>
-      <Card testID="app-keys">
+      <List testID="app-keys">
         {APP_SECRET_NAMES.map((name) => (
           <SecretRow key={name} name={name} hint={secrets.data?.get(name)?.hint} />
         ))}
-        <AppText variant="muted" selectable>
-          {t('settings.keys.redirect', { url })}
-        </AppText>
-      </Card>
+      </List>
+      <AppText variant="caption" selectable>
+        {t('settings.keys.redirect', { url })}
+      </AppText>
     </Screen>
   );
 }

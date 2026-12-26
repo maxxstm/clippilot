@@ -1,12 +1,20 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { ChoiceRow } from '@/components/ChoiceRow';
+import { Icon } from '@/components/Icon';
+import { Notice } from '@/components/Notice';
+import { PageHead } from '@/components/PageHead';
+import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
-import { ErrorState, LoadingState } from '@/components/StateViews';
+import { ErrorState, LoadingState, StateIcon } from '@/components/StateViews';
+import { StepNumber } from '@/components/StepNumber';
 import { errorCode, useConnectionState, useStartConnect, useVerifyAndSaveKeys } from '@/features/connect/api';
 import {
   connectSteps,
@@ -23,17 +31,8 @@ import {
   type KeyStepName,
   type PostPlatform,
 } from '@/features/connect/steps';
-import {
-  CopyValue,
-  GuideStep,
-  HeroIcon,
-  KeyField,
-  LinkButton,
-  Notice,
-  PLATFORM_ICONS,
-  StepBars,
-} from '@/features/connect/ui';
-import { PickRow } from '@/features/profile/PickList';
+import { CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
+import { platformIcon } from '@/features/platformIcons';
 import { envResult } from '@/lib/env';
 
 type State = ReturnType<typeof useConnectionState>;
@@ -56,8 +55,28 @@ export default function ConnectScreen() {
   return <Wizard key={target} target={target} state={state} />;
 }
 
-function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
+/** Rahmen eines Schritts: Fortschritt oben, Inhalt, feste Aktion unten. Zurück geht einen Schritt, nicht aus dem Ablauf. */
+type Frame = { index: number; total: number; onBack?: () => void };
+
+function StepScreen({ frame, action, children }: { frame: Frame; action: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
+  return (
+    <Screen
+      kind="stack"
+      footer={
+        <>
+          {action}
+          {frame.onBack ? <Button variant="ghost" label={t('common.back')} onPress={frame.onBack} /> : null}
+        </>
+      }
+    >
+      <StepProgress index={frame.index} total={frame.total} />
+      {children}
+    </Screen>
+  );
+}
+
+function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
   // Beim Öffnen festhalten: gespeicherte Schlüssel sollen die Schrittzahl nicht mittendrin ändern
   const [steps] = useState(() => connectSteps(target, state.isAdmin, state.has));
   const [index, setIndex] = useState(0);
@@ -66,100 +85,111 @@ function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
 
   if (problem) return <Problem target={target} code={problem} onRetry={() => setProblem(null)} />;
   const next = () => (index < steps.length - 1 ? setIndex(index + 1) : toOverview());
-  return (
-    <Screen key={step} edges={['left', 'right', 'bottom']}>
-      <StepBars index={index} total={steps.length} />
-      {step === 'login' ? (
-        <Login platform={target as PostPlatform} onProblem={setProblem} />
-      ) : step === 'accountType' ? (
-        <AccountType onNext={next} />
-      ) : isGuide(step) ? (
-        <Guide key={step} step={step} onNext={next} />
-      ) : (
-        <Keys step={step} onNext={next} />
-      )}
-      {index > 0 ? <Button variant="ghost" label={t('common.back')} onPress={() => setIndex(index - 1)} /> : null}
-    </Screen>
-  );
-}
-
-function Head({ title, body }: { title: string; body: string }) {
-  return (
-    <View style={styles.head}>
-      <AppText variant="title">{title}</AppText>
-      <AppText variant="muted">{body}</AppText>
-    </View>
-  );
+  const frame: Frame = { index, total: steps.length, onBack: index > 0 ? () => setIndex(index - 1) : undefined };
+  if (step === 'login') return <Login frame={frame} platform={target as PostPlatform} onProblem={setProblem} />;
+  if (step === 'accountType') return <AccountType frame={frame} onNext={next} />;
+  if (isGuide(step)) return <Guide key={step} frame={frame} step={step} onNext={next} />;
+  return <Keys key={step} frame={frame} step={step} onNext={next} />;
 }
 
 const isGuide = (step: ConnectStep): step is GuideStepName => step in GUIDES;
 
 /** Anleitung für eine Seite außerhalb der App: Link öffnen, Wert kopieren, zurückkommen. */
-function Guide({ step, onNext }: { step: GuideStepName; onNext: () => void }) {
+function Guide({ frame, step, onNext }: { frame: Frame; step: GuideStepName; onNext: () => void }) {
   const { t, i18n } = useTranslation();
+  const [current, setCurrent] = useState(0);
   const redirect = envResult.ok ? `${envResult.env.supabaseUrl}/functions/v1/social-connect` : '';
   const text = (key: string) => t(`connect.guides.${step}.${key}` as 'connect.guides.metaApp.title');
-  const items: readonly { link?: keyof typeof LINKS; copy?: boolean }[] = GUIDES[step];
+  const guide: readonly { link?: keyof typeof LINKS; copy?: boolean }[] = GUIDES[step];
+  const last = current === guide.length - 1;
   return (
-    <>
-      <Head title={text('title')} body={text('body')} />
-      {items.map((item, i) => (
-        <GuideStep key={i} n={i + 1} title={text(`s${i + 1}`)} body={text(`s${i + 1}Body`)}>
-          {item.copy ? <CopyValue label={t('connect.copyAddress')} value={redirect} /> : null}
-          {item.link ? <LinkButton label={t('connect.openPage')} url={LINKS[item.link]} /> : null}
-        </GuideStep>
-      ))}
-      {i18n.exists(`connect.guides.${step}.note`) ? <Notice icon="alert-circle-outline" text={text('note')} /> : null}
-      <View style={styles.footer}>
-        <Button label={t('connect.doneNext')} onPress={onNext} />
-      </View>
-    </>
+    <StepScreen
+      frame={{ ...frame, onBack: current > 0 ? () => setCurrent(current - 1) : frame.onBack }}
+      action={
+        <Button
+          label={t(last ? 'connect.doneNext' : 'connect.nextHint')}
+          onPress={() => (last ? onNext() : setCurrent(current + 1))}
+        />
+      }
+    >
+      <PageHead title={text('title')} body={text('body')} />
+      <Instructions
+        current={current}
+        onSelect={setCurrent}
+        items={guide.map((item, i) => ({
+          title: text(`s${i + 1}`),
+          body: text(`s${i + 1}Body`),
+          content: item.copy ? (
+            <CopyValue label={t('connect.copyAddress')} value={redirect} />
+          ) : item.link ? (
+            <LinkButton label={t('connect.openPage')} url={LINKS[item.link]} />
+          ) : null,
+        }))}
+      />
+      {last && i18n.exists(`connect.guides.${step}.note`) ? <Notice text={text('note')} /> : null}
+    </StepScreen>
   );
 }
 
-function Keys({ step, onNext }: { step: KeyStepName | 'geminiKey'; onNext: () => void }) {
+function Keys({ frame, step, onNext }: { frame: Frame; step: KeyStepName | 'geminiKey'; onNext: () => void }) {
   const { t } = useTranslation();
   const save = useVerifyAndSaveKeys();
   const [id, setId] = useState('');
   const [secret, setSecret] = useState('');
+  const [current, setCurrent] = useState(0);
   const gemini = step === 'geminiKey';
   const error = save.isError ? t(`connect.errors.${errorCode(save.error)}`) : undefined;
   const change = (set: (v: string) => void) => (v: string) => {
     save.reset();
     set(v);
   };
+  const waiting = gemini && current < 2;
   return (
-    <>
-      <Head title={t(`connect.${step}.title`)} body={t(`connect.${step}.body`)} />
+    <StepScreen
+      frame={frame}
+      action={
+        waiting ? (
+          <Button label={t('connect.nextHint')} onPress={() => setCurrent(current + 1)} />
+        ) : (
+          <Button
+            label={t(gemini ? 'connect.checkSave' : 'connect.checkNext')}
+            onPress={() => save.mutate({ step, id, secret }, { onSuccess: onNext })}
+            loading={save.isPending}
+            disabled={!id || (!gemini && !secret)}
+          />
+        )
+      }
+    >
+      <PageHead title={t(`connect.${step}.title`)} body={t(`connect.${step}.body`)} />
       {gemini ? (
-        <>
-          <GuideStep n={1} title={t('connect.geminiKey.s1')} body={t('connect.geminiKey.s1Body')}>
-            <LinkButton label={t('connect.geminiKey.open')} url={LINKS.gemini} />
-          </GuideStep>
-          <GuideStep n={2} title={t('connect.geminiKey.s2')} body={t('connect.geminiKey.s2Body')} />
-          <GuideStep n={3} title={t('connect.pasteHere')} body={t('connect.pasteBody')}>
-            <KeyField label={t('connect.keyLabel')} value={id} onChange={change(setId)} error={error} />
-          </GuideStep>
-        </>
+        <Instructions
+          current={current}
+          onSelect={setCurrent}
+          items={[
+            {
+              title: t('connect.geminiKey.s1'),
+              body: t('connect.geminiKey.s1Body'),
+              content: <LinkButton label={t('connect.geminiKey.open')} url={LINKS.gemini} />,
+            },
+            { title: t('connect.geminiKey.s2'), body: t('connect.geminiKey.s2Body') },
+            {
+              title: t('connect.pasteHere'),
+              body: t('connect.pasteBody'),
+              content: <KeyField label={t('connect.keyLabel')} value={id} onChange={change(setId)} error={error} />,
+            },
+          ]}
+        />
       ) : (
-        <>
+        <Card>
           <KeyField label={t(`connect.${step}.id`)} value={id} onChange={change(setId)} secret={false} />
           <KeyField label={t(`connect.${step}.secret`)} value={secret} onChange={change(setSecret)} error={error} />
-        </>
+        </Card>
       )}
       <Notice
-        icon={gemini ? 'information-circle-outline' : 'lock-closed-outline'}
+        icon={gemini ? undefined : 'lock-closed-outline'}
         text={t(gemini ? 'connect.geminiKey.note' : 'connect.keyNote')}
       />
-      <View style={styles.footer}>
-        <Button
-          label={t(gemini ? 'connect.checkSave' : 'connect.checkNext')}
-          onPress={() => save.mutate({ step, id, secret }, { onSuccess: onNext })}
-          loading={save.isPending}
-          disabled={!id || (!gemini && !secret)}
-        />
-      </View>
-    </>
+    </StepScreen>
   );
 }
 
@@ -169,78 +199,96 @@ const ACCOUNT_TYPES = [
   ['unsure', 'help-circle-outline'],
 ] as const;
 
-function AccountType({ onNext }: { onNext: () => void }) {
+function AccountType({ frame, onNext }: { frame: Frame; onNext: () => void }) {
   const { t } = useTranslation();
   const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number][0] | null>(null);
+  const help = type === 'personal' || type === 'unsure' ? type : null;
   return (
-    <>
-      <Head title={t('connect.accountType.title')} body={t('connect.accountType.body')} />
+    <StepScreen
+      frame={frame}
+      action={<Button label={t(help ? 'connect.doneNext' : 'common.next')} onPress={onNext} disabled={!type} />}
+    >
+      <PageHead title={t('connect.accountType.title')} body={t('connect.accountType.body')} />
       <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={t('connect.accountType.title')}>
         {ACCOUNT_TYPES.map(([key, icon]) => (
-          <PickRow
+          <ChoiceRow
             key={key}
-            single
             icon={icon}
             title={t(`connect.accountType.${key}`)}
             subtitle={t(`connect.accountType.${key}Hint`)}
-            active={type === key}
+            selected={type === key}
             onPress={() => setType(key)}
           />
         ))}
       </View>
-      {type === 'personal' || type === 'unsure' ? (
-        <View style={styles.list}>
-          <AppText variant="label">{t(`connect.accountType.${type}How`)}</AppText>
-          <GuideStep n={1} title={t('connect.accountType.s1')} />
-          <GuideStep n={2} title={t('connect.accountType.s2')} />
-          <GuideStep n={3} title={t(`connect.accountType.${type}S3`)} />
-        </View>
+      {help ? (
+        <Appear key={help}>
+          <Card>
+            <AppText variant="label">{t(`connect.accountType.${help}How`)}</AppText>
+            {[t('connect.accountType.s1'), t('connect.accountType.s2'), t(`connect.accountType.${help}S3`)].map(
+              (text, i) => (
+                <View key={text} style={styles.line}>
+                  <StepNumber n={i + 1} />
+                  <AppText style={styles.lineText}>{text}</AppText>
+                </View>
+              ),
+            )}
+          </Card>
+        </Appear>
       ) : null}
-      <View style={styles.footer}>
-        <Button label={t(type === 'pro' ? 'common.next' : 'connect.doneNext')} onPress={onNext} disabled={!type} />
-      </View>
-    </>
+    </StepScreen>
   );
 }
 
-function Login({ platform, onProblem }: { platform: PostPlatform; onProblem: (code: ConnectErrorCode) => void }) {
+const PROMISES = [
+  ['post', 'checkmark-circle', 'success'],
+  ['name', 'checkmark-circle', 'success'],
+  ['password', 'eye-off-outline', 'textMuted'],
+] as const;
+
+function Login({
+  frame,
+  platform,
+  onProblem,
+}: {
+  frame: Frame;
+  platform: PostPlatform;
+  onProblem: (code: ConnectErrorCode) => void;
+}) {
   const { t } = useTranslation();
   const start = useStartConnect();
   const name = t(`platforms.${platform}`);
-  const onStart = () =>
-    start.mutate(platform, {
-      onError: (err) => onProblem(errorCode(err)),
-    });
   return (
-    <>
-      <HeroIcon name={PLATFORM_ICONS[platform]} tone="text" />
+    <StepScreen
+      frame={frame}
+      action={
+        <>
+          {/* Nach dem Start verlässt der Browser die App; der Knopf bleibt so lange im Ladezustand */}
+          <Button
+            icon={platformIcon(platform)}
+            label={t('connect.login.go', { platform: name })}
+            onPress={() => start.mutate(platform, { onError: (err) => onProblem(errorCode(err)) })}
+            loading={start.isPending || start.isSuccess}
+            disabled={Platform.OS !== 'web'}
+          />
+          {frame.onBack ? null : <Button variant="ghost" label={t('connect.later')} onPress={toOverview} />}
+        </>
+      }
+    >
       <View style={styles.center}>
-        <AppText variant="title" style={styles.centerText}>
-          {t('connect.login.title', { platform: name })}
-        </AppText>
-        <AppText variant="muted" style={styles.centerText}>
-          {t('connect.login.body')}
-        </AppText>
+        <StateIcon name={platformIcon(platform)} />
+        <PageHead center title={t('connect.login.title', { platform: name })} body={t('connect.login.body')} />
       </View>
-      <View style={styles.list}>
-        {(['post', 'name', 'password'] as const).map((k) => (
-          <AppText key={k}>{`${k === 'password' ? '✕' : '✓'}  ${t(`connect.login.${k}`)}`}</AppText>
+      <Card>
+        {PROMISES.map(([key, icon, tone]) => (
+          <View key={key} style={styles.line}>
+            <Icon name={icon} tone={tone} />
+            <AppText style={styles.flex}>{t(`connect.login.${key}`)}</AppText>
+          </View>
         ))}
-      </View>
-      {platform !== 'instagram' ? (
-        <Notice icon="information-circle-outline" text={t(`connect.login.${platform}Note`)} />
-      ) : null}
-      <View style={styles.footer}>
-        {/* Nach dem Start verlässt der Browser die App; der Knopf bleibt so lange im Ladezustand */}
-        <Button
-          label={t('connect.login.go', { platform: name })}
-          onPress={onStart}
-          loading={start.isPending || start.isSuccess}
-          disabled={Platform.OS !== 'web'}
-        />
-        <Button variant="ghost" label={t('connect.later')} onPress={toOverview} />
-      </View>
-    </>
+      </Card>
+      {platform !== 'instagram' ? <Notice text={t(`connect.login.${platform}Note`)} /> : null}
+    </StepScreen>
   );
 }
 
@@ -250,18 +298,12 @@ function Success({ target, state }: { target: ConnectTarget; state: State }) {
   const count = POST_PLATFORMS.filter(isOn).length;
   const next = POST_PLATFORMS.find((p) => !isOn(p));
   const name = target === 'gemini' ? 'Gemini' : t(`platforms.${target}`);
+  const handle = target === 'gemini' ? null : state.account(target)?.display_name;
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <HeroIcon name="checkmark-circle" tone="success" />
-      <View style={styles.center} role="status">
-        <AppText variant="title" style={styles.centerText}>
-          {t('connect.success.title', { platform: name })}
-        </AppText>
-        {target !== 'gemini' ? <AppText variant="muted">{state.account(target)?.display_name}</AppText> : null}
-        <AppText variant="muted">{t('connect.progress', { count, total: POST_PLATFORMS.length })}</AppText>
-      </View>
-      <View style={styles.footer}>
-        {next ? (
+    <Screen
+      kind="stack"
+      footer={
+        next ? (
           <>
             <Button
               label={t('connect.continueWith', { platform: t(`platforms.${next}`) })}
@@ -271,8 +313,21 @@ function Success({ target, state }: { target: ConnectTarget; state: State }) {
           </>
         ) : (
           <Button label={t('connect.success.done')} onPress={() => router.replace('/publish')} />
-        )}
-      </View>
+        )
+      }
+    >
+      <Appear style={styles.middle}>
+        <StateIcon name="checkmark" tone="success" />
+        <View role="status">
+          <PageHead center title={t('connect.success.title', { platform: name })} body={handle ?? undefined} />
+        </View>
+        <View style={styles.progress}>
+          <StepProgress index={count - 1} total={POST_PLATFORMS.length} />
+          <AppText variant="caption" center>
+            {t('connect.progress', { count, total: POST_PLATFORMS.length })}
+          </AppText>
+        </View>
+      </Appear>
     </Screen>
   );
 }
@@ -283,31 +338,38 @@ function Problem({ target, code, onRetry }: { target: ConnectTarget; code: Conne
   // Hier hilft ein zweiter Versuch nicht
   const final = code === 'not_admin';
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <HeroIcon name="alert-circle" tone="danger" />
-      <View style={styles.center} role="alert">
-        <AppText variant="title" style={styles.centerText}>
-          {t(final ? 'connect.problem.titleFinal' : 'connect.problem.title', {
-            platform: target === 'gemini' ? 'Gemini' : t(`platforms.${target}`),
-          })}
-        </AppText>
-        <AppText variant="muted" style={styles.centerText}>
-          {t(`connect.errors.${code}`)}
-        </AppText>
-      </View>
-      {link ? <LinkButton label={t(`connect.links.${link as 'googleApi'}`)} url={LINKS[link]} /> : null}
-      <View style={styles.footer}>
-        {final ? null : <Button label={t('common.retry')} onPress={onRetry} />}
-        <Button variant="ghost" label={t('connect.problem.overview')} onPress={toOverview} />
+    <Screen
+      kind="stack"
+      footer={
+        <>
+          {final ? null : <Button icon="refresh" label={t('common.retry')} onPress={onRetry} />}
+          <Button variant={final ? 'primary' : 'ghost'} label={t('connect.problem.overview')} onPress={toOverview} />
+        </>
+      }
+    >
+      <View style={styles.middle}>
+        <StateIcon name="alert" tone="danger" />
+        <View role="alert">
+          <PageHead
+            center
+            title={t(final ? 'connect.problem.titleFinal' : 'connect.problem.title', {
+              platform: target === 'gemini' ? 'Gemini' : t(`platforms.${target}`),
+            })}
+            body={t(`connect.errors.${code}`)}
+          />
+        </View>
+        {link ? <LinkButton label={t(`connect.links.${link as 'googleApi'}`)} url={LINKS[link]} /> : null}
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: 6 },
+  flex: { flex: 1 },
   list: { gap: 10 },
-  center: { gap: 8, alignItems: 'center' },
-  centerText: { textAlign: 'center' },
-  footer: { gap: 8, marginTop: 'auto', paddingBottom: 8 },
+  center: { alignItems: 'center', gap: 22, paddingTop: 16 },
+  middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
+  progress: { width: 200, gap: 10 },
+  line: { flexDirection: 'row', gap: 12 },
+  lineText: { flex: 1, paddingTop: 3 },
 });

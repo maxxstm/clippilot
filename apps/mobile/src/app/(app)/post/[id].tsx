@@ -3,19 +3,24 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Switch, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { Button, IconButton } from '@/components/Button';
+import { Icon } from '@/components/Icon';
+import { List, ListRow } from '@/components/List';
+import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
+import { Skeleton } from '@/components/Skeleton';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
+import { Toggle } from '@/components/Toggle';
 import { VideoPreview } from '@/components/VideoPreview';
 import { LINKS, POST_PLATFORMS, type PostPlatform } from '@/features/connect/steps';
-import { PLATFORM_ICONS, PlatformRow, StatusIcon } from '@/features/connect/ui';
 import { signedVideoUrl, useProject, useSaveProject } from '@/features/editor/api';
 import { parseTimeline } from '@/features/editor/timeline';
+import { CopyButton } from '@/features/ideas/CopyButton';
+import { platformIcon } from '@/features/platformIcons';
 import {
   publishToPlatform,
   shareVideo,
@@ -25,13 +30,11 @@ import {
   type SharePlatform,
 } from '@/features/publish/api';
 import { useSocialAccounts } from '@/features/settings/api';
-import { useTheme } from '@/theme/useTheme';
 
 type Progress = 'busy' | PublishResult;
 
 export default function PostScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const project = useProject(id);
@@ -135,137 +138,166 @@ export default function PostScreen() {
     return (s && s !== 'busy' ? s.permalink : null) ?? earlier(platform)?.permalink;
   };
 
+  const open = direct.some((x) => !isSettled(x));
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <Screen
+      kind="stack"
+      footer={
+        !direct.length ? (
+          <Button icon="link-outline" label={t('publish.direct.connect')} onPress={() => router.push('/connections')} />
+        ) : busy || open ? (
+          <Button
+            testID="post-all"
+            icon="paper-plane"
+            label={
+              busy
+                ? t('publish.direct.busy')
+                : chosen.length
+                  ? t('publish.direct.post', { count: chosen.length })
+                  : t('publish.direct.none')
+            }
+            onPress={() => void onPost()}
+            loading={busy}
+            disabled={!busy && (!chosen.length || posts.isPending)}
+          />
+        ) : null
+      }
+    >
       <Stack.Screen options={{ title: p.title || t('editor.untitled') }} />
-      {url ? <VideoPreview src={url} label={p.title} /> : <LoadingState label={t('publish.loadingVideo')} />}
+      {url ? (
+        <VideoPreview src={url} label={p.title} />
+      ) : (
+        <View accessibilityRole="progressbar" accessibilityLabel={t('publish.loadingVideo')} style={styles.loading}>
+          <Skeleton width={216} height={384} radius={20} />
+        </View>
+      )}
 
-      <TextField
-        label={t('publish.caption')}
-        value={text}
-        onChangeText={setCaption}
-        onBlur={persistCaption}
-        multiline
-        maxLength={2200}
-      />
-      <Button label={t('publish.copyCaption')} variant="ghost" onPress={() => void Clipboard.setStringAsync(text)} />
+      <View style={styles.section}>
+        <TextField
+          label={t('publish.caption')}
+          value={text}
+          onChangeText={setCaption}
+          onBlur={persistCaption}
+          multiline
+          maxLength={2200}
+        />
+        <View style={styles.start}>
+          <CopyButton size="sm" variant="ghost" text={text} label={t('publish.copyCaption')} />
+        </View>
+      </View>
 
       {direct.length ? (
-        <View style={styles.list}>
-          <AppText variant="heading">{t('publish.targets')}</AppText>
-          {direct.map((platform) => {
-            const link = permalink(platform);
-            const s = progress[platform];
-            const done = isSettled(platform) && s !== 'busy';
-            return (
-              <View key={platform} role="status">
-                <PlatformRow
+        <View style={styles.section}>
+          <List title={t('publish.targets')}>
+            {direct.map((platform) => {
+              const link = permalink(platform);
+              const s = progress[platform];
+              const done = isSettled(platform) && s !== 'busy';
+              const failed = !!s && s !== 'busy' && s.status === 'failed';
+              return (
+                <ListRow
+                  key={platform}
                   testID={`publish-${platform}`}
-                  icon={PLATFORM_ICONS[platform]}
+                  icon={platformIcon(platform)}
                   title={t(`platforms.${platform}`)}
                   subtitle={statusText(platform)}
-                  done={done}
+                  subtitleTone={failed ? 'danger' : undefined}
                   right={
                     done ? (
-                      <StatusIcon name="checkmark-circle" tone="success" />
+                      <Icon name="checkmark-circle" size={26} tone="success" />
                     ) : (
-                      <Switch
-                        accessibilityLabel={t(`platforms.${platform}`)}
+                      <Toggle
+                        label={t(`platforms.${platform}`)}
                         value={s === 'busy' || isChosen(platform)}
                         disabled={busy}
-                        onValueChange={(v) => setChoice((c) => ({ ...c, [platform]: v }))}
-                        trackColor={{ true: colors.primary, false: colors.border }}
-                        thumbColor={colors.text}
-                        // react-native-web färbt den eingeschalteten Knopf sonst grün
-                        {...{ activeThumbColor: colors.text }}
+                        onChange={(v) => setChoice((c) => ({ ...c, [platform]: v }))}
                       />
                     )
                   }
                 >
-                  {link ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      label={`${t('publish.viewPost')} ↗`}
-                      onPress={() => void Linking.openURL(link)}
-                    />
-                  ) : null}
-                  {inInbox(platform) ? (
+                  {link || inInbox(platform) ? (
                     <View style={styles.actions}>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        label={`${t('publish.direct.openTiktok')} ↗`}
-                        onPress={() => void Linking.openURL(LINKS.tiktok)}
-                      />
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        label={t('publish.copyCaption')}
-                        onPress={() => void Clipboard.setStringAsync(text)}
-                      />
+                      {link ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          external
+                          label={t('publish.viewPost')}
+                          onPress={() => void Linking.openURL(link)}
+                        />
+                      ) : null}
+                      {inInbox(platform) ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            external
+                            label={t('publish.direct.openTiktok')}
+                            onPress={() => void Linking.openURL(LINKS.tiktok)}
+                          />
+                          <CopyButton size="sm" variant="ghost" text={text} label={t('publish.copyCaption')} />
+                        </>
+                      ) : null}
                     </View>
                   ) : null}
-                </PlatformRow>
-              </View>
-            );
-          })}
-          {chosen.includes('tiktok') ? <AppText variant="muted">{t('publish.direct.tiktokCaption')}</AppText> : null}
-          {busy ? <AppText variant="muted">{t('publish.direct.keepOpen')}</AppText> : null}
-          {busy || direct.some((x) => !isSettled(x)) ? (
-            <Button
-              testID="post-all"
-              label={
-                busy
-                  ? t('publish.direct.busy')
-                  : chosen.length
-                    ? t('publish.direct.post', { count: chosen.length })
-                    : t('publish.direct.none')
-              }
-              onPress={() => void onPost()}
-              loading={busy}
-              disabled={!busy && (!chosen.length || posts.isPending)}
-            />
+                </ListRow>
+              );
+            })}
+          </List>
+          {busy ? (
+            <Notice text={t('publish.direct.keepOpen')} />
+          ) : chosen.includes('tiktok') ? (
+            <AppText variant="caption">{t('publish.direct.tiktokCaption')}</AppText>
           ) : null}
         </View>
       ) : (
-        <Card testID="publish-connect">
-          <AppText>{t('publish.direct.connectHint')}</AppText>
-          <Button label={t('publish.direct.connect')} onPress={() => router.push('/connections')} />
-        </Card>
+        <View testID="publish-connect">
+          <Notice icon="flash-outline" text={t('publish.direct.connectHint')} />
+        </View>
       )}
 
-      <View style={styles.list}>
-        <AppText variant="heading">{t('publish.share.heading')}</AppText>
-        <AppText variant="muted">{t('publish.share.body')}</AppText>
-        {share.map((platform) => (
-          <PlatformRow
-            key={platform}
-            testID={`publish-${platform}`}
-            icon={PLATFORM_ICONS[platform]}
-            title={t(`platforms.${platform}`)}
-            subtitle={shareInfo[platform] ?? t('connect.status.share')}
-            right={
-              <Button
-                size="sm"
-                variant="secondary"
-                label={t('publish.share.button')}
-                onPress={() => void onShare(platform)}
-                disabled={!url}
-              />
-            }
-          >
-            <Button
-              size="sm"
-              variant="ghost"
-              label={t('publish.share.markPosted')}
-              onPress={() => onMarked(platform)}
+      <View style={styles.section}>
+        <List title={t('publish.share.heading')}>
+          {share.map((platform) => (
+            <ListRow
+              key={platform}
+              testID={`publish-${platform}`}
+              icon={platformIcon(platform)}
+              title={t(`platforms.${platform}`)}
+              subtitle={shareInfo[platform]}
+              subtitleTone="success"
+              right={
+                <View style={styles.shareActions}>
+                  <IconButton
+                    plain
+                    icon="checkmark-done"
+                    tone="textMuted"
+                    label={t('publish.share.markPosted')}
+                    onPress={() => onMarked(platform)}
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon="share-outline"
+                    label={t('publish.share.button')}
+                    onPress={() => void onShare(platform)}
+                    disabled={!url}
+                  />
+                </View>
+              }
             />
-          </PlatformRow>
-        ))}
+          ))}
+        </List>
+        <AppText variant="caption">{t('publish.share.body')}</AppText>
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ list: { gap: 10 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });
+const styles = StyleSheet.create({
+  loading: { alignItems: 'center' },
+  section: { gap: 12 },
+  start: { alignItems: 'flex-start', marginTop: -8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  shareActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+});

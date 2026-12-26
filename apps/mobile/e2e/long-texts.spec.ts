@@ -38,12 +38,14 @@ test('lange Setup-Texte bleiben beim Einrichten und Bearbeiten vollständig (D-0
   await expect(page.getByText('Nische · AI für Developer und Student-Founder', { exact: true })).toBeVisible();
   await page.getByTestId('menu-edit').click();
   await expect(niche).toHaveValue(NICHE);
+  await page.getByRole('tab', { name: 'Zielgruppe' }).click();
   await expect(page.getByLabel('Wer ist deine Zielgruppe?')).toHaveValue(AUDIENCE);
   await page.getByLabel(/^Schmerzpunkte/).fill(PAIN.map((p) => `- ${p}`).join('\n'));
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Profil gespeichert.')).toBeVisible();
 
   await page.reload();
+  await page.getByRole('tab', { name: 'Zielgruppe' }).click();
   await expect(page.getByLabel(/^Schmerzpunkte/)).toHaveValue(PAIN.map((p) => `- ${p}`).join('\n'));
 });
 
@@ -115,5 +117,6 @@ test('fertiger Text füllt alle Schritte aus, auch beim erneuten Durchgehen (D-0
   await page.getByRole('button', { name: 'Speichern' }).click();
   await page.getByTestId('menu-edit').click();
   await expect(page.getByRole('radio', { name: 'Produkt verkaufen' })).toBeChecked();
+  await page.getByRole('tab', { name: 'Stil' }).click();
   await expect(page.getByLabel(/^Weitere Wünsche/)).toHaveValue(/Follow for more AI hacks/);
 });

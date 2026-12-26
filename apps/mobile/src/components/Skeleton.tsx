@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, type DimensionValue, Platform, type ViewStyle } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Animated, type DimensionValue, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { useReducedMotion } from '@/theme/useReducedMotion';
 import { useTheme } from '@/theme/useTheme';
 
 /** Pulsierender Platzhalter, solange Inhalte laden. Bei „Bewegung reduzieren“ bleibt er ruhig. */
@@ -16,32 +18,51 @@ export function Skeleton({
   style?: ViewStyle;
 }) {
   const { colors, radius: r } = useTheme();
-  const [opacity] = useState(() => new Animated.Value(0.55));
+  const reduced = useReducedMotion();
+  const [opacity] = useState(() => new Animated.Value(0.6));
 
   useEffect(() => {
-    let loop: Animated.CompositeAnimation | undefined;
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (reduce || cancelled) return;
-      loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
-          Animated.timing(opacity, { toValue: 0.55, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
-        ]),
-      );
-      loop.start();
-    });
-    return () => {
-      cancelled = true;
-      loop?.stop();
-    };
-  }, [opacity]);
+    if (reduced) return;
+    const step = (toValue: number) =>
+      Animated.timing(opacity, { toValue, duration: 800, useNativeDriver: Platform.OS !== 'web' });
+    const loop = Animated.loop(Animated.sequence([step(1), step(0.6)]));
+    loop.start();
+    return () => loop.stop();
+  }, [opacity, reduced]);
 
   return (
     <Animated.View
-      accessible={false}
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
       style={[{ width, height, borderRadius: radius ?? r.md, backgroundColor: colors.surfaceRaised, opacity }, style]}
     />
   );
 }
+
+/** Platzhalter in der Form einer Liste (Studio, Posten, Unterseiten). */
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.loading')}
+      style={[styles.list, { backgroundColor: colors.surface, borderRadius: radius.lg }]}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={styles.row}>
+          <Skeleton width={42} height={42} radius={12} />
+          <View style={styles.text}>
+            <Skeleton width="62%" height={15} radius={6} />
+            <Skeleton width="38%" height={12} radius={6} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
+  text: { flex: 1, gap: 9 },
+});

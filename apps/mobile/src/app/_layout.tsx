@@ -1,6 +1,7 @@
 import '@/i18n';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { useProfile } from '@/features/profile/api';
 import { isOnboarded } from '@/features/profile/schema';
 import { envResult } from '@/lib/env';
+import { FONT_FILES } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
 export default function RootLayout() {
@@ -23,12 +25,14 @@ export default function RootLayout() {
         defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
       }),
   );
-  const { dark } = useTheme();
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  // Ohne Schrift lieber mit Systemschrift starten als gar nicht
+  if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <StatusBar style={dark ? 'light' : 'dark'} />
+          <StatusBar style="light" />
           {envResult.ok ? <RootNavigator /> : <MissingConfig />}
         </AuthProvider>
       </QueryClientProvider>

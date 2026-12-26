@@ -1,11 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform as RNPlatform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
+import { Button, IconButton } from '@/components/Button';
 import { ChipGroup } from '@/components/ChipGroup';
+import { ChoiceRow } from '@/components/ChoiceRow';
+import { Notice } from '@/components/Notice';
+import { PageHead } from '@/components/PageHead';
+import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { firstIdeaKey } from '@/features/ideas/api';
@@ -24,10 +29,10 @@ import {
   type ProfileFormValues,
 } from '@/features/profile/schema';
 import { useProfileForm } from '@/features/profile/useProfileForm';
+import { platformIcon } from '@/features/platformIcons';
+import { lightFor } from '@/theme/colors';
 
-import { useTheme } from '@/theme/useTheme';
-
-import { AddOwn, PickRow } from './PickList';
+import { AddOwn } from './AddOwn';
 import { useImportSetupText, useSuggestPainPoints } from './setupApi';
 import { IMPORT_MAX } from './setupImport';
 import {
@@ -118,66 +123,58 @@ export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
     );
   }
 
-  const eyebrow = completeOnboarding ? t('onboarding.title') : brand ? t('setup.redoTitle') : t('brands.newTitle');
+  const back = index > 0 ? () => setIndex((i) => i - 1) : onDone;
   return (
     // Neuer Schritt = neuer Bildschirm, damit er oben beginnt
-    <Screen key={step}>
-      <AppText variant="eyebrow">{eyebrow}</AppText>
-      <Progress index={index} />
-      <View style={{ gap: 6 }}>
-        <AppText variant="title">{t(`setup.steps.${step}`)}</AppText>
-        <AppText variant="muted">{t(`setup.hints.${step}`)}</AppText>
-      </View>
-      {imported && index === 0 ? (
-        <AppText variant="body" role="status">
-          {t('setup.import.done')}
-        </AppText>
-      ) : null}
-
-      <StepBody step={step} form={form} />
-
-      {failure ? (
-        <AppText variant="error" role="alert">
-          {failure instanceof BrandLimitError ? t('brands.limitReached') : t('common.errorGeneric')}
-        </AppText>
-      ) : null}
-
-      <View style={{ gap: 8, marginTop: 'auto', paddingBottom: 16 }}>
-        <Button
-          label={
-            !isLast ? t('common.next') : busy ? t('onboarding.finishing') : brand ? t('common.save') : t('setup.finish')
-          }
-          onPress={onNext}
-          loading={busy}
-        />
-        {index === 0 ? (
-          <Button variant="ghost" label={t('setup.import.open')} onPress={() => setImporting(true)} />
-        ) : (
-          <Button variant="ghost" label={t('common.back')} onPress={() => setIndex((i) => i - 1)} />
-        )}
-        {index === 0 && onDone ? <Button variant="ghost" label={t('common.cancel')} onPress={onDone} /> : null}
-      </View>
-    </Screen>
-  );
-}
-
-function Progress({ index }: { index: number }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  return (
-    <View
-      accessibilityRole="progressbar"
-      aria-valuemin={1}
-      aria-valuemax={STEPS.length}
-      aria-valuenow={index + 1}
-      accessibilityLabel={t('onboarding.stepOf', { current: index + 1, total: STEPS.length })}
-      style={styles.progress}
+    <Screen
+      key={step}
+      glow={lightFor(Math.floor(index / 2) + 1).accent}
+      footer={
+        <>
+          <Button
+            label={
+              !isLast
+                ? t('common.next')
+                : busy
+                  ? t('onboarding.finishing')
+                  : brand
+                    ? t('common.save')
+                    : t('setup.finish')
+            }
+            onPress={onNext}
+            loading={busy}
+          />
+          {index === 0 ? (
+            <Button variant="ghost" label={t('setup.import.open')} onPress={() => setImporting(true)} />
+          ) : null}
+        </>
+      }
     >
-      {STEPS.map((s, i) => (
-        <View key={s} style={[styles.bar, { backgroundColor: i <= index ? colors.primary : colors.border }]} />
-      ))}
-      <AppText variant="muted">{`${index + 1}/${STEPS.length}`}</AppText>
-    </View>
+      <View style={styles.bar}>
+        {back ? (
+          <IconButton
+            icon={index > 0 ? 'chevron-back' : 'close'}
+            label={index > 0 ? t('common.back') : t('common.cancel')}
+            onPress={back}
+          />
+        ) : null}
+        <View style={styles.flex}>
+          <StepProgress index={index} total={STEPS.length} />
+        </View>
+        <AppText variant="caption">{`${index + 1}/${STEPS.length}`}</AppText>
+      </View>
+      <Appear style={styles.step}>
+        <PageHead title={t(`setup.steps.${step}`)} body={t(`setup.hints.${step}`)} />
+        {imported && index === 0 ? <Notice tone="success" text={t('setup.import.done')} /> : null}
+        <StepBody step={step} form={form} />
+        {failure ? (
+          <Notice
+            tone="danger"
+            text={failure instanceof BrandLimitError ? t('brands.limitReached') : t('common.errorGeneric')}
+          />
+        ) : null}
+      </Appear>
+    </Screen>
   );
 }
 
@@ -210,13 +207,12 @@ function GoalStep({ form }: { form: FormApi }) {
   return (
     <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={t('setup.steps.goal')}>
       {GOALS.map((g) => (
-        <PickRow
+        <ChoiceRow
           key={g}
-          single
           icon={GOAL_ICONS[g]}
           title={t(`setup.goals.${g}`)}
           subtitle={t(`setup.goalHints.${g}`)}
-          active={form.values.goal === g}
+          selected={form.values.goal === g}
           onPress={() => form.onChange('goal', g)}
         />
       ))}
@@ -331,10 +327,11 @@ function PainStep({ form }: { form: FormApi }) {
     <View style={styles.section}>
       <View style={styles.list} accessibilityLabel={t('setup.steps.pains')}>
         {options.map((p) => (
-          <PickRow
+          <ChoiceRow
             key={p}
+            multiple
             title={p}
-            active={selected.includes(p)}
+            selected={selected.includes(p)}
             onPress={() => {
               if (!own.includes(p) && !selected.includes(p)) setOwn((o) => [...o, p]);
               onChange('painPoints', toggleInList(values.painPoints, p));
@@ -388,10 +385,11 @@ function StyleStep({ form }: { form: FormApi }) {
         onToggle={(p) => onChange('contentPillars', toggleInList(values.contentPillars, p))}
       />
       {own.map((p) => (
-        <PickRow
+        <ChoiceRow
           key={p}
+          multiple
           title={p}
-          active={pillars.includes(p)}
+          selected={pillars.includes(p)}
           onPress={() => onChange('contentPillars', toggleInList(values.contentPillars, p))}
         />
       ))}
@@ -436,7 +434,7 @@ function PlatformStep({ form }: { form: FormApi }) {
     <View style={styles.section}>
       <ChipGroup
         label={t('profile.fields.platforms')}
-        options={platforms.map((p) => ({ value: p, label: t(`platforms.${p}`) }))}
+        options={platforms.map((p) => ({ value: p, label: t(`platforms.${p}`), icon: platformIcon(p) }))}
         selected={values.platforms}
         error={error('platforms')}
         onToggle={(p) =>
@@ -480,39 +478,40 @@ function ImportText({
   const run = useImportSetupText();
   const length = text.trim().length;
   return (
-    <Screen>
-      <AppText variant="title">{t('setup.import.title')}</AppText>
-      <AppText variant="muted">{t('setup.import.body')}</AppText>
-      <TextField
-        label={t('setup.import.label')}
-        value={text}
-        onChangeText={setText}
-        multiline
-        limit={IMPORT_MAX}
-        numberOfLines={RNPlatform.OS === 'web' ? 14 : undefined}
-        autoFocus
-      />
-      {run.isError ? (
-        <AppText variant="error" role="alert">
-          {t('setup.import.failed')}
-        </AppText>
-      ) : null}
-      <View style={{ gap: 8, marginTop: 'auto', paddingBottom: 16 }}>
+    <Screen
+      footer={
         <Button
+          icon="sparkles-outline"
           label={run.isPending ? t('setup.import.running') : t('setup.import.submit')}
           loading={run.isPending}
           disabled={length < 20 || length > IMPORT_MAX}
           onPress={() => run.mutate(text.trim(), { onSuccess: onImported })}
         />
-        <Button variant="ghost" label={t('common.back')} onPress={onCancel} />
+      }
+    >
+      <View style={styles.bar}>
+        <IconButton icon="chevron-back" label={t('common.back')} onPress={onCancel} />
       </View>
+      <PageHead title={t('setup.import.title')} body={t('setup.import.body')} />
+      <TextField
+        hideLabel
+        label={t('setup.import.label')}
+        value={text}
+        onChangeText={setText}
+        multiline
+        minHeight={260}
+        limit={IMPORT_MAX}
+        autoFocus
+      />
+      {run.isError ? <Notice tone="danger" text={t('setup.import.failed')} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  progress: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  bar: { flex: 1, height: 4, borderRadius: 2 },
-  section: { gap: 20 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
+  flex: { flex: 1 },
+  step: { gap: 28 },
+  section: { gap: 26 },
   list: { gap: 10 },
 });

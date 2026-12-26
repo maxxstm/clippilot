@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { MenuRow } from '@/components/MenuRow';
+import { List, ListRow } from '@/components/List';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -14,12 +14,11 @@ import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
 import { useSocialAccounts } from '@/features/settings/api';
-import { useTheme } from '@/theme/useTheme';
+import { lightFor } from '@/theme/colors';
 
 /** Profil-Tab als kurze Übersicht; Details auf eigenen Seiten (Max, 2026-12-16: mobil weniger scrollen). */
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const { session } = useAuth();
   const { brand } = useActiveBrand();
   const accounts = useBrandAccounts(brand?.id);
@@ -32,61 +31,14 @@ export default function SettingsScreen() {
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
-    <Screen>
-      <ScreenHeader eyebrow={session?.user.email ?? undefined} title={t('tabs.settings')} />
+    <Screen kind="tab" glow={lightFor(1).accent}>
+      <ScreenHeader title={t('tabs.settings')} />
       <BrandSwitcher />
 
-      {brand ? (
-        <View style={styles.group}>
-          <AppText variant="eyebrow">{t('menu.niche', { name: brand.name })}</AppText>
-          <MenuRow
-            icon="create-outline"
-            title={t('menu.edit')}
-            subtitle={brand.niche}
-            onPress={go('/profile')}
-            testID="menu-edit"
-          />
-          <MenuRow
-            icon="sparkles-outline"
-            title={t('setup.redo')}
-            subtitle={t('setup.redoHint')}
-            onPress={go('/setup')}
-            testID="menu-setup"
-          />
-          <MenuRow
-            icon="at-outline"
-            tint={colors.accentPink}
-            title={t('menu.accounts')}
-            subtitle={
-              accounts.data?.length ? accounts.data.map((a) => `@${a.handle}`).join(' · ') : t('menu.accountsEmpty')
-            }
-            onPress={go('/niche/accounts')}
-            testID="menu-accounts"
-          />
-          <MenuRow
-            icon="repeat-outline"
-            tint={colors.accentCyan}
-            title={t('menu.formats')}
-            subtitle={formats.data?.length ? t('menu.formatsCount', { count: activeFormats }) : t('menu.formatsEmpty')}
-            onPress={go('/niche/formats')}
-            testID="menu-formats"
-          />
-          <MenuRow
-            icon="flame-outline"
-            tint={colors.accentPink}
-            title={t('menu.reels')}
-            subtitle={reels.data?.length ? t('menu.reelsCount', { count: reels.data.length }) : t('menu.reelsEmpty')}
-            onPress={go('/niche/reels')}
-            testID="menu-reels"
-          />
-        </View>
-      ) : null}
-
-      <View style={styles.group}>
-        <AppText variant="eyebrow">{t('menu.app')}</AppText>
-        <MenuRow
+      <List title={t('menu.app')}>
+        <ListRow
           icon="link-outline"
-          tint={colors.accentCyan}
+          iconTone={connected.length ? 'success' : 'primary'}
           title={t('menu.connections')}
           subtitle={
             connected.length
@@ -96,21 +48,68 @@ export default function SettingsScreen() {
           onPress={go('/connections')}
           testID="menu-connections"
         />
-      </View>
+      </List>
+
+      {brand ? (
+        <List title={t('menu.niche', { name: brand.name })}>
+          <ListRow
+            icon="create-outline"
+            title={t('menu.edit')}
+            subtitle={brand.niche}
+            lines={1}
+            onPress={go('/profile')}
+            testID="menu-edit"
+          />
+          <ListRow
+            icon="flame-outline"
+            title={t('menu.reels')}
+            subtitle={reels.data?.length ? t('menu.reelsCount', { count: reels.data.length }) : t('menu.reelsEmpty')}
+            lines={1}
+            onPress={go('/niche/reels')}
+            testID="menu-reels"
+          />
+          <ListRow
+            icon="repeat-outline"
+            title={t('menu.formats')}
+            subtitle={formats.data?.length ? t('menu.formatsCount', { count: activeFormats }) : t('menu.formatsEmpty')}
+            lines={1}
+            onPress={go('/niche/formats')}
+            testID="menu-formats"
+          />
+          <ListRow
+            icon="at-outline"
+            title={t('menu.accounts')}
+            subtitle={
+              accounts.data?.length ? accounts.data.map((a) => `@${a.handle}`).join(' · ') : t('menu.accountsEmpty')
+            }
+            lines={1}
+            onPress={go('/niche/accounts')}
+            testID="menu-accounts"
+          />
+          <ListRow
+            icon="sparkles-outline"
+            title={t('setup.redo')}
+            subtitle={t('setup.redoHint')}
+            lines={1}
+            onPress={go('/setup')}
+            testID="menu-setup"
+          />
+        </List>
+      ) : null}
 
       <View style={styles.footer}>
-        <AppText variant="muted">{t('settings.signedInAs', { email: session?.user.email ?? '' })}</AppText>
-        <Button label={t('auth.signOut')} variant="ghost" size="sm" onPress={() => void signOut()} />
-        <AppText variant="muted" style={styles.version}>
-          {t('settings.version', { version: Constants.expoConfig?.version ?? '–' })}
-        </AppText>
+        <AppText variant="caption">{t('settings.signedInAs', { email: session?.user.email ?? '' })}</AppText>
+        <Button
+          label={t('auth.signOut')}
+          icon="log-out-outline"
+          variant="ghost"
+          size="sm"
+          onPress={() => void signOut()}
+        />
+        <AppText variant="caption">{t('settings.version', { version: Constants.expoConfig?.version ?? '–' })}</AppText>
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  group: { gap: 8 },
-  footer: { gap: 4, marginTop: 'auto', alignItems: 'center' },
-  version: { textAlign: 'center' },
-});
+const styles = StyleSheet.create({ footer: { gap: 4, marginTop: 'auto', alignItems: 'center' } });

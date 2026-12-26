@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 
 import { completeOnboarding, loginWithCode, MAILPIT } from './helpers';
 
-/** Kompletter Ablauf: Clips wählen → trimmen → Untertitel → Video im Browser rendern → Posten (Teilen) → Post-Log. */
+/** Kompletter Ablauf: Clips wählen → trimmen → Untertitel → Video im Browser rendern → Posten (Teilen) → Verlauf. */
 test.skip(!MAILPIT, 'Lokaler Supabase-Stack (Auth, Storage) nötig');
 test.setTimeout(240_000);
 
@@ -19,7 +19,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
 
   await page.getByRole('tab', { name: 'Studio' }).click();
   await page.getByTestId('new-video').click();
-  await page.getByLabel('Titel').fill('Mein erstes Video');
+  await page.getByLabel('Titel', { exact: true }).fill('Mein erstes Video');
 
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('add-clips').click();
@@ -28,6 +28,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await expect(page.getByTestId('clip-1')).toContainText('portrait.mp4');
 
   // Ersten Clip vorne um 1 s kürzen, Reihenfolge tauschen
+  await page.getByTestId('clip-0').getByRole('button', { name: 'Kürzen' }).click();
   const startPlus = page.getByTestId('clip-0').getByRole('button', { name: 'Start später' });
   await startPlus.click();
   await startPlus.click();
@@ -47,7 +48,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await expect(page.getByText('Fertig! Dein Video ist bereit.')).toBeVisible({ timeout: 180_000 });
 
   // Fertiges Video prüfen (Format, Dauer, Spuren)
-  const src = await page.locator('video').getAttribute('src');
+  const src = await page.locator('video[controls]').getAttribute('src');
   expect(src).toBeTruthy();
   const bytes = await (await request.get(src as string)).body();
   const out = test.info().outputPath('render.mp4');
@@ -73,7 +74,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await page.getByTestId('to-publish').click();
   await expect(page.getByTestId('publish-connect')).toBeVisible();
   await page.getByTestId('publish-tiktok').getByRole('button', { name: 'Als gepostet markieren' }).click();
-  await expect(page.getByTestId('publish-tiktok')).toContainText('Im Post-Log eingetragen');
+  await expect(page.getByTestId('publish-tiktok')).toContainText('Im Verlauf eingetragen');
 
   // Mit verbundenen Konten: ein Tipp postet überall (Plattformen simuliert)
   const postUrl = page.url();

@@ -3,12 +3,14 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
-import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { Disclosure } from '@/components/Disclosure';
+import { Icon } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
+import { StepNumber } from '@/components/StepNumber';
 import { useCreateProject } from '@/features/editor/api';
 import { useIdea, useIdeaProjects, useSetIdeaStatus } from '@/features/ideas/api';
 import { CopyButton } from '@/features/ideas/CopyButton';
@@ -21,16 +23,10 @@ import {
   type IdeaStep,
 } from '@/features/ideas/progress';
 import { ReferenceLink } from '@/features/ideas/ReferenceLink';
+import { platformIcon } from '@/features/platformIcons';
+import { lightFor } from '@/theme/colors';
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <AppText variant="label">{title}</AppText>
-      {children}
-    </View>
-  );
-}
 
 /** Idee als geführter Ablauf: Vorbereiten → Drehen → Schneiden → Posten (Plan 2026-12-16). */
 export default function IdeaDetailScreen() {
@@ -66,100 +62,112 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
       },
     });
 
+  const openProject = (id: string) => router.push({ pathname: '/project/[id]', params: { id } });
+  const references = [...idea.idea_references].sort((a, b) => Number(b.is_source) - Number(a.is_source));
+  const light = lightFor(idea.source === 'custom' ? 1 : (idea.position ?? 1));
+
   const stepBody: Record<IdeaStep, ReactNode> = {
     prepare: (
-      <View style={{ gap: 16 }}>
+      <>
         {idea.prompt ? (
-          <Section title={t('ideas.customTopic')}>
+          <View style={styles.section}>
+            <AppText variant="caption">{t('ideas.customTopic')}</AppText>
             <AppText>{idea.prompt}</AppText>
-          </Section>
+          </View>
         ) : null}
-        <Section title={t('ideas.hook')}>
-          <AppText style={styles.hook}>„{idea.hook}“</AppText>
-        </Section>
-        <Section title={t('ideas.script')}>
-          <Card>
-            <AppText selectable>{idea.script}</AppText>
-          </Card>
-          <CopyButton text={idea.script} />
-        </Section>
-        {shots.length ? (
-          <Section title={t('ideas.shotList')}>
-            {shots.map((s, i) => (
-              <View key={`${s.shot}-${i}`} style={styles.shot} accessibilityRole="text">
-                <AppText variant="label">
-                  {i + 1}. {s.shot}
-                  {s.durationSeconds ? ` · ${t('ideas.seconds', { count: s.durationSeconds })}` : ''}
-                </AppText>
-                <AppText variant="muted">{s.description}</AppText>
-              </View>
-            ))}
-          </Section>
-        ) : null}
-        <Section title={t('ideas.environment')}>
-          <AppText>{idea.environment}</AppText>
-        </Section>
-        <Section title={t('ideas.references')}>
-          {idea.idea_references.length ? (
-            [...idea.idea_references]
-              .sort((a, b) => Number(b.is_source) - Number(a.is_source))
-              .map((r) => <ReferenceLink key={r.id} reference={r} />)
-          ) : (
-            <AppText variant="muted">{t('ideas.referencesEmpty')}</AppText>
-          )}
-        </Section>
-        {!progress.done.prepare ? (
-          <Button label={t('ideas.prepared')} onPress={() => setStatus.mutate({ id: idea.id, status: 'accepted' })} />
-        ) : null}
-      </View>
+        <View style={[styles.quote, { borderColor: light.accent }]}>
+          <AppText variant="caption">{t('ideas.hook')}</AppText>
+          <AppText variant="quote">„{idea.hook}“</AppText>
+        </View>
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <AppText variant="label" style={styles.flex}>
+              {t('ideas.script')}
+            </AppText>
+            <CopyButton size="sm" text={idea.script} />
+          </View>
+          <AppText selectable>{idea.script}</AppText>
+        </View>
+        <View>
+          {shots.length ? (
+            <Disclosure title={`${t('ideas.shotList')} (${shots.length})`} initiallyOpen>
+              {shots.map((s, i) => (
+                <View key={`${s.shot}-${i}`} style={styles.shot} accessibilityRole="text">
+                  <StepNumber n={i + 1} />
+                  <View style={styles.shotText}>
+                    <View style={styles.shotHead}>
+                      <AppText variant="label" style={styles.flex}>
+                        {s.shot}
+                      </AppText>
+                      {s.durationSeconds ? (
+                        <AppText variant="caption">{t('ideas.seconds', { count: s.durationSeconds })}</AppText>
+                      ) : null}
+                    </View>
+                    <AppText variant="muted">{s.description}</AppText>
+                  </View>
+                </View>
+              ))}
+            </Disclosure>
+          ) : null}
+          <Disclosure title={t('ideas.environment')}>
+            <AppText variant="muted">{idea.environment}</AppText>
+          </Disclosure>
+          <Disclosure title={`${t('ideas.references')} (${references.length})`} testID="idea-references">
+            {references.length ? (
+              references.map((r) => <ReferenceLink key={r.id} reference={r} />)
+            ) : (
+              <AppText variant="muted">{t('ideas.referencesEmpty')}</AppText>
+            )}
+          </Disclosure>
+        </View>
+      </>
     ),
-    shoot: (
-      <View style={{ gap: 12 }}>
-        <AppText variant="muted">{t('ideas.shootBody')}</AppText>
-        {project ? (
-          <Button
-            label={t('ideas.continueEditing')}
-            onPress={() => router.push({ pathname: '/project/[id]', params: { id: project.id } })}
-          />
-        ) : (
-          <Button
-            testID="create-video"
-            label={t('ideas.uploadClips')}
-            loading={createProject.isPending}
-            onPress={startProject}
-          />
-        )}
-      </View>
-    ),
-    cut: (
-      <View style={{ gap: 12 }}>
-        <AppText variant="muted">{t('ideas.cutBody')}</AppText>
-        {project ? (
-          <Button
-            label={t('ideas.openStudio')}
-            onPress={() => router.push({ pathname: '/project/[id]', params: { id: project.id } })}
-          />
-        ) : null}
-      </View>
-    ),
+    shoot: <AppText variant="muted">{t('ideas.shootBody')}</AppText>,
+    cut: <AppText variant="muted">{t('ideas.cutBody')}</AppText>,
     post: (
-      <View style={{ gap: 12 }}>
+      <>
         <AppText variant="muted">{progress.done.post ? t('ideas.posted') : t('ideas.postBody')}</AppText>
-        <Card>
+        <View style={styles.section}>
           <AppText selectable>{idea.caption}</AppText>
           <AppText variant="muted" selectable>
             {idea.hashtags.join(' ')}
           </AppText>
-        </Card>
+        </View>
         <CopyButton text={captionWithHashtags(idea)} label={t('ideas.copyCaption')} />
-        {project?.output_path ? (
-          <Button
-            label={t('ideas.openPost')}
-            onPress={() => router.push({ pathname: '/post/[id]', params: { id: project.id } })}
-          />
-        ) : null}
-      </View>
+      </>
     ),
+  };
+
+  // Genau eine Hauptaktion, passend zum geöffneten Schritt, immer erreichbar am unteren Rand
+  const action: Record<IdeaStep, ReactNode> = {
+    prepare: progress.done.prepare ? null : (
+      <Button
+        icon="checkmark"
+        label={t('ideas.prepared')}
+        onPress={() => setStatus.mutate({ id: idea.id, status: 'accepted' })}
+      />
+    ),
+    shoot: project ? (
+      <Button label={t('ideas.continueEditing')} onPress={() => openProject(project.id)} />
+    ) : (
+      <Button
+        testID="create-video"
+        icon="cloud-upload-outline"
+        label={t('ideas.uploadClips')}
+        loading={createProject.isPending}
+        onPress={startProject}
+      />
+    ),
+    cut: project ? (
+      <Button icon="cut-outline" label={t('ideas.openStudio')} onPress={() => openProject(project.id)} />
+    ) : null,
+    post: project?.output_path ? (
+      <Button
+        icon="paper-plane-outline"
+        label={t('ideas.openPost')}
+        onPress={() => router.push({ pathname: '/post/[id]', params: { id: project.id } })}
+      />
+    ) : null,
   };
 
   const available = (s: IdeaStep) => {
@@ -168,21 +176,23 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
   };
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <Screen kind="stack" glow={light.accent} footer={action[open]}>
       <Stack.Screen
         options={{ title: idea.source === 'custom' ? t('ideas.custom') : t('ideas.position', { n: idea.position }) }}
       />
-      <View style={{ gap: 10 }}>
-        <AppText variant="title">{idea.title}</AppText>
-        <View style={styles.chips}>
+      <View style={styles.head}>
+        <AppText variant="display">{idea.title}</AppText>
+        <View style={styles.meta}>
           {idea.platforms.map((p) => (
-            <Badge key={p} label={t(`platforms.${p as 'instagram'}`)} tone="primary" />
+            <View key={p} accessible accessibilityLabel={t(`platforms.${p as 'instagram'}`)}>
+              <Icon name={platformIcon(p)} size={19} tone="textMuted" />
+            </View>
           ))}
-          {idea.best_time ? <Badge label={t('ideas.bestTime', { time: idea.best_time })} tone="muted" /> : null}
+          {idea.best_time ? <AppText variant="muted">{t('ideas.bestTime', { time: idea.best_time })}</AppText> : null}
         </View>
       </View>
 
-      <View style={{ gap: 10 }}>
+      <View style={styles.steps}>
         {IDEA_STEPS.map((s, i) => {
           const isOpen = open === s;
           const done = progress.done[s];
@@ -193,11 +203,8 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
               testID={`step-${s}`}
               style={[
                 styles.step,
-                {
-                  borderRadius: radius.lg,
-                  borderColor: isOpen ? colors.primary : colors.border,
-                  backgroundColor: isOpen ? colors.surfaceRaised : colors.surface,
-                },
+                transition,
+                { borderRadius: radius.lg, backgroundColor: isOpen ? colors.surface : 'transparent' },
               ]}
             >
               <Pressable
@@ -210,25 +217,19 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
                 onPress={() => setManual({ step: s, base: progress.current })}
                 style={styles.stepHead}
               >
-                <View
-                  style={[
-                    styles.badge,
-                    {
-                      backgroundColor: done ? colors.success : isOpen ? colors.primary : 'transparent',
-                      borderColor: done ? colors.success : isOpen ? colors.primary : colors.border,
-                    },
-                  ]}
-                >
-                  <AppText style={{ color: done || isOpen ? colors.onPrimary : colors.textMuted, fontWeight: '800' }}>
-                    {done ? '✓' : i + 1}
-                  </AppText>
-                </View>
-                <AppText variant="heading" style={{ flex: 1, opacity: enabled ? 1 : 0.5 }}>
+                <StepNumber n={i + 1} state={done ? 'done' : isOpen ? 'active' : 'open'} />
+                <AppText variant="heading" tone={enabled ? 'text' : 'textMuted'} style={styles.flex}>
                   {t(`ideas.steps.${s}`)}
                 </AppText>
-                {done ? <AppText variant="muted">{t('ideas.stepDone')}</AppText> : null}
+                {done ? (
+                  <AppText variant="caption" tone="success">
+                    {t('ideas.stepDone')}
+                  </AppText>
+                ) : enabled ? null : (
+                  <Icon name="lock-closed-outline" size={16} tone="textMuted" />
+                )}
               </Pressable>
-              {isOpen ? <View style={styles.stepBody}>{stepBody[s]}</View> : null}
+              {isOpen ? <Appear style={styles.stepBody}>{stepBody[s]}</Appear> : null}
             </View>
           );
         })}
@@ -236,7 +237,8 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
 
       {status === 'new' ? (
         <Button
-          variant="ghost"
+          variant="danger"
+          size="sm"
           label={t('ideas.dismiss')}
           onPress={() => {
             setStatus.mutate({ id: idea.id, status: 'dismissed' });
@@ -246,6 +248,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
       ) : status === 'dismissed' ? (
         <Button
           variant="ghost"
+          size="sm"
           label={t('ideas.reopen')}
           onPress={() => setStatus.mutate({ id: idea.id, status: 'new' })}
         />
@@ -255,12 +258,17 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  flex: { flex: 1 },
+  head: { gap: 14 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  steps: { gap: 4, marginHorizontal: -4 },
+  step: { overflow: 'hidden' },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 64 },
+  stepBody: { paddingHorizontal: 18, paddingBottom: 18, paddingTop: 4, gap: 24 },
   section: { gap: 8 },
-  hook: { fontSize: 18, fontStyle: 'italic', lineHeight: 26 },
-  shot: { gap: 2, paddingVertical: 4 },
-  step: { borderWidth: 1.5, overflow: 'hidden' },
-  stepHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 56 },
-  badge: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  stepBody: { paddingHorizontal: 14, paddingBottom: 16 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center' },
+  quote: { borderLeftWidth: 2, paddingLeft: 16, gap: 4 },
+  shot: { flexDirection: 'row', gap: 14 },
+  shotText: { flex: 1, gap: 2, paddingTop: 4 },
+  shotHead: { flexDirection: 'row', gap: 8, alignItems: 'baseline' },
 });

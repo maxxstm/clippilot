@@ -98,3 +98,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - **Snapchat:** nur Teilen-Menü, es gibt keine offene Posting-API.
   - **Technik:** eine Weiterleitungs-Adresse für alle (`social-connect`), die Plattform steckt im signierten State. `publish-post` ersetzt `publish-instagram`. Refresh-Tokens liegen in `social_tokens`. Trennen läuft über den Server, damit das Konto auch beim Anbieter abgemeldet wird. `APP_ORIGINS` ist optional, Standard ist die GitHub-Pages-Adresse.
   - **Offen:** Geprüft nur mit simulierten Plattformen; der erste Lauf mit echten Konten steht aus.
+- **D-056 Eigenes Design-System „Licht“ für die ganze App** (Max, 2026-12-26; ersetzt D-030 und D-041 bei Farben und Stil, dunkel und bildstark bleibt). Warmes Fast-Schwarz, Apricot als einzige Aktionsfarbe, drei Tageslichter für die drei Ideen, Sucher-Ecken als Erkennungszeichen. Regeln, Bausteine und Audit: `docs/DESIGN.md`.
+  - **Aufbau:** Hauptaktion fest am unteren Rand, Gruppen als Listen, Anleitungen Schritt für Schritt, „Nische bearbeiten“ in drei Bereichen, ab 900 px Seitenleiste und drei Ideen nebeneinander.
+  - **Unverändert:** Datenmodell, Schnittstellen, Login, Rendern und Posten.
+  - **Neue Pakete:** `expo-font` lädt eigene Schriften auf allen Plattformen; `@expo-google-fonts/funnel-display` und `@expo-google-fonts/funnel-sans` liefern sie lokal mit (OFL, kostenlos, kein Aufruf bei Google).

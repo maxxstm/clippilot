@@ -3,17 +3,17 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from './AppText';
 
-/** Großer Seitentitel der Tabs (gleiches Bild wie im Heute-Tab): optionale Zeile darüber, Aktion rechts. */
-export function ScreenHeader({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
+/** Kopf einer Hauptseite: großer Titel, optional ein Satz darunter und eine Aktion rechts. */
+export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   return (
     <View style={styles.row}>
       <View style={styles.text}>
-        {eyebrow ? (
-          <AppText variant="eyebrow" numberOfLines={1}>
-            {eyebrow}
+        <AppText variant="display">{title}</AppText>
+        {subtitle ? (
+          <AppText variant="muted" numberOfLines={2}>
+            {subtitle}
           </AppText>
         ) : null}
-        <AppText variant="display">{title}</AppText>
       </View>
       {right}
     </View>
@@ -21,6 +21,6 @@ export function ScreenHeader({ eyebrow, title, right }: { eyebrow?: string; titl
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, paddingTop: 8 },
-  text: { flex: 1, gap: 2 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  text: { flex: 1, gap: 4 },
 });

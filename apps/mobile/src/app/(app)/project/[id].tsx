@@ -5,12 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Icon } from '@/components/Icon';
+import { Notice } from '@/components/Notice';
+import { ProgressBar } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
+import { Toggle } from '@/components/Toggle';
 import { VideoPreview } from '@/components/VideoPreview';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
@@ -23,14 +26,14 @@ import {
   useSaveProject,
   type RenderStep,
 } from '@/features/editor/api';
+import { ClipCard } from '@/features/editor/ClipCard';
 import { filesFor, pickVideoFiles } from '@/features/editor/fileStore';
 import { RenderError, probeDuration } from '@/features/editor/renderEngine';
-import { Stepper } from '@/features/editor/Stepper';
+import { SubtitleRow } from '@/features/editor/SubtitleRow';
 import {
   MAX_DURATION,
   addClip,
   addSubtitle,
-  clipLength,
   formatSeconds,
   moveClip,
   parseTimeline,
@@ -42,12 +45,8 @@ import {
   validateTimeline,
   type Timeline,
 } from '@/features/editor/timeline';
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-
-function parseNum(v: string): number | null {
-  const n = Number(v.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : null;
-}
 
 export default function ProjectScreen() {
   const { t } = useTranslation();
@@ -66,7 +65,7 @@ type ProjectRow = NonNullable<ReturnType<typeof useProject>['data']>;
 
 function Editor({ project }: { project: ProjectRow }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const { session } = useAuth();
   const save = useSaveProject();
   const queryClient = useQueryClient();
@@ -76,11 +75,12 @@ function Editor({ project }: { project: ProjectRow }) {
   const [timeline, setTimeline] = useState<Timeline>(() => parseTimeline(project.timeline_json));
   const [title, setTitle] = useState(project.title);
   const [caption, setCaption] = useState(project.caption);
-  const [message, setMessage] = useState<{ text: string; tone: 'error' | 'info' } | null>(null);
+  const [message, setMessage] = useState<{ text: string; tone: 'danger' | 'info' | 'success' } | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [progress, setProgress] = useState<RenderStep | null>(null);
   const [outputPath, setOutputPath] = useState<string | null>(project.output_path);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const first = useRef(true);
 
   // Automatisch speichern (1 s nach der letzten Änderung)
@@ -127,7 +127,7 @@ function Editor({ project }: { project: ProjectRow }) {
         files.set(clipId, file);
         next = addClip(next, { id: clipId, name: file.name, size: file.size, duration });
       } catch {
-        setMessage({ text: t('editor.unreadable', { name: file.name }), tone: 'error' });
+        setMessage({ text: t('editor.unreadable', { name: file.name }), tone: 'danger' });
       }
     }
     setTimeline(next);
@@ -145,7 +145,7 @@ function Editor({ project }: { project: ProjectRow }) {
       const code = err instanceof TranscribeError ? err.code : 'failed';
       setMessage({
         text: t(code === 'no_transcriber' ? 'editor.noTranscriber' : 'editor.transcribeFailed'),
-        tone: 'error',
+        tone: 'danger',
       });
     } finally {
       setTranscribing(false);
@@ -164,7 +164,7 @@ function Editor({ project }: { project: ProjectRow }) {
       setOutputPath(path);
       void queryClient.invalidateQueries({ queryKey: ['project', project.id] });
       void queryClient.invalidateQueries({ queryKey: ['projects'] });
-      setMessage({ text: t('editor.renderDone'), tone: 'info' });
+      setMessage({ text: t('editor.renderDone'), tone: 'success' });
     } catch (err) {
       const code = err instanceof RenderError ? err.code : null;
       setMessage({
@@ -175,258 +175,188 @@ function Editor({ project }: { project: ProjectRow }) {
               ? 'editor.tooBig'
               : 'editor.renderFailed',
         ),
-        tone: 'error',
+        tone: 'danger',
       });
     } finally {
       setProgress(null);
     }
   };
 
+  const progressText = progress
+    ? t('editor.rendering', {
+        phase: t(`editor.renderPhase.${progress.phase}`),
+        pct: Math.round(progress.ratio * 100),
+      })
+    : '';
+  const renderButton = (
+    <Button
+      variant={videoUrl ? 'ghost' : 'primary'}
+      label={outputPath ? t('editor.renderAgain') : t('editor.render')}
+      onPress={() => void onRender()}
+      loading={progress !== null}
+      disabled={busy || !!problem || missing.length > 0}
+      testID="render"
+    />
+  );
+
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: title || t('editor.untitled') }} />
-      <TextField label={t('editor.projectTitle')} value={title} onChangeText={setTitle} maxLength={200} />
-
-      {/* Clips */}
-      <View style={styles.section}>
-        <AppText variant="heading">{t('editor.clips')}</AppText>
-        <AppText variant="muted">{t('editor.clipsHint', { max: MAX_DURATION })}</AppText>
-        {missing.length ? (
-          <AppText variant="error" role="alert">
-            {t('editor.reselect')}
-          </AppText>
-        ) : null}
-        {timeline.clips.map((c, i) => (
-          <Card key={c.id} testID={`clip-${i}`}>
-            <View style={styles.rowBetween}>
-              <AppText variant="label" numberOfLines={1} style={styles.flex}>
-                {i + 1}. {c.name}
+    <Screen
+      kind="stack"
+      footer={
+        <>
+          {progress ? (
+            <View style={styles.progress}>
+              <AppText variant="caption" tone="text">
+                {progressText}
               </AppText>
-              {!files.has(c.id) ? <Badge label={t('editor.missing')} tone="muted" /> : null}
+              <ProgressBar value={progress.ratio} label={progressText} />
             </View>
-            <AppText variant="muted">{t('editor.length', { len: formatSeconds(clipLength(c)) })}</AppText>
-            <Stepper
-              label={t('editor.trimStart')}
-              value={formatSeconds(c.start)}
-              decLabel={t('editor.earlier')}
-              incLabel={t('editor.later')}
-              onChange={(d) => setTimeline((tl) => trimClip(tl, c.id, 'start', c.start + d))}
-            />
-            <Stepper
-              label={t('editor.trimEnd')}
-              value={formatSeconds(c.end)}
-              decLabel={t('editor.earlier')}
-              incLabel={t('editor.later')}
-              onChange={(d) => setTimeline((tl) => trimClip(tl, c.id, 'end', c.end + d))}
-            />
-            <View style={styles.actions}>
-              <SmallButton
-                label={`↑ ${t('editor.moveUp')}`}
-                disabled={i === 0}
-                onPress={() => setTimeline((tl) => moveClip(tl, c.id, -1))}
-              />
-              <SmallButton
-                label={`↓ ${t('editor.moveDown')}`}
-                disabled={i === timeline.clips.length - 1}
-                onPress={() => setTimeline((tl) => moveClip(tl, c.id, 1))}
-              />
-              <SmallButton
-                label={t('editor.remove')}
-                danger
-                onPress={() => setTimeline((tl) => removeClip(tl, c.id))}
-              />
-            </View>
-          </Card>
-        ))}
-        <Button
-          label={t('editor.addClips')}
-          variant="secondary"
-          onPress={() => void onAddClips()}
-          disabled={busy}
-          testID="add-clips"
-        />
-        {timeline.clips.length ? (
-          <AppText variant={problem === 'too_long' ? 'error' : 'muted'}>
-            {problem === 'too_long'
-              ? t('editor.tooLong', { max: MAX_DURATION })
-              : t('editor.total', { total: formatSeconds(total), max: formatSeconds(MAX_DURATION) })}
-          </AppText>
-        ) : null}
-      </View>
-
-      {/* Untertitel */}
-      <View style={styles.section}>
-        <AppText variant="heading">{t('editor.subtitles')}</AppText>
-        <Pressable
-          accessibilityRole="switch"
-          aria-checked={timeline.subtitlesEnabled}
-          onPress={() => setTimeline((tl) => ({ ...tl, subtitlesEnabled: !tl.subtitlesEnabled }))}
-          style={styles.toggle}
-        >
-          <View
-            style={[
-              styles.check,
-              {
-                borderColor: colors.primary,
-                backgroundColor: timeline.subtitlesEnabled ? colors.primary : 'transparent',
-              },
-            ]}
-          />
-          <AppText>{t('editor.subtitlesOn')}</AppText>
-        </Pressable>
-        <Button
-          label={transcribing ? t('editor.autoSubtitlesBusy') : t('editor.autoSubtitles')}
-          variant="secondary"
-          onPress={() => void onTranscribe()}
-          loading={transcribing}
-          disabled={busy || !timeline.clips.length || missing.length > 0}
-        />
-        {timeline.subtitles.map((s, i) => (
-          <Card key={`${i}-${s.start}-${s.end}`}>
-            <TextField
-              label={t('editor.subtitleText', { n: i + 1 })}
-              value={s.text}
-              onChangeText={(text) => setTimeline((tl) => updateSubtitle(tl, i, { text }))}
-              maxLength={200}
-            />
-            <View style={styles.actions}>
-              <View style={styles.time}>
-                <TextField
-                  label={t('editor.from')}
-                  defaultValue={String(s.start)}
-                  inputMode="decimal"
-                  onBlur={(e) => {
-                    const n = parseNum((e.target as unknown as { value: string }).value ?? '');
-                    if (n !== null) setTimeline((tl) => updateSubtitle(tl, i, { start: n }));
-                  }}
-                />
-              </View>
-              <View style={styles.time}>
-                <TextField
-                  label={t('editor.to')}
-                  defaultValue={String(s.end)}
-                  inputMode="decimal"
-                  onBlur={(e) => {
-                    const n = parseNum((e.target as unknown as { value: string }).value ?? '');
-                    if (n !== null) setTimeline((tl) => updateSubtitle(tl, i, { end: n }));
-                  }}
-                />
-              </View>
-              <SmallButton
-                label={t('editor.remove')}
-                danger
-                onPress={() => setTimeline((tl) => removeSubtitle(tl, i))}
-              />
-            </View>
-          </Card>
-        ))}
-        <SmallButton label={`+ ${t('editor.addSubtitle')}`} onPress={() => setTimeline((tl) => addSubtitle(tl))} />
-      </View>
-
-      <TextField label={t('editor.caption')} value={caption} onChangeText={setCaption} multiline maxLength={2200} />
-
-      {/* Rendern */}
-      <View style={styles.section}>
-        {message ? (
-          <AppText
-            variant={message.tone === 'error' ? 'error' : 'body'}
-            role={message.tone === 'error' ? 'alert' : 'status'}
-          >
-            {message.text}
-          </AppText>
-        ) : null}
-        {progress ? (
-          <View
-            accessibilityRole="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress.ratio * 100)}
-          >
-            <AppText variant="label">
-              {t('editor.rendering', {
-                phase: t(`editor.renderPhase.${progress.phase}`),
-                pct: Math.round(progress.ratio * 100),
-              })}
-            </AppText>
-            <View style={[styles.bar, { backgroundColor: colors.border }]}>
-              <View
-                style={[
-                  styles.barFill,
-                  { backgroundColor: colors.primary, width: `${Math.round(progress.ratio * 100)}%` },
-                ]}
-              />
-            </View>
-          </View>
-        ) : null}
-        <Button
-          label={outputPath ? t('editor.renderAgain') : t('editor.render')}
-          onPress={() => void onRender()}
-          loading={progress !== null}
-          disabled={busy || !!problem || missing.length > 0}
-          testID="render"
-        />
-        {videoUrl ? (
-          <>
-            <AppText variant="heading">{t('editor.preview')}</AppText>
-            <VideoPreview src={videoUrl} label={t('editor.preview')} />
+          ) : null}
+          {videoUrl && !progress ? (
             <Button
+              icon="paper-plane-outline"
               label={t('editor.toPublish')}
               onPress={() => router.push({ pathname: '/post/[id]', params: { id: project.id } })}
               testID="to-publish"
             />
+          ) : null}
+          {renderButton}
+        </>
+      }
+    >
+      <Stack.Screen options={{ title: title || t('editor.untitled') }} />
+
+      {message ? <Notice tone={message.tone} text={message.text} /> : null}
+      {videoUrl && !progress ? <VideoPreview src={videoUrl} label={t('editor.preview')} /> : null}
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <AppText variant="heading">{t('editor.clips')}</AppText>
+          {timeline.clips.length ? (
+            <AppText variant="caption" tone={problem === 'too_long' ? 'danger' : 'textMuted'}>
+              {problem === 'too_long'
+                ? t('editor.tooLong', { max: MAX_DURATION })
+                : t('editor.total', { total: formatSeconds(total), max: formatSeconds(MAX_DURATION) })}
+            </AppText>
+          ) : null}
+        </View>
+        {missing.length ? <Notice tone="danger" text={t('editor.reselect')} /> : null}
+        {timeline.clips.map((c, i) => (
+          <ClipCard
+            key={c.id}
+            clip={c}
+            index={i}
+            count={timeline.clips.length}
+            file={files.get(c.id)}
+            onTrim={(edge, value) => setTimeline((tl) => trimClip(tl, c.id, edge, value))}
+            onMove={(by) => setTimeline((tl) => moveClip(tl, c.id, by))}
+            onRemove={() => setTimeline((tl) => removeClip(tl, c.id))}
+          />
+        ))}
+        <Pressable
+          testID="add-clips"
+          accessibilityRole="button"
+          accessibilityLabel={t('editor.addClips')}
+          aria-disabled={busy}
+          disabled={busy}
+          onPress={() => void onAddClips()}
+          style={({ pressed }) => [
+            styles.drop,
+            transition,
+            {
+              borderRadius: radius.lg,
+              borderColor: colors.borderStrong,
+              backgroundColor: pressed ? colors.surface : 'transparent',
+              paddingVertical: timeline.clips.length ? 16 : 40,
+              opacity: busy ? 0.5 : 1,
+            },
+          ]}
+        >
+          <Icon name="add-circle-outline" size={timeline.clips.length ? 24 : 34} tone="primary" />
+          <AppText variant="label" tone="primary">
+            {t('editor.addClips')}
+          </AppText>
+          {timeline.clips.length ? null : (
+            <AppText variant="caption" center>
+              {t('editor.clipsHint', { max: MAX_DURATION })}
+            </AppText>
+          )}
+        </Pressable>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <AppText variant="heading">{t('editor.subtitles')}</AppText>
+          <Toggle
+            label={t('editor.subtitlesOn')}
+            value={timeline.subtitlesEnabled}
+            onChange={(on) => setTimeline((tl) => ({ ...tl, subtitlesEnabled: on }))}
+          />
+        </View>
+        {timeline.subtitlesEnabled ? (
+          <>
+            <View style={styles.actions}>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="sparkles-outline"
+                label={transcribing ? t('editor.autoSubtitlesBusy') : t('editor.autoSubtitles')}
+                onPress={() => void onTranscribe()}
+                loading={transcribing}
+                disabled={!transcribing && (busy || !timeline.clips.length || missing.length > 0)}
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="add"
+                label={t('editor.addSubtitle')}
+                onPress={() => setTimeline((tl) => addSubtitle(tl))}
+              />
+            </View>
+            {timeline.subtitles.map((s, i) => (
+              <SubtitleRow
+                key={`${i}-${s.start}-${s.end}`}
+                subtitle={s}
+                index={i}
+                onChange={(patch) => setTimeline((tl) => updateSubtitle(tl, i, patch))}
+                onRemove={() => setTimeline((tl) => removeSubtitle(tl, i))}
+              />
+            ))}
           </>
         ) : null}
       </View>
 
+      <View style={styles.section}>
+        <AppText variant="heading">{t('editor.texts')}</AppText>
+        <TextField label={t('editor.projectTitle')} value={title} onChangeText={setTitle} maxLength={200} />
+        <TextField label={t('editor.caption')} value={caption} onChangeText={setCaption} multiline maxLength={2200} />
+      </View>
+
       <Button
+        size="sm"
         label={t('editor.delete')}
-        variant="ghost"
-        onPress={() => archive.mutate(project.id, { onSuccess: () => router.back() })}
+        icon="trash-outline"
+        variant="danger"
+        onPress={() => setConfirmDelete(true)}
+      />
+      <ConfirmDialog
+        visible={confirmDelete}
+        title={t('editor.deleteTitle')}
+        body={t('editor.deleteBody')}
+        confirmLabel={t('editor.delete')}
+        cancelLabel={t('common.cancel')}
+        loading={archive.isPending}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => archive.mutate(project.id, { onSuccess: () => router.back() })}
       />
     </Screen>
   );
 }
 
-function SmallButton({
-  label,
-  onPress,
-  disabled,
-  danger,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  danger?: boolean;
-}) {
-  const { colors, radius } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-disabled={!!disabled}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.small,
-        { borderColor: colors.border, borderRadius: radius.sm, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
-      ]}
-    >
-      <AppText variant="label" style={{ color: danger ? colors.danger : colors.primary }}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   section: { gap: 12 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  flex: { flex: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' },
-  small: { minHeight: 44, paddingHorizontal: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  check: { width: 24, height: 24, borderRadius: 6, borderWidth: 2 },
-  time: { width: 110 },
-  bar: { height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 6 },
-  barFill: { height: 8 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 32 },
+  drop: { alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderStyle: 'dashed', padding: 20 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  progress: { gap: 8, paddingBottom: 8 },
 });

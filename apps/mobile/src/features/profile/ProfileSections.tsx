@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ChipGroup } from '@/components/ChipGroup';
 import { TextField } from '@/components/TextField';
+import { platformIcon } from '@/features/platformIcons';
 
 import {
   CAMERA_STYLES,
@@ -23,8 +24,8 @@ export type SectionProps = {
   onChange: <K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) => void;
 };
 
-/** Felder je Abschnitt – Onboarding validiert schrittweise genau diese Felder. */
-export const SECTION_FIELDS = {
+/** Felder je Abschnitt, damit ein Fehler zum richtigen Bereich führt. */
+const SECTION_FIELDS = {
   basics: ['displayName', 'goal', 'niche'],
   audience: ['audienceGroups', 'audienceRegion', 'audienceDescription', 'ageMin', 'ageMax', 'interests', 'painPoints'],
   style: ['cameraStyle', 'contentPillars', 'extraNotes', 'tone', 'platforms', 'frequency', 'language'],
@@ -180,7 +181,7 @@ export function StyleSection({ values, errors, onChange }: SectionProps) {
         onToggle={(v) => onChange('tone', t(`profile.tones.${v}`))}
       />
       <TextField
-        label={`${t('profile.fields.tone')} (${t('common.optional')})`}
+        label={t('profile.fields.toneOwn')}
         placeholder={t('profile.fields.tonePlaceholder')}
         value={values.tone}
         onChangeText={(v) => onChange('tone', v)}
@@ -193,6 +194,7 @@ export function StyleSection({ values, errors, onChange }: SectionProps) {
         options={PLATFORMS.map((p) => ({
           value: p,
           label: t(`platforms.${p}`),
+          icon: platformIcon(p),
         }))}
         selected={values.platforms}
         error={err('platforms')}
@@ -237,15 +239,16 @@ export function StyleSection({ values, errors, onChange }: SectionProps) {
 
 export const SECTIONS: {
   key: SectionKey;
+  fields: readonly (keyof ProfileFormValues)[];
   Component: (p: SectionProps) => React.JSX.Element;
 }[] = [
-  { key: 'basics', Component: BasicsSection },
-  { key: 'audience', Component: AudienceSection },
-  { key: 'style', Component: StyleSection },
+  { key: 'basics', fields: SECTION_FIELDS.basics, Component: BasicsSection },
+  { key: 'audience', fields: SECTION_FIELDS.audience, Component: AudienceSection },
+  { key: 'style', fields: SECTION_FIELDS.style, Component: StyleSection },
 ];
 
 const styles = StyleSheet.create({
-  section: { gap: 16 },
+  section: { gap: 24 },
   row: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
 });

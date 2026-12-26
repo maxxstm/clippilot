@@ -18,7 +18,7 @@ export default function NicheSectionScreen() {
   if (isPending) return <LoadingState />;
   if (!brand || !valid) return <ErrorState />;
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <Screen kind="stack">
       <Stack.Screen options={{ title: t(`menu.${valid}`) }} />
       {valid === 'accounts' ? <AccountsSection brandId={brand.id} key={brand.id} /> : null}
       {valid === 'formats' ? <FormatsSection brandId={brand.id} key={brand.id} /> : null}

@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { LoadingState } from '@/components/StateViews';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useActiveBrand, useDeleteBrand, useUpdateBrand } from '@/features/profile/brands';
-import { SECTIONS } from '@/features/profile/ProfileSections';
+import { SECTIONS, type SectionKey } from '@/features/profile/ProfileSections';
 import { fromBrandRow, type BrandRow } from '@/features/profile/schema';
 import { useProfileForm } from '@/features/profile/useProfileForm';
 
@@ -31,6 +33,7 @@ function ProfileForm({ row }: { row: BrandRow }) {
   const { t } = useTranslation();
   const save = useUpdateBrand();
   const form = useProfileForm(fromBrandRow(row));
+  const [tab, setTab] = useState<SectionKey>('basics');
   const [showSaved, setShowSaved] = useState(false);
   const remove = useDeleteBrand();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -43,37 +46,56 @@ function ProfileForm({ row }: { row: BrandRow }) {
 
   const onSave = () => {
     const result = form.validate();
-    if (result.ok) save.mutate({ id: row.id, data: result.data }, { onSuccess: () => setShowSaved(true) });
+    if (result.ok) return save.mutate({ id: row.id, data: result.data }, { onSuccess: () => setShowSaved(true) });
+    // Fehler in einem anderen Bereich: dorthin wechseln, damit er sichtbar ist
+    const bad = SECTIONS.find(({ fields }) => fields.some((f) => result.errors[f]));
+    if (bad) setTab(bad.key);
   };
+  const { Component } = SECTIONS.find((x) => x.key === tab) ?? SECTIONS[0]!;
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <AppText variant="muted">{t('profile.intro')}</AppText>
-      {SECTIONS.map(({ key, Component }) => (
-        <View key={key} style={{ gap: 12, marginTop: 8 }}>
-          <AppText variant="heading">{t(`profile.sections.${key}`)}</AppText>
-          <Component values={form.values} errors={form.errors} onChange={form.onChange} />
-        </View>
-      ))}
-      <View accessibilityLiveRegion="polite">
-        {save.isError ? (
-          <AppText variant="error" role="alert">
-            {t('common.errorGeneric')}
-          </AppText>
-        ) : showSaved ? (
-          <AppText variant="muted">{t('profile.saveSuccess')}</AppText>
-        ) : null}
-      </View>
-      <Button
-        label={save.isPending ? t('common.saving') : t('common.save')}
-        onPress={onSave}
-        loading={save.isPending}
+    <Screen
+      kind="stack"
+      footer={
+        <>
+          <View accessibilityLiveRegion="polite">
+            {save.isError ? (
+              <AppText variant="error" role="alert" center style={styles.status}>
+                {t('common.errorGeneric')}
+              </AppText>
+            ) : showSaved ? (
+              <AppText variant="caption" tone="success" center style={styles.status}>
+                {t('profile.saveSuccess')}
+              </AppText>
+            ) : null}
+          </View>
+          <Button
+            label={save.isPending ? t('common.saving') : t('common.save')}
+            onPress={onSave}
+            loading={save.isPending}
+          />
+        </>
+      }
+    >
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={SECTIONS.map(({ key, fields }) => ({
+          value: key,
+          label: t(`profile.sections.${key}`),
+          alert: fields.some((f) => form.errors[f]),
+        }))}
       />
-      {row.is_demo ? null : (
+      <Appear key={tab}>
+        <Component values={form.values} errors={form.errors} onChange={form.onChange} />
+      </Appear>
+      {row.is_demo || tab !== 'basics' ? null : (
         <Button
+          size="sm"
           testID="delete-niche"
+          icon="trash-outline"
           label={t('brands.delete')}
-          variant="ghost"
+          variant="danger"
           onPress={() => setConfirmDelete(true)}
         />
       )}
@@ -97,3 +119,5 @@ function ProfileForm({ row }: { row: BrandRow }) {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ status: { paddingBottom: 8 } });

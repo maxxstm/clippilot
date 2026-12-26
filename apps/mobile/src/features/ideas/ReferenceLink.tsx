@@ -1,21 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Icon, IconTile } from '@/components/Icon';
+import { platformIcon } from '@/features/platformIcons';
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { openPlatformLink } from './deepLinks';
+import { KpiRow } from './KpiRow';
 import type { IdeaReference } from './model';
-import { kpiLine } from './reel';
+import { kpis } from './reel';
 
-const ICONS = { instagram: 'logo-instagram', tiktok: 'logo-tiktok', youtube: 'logo-youtube' } as const;
+const KNOWN = ['instagram', 'tiktok', 'youtube'] as const;
 
+/** Virales Beispiel: öffnet das Video direkt in der App der Plattform. */
 export function ReferenceLink({ reference }: { reference: IdeaReference }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
-  const platformKey = (reference.platform in ICONS ? reference.platform : 'instagram') as keyof typeof ICONS;
-  const label = t('ideas.openOn', { platform: t(`platforms.${platformKey}`) });
+  const platform = KNOWN.find((p) => p === reference.platform) ?? 'instagram';
+  const label = t('ideas.openOn', { platform: t(`platforms.${platform}`) });
 
   const onPress = () =>
     void openPlatformLink(reference.url, reference.platform, {
@@ -35,46 +39,32 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        { borderColor: colors.border, borderRadius: radius.md, opacity: pressed ? 0.8 : 1 },
+        transition,
+        { borderRadius: radius.md, backgroundColor: pressed ? colors.border : colors.surfaceRaised },
       ]}
     >
-      <View style={[styles.icon, { backgroundColor: `${colors.primary}22`, borderRadius: radius.sm }]}>
-        <Ionicons name={ICONS[platformKey]} size={20} color={colors.primary} accessibilityElementsHidden />
-      </View>
+      <IconTile name={platformIcon(platform)} size={36} />
       <View style={styles.text}>
         {reference.is_source ? (
-          <AppText variant="eyebrow" style={{ color: colors.accentPink }}>
+          <AppText variant="caption" tone="primary">
             {t('ideas.sourceVideo')}
           </AppText>
         ) : null}
-        <AppText variant="label" numberOfLines={1}>
-          {reference.creator_handle ?? t(`platforms.${platformKey}`)}
+        <AppText variant="label" numberOfLines={2}>
+          {reference.title ?? reference.creator_handle ?? t(`platforms.${platform}`)}
         </AppText>
-        {reference.title ? (
-          <AppText variant="muted" numberOfLines={2}>
-            „{reference.title}“
-          </AppText>
+        {reference.title && reference.creator_handle ? (
+          <AppText variant="caption">{reference.creator_handle}</AppText>
         ) : null}
-        {kpiLine(reference) ? <AppText variant="label">{kpiLine(reference)}</AppText> : null}
+        <KpiRow items={kpis(reference)} />
         {reference.why_it_works ? <AppText variant="muted">{reference.why_it_works}</AppText> : null}
-        <AppText variant="muted" style={{ color: colors.primary }}>
-          {label}
-        </AppText>
       </View>
-      <Ionicons
-        name="open-outline"
-        size={18}
-        color={colors.textMuted}
-        accessibilityElementsHidden
-        style={styles.open}
-      />
+      <Icon name="open-outline" size={18} tone="primary" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderWidth: 1, padding: 12, minHeight: 48 },
-  text: { flex: 1, gap: 3 },
-  open: { marginTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14 },
+  text: { flex: 1, gap: 4 },
 });

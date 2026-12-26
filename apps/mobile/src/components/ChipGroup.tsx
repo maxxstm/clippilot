@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 
-type Option<T extends string> = { value: T; label: string };
+type Option<T extends string> = { value: T; label: string; icon?: IconName };
 
 type Props<T extends string> = {
   label: string;
@@ -15,11 +17,14 @@ type Props<T extends string> = {
   error?: string;
 };
 
+/** Auswahl aus kurzen Optionen. Gewählt = warme Fläche mit Akzentrand, damit der Haupt-Knopf das stärkste Element bleibt. */
 export function ChipGroup<T extends string>({ label, options, selected, onToggle, multiple = true, error }: Props<T>) {
   const { colors, radius } = useTheme();
   return (
     <View style={styles.wrap} accessibilityRole={multiple ? undefined : 'radiogroup'} accessibilityLabel={label}>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="label" style={styles.label}>
+        {label}
+      </AppText>
       <View style={styles.row}>
         {options.map((o) => {
           const active = selected.includes(o.value);
@@ -30,16 +35,21 @@ export function ChipGroup<T extends string>({ label, options, selected, onToggle
               aria-checked={active}
               accessibilityLabel={o.label}
               onPress={() => onToggle(o.value)}
-              style={[
+              style={({ pressed }) => [
                 styles.chip,
+                transition,
                 {
                   borderRadius: radius.pill,
                   borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primary : colors.surface,
+                  backgroundColor: active ? colors.primarySoft : colors.surface,
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
                 },
               ]}
             >
-              <Text style={[styles.chipText, { color: active ? colors.onPrimary : colors.text }]}>{o.label}</Text>
+              {o.icon ? <Icon name={o.icon} size={17} tone={active ? 'primary' : 'textMuted'} /> : null}
+              <AppText variant="label" tone={active ? 'primary' : 'text'} style={styles.text}>
+                {o.label}
+              </AppText>
             </Pressable>
           );
         })}
@@ -54,13 +64,16 @@ export function ChipGroup<T extends string>({ label, options, selected, onToggle
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
+  wrap: { gap: 10 },
+  label: { fontSize: 15 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 44,
     paddingHorizontal: 16,
-    justifyContent: 'center',
-    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderWidth: 1,
   },
-  chipText: { fontSize: 15, fontWeight: '500' },
+  text: { fontSize: 15 },
 });

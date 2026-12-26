@@ -40,6 +40,13 @@ async function mockBackend(page: Page, b: Backend) {
   });
 }
 
+/** Eine Anleitung zeigt immer nur die aktuelle Anweisung. */
+async function finishGuide(page: Page) {
+  const done = page.getByRole('button', { name: 'Erledigt, weiter' });
+  while (!(await done.isVisible())) await page.getByRole('button', { name: 'Gemacht' }).click();
+  await done.click();
+}
+
 test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto', async ({ page, request }) => {
   const b: Backend = { admin: true, secrets: [], accounts: [], calls: [] };
   await mockBackend(page, b);
@@ -51,9 +58,9 @@ test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto'
   await page.getByTestId('connect-tiktok').click();
 
   await expect(page.getByRole('heading', { name: 'Zugang bei TikTok anlegen' })).toBeVisible();
-  await page.getByRole('button', { name: 'Erledigt, weiter' }).click();
+  await finishGuide(page);
   await expect(page.getByText('/functions/v1/social-connect')).toBeVisible();
-  await page.getByRole('button', { name: 'Erledigt, weiter' }).click();
+  await finishGuide(page);
 
   // Falsches Secret: verständlicher Fehler, nichts gespeichert
   await page.getByLabel('Client key').fill('mein-key');

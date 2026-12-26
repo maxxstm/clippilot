@@ -1,12 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Icon } from '@/components/Icon';
 import { useIsAdmin } from '@/features/settings/api';
 import { requireSupabase } from '@/lib/supabase';
+import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { useProfile } from './api';
@@ -43,8 +44,12 @@ export function BrandSwitcher() {
 
   return (
     <View style={styles.section} testID="brand-switcher">
-      <AppText variant="heading">{t('brands.title')}</AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.bleed}
+        contentContainerStyle={styles.row}
+      >
         {(brands.data ?? []).map((b) => {
           const isActive = b.id === active?.id;
           return (
@@ -57,25 +62,25 @@ export function BrandSwitcher() {
                 isActive ? `${b.name}, ${t('brands.active')}` : t('brands.switchTo', { name: b.name })
               }
               onPress={() => (isActive ? router.push('/profile') : setActive.mutate(b.id))}
-              style={[
+              style={({ pressed }) => [
                 styles.brand,
+                transition,
                 {
                   borderRadius: radius.lg,
-                  borderColor: isActive ? colors.primary : colors.border,
-                  backgroundColor: isActive ? colors.surfaceRaised : colors.surface,
+                  borderColor: isActive ? colors.primary : 'transparent',
+                  backgroundColor: isActive ? colors.primarySoft : colors.surface,
+                  opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <View style={[styles.avatar, { backgroundColor: isActive ? colors.primary : colors.border }]}>
-                <AppText style={{ color: isActive ? colors.onPrimary : colors.text, fontWeight: '800', fontSize: 20 }}>
+              <View style={styles.brandHead}>
+                <AppText variant="title" tone={isActive ? 'primary' : 'textMuted'}>
                   {b.name.slice(0, 1).toUpperCase()}
                 </AppText>
+                {isActive ? <Icon name="checkmark-circle" size={20} tone="primary" /> : null}
               </View>
               <AppText variant="label" numberOfLines={2}>
                 {b.name}
-              </AppText>
-              <AppText variant="muted" numberOfLines={1}>
-                {isActive ? t('brands.active') : b.niche}
               </AppText>
             </Pressable>
           );
@@ -90,18 +95,21 @@ export function BrandSwitcher() {
           style={({ pressed }) => [
             styles.brand,
             styles.add,
-            { borderRadius: radius.lg, borderColor: colors.border, opacity: !canAdd ? 0.5 : pressed ? 0.8 : 1 },
+            transition,
+            {
+              borderRadius: radius.lg,
+              borderColor: colors.borderStrong,
+              opacity: !canAdd ? 0.5 : pressed ? 0.8 : 1,
+            },
           ]}
         >
-          <View style={[styles.avatar, { backgroundColor: `${colors.primary}22` }]}>
-            <Ionicons name="add" size={24} color={colors.primary} accessible={false} />
-          </View>
+          <Icon name="add" size={26} tone="primary" />
           <AppText variant="label" numberOfLines={2}>
             {t('brands.add')}
           </AppText>
         </Pressable>
       </ScrollView>
-      <AppText variant="muted">
+      <AppText variant="caption">
         {isAdmin.data
           ? t('brands.planUnlimited', { plan: plan?.name ?? '' })
           : t('brands.plan', { plan: plan?.name ?? '', used, max: maxBrands })}
@@ -112,8 +120,9 @@ export function BrandSwitcher() {
 
 const styles = StyleSheet.create({
   section: { gap: 12 },
-  row: { gap: 12, paddingVertical: 2 },
-  brand: { width: 164, borderWidth: 1.5, padding: 14, gap: 6 },
-  add: { borderStyle: 'dashed', justifyContent: 'center' },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  bleed: { marginHorizontal: -20 },
+  row: { gap: 10, paddingHorizontal: 20 },
+  brand: { width: 168, minHeight: 116, borderWidth: 1, padding: 16, gap: 8, justifyContent: 'space-between' },
+  brandHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  add: { borderStyle: 'dashed', width: 140 },
 });

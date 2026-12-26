@@ -1,27 +1,35 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Icon } from '@/components/Icon';
+import { List, ListRow } from '@/components/List';
+import { PageHead } from '@/components/PageHead';
+import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
-import { ErrorState, LoadingState } from '@/components/StateViews';
+import { ListSkeleton } from '@/components/Skeleton';
+import { ErrorState } from '@/components/StateViews';
 import { useConnectionState, useDisconnectAccount } from '@/features/connect/api';
 import { POST_PLATFORMS, type ConnectTarget, type PostPlatform } from '@/features/connect/steps';
-import { Notice, Pill, PLATFORM_ICONS, PlatformRow, StatusIcon } from '@/features/connect/ui';
-import { useTheme } from '@/theme/useTheme';
+import { platformIcon } from '@/features/platformIcons';
 
 /** Übersicht „Wo willst du posten?“ (D-055): ein Status pro Plattform, ein Tipp startet die Führung. */
 export default function ConnectionsScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const state = useConnectionState();
   const disconnect = useDisconnectAccount();
   const [removing, setRemoving] = useState<PostPlatform | null>(null);
 
-  if (state.isPending) return <LoadingState />;
+  if (state.isPending)
+    return (
+      <Screen kind="stack">
+        <ListSkeleton rows={4} />
+      </Screen>
+    );
   if (state.isError) return <ErrorState onRetry={() => void state.refetch()} />;
 
   const open = (target: ConnectTarget) =>
@@ -30,97 +38,74 @@ export default function ConnectionsScreen() {
   const count = POST_PLATFORMS.filter(isOn).length;
   const next = POST_PLATFORMS.find((p) => !isOn(p));
   const removingAccount = removing ? state.account(removing) : undefined;
+  const connected = <Icon name="checkmark-circle" size={24} tone="success" />;
+  const hasGemini = state.has('gemini_api_key');
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <View style={styles.head}>
-        <AppText variant="title">{t(next ? 'connect.title' : 'connect.titleDone')}</AppText>
-        <AppText variant="muted">
-          {count ? t('connect.progress', { count, total: POST_PLATFORMS.length }) : t('connect.subtitle')}
-        </AppText>
-      </View>
-      {count ? (
-        <View style={[styles.track, { backgroundColor: colors.border }]}>
-          <View
-            style={[
-              styles.fill,
-              { backgroundColor: colors.primary, width: `${(count / POST_PLATFORMS.length) * 100}%` },
-            ]}
+    <Screen
+      kind="stack"
+      footer={
+        next ? (
+          <Button
+            label={t(count ? 'connect.continueWith' : 'connect.startWith', { platform: t(`platforms.${next}`) })}
+            onPress={() => open(next)}
           />
-        </View>
-      ) : null}
+        ) : null
+      }
+    >
+      <PageHead
+        title={t(next ? 'connect.title' : 'connect.titleDone')}
+        body={count ? t('connect.progress', { count, total: POST_PLATFORMS.length }) : t('connect.subtitle')}
+      />
+      {count ? <StepProgress index={count - 1} total={POST_PLATFORMS.length} /> : null}
 
-      <View style={styles.list}>
+      <List>
         {POST_PLATFORMS.map((p) => {
           const account = state.account(p);
           const on = account?.status === 'connected';
           return (
-            <PlatformRow
+            <ListRow
               key={p}
               testID={`connect-${p}`}
-              icon={PLATFORM_ICONS[p]}
+              icon={platformIcon(p)}
               title={t(`platforms.${p}`)}
               subtitle={
                 on ? (account.display_name ?? '') : t(account ? 'connect.status.expired' : 'connect.status.off')
               }
-              done={on}
+              subtitleTone={account && !on ? 'danger' : undefined}
               onPress={() => (on ? setRemoving(p) : open(p))}
-              right={
-                on ? (
-                  <StatusIcon name="checkmark-circle" tone="success" />
-                ) : (
-                  <Pill label={t(account ? 'connect.renew' : 'connect.connect')} />
-                )
-              }
+              right={on ? connected : <Badge tone="primary" label={t(account ? 'connect.renew' : 'connect.connect')} />}
             />
           );
         })}
-        <PlatformRow
+        <ListRow
           testID="connect-snapchat"
-          icon={PLATFORM_ICONS.snapchat}
+          icon={platformIcon('snapchat')}
           title={t('platforms.snapchat')}
           subtitle={t('connect.status.share')}
         />
-      </View>
-      <Notice icon="information-circle-outline" text={t('connect.snapchatHint')} />
+      </List>
 
       {state.isAdmin ? (
-        <View style={styles.list}>
-          <AppText variant="heading">{t('connect.extras')}</AppText>
-          <PlatformRow
+        <List title={t('connect.extras')}>
+          <ListRow
             testID="connect-gemini"
-            icon={PLATFORM_ICONS.gemini}
+            icon={platformIcon('gemini')}
             title="Gemini"
             subtitle={t('connect.geminiUse')}
-            done={state.has('gemini_api_key')}
             onPress={() => open('gemini')}
-            right={
-              state.has('gemini_api_key') ? (
-                <StatusIcon name="checkmark-circle" tone="success" />
-              ) : (
-                <Pill label={t('connect.connect')} />
-              )
-            }
+            right={hasGemini ? connected : <Badge tone="primary" label={t('connect.connect')} />}
           />
-          <PlatformRow
+          <ListRow
             testID="connect-keys"
             icon="options-outline"
             title={t('connect.moreKeys')}
             subtitle={t('connect.moreKeysHint')}
             onPress={() => router.push('/keys' as Href)}
-            right={<StatusIcon name="chevron-forward" tone="textMuted" />}
           />
-        </View>
+        </List>
       ) : null}
-
-      {next ? (
-        <View style={styles.footer}>
-          <Button
-            label={t(count ? 'connect.continueWith' : 'connect.startWith', { platform: t(`platforms.${next}`) })}
-            onPress={() => open(next)}
-          />
-        </View>
-      ) : null}
+      <AppText variant="caption">{t('connect.snapchatHint')}</AppText>
 
       <ConfirmDialog
         visible={!!removingAccount}
@@ -140,11 +125,3 @@ export default function ConnectionsScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  head: { gap: 6 },
-  list: { gap: 10 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
-  footer: { marginTop: 'auto', paddingBottom: 16 },
-});

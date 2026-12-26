@@ -1,11 +1,13 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { glass } from '@/theme/colors';
+import { web } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
 
-/** Einfache Sicherheitsabfrage (funktioniert auch im Web, anders als Alert). */
+/** Sicherheitsabfrage in der Mitte. */
 export function ConfirmDialog({
   visible,
   title,
@@ -28,35 +30,31 @@ export function ConfirmDialog({
   const { colors, radius } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel} accessibilityLabel={cancelLabel}>
-        <Pressable
+      <View style={[styles.backdrop, { backgroundColor: glass.backdrop }, web({ backdropFilter: 'blur(6px)' })]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} aria-hidden tabIndex={-1} />
+        <View
           role="alertdialog"
           aria-modal
           accessibilityLabel={title}
-          onPress={() => undefined}
-          style={[
-            styles.box,
-            { backgroundColor: colors.surfaceRaised, borderColor: colors.border, borderRadius: radius.lg },
-          ]}
+          style={[styles.box, { backgroundColor: colors.surfaceRaised, borderRadius: radius.xl }]}
         >
-          <AppText variant="heading">{title}</AppText>
-          {body ? <AppText variant="muted">{body}</AppText> : null}
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Button variant="secondary" label={cancelLabel} onPress={onCancel} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button label={confirmLabel} onPress={onConfirm} loading={loading} />
-            </View>
+          <View style={styles.text}>
+            <AppText variant="heading">{title}</AppText>
+            {body ? <AppText variant="muted">{body}</AppText> : null}
           </View>
-        </Pressable>
-      </Pressable>
+          <View style={styles.actions}>
+            <Button label={confirmLabel} onPress={onConfirm} loading={loading} />
+            <Button variant="ghost" label={cancelLabel} onPress={onCancel} />
+          </View>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
-  box: { borderWidth: 1, padding: 20, gap: 12, maxWidth: 420, width: '100%', alignSelf: 'center' },
-  row: { flexDirection: 'row', gap: 12, marginTop: 4 },
+  backdrop: { flex: 1, justifyContent: 'center', padding: 20 },
+  box: { padding: 24, paddingBottom: 14, gap: 22, maxWidth: 400, width: '100%', alignSelf: 'center' },
+  text: { gap: 8 },
+  actions: { gap: 4 },
 });

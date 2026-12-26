@@ -4,7 +4,18 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
 
-export function CopyButton({ text, label }: { text: string; label?: string }) {
+/** Kopiert Text und bestätigt es zwei Sekunden lang am Knopf. */
+export function CopyButton({
+  text,
+  label,
+  size,
+  variant = 'secondary',
+}: {
+  text: string;
+  label?: string;
+  size?: 'md' | 'sm';
+  variant?: 'secondary' | 'ghost';
+}) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -16,7 +27,9 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 
   return (
     <Button
-      variant="secondary"
+      variant={variant}
+      size={size}
+      icon={copied ? 'checkmark' : 'copy-outline'}
       label={copied ? t('ideas.copied') : (label ?? t('ideas.copy'))}
       onPress={() => {
         void Clipboard.setStringAsync(text).then(() => setCopied(true));
