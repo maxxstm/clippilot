@@ -44,7 +44,8 @@ type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_
   name: string;
 };
 
-const RETRY_BUDGET_MS = 60_000;
+/** Danach fängt ein Nachhol-Lauf keine weitere Nische an: Eine dauert bis zu 2 Minuten, die Function lebt 150 Sekunden */
+const RETRY_BUDGET_MS = 20_000;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });

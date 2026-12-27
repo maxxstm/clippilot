@@ -83,4 +83,46 @@ describe('askGemini', () => {
     ).rejects.toThrow('503');
     expect(s.models).toEqual(['haupt']);
   });
+
+  describe('langsames Hauptmodell', () => {
+    /** Antwortet nach `ms`, bricht wie fetch ab */
+    const slow = (ms: number, reply: () => Response) => (init: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const timer = setTimeout(() => resolve(reply()), ms);
+        init.signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(init.signal?.reason);
+        });
+      });
+    const run = (replies: Record<string, (init: RequestInit) => Promise<Response>>, aborted: string[] = []) =>
+      askGemini({
+        apiKey: 'k',
+        model: 'haupt',
+        fallbacks: ['ersatz', 'klein'],
+        request: {},
+        parse: (json) => json,
+        hedgeMs: 10,
+        sleep: async () => {},
+        fetchImpl: (url, init) => {
+          const model = /models\/([^:]+):/.exec(url)?.[1] ?? '';
+          init.signal?.addEventListener('abort', () => aborted.push(model));
+          return replies[model]!(init);
+        },
+      });
+
+    it('nimmt die schnellere Antwort eines Ersatzmodells und bricht das Hauptmodell ab', async () => {
+      const aborted: string[] = [];
+      const answer = await run({ haupt: slow(5000, () => ok(1)), ersatz: slow(5, () => ok(2)) }, aborted);
+      expect(answer).toEqual({ value: 2, model: 'ersatz' });
+      expect(aborted).toContain('haupt');
+    });
+
+    it('wartet weiter auf das Hauptmodell, wenn alle Ersatzmodelle überlastet sind', async () => {
+      const busy = slow(1, () => new Response('', { status: 503 }));
+      expect(await run({ haupt: slow(80, () => ok(1)), ersatz: busy, klein: busy })).toEqual({
+        value: 1,
+        model: 'haupt',
+      });
+    });
+  });
 });
