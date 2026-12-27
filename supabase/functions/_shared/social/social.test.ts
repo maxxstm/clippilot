@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { getAppSecret } from '../secrets.ts';
-import { InstagramClient, needsRefresh } from './instagram.ts';
+import { InstagramClient } from './instagram.ts';
 import { safeReturnUrl, signState, verifyState } from './state.ts';
 
 describe('OAuth-State', () => {
@@ -42,30 +42,60 @@ describe('getAppSecret', () => {
 });
 
 describe('InstagramClient', () => {
-  const cfg = { appId: '123', appSecret: 'sec', redirectUri: 'https://x.supabase.co/functions/v1/instagram-oauth' };
+  const cfg = {
+    appId: '123',
+    appSecret: 'sec',
+    configId: '987',
+    redirectUri: 'https://x.supabase.co/functions/v1/social-connect',
+  };
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-  it('baut die Anmelde-URL mit Publish-Berechtigung', () => {
+  it('baut die Anmelde-URL mit Konfiguration statt Berechtigungsliste', () => {
     const u = new URL(new InstagramClient(cfg).authorizeUrl('st'));
-    expect(u.origin + u.pathname).toBe('https://www.instagram.com/oauth/authorize');
-    expect(u.searchParams.get('scope')).toBe('instagram_business_basic,instagram_business_content_publish');
-    expect(u.searchParams.get('state')).toBe('st');
+    expect(u.origin + u.pathname).toBe('https://www.facebook.com/v26.0/dialog/oauth');
+    expect(Object.fromEntries(u.searchParams)).toMatchObject({
+      client_id: '123',
+      config_id: '987',
+      redirect_uri: cfg.redirectUri,
+      response_type: 'code',
+      state: 'st',
+    });
+    expect(u.searchParams.has('scope')).toBe(false);
   });
 
-  it('tauscht Code gegen Langzeit-Token und lädt das Profil', async () => {
-    const calls: string[] = [];
-    const ig = new InstagramClient(cfg, async (url, init) => {
-      calls.push(url);
-      if (url.startsWith('https://api.instagram.com')) {
-        expect(new URLSearchParams(String(init?.body)).get('code')).toBe('abc');
-        return new Response(JSON.stringify({ data: [{ access_token: 'short', user_id: 1, permissions: 'x' }] }));
+  const login = (info: object, accounts: object[]) =>
+    new InstagramClient(cfg, async (raw) => {
+      const url = new URL(raw);
+      expect(url.origin).toBe('https://graph.facebook.com');
+      if (url.pathname.endsWith('/oauth/access_token')) {
+        expect(url.searchParams.get('code')).toBe('abc');
+        expect(url.searchParams.get('redirect_uri')).toBe(cfg.redirectUri);
+        return reply({ access_token: 'tok' });
       }
-      if (url.includes('ig_exchange_token'))
-        return new Response(JSON.stringify({ access_token: 'long', expires_in: 100 }));
-      return new Response(JSON.stringify({ user_id: '1784', username: 'max' }));
+      if (url.pathname.endsWith('/debug_token')) return reply({ data: info });
+      if (url.pathname.endsWith('/me/assigned_instagram_accounts')) return reply({ data: accounts });
+      return reply({ id: url.pathname.split('/').pop(), username: 'ersatz' });
+    }).exchangeCode('abc');
+
+  it('tauscht den Code und findet das freigegebene Konto', async () => {
+    const scopes = ['instagram_basic', 'instagram_content_publish'];
+    expect(await login({ scopes, expires_at: 0 }, [{ id: '1784', username: 'max' }])).toEqual({
+      accessToken: 'tok',
+      expiresAt: null,
+      userId: '1784',
+      username: 'max',
     });
-    const r = await ig.exchangeCode('abc#_');
-    expect(r).toEqual({ accessToken: 'long', expiresIn: 100, userId: '1784', username: 'max' });
-    expect(calls).toHaveLength(3);
+    const granular_scopes = [{ scope: 'instagram_content_publish', target_ids: ['55'] }];
+    expect(await login({ scopes, granular_scopes, expires_at: 1_800_000_000 }, [])).toMatchObject({
+      userId: '55',
+      username: 'ersatz',
+      expiresAt: new Date(1_800_000_000_000),
+    });
+  });
+
+  it('erklärt fehlende Erlaubnis und fehlendes Konto', async () => {
+    await expect(login({ scopes: ['instagram_basic'] }, [])).rejects.toMatchObject({ code: 'missing_permission' });
+    await expect(login({ scopes: ['instagram_content_publish'] }, [])).rejects.toMatchObject({ code: 'no_instagram' });
   });
 
   it('erstellt Reel-Container, prüft Status und veröffentlicht', async () => {
@@ -86,21 +116,10 @@ describe('InstagramClient', () => {
     });
   });
 
-  it('meldet API-Fehler verständlich', async () => {
-    const ig = new InstagramClient(
-      cfg,
-      async () => new Response(JSON.stringify({ error: { message: 'Invalid token' } }), { status: 400 }),
-    );
-    await expect(ig.me('t')).rejects.toThrow('Instagram Profil: Invalid token');
-  });
-});
-
-describe('needsRefresh', () => {
-  const now = new Date('2026-12-15T12:00:00Z');
-  it('erneuert kurz vor Ablauf, aber nicht direkt nach dem Ausstellen', () => {
-    expect(needsRefresh(new Date('2026-12-18T00:00:00Z'), new Date('2026-10-20T00:00:00Z'), now)).toBe(true);
-    expect(needsRefresh(new Date('2027-02-10T00:00:00Z'), new Date('2026-12-10T00:00:00Z'), now)).toBe(false);
-    expect(needsRefresh(new Date('2026-12-18T00:00:00Z'), new Date('2026-12-15T06:00:00Z'), now)).toBe(false);
-    expect(needsRefresh(null, now, now)).toBe(false);
+  it('meldet API-Fehler verständlich und erkennt abgelaufene Anmeldungen', async () => {
+    const failing = (code: number) =>
+      new InstagramClient(cfg, async () => reply({ error: { message: 'Nope', code } }, 400)).containerStatus('c', 't');
+    await expect(failing(100)).rejects.toThrow('Instagram Status: Nope');
+    await expect(failing(190)).rejects.toMatchObject({ code: 'expired' });
   });
 });

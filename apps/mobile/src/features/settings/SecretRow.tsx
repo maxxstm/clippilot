@@ -12,7 +12,12 @@ import { TextField } from '@/components/TextField';
 import { useDeleteAppSecret, useSetAppSecret, type AppSecretName } from './api';
 
 /** Kennungen ohne Geheimnis: im Klartext eingeben, damit man Tippfehler sieht */
-const NOT_SECRET: AppSecretName[] = ['instagram_app_id', 'google_client_id', 'tiktok_client_key'];
+const NOT_SECRET: AppSecretName[] = [
+  'instagram_app_id',
+  'instagram_config_id',
+  'google_client_id',
+  'tiktok_client_key',
+];
 
 /** Ein App-Schlüssel: Status in der Zeile, Feld und Erklärung erst beim Öffnen. */
 export function SecretRow({ name, hint }: { name: AppSecretName; hint: string | undefined }) {

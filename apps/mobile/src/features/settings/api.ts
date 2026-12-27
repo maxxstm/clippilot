@@ -15,6 +15,7 @@ export const APP_SECRET_NAMES = [
   'youtube_api_key',
   'instagram_app_id',
   'instagram_app_secret',
+  'instagram_config_id',
 ] as const;
 export type AppSecretName = (typeof APP_SECRET_NAMES)[number];
 

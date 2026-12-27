@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
@@ -16,26 +17,42 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState, StateIcon } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
 import { errorCode, useConnectionState, useStartConnect, useVerifyAndSaveKeys } from '@/features/connect/api';
+import { loadPlace, savePlace } from '@/features/connect/progress';
 import {
   connectSteps,
   ERROR_LINKS,
   GUIDES,
   isConnectTarget,
   LINKS,
+  metaSecretUrl,
+  parseMetaLoginUrl,
   POST_PLATFORMS,
   toConnectError,
   type ConnectErrorCode,
   type ConnectStep,
   type ConnectTarget,
+  type CopyKey,
+  type GuideItem,
   type GuideStepName,
   type KeyStepName,
   type PostPlatform,
 } from '@/features/connect/steps';
 import { CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
 import { platformIcon } from '@/features/platformIcons';
+import { webAppUrl } from '@/lib/basePath';
 import { envResult } from '@/lib/env';
+import { layout } from '@/theme/tokens';
 
 type State = ReturnType<typeof useConnectionState>;
+
+const redirectUri = envResult.ok ? `${envResult.env.supabaseUrl}/functions/v1/social-connect` : '';
+const copyValue = (key: CopyKey) =>
+  ({
+    redirect: redirectUri,
+    site: webAppUrl('/'),
+    terms: webAppUrl('/nutzung.html'),
+    privacy: webAppUrl('/datenschutz.html'),
+  })[key];
 
 const toOverview = () => router.replace('/connections');
 const toTarget = (target: ConnectTarget) => router.replace(`/connect/${target}` as Href);
@@ -79,59 +96,181 @@ function StepScreen({ frame, action, children }: { frame: Frame; action: ReactNo
 function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
   // Beim Öffnen festhalten: gespeicherte Schlüssel sollen die Schrittzahl nicht mittendrin ändern
   const [steps] = useState(() => connectSteps(target, state.isAdmin, state.has));
-  const [index, setIndex] = useState(0);
+  const [place, setPlace] = useState(() => {
+    const saved = loadPlace(target);
+    return saved && steps.includes(saved.step) ? saved : { step: steps[0] as ConnectStep, item: 0 };
+  });
+  useEffect(() => savePlace(target, place), [target, place]);
+  const index = steps.indexOf(place.step);
+  const setIndex = (i: number) => setPlace({ step: steps[i] as ConnectStep, item: 0 });
   const [problem, setProblem] = useState<ConnectErrorCode | null>(null);
-  const step = steps[index] as ConnectStep;
+  const { step } = place;
 
   if (problem) return <Problem target={target} code={problem} onRetry={() => setProblem(null)} />;
-  const next = () => (index < steps.length - 1 ? setIndex(index + 1) : toOverview());
+  const next = () => {
+    if (index < steps.length - 1) return setIndex(index + 1);
+    savePlace(target, null);
+    toOverview();
+  };
   const frame: Frame = { index, total: steps.length, onBack: index > 0 ? () => setIndex(index - 1) : undefined };
   if (step === 'login') return <Login frame={frame} platform={target as PostPlatform} onProblem={setProblem} />;
   if (step === 'accountType') return <AccountType frame={frame} onNext={next} />;
-  if (isGuide(step)) return <Guide key={step} frame={frame} step={step} onNext={next} />;
+  if (isGuide(step))
+    return (
+      <Guide
+        key={step}
+        frame={frame}
+        step={step}
+        first={steps.find(isGuide) === step}
+        current={Math.min(place.item, GUIDES[step].length - 1)}
+        onSelect={(item) => setPlace({ step, item })}
+        onNext={next}
+      />
+    );
+  if (step === 'metaKeys') return <MetaKeys frame={frame} onNext={next} />;
   return <Keys key={step} frame={frame} step={step} onNext={next} />;
 }
 
 const isGuide = (step: ConnectStep): step is GuideStepName => step in GUIDES;
 
 /** Anleitung für eine Seite außerhalb der App: Link öffnen, Wert kopieren, zurückkommen. */
-function Guide({ frame, step, onNext }: { frame: Frame; step: GuideStepName; onNext: () => void }) {
+function Guide({
+  frame,
+  step,
+  first,
+  current,
+  onSelect,
+  onNext,
+}: {
+  frame: Frame;
+  step: GuideStepName;
+  /** Erste Anleitung der Plattform: Hinweis, dass es am Computer bequemer geht */
+  first: boolean;
+  current: number;
+  onSelect: (item: number) => void;
+  onNext: () => void;
+}) {
   const { t, i18n } = useTranslation();
-  const [current, setCurrent] = useState(0);
-  const redirect = envResult.ok ? `${envResult.env.supabaseUrl}/functions/v1/social-connect` : '';
+  const { width } = useWindowDimensions();
   const text = (key: string) => t(`connect.guides.${step}.${key}` as 'connect.guides.metaApp.title');
-  const guide: readonly { link?: keyof typeof LINKS; copy?: boolean }[] = GUIDES[step];
+  const guide: readonly GuideItem[] = GUIDES[step];
   const last = current === guide.length - 1;
   return (
     <StepScreen
-      frame={{ ...frame, onBack: current > 0 ? () => setCurrent(current - 1) : frame.onBack }}
+      frame={{ ...frame, onBack: current > 0 ? () => onSelect(current - 1) : frame.onBack }}
       action={
         <Button
           label={t(last ? 'connect.doneNext' : 'connect.nextHint')}
-          onPress={() => (last ? onNext() : setCurrent(current + 1))}
+          onPress={() => (last ? onNext() : onSelect(current + 1))}
         />
       }
     >
       <PageHead title={text('title')} body={text('body')} />
       <Instructions
         current={current}
-        onSelect={setCurrent}
+        onSelect={onSelect}
         items={guide.map((item, i) => ({
           title: text(`s${i + 1}`),
           body: text(`s${i + 1}Body`),
           content: item.copy ? (
-            <CopyValue label={t('connect.copyAddress')} value={redirect} />
+            <>
+              {item.copy.map((key) => (
+                <CopyValue key={key} label={t(`connect.copy.${key}`)} value={copyValue(key)} />
+              ))}
+              {item.appIcon ? (
+                <LinkButton label={t('connect.openIcon')} url={webAppUrl('/icons/icon-1024.png')} />
+              ) : null}
+            </>
           ) : item.link ? (
-            <LinkButton label={t('connect.openPage')} url={LINKS[item.link]} />
+            <LinkButton
+              label={t('connect.openPage')}
+              url={LINKS[item.link]}
+              help={item.link.startsWith('meta') ? t('connect.linkHelp') : undefined}
+            />
           ) : null,
         }))}
       />
+      {first && current === 0 && width < layout.wide ? (
+        <Notice icon="laptop-outline" text={t('connect.desktopHint')} />
+      ) : null}
       {last && i18n.exists(`connect.guides.${step}.note`) ? <Notice text={text('note')} /> : null}
     </StepScreen>
   );
 }
 
-function Keys({ frame, step, onNext }: { frame: Frame; step: KeyStepName | 'geminiKey'; onNext: () => void }) {
+/** Bei Meta reicht die „Login URL“: Sie enthält App-ID und Konfiguration, dazu kommt nur noch der Geheimcode. */
+function MetaKeys({ frame, onNext }: { frame: Frame; onNext: () => void }) {
+  const { t } = useTranslation();
+  const save = useVerifyAndSaveKeys();
+  const [loginUrl, setLoginUrl] = useState('');
+  const [secret, setSecret] = useState('');
+  const login = parseMetaLoginUrl(loginUrl);
+  const wrongRedirect = !!login?.redirectUri && login.redirectUri !== redirectUri;
+  const urlError = !loginUrl
+    ? undefined
+    : !login
+      ? t('connect.metaKeys.urlInvalid')
+      : wrongRedirect
+        ? t('connect.metaKeys.urlRedirect')
+        : undefined;
+  return (
+    <StepScreen
+      frame={frame}
+      action={
+        <Button
+          label={t('connect.checkNext')}
+          onPress={() =>
+            login &&
+            save.mutate({ step: 'metaKeys', id: login.appId, secret, config: login.configId }, { onSuccess: onNext })
+          }
+          loading={save.isPending}
+          disabled={!login || wrongRedirect || !secret}
+        />
+      }
+    >
+      <PageHead title={t('connect.metaKeys.title')} body={t('connect.metaKeys.body')} />
+      <Card>
+        <KeyField
+          label={t('connect.metaKeys.id')}
+          value={loginUrl}
+          onChange={setLoginUrl}
+          error={urlError}
+          secret={false}
+        />
+        {login && !wrongRedirect ? (
+          <Appear style={styles.list}>
+            <AppText variant="muted">{t('connect.metaKeys.secretHow')}</AppText>
+            <LinkButton
+              label={t('connect.metaKeys.secretOpen')}
+              url={metaSecretUrl(login.appId)}
+              help={t('connect.linkHelp')}
+            />
+          </Appear>
+        ) : null}
+        <KeyField
+          label={t('connect.metaKeys.secret')}
+          value={secret}
+          onChange={(v) => {
+            save.reset();
+            setSecret(v);
+          }}
+          error={save.isError ? t(`connect.errors.${errorCode(save.error)}`) : undefined}
+        />
+      </Card>
+      <Notice icon="lock-closed-outline" text={t('connect.keyNote')} />
+    </StepScreen>
+  );
+}
+
+function Keys({
+  frame,
+  step,
+  onNext,
+}: {
+  frame: Frame;
+  step: Exclude<KeyStepName, 'metaKeys'> | 'geminiKey';
+  onNext: () => void;
+}) {
   const { t } = useTranslation();
   const save = useVerifyAndSaveKeys();
   const [id, setId] = useState('');
@@ -257,6 +396,8 @@ function Login({
 }) {
   const { t } = useTranslation();
   const start = useStartConnect();
+  const [leaving, setLeaving] = useState(false);
+  const [copying, setCopying] = useState<'busy' | 'done' | null>(null);
   const name = t(`platforms.${platform}`);
   return (
     <StepScreen
@@ -267,10 +408,37 @@ function Login({
           <Button
             icon={platformIcon(platform)}
             label={t('connect.login.go', { platform: name })}
-            onPress={() => start.mutate(platform, { onError: (err) => onProblem(errorCode(err)) })}
-            loading={start.isPending || start.isSuccess}
+            onPress={() =>
+              start.mutate(platform, {
+                onSuccess: (url) => {
+                  setLeaving(true);
+                  window.location.assign(url);
+                },
+                onError: (err) => onProblem(errorCode(err)),
+              })
+            }
+            loading={leaving || (start.isPending && !copying)}
             disabled={Platform.OS !== 'web'}
           />
+          {platform === 'instagram' ? (
+            <Button
+              variant="ghost"
+              icon={copying === 'done' ? 'checkmark' : 'copy-outline'}
+              label={t(copying === 'done' ? 'connect.login.linkCopied' : 'connect.login.copyLink')}
+              disabled={leaving || copying === 'busy'}
+              onPress={() => {
+                setCopying('busy');
+                start.mutate(platform, {
+                  onSuccess: (url) =>
+                    void Clipboard.setStringAsync(url).then(
+                      () => setCopying('done'),
+                      () => setCopying(null),
+                    ),
+                  onError: (err) => onProblem(errorCode(err)),
+                });
+              }}
+            />
+          ) : null}
           {frame.onBack ? null : <Button variant="ghost" label={t('connect.later')} onPress={toOverview} />}
         </>
       }
@@ -287,13 +455,14 @@ function Login({
           </View>
         ))}
       </Card>
-      {platform !== 'instagram' ? <Notice text={t(`connect.login.${platform}Note`)} /> : null}
+      <Notice text={t(`connect.login.${platform}Note`)} />
     </StepScreen>
   );
 }
 
 function Success({ target, state }: { target: ConnectTarget; state: State }) {
   const { t } = useTranslation();
+  useEffect(() => savePlace(target, null), [target]);
   const isOn = (p: PostPlatform) => state.account(p)?.status === 'connected';
   const count = POST_PLATFORMS.filter(isOn).length;
   const next = POST_PLATFORMS.find((p) => !isOn(p));

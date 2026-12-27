@@ -93,17 +93,13 @@ describe('TikTokClient', () => {
 });
 
 describe('InstagramClient.verifyClient', () => {
-  it('lehnt nur falsche Schlüssel ab, nicht den Test-Code', async () => {
-    const run = (error_message: string) =>
-      codeOf(
-        new InstagramClient(
-          { appId: '1', appSecret: 's', redirectUri: 'https://x.test' },
-          fake(() => reply({ error_message }, 400)).fetch,
-        ).verifyClient(),
-      );
-    expect(await run('Error validating client secret.')).toBe('invalid_key');
-    expect(await run('Invalid platform app')).toBe('invalid_key');
-    expect(await run('Invalid authorization code')).toBe('ok');
+  it('unterscheidet falsche Schlüssel von Störungen bei Meta', async () => {
+    const cfg = { appId: '1', appSecret: 's', configId: '2', redirectUri: 'https://x.test' };
+    const run = (status: number) =>
+      codeOf(new InstagramClient(cfg, fake(() => reply({}, status)).fetch).verifyClient());
+    expect(await run(200)).toBe('ok');
+    expect(await run(400)).toBe('invalid_key');
+    expect(await run(503)).toBe('failed');
   });
 });
 
