@@ -16,14 +16,14 @@ export function StepNumber({ n, state = 'open' }: { n: number; state?: 'open' | 
         styles.circle,
         transition,
         state === 'open' && { borderWidth: 1.5, borderColor: colors.borderStrong },
-        state === 'active' && { backgroundColor: colors.contrast },
+        state === 'active' && { backgroundColor: colors.primary },
         state === 'done' && { backgroundColor: colors.successSoft },
       ]}
     >
       {state === 'done' ? (
         <Icon name="checkmark" size={17} tone="success" />
       ) : (
-        <AppText variant="caption" tone={state === 'active' ? 'onContrast' : 'textMuted'} style={styles.text}>
+        <AppText variant="caption" tone={state === 'active' ? 'onPrimary' : 'textMuted'} style={styles.text}>
           {n}
         </AppText>
       )}

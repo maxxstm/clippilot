@@ -6,8 +6,8 @@ Begründung: D-056 in `DECISIONS.md`. Quelle aller Werte: `apps/mobile/src/theme
 
 ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle Bühne, auf der Licht zeigt, worauf es ankommt.
 
-- **Königsblau** ist die einzige Aktionsfarbe (D-058). Es steht nur auf dem, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `accent` (heller) für Schrift und Symbole auf Dunkel. Hinweise sind neutral grau.
-- **Drei Tageslichter** gehören zu den drei Ideen des Tages: Königsblau, Abendrot (Rosé), Eislicht (Türkis).
+- **Schwarz, Weiß, Magenta** (D-058): Schwarz trägt die Flächen, Weiß die Schrift, Magenta zeigt, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `highlight` (heller) für Schrift und Symbole auf Dunkel, `accent` (Weiß) für Textknöpfe. Hinweise sind neutral grau.
+- **Drei Lichter** gehören zu den drei Ideen des Tages: Magenta, Graphit, Silber.
 - **Sucher-Ecken** sind das Erkennungszeichen: Logo, App-Symbol, Ideen-Karten, leere Zustände, Erfolg und Fehler.
 
 ## Regeln
@@ -24,7 +24,7 @@ ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle B�
 
 | Bereich  | Datei       | Inhalt                                                                                                |
 | -------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-| Farben   | `colors.ts` | `palette`, `primaryGradient`, `lights` (Tageslichter), `glass`                                        |
+| Farben   | `colors.ts` | `palette`, `primaryGradient`, `lights` (drei Lichter), `glass`                                        |
 | Schrift  | `tokens.ts` | `type`: Funnel Display für Überschriften, Funnel Sans für Text; lokal ausgeliefert (`fonts.ts`)       |
 | Maße     | `tokens.ts` | `spacing`, `radius`, `touch` (48), `layout` (Lesespalte 640, Seitenleiste ab 900, breite Fläche 1040) |
 | Bewegung | `tokens.ts` | `motion`, `transition`; „Bewegung reduzieren“ wird global und in `useReducedMotion` beachtet          |

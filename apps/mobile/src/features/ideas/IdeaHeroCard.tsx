@@ -22,7 +22,7 @@ import { ReelEmbed } from './ReelEmbed';
 /** Seitenverhältnis der Karten im Heute-Tab. */
 export const CARD_RATIO = 1.42;
 
-/** Große Hochkant-Karte im Heute-Tab: Blick durch den Sucher, jede Idee in ihrem Tageslicht. */
+/** Große Hochkant-Karte im Heute-Tab: Blick durch den Sucher, jede Idee in ihrem Licht. */
 export function IdeaHeroCard({
   idea,
   index,
@@ -84,7 +84,7 @@ export function IdeaHeroCard({
         <>
           <ReelBackground video={media.video} poster={media.poster} />
           <LinearGradient
-            colors={['rgba(13,13,19,0.78)', 'rgba(13,13,19,0.12)', 'rgba(13,13,19,0.8)', 'rgba(13,13,19,0.95)']}
+            colors={['rgba(7,7,8,0.78)', 'rgba(7,7,8,0.12)', 'rgba(7,7,8,0.8)', 'rgba(7,7,8,0.95)']}
             locations={[0, 0.27, 0.48, 1]}
             style={StyleSheet.absoluteFill}
           />

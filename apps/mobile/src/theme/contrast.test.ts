@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { lights, palette, actionGradient, type Palette } from './colors';
+import { lights, palette, primaryGradient, type Palette } from './colors';
 import { contrastRatio } from './contrast';
 
 const surfaces = ['background', 'surface', 'surfaceRaised'] as const;
 const pairs: [keyof Palette, keyof Palette][] = [
-  ...(['text', 'textMuted', 'accent', 'danger', 'success', 'info'] as const).flatMap((fg) =>
+  ...(['text', 'textMuted', 'highlight', 'danger', 'success', 'info'] as const).flatMap((fg) =>
     surfaces.map((bg): [keyof Palette, keyof Palette] => [fg, bg]),
   ),
   ['onPrimary', 'primary'],
   ['text', 'primarySoft'],
   ['textMuted', 'primarySoft'],
   ['accent', 'primarySoft'],
-  ['contrast', 'primarySoft'],
-  ['contrast', 'surfaceRaised'],
-  ['onContrast', 'contrast'],
+  ['highlight', 'primarySoft'],
   ['danger', 'dangerSoft'],
   ['text', 'dangerSoft'],
   ['success', 'successSoft'],
@@ -28,15 +26,15 @@ describe('Farbpalette (WCAG AA ≥ 4.5:1)', () => {
   });
 
   // Rahmen und Linien: WCAG 1.4.11 verlangt 3:1
-  it.each(surfaces)('Königsblau als Rahmen auf %s', (bg) => {
+  it.each(surfaces)('Magenta als Rahmen auf %s', (bg) => {
     expect(contrastRatio(palette.primary, palette[bg])).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(actionGradient)('Knopfschrift auf Verlauf %s', (stop) => {
-    expect(contrastRatio(palette.onAction, stop)).toBeGreaterThanOrEqual(4.5);
+  it.each(primaryGradient)('Knopfschrift auf Verlauf %s', (stop) => {
+    expect(contrastRatio(palette.onPrimary, stop)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(lights.map((l, i) => [i + 1, l] as const))('Tageslicht %s: Schrift und Akzent auf der Karte', (_n, light) => {
+  it.each(lights.map((l, i) => [i + 1, l] as const))('Licht %s: Schrift und Akzent auf der Karte', (_n, light) => {
     expect(contrastRatio(palette.text, light.scene[0])).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(light.accent, light.scene[0])).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(light.accent, light.scene[1])).toBeGreaterThanOrEqual(4.5);

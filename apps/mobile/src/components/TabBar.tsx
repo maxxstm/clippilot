@@ -49,7 +49,7 @@ export function TabBar({
             web({ transitionProperty: 'background-color', transitionDuration: `${motion.base}ms` }),
           ]}
         >
-          <Icon name={focused ? glyph.active : glyph.icon} size={22} tone={focused ? 'contrast' : 'textMuted'} />
+          <Icon name={focused ? glyph.active : glyph.icon} size={22} tone={focused ? 'highlight' : 'textMuted'} />
         </View>
         <AppText variant="caption" tone={focused ? 'text' : 'textMuted'} style={styles.label}>
           {title}
@@ -61,8 +61,8 @@ export function TabBar({
   if (rail) {
     return (
       <View style={[styles.rail, { borderColor: colors.border, paddingTop: insets.top + 28 }]}>
-        <Viewfinder color={colors.contrast} size={11} stroke={3} round={6} style={styles.mark}>
-          <Icon name="play" size={16} tone="contrast" />
+        <Viewfinder color={colors.primary} size={11} stroke={3} round={6} style={styles.mark}>
+          <Icon name="play" size={16} tone="highlight" />
         </Viewfinder>
         <View role="tablist" style={styles.railTabs}>
           {tabs}

@@ -200,8 +200,8 @@ function WeekGoal() {
           {text}
         </AppText>
         <View style={styles.streak}>
-          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'contrast' : 'textMuted'} />
-          <AppText variant="caption" tone={streak > 0 ? 'contrast' : 'textMuted'}>
+          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'highlight' : 'textMuted'} />
+          <AppText variant="caption" tone={streak > 0 ? 'highlight' : 'textMuted'}>
             {streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}
           </AppText>
         </View>
@@ -211,7 +211,7 @@ function WeekGoal() {
   );
 }
 
-/** Drei Ideen, drei Tageslichter: wischen auf dem Handy, nebeneinander auf breiten Displays. */
+/** Drei Ideen, drei Lichter: wischen auf dem Handy, nebeneinander auf breiten Displays. */
 function Carousel({ ideas, active, onActive }: { ideas: Idea[]; active: number; onActive: (i: number) => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
