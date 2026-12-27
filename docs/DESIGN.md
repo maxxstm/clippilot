@@ -9,7 +9,7 @@ ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle B�
 - **Schwarz, Weiß, Magenta** (D-058): Schwarz trägt die Flächen, Weiß die Schrift, Magenta zeigt, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `highlight` (heller) für Schrift und Symbole auf Dunkel, `primaryMuted` für zweitrangige Knöpfe, `accent` (Weiß) für Verweise. Hinweise sind neutral grau.
 - **Weiß als Fläche** gibt es nur bei Eingabefeldern (`TextField`, D-059): Weiß heißt „hier ausfüllen“.
 - **Drei Lichter** gehören zu den drei Ideen des Tages: Magenta, Graphit, Silber.
-- **Sucher-Ecken** sind das Erkennungszeichen: Logo, App-Symbol, Ideen-Karten, leere Zustände, Erfolg und Fehler.
+- **Sucher-Ecken** sind das Erkennungszeichen: Logo, App-Symbol, leere Zustände, Erfolg und Fehler.
 
 ## Regeln
 
@@ -36,6 +36,7 @@ Kontraste (WCAG AA, 4.5:1) prüft `contrast.test.ts`.
 
 - **Gerüst:** `Screen` (tab, stack, full), `ScreenHeader`, `AppHeader`, `TabBar`, `PageHead`, `Glass`
 - **Inhalt:** `AppText`, `Card`, `List`/`ListRow`, `Icon`/`IconTile`, `Badge`, `Notice`, `Disclosure`, `Viewfinder`, `Logo`
+- **Heute:** `PhoneFrame` (feststehender iPhone-Rahmen mit Magenta-Insel, D-075), Farben `device`. Text steht nie auf dem Reel, sondern darunter.
 - **Eingabe:** `Button`, `IconButton`, `TextField`, `ChipGroup`, `ChoiceRow`, `Segmented`, `Toggle`, `Slider`, `TimeField`
 - **Start:** `Intro` (Startanimation), `FormatPicker`/`FormatSheet` in `features/formats` (Auswahl der Vorlage, D-073). Die Farben `comic` gehören nur zu den Bildern der Vorlage.
 - **Zustand:** `StepProgress`, `ProgressBar`, `StepNumber`, `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState`, `StateIcon`

@@ -77,3 +77,6 @@ export const glass = {
   blur: 'blur(22px) saturate(160%)',
   backdrop: 'rgba(3, 3, 4, 0.7)',
 } as const;
+
+/** iPhone-Rahmen um die Reels auf Heute (D-075): schwarz mit heller Kante, damit er sich von der Bühne abhebt. */
+export const device = { body: '#000000', edge: '#7C7C86', rim: '#26262A', key: '#3A3A40' } as const;

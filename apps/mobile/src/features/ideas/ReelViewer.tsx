@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { Glass } from '@/components/Glass';
 import { Icon } from '@/components/Icon';
 import { platformIcon } from '@/features/platformIcons';
 import { touch } from '@/theme/tokens';
@@ -109,18 +108,6 @@ export function ReelViewer({
   );
 }
 
-/** Hinweis auf der Ideen-Karte, dass ein Tipp zuerst das Reel zeigt. */
-export function ReelHint() {
-  const { t } = useTranslation();
-  const { radius } = useTheme();
-  return (
-    <Glass onImage style={[styles.play, { borderRadius: radius.pill }]}>
-      <Icon name="play" size={20} />
-      <AppText variant="label">{t('ideas.watchReel')}</AppText>
-    </Glass>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
@@ -130,13 +117,4 @@ const styles = StyleSheet.create({
   round: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   stage: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', overflow: 'hidden', backgroundColor: '#000' },
   bottom: { gap: 10, paddingHorizontal: 8, width: '100%', maxWidth: 520, alignSelf: 'center' },
-  play: {
-    flexDirection: 'row',
-    alignSelf: 'flex-start',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: touch,
-    paddingLeft: 14,
-    paddingRight: 18,
-  },
 });
