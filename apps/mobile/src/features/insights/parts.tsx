@@ -7,12 +7,16 @@ import { Icon } from '@/components/Icon';
 import { compactNumber } from '@/features/ideas/reel';
 import { platformIcon } from '@/features/platformIcons';
 import { glass } from '@/theme/colors';
-import { transition } from '@/theme/tokens';
+import { transition, web } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import type { AccountTotal, Entry, Tile } from './model';
 
 const CHART_HEIGHT = 96;
+const blur = web({ backdropFilter: glass.blur });
+
+/** Bis 99.999 genau, darüber gekürzt, damit die Zahl auf die Kachel passt. */
+const shortCount = (n: number, locale: string) => (n < 100_000 ? n.toLocaleString(locale) : compactNumber(n, locale));
 
 /** Hinweis auf der Kachel, wenn auf einer Plattform noch etwas offen oder schiefgegangen ist. */
 function tileState(entries: Entry[]) {
@@ -29,7 +33,7 @@ export function VideoTile({ tile, onPress }: { tile: Tile; onPress: () => void }
   const views =
     tile.views === null
       ? t('insights.noViews')
-      : t('insights.viewsCount', { value: compactNumber(tile.views, i18n.language) });
+      : t('insights.viewsCount', { value: shortCount(tile.views, i18n.language) });
   return (
     <Pressable
       testID="insight-tile"
@@ -51,14 +55,14 @@ export function VideoTile({ tile, onPress }: { tile: Tile; onPress: () => void }
         ) : (
           <Icon name="film-outline" size={28} tone="textMuted" />
         )}
-        <View style={[styles.platforms, { backgroundColor: glass.onImage, borderRadius: radius.pill }]}>
+        <View style={[styles.platforms, blur, { backgroundColor: glass.onImage, borderRadius: radius.pill }]}>
           {platforms.map((p) => (
             <Icon key={p} name={platformIcon(p)} size={15} />
           ))}
         </View>
-        <View style={[styles.views, { backgroundColor: glass.onImage, borderRadius: radius.pill }]}>
+        <View style={[styles.views, blur, { backgroundColor: glass.onImage, borderRadius: radius.pill }]}>
           <Icon name="eye-outline" size={16} />
-          <AppText variant="label">{tile.views === null ? '–' : compactNumber(tile.views, i18n.language)}</AppText>
+          <AppText variant="label">{tile.views === null ? '–' : shortCount(tile.views, i18n.language)}</AppText>
         </View>
       </View>
       <AppText variant="label" numberOfLines={2}>

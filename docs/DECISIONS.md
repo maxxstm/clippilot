@@ -184,3 +184,12 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Reels ohne eigene Kopie: Der Player der Plattform wird auf den Rahmen vergrößert (`embedCover`), damit weder Profilzeile noch weiße Ränder zu sehen sind. Annahme: Instagram zeigt mindestens ein Bild im Format 4:5; mit echtem Instagram im Container nicht prüfbar.
   - `e2e/today.spec.ts` stellt Anmeldung und Datenbank nach und läuft deshalb auch in der CI.
 - **D-076 Mit Vorlage nur ein Setup-Schritt** (Max, 2026-12-27: „nur das, was man jetzt noch individuell anpassen kann“). Ziel, Thema, Zielgruppe, Probleme und Stil legt die Vorlage fest. Abgefragt werden nur Plattformen, Rhythmus und Sprache. „Individuell“ behält alle sechs Schritte. Im Profil bleibt später alles änderbar.
+- **D-078 Insights statt Posten** (Max, 2026-12-27). Der Tab „Posten“ leitete nur weiter. Gepostet wird aus dem Studio, Geplantes steht im Planer, und Insights zeigt, wie die Videos laufen. `/publish` leitet auf `/insights` um, weil die Adresse in verschickten Erinnerungen steht.
+  - `sync-insights` lädt die öffentlichen Videos der verbundenen Konten: beim Öffnen (je Konto höchstens alle zehn Minuten) und per Cron rund alle sechs Stunden. Auch außerhalb von ClipPilot gepostete Videos sind dabei. Das ist nötig, um von Hand geteilte Videos wiederzuerkennen; Max' ausdrückliche Antwort dazu steht noch aus.
+  - Eine Kachel pro Video: ClipPilot-Beiträge erkennt der Server an der ID der Plattform, alles andere an gleichem Text innerhalb von drei Tagen, höchstens ein Video je Plattform. Im Zweifel bleiben es zwei Kacheln, denn falsch addierte Zahlen wären schlimmer (`linkVideos`).
+  - Unbekannt ist nie 0: Fehlt eine Zahl, steht der Grund da. Snapchat gibt keine Zahlen heraus, YouTube nennt in der Data API weder Shares noch Wiedergabezeit.
+  - Instagram braucht zusätzlich „manage_insights“, sonst kommen nur Likes und Kommentare. TikTok braucht `video.list`; die Einrichtung nennt den Scope. Ob ihn die Sandbox freigibt, sagt TikToks Doku nicht, das zeigt erst der echte Test.
+  - Trennt man ein Konto, werden seine geladenen Videos, Zahlen und Vorschaubilder gelöscht.
+  - Verlauf: ein Stand pro Tag und Video (`social_video_days`), die Balken zeigen den Zuwachs. Insights gilt über alle Nischen, weil Konten keiner Nische gehören.
+  - Zugriffstoken holt jetzt `_shared/social/access.ts` für Posten und Insights gemeinsam.
+  - Eigener Code ohne neue Pakete. Mit echten Konten noch nicht geprüft.
