@@ -30,6 +30,7 @@ import {
   useFirstIdeaIntro,
   useGenerateIdeas,
   useIdeaProjects,
+  useMissingCovers,
   usePostingStats,
   useTodayIdeas,
 } from '@/features/ideas/api';
@@ -69,6 +70,8 @@ export default function TodayScreen() {
 
   const daily = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'daily'), [ideas.data]);
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
+
+  useMissingCovers(daily);
 
   // Noch keine Tagesideen (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
   useEffect(() => {

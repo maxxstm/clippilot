@@ -1,7 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
@@ -27,6 +27,23 @@ import { platformIcon } from '@/features/platformIcons';
 import { lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+/** Quelle des Kartenmotivs. Pexels verlangt einen Link auf die Bildbank (D-060). */
+function CoverCredit({ credit }: { credit: string }) {
+  if (!credit.endsWith('Pexels')) return <AppText variant="caption">{credit}</AppText>;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={credit}
+      onPress={() => void Linking.openURL('https://www.pexels.com')}
+      style={styles.credit}
+    >
+      <AppText variant="caption" style={styles.underline}>
+        {credit}
+      </AppText>
+    </Pressable>
+  );
+}
 
 /** Idee als geführter Ablauf: Vorbereiten → Drehen → Schneiden → Posten (Plan 2026-12-16). */
 export default function IdeaDetailScreen() {
@@ -120,6 +137,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
             )}
           </Disclosure>
         </View>
+        {idea.cover_credit ? <CoverCredit credit={idea.cover_credit} /> : null}
       </>
     ),
     shoot: <AppText variant="muted">{t('ideas.shootBody')}</AppText>,
@@ -259,6 +277,8 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  credit: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  underline: { textDecorationLine: 'underline' },
   head: { gap: 14 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   steps: { gap: 4, marginHorizontal: -4 },

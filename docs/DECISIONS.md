@@ -114,3 +114,8 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die drei Ideen unterscheiden sich durch Magenta, Graphit und Silber. App-Symbol und öffentliche Seiten sind angepasst.
 - **D-059 Weiß heißt „hier ausfüllen“** (Max, 2026-12-27). Zwischenstand mit weißen Karten, Listen und weißer Navigation war zu unruhig. Weiß sind nur noch Eingabefelder, alles andere bleibt dunkel. Auswahl per Tippen (Chips, Zeilen, Schalter) ist kein Ausfüllen und bleibt dunkel mit Magenta.
   - Alle Textknöpfe sind magenta: gefüllt für die Hauptaktion, dunkles Magenta für zweitrangige, helles Magenta als Schrift. Ausnahmen: Löschen (rot) und runde Symbolknöpfe (grau).
+- **D-060 Echte Motive auf jeder Heute-Karte** (Max, 2026-12-27; ergänzt D-050). Die Karten blieben einfarbig, weil die Bildsuche den ganzen deutschen Nischen-Text verwendete.
+  - `visualQueries` übersetzt die Nische in kurze englische Szenen je Thema, verschieden pro Karte und Tag; das Motiv der KI (`visualQuery`) hat Vorrang. Kein Motiv erscheint am selben Tag doppelt, nicht ladbare Treffer werden übersprungen.
+  - Reihenfolge: Pexels-Loop (kostenloser Schlüssel), sonst gemeinfreies Foto (CC0/PDM) von Openverse. Lizenzen mit Bearbeitungsverbot oder Weitergabepflicht sind raus, weil die Karte zuschneidet und die App verkauft werden soll.
+  - Fehlen Motive, lädt „Heute“ sie im Hintergrund nach. Pexels wird auf der Karte genannt und im Idee-Detail verlinkt.
+  - Loops fremder Reels (D-049) brauchen weiterhin einen Apify-Schlüssel. Vor dem Verkauf an Kunden entfernen oder Rechte klären.

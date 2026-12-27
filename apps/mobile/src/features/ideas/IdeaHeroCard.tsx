@@ -84,8 +84,8 @@ export function IdeaHeroCard({
         <>
           <ReelBackground video={media.video} poster={media.poster} />
           <LinearGradient
-            colors={['rgba(7,7,8,0.78)', 'rgba(7,7,8,0.12)', 'rgba(7,7,8,0.8)', 'rgba(7,7,8,0.95)']}
-            locations={[0, 0.27, 0.48, 1]}
+            colors={['rgba(7,7,8,0.72)', 'rgba(7,7,8,0.14)', 'rgba(7,7,8,0.2)', 'rgba(7,7,8,0.74)', 'rgba(7,7,8,0.95)']}
+            locations={[0, 0.22, 0.32, 0.55, 1]}
             style={StyleSheet.absoluteFill}
           />
         </>
@@ -121,7 +121,11 @@ export function IdeaHeroCard({
         )}
         <View style={styles.bottom}>
           {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
-          <AppText variant="title" numberOfLines={reel ? 3 : 4} style={dismissed && styles.strike}>
+          <AppText
+            variant="title"
+            numberOfLines={reel ? 3 : 4}
+            style={[media && styles.onMedia, dismissed && styles.strike]}
+          >
             {idea.title}
           </AppText>
           {reel ? null : (
@@ -155,6 +159,8 @@ const styles = StyleSheet.create({
   time: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 6 },
   bottom: { gap: 10 },
   hook: { opacity: 0.92 },
+  // Helle Motive: Schrift bleibt auch über weißen Stellen lesbar
+  onMedia: { textShadowColor: 'rgba(7, 7, 8, 0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 14 },
   strike: { textDecorationLine: 'line-through' },
   progress: { gap: 9, marginTop: 8 },
   credit: { fontSize: 12 },

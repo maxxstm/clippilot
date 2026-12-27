@@ -1,5 +1,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useEffect, useRef } from 'react';
+
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useActiveBrandId } from '@/features/profile/api';
 import { requireSupabase } from '@/lib/supabase';
@@ -7,6 +9,7 @@ import { requireSupabase } from '@/lib/supabase';
 import { berlinDate } from './date';
 import type { Idea, IdeaStatus } from './model';
 import { postingStats, type IdeaProject } from './progress';
+import { sourceMedia } from './reel';
 
 const SELECT =
   '*, idea_references(id, url, platform, creator_handle, why_it_works, is_source, title, view_count, like_count, comment_count, share_count, video_url, thumbnail_url)';
@@ -69,6 +72,26 @@ export function useGenerateIdeas() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['ideas'] }),
   });
+}
+
+/**
+ * Tagesideen ohne Bild oder Video einmal pro App-Start nachrüsten lassen (D-060), ohne die Karten zu blockieren.
+ * Nicht für Ideen mit Vorlagen-Video, die haben ihr Motiv schon.
+ */
+export function useMissingCovers(ideas: Idea[]) {
+  const queryClient = useQueryClient();
+  const asked = useRef('');
+  const missing = ideas.filter((i) => !i.cover_image_url && !i.cover_video_url && !sourceMedia(i.idea_references));
+  const key = missing.map((i) => i.id).join();
+  useEffect(() => {
+    if (!key || asked.current === key) return;
+    asked.current = key;
+    void requireSupabase()
+      .functions.invoke<{ covers?: number }>('generate-daily-ideas', { body: {} })
+      .then(({ data }) => (data?.covers ? queryClient.invalidateQueries({ queryKey: ['ideas'] }) : undefined))
+      // Ohne Bild bleibt die farbige Karte, das ist kein Fehler für den Nutzer
+      .catch(() => undefined);
+  }, [key, queryClient]);
 }
 
 export function useSetIdeaStatus() {

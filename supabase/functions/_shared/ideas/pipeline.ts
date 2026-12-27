@@ -1,6 +1,7 @@
 import { generateWithFallback } from './factory.ts';
 import { mirrorReelMedia, type MediaStore, type MirroredMedia } from './reelMedia.ts';
 import type { VisualSource } from './nicheVisual.ts';
+import { visualQueries } from './visualQueries.ts';
 import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralReference, ViralSource } from './types.ts';
 
 /** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
@@ -169,6 +170,7 @@ export async function generateForUser(
   const sourced = references.some((r) => r.views != null || r.transcript);
   const sourceMedia: (MirroredMedia | undefined)[] = [];
   const covers: (Cover | null)[] = [];
+  const used = new Set<string>();
   for (const [pos, idea] of ideas.entries()) {
     const ref = sourced ? references[pos] : undefined;
     const media =
@@ -180,7 +182,12 @@ export async function generateForUser(
     covers.push(
       hasMedia
         ? null
-        : await findCover(deps, idea.visualQuery || profile.niche, `${row.brand_id}/${date}-${pos + 1}-cover`),
+        : await findCover(
+            deps,
+            visualQueries({ visualQuery: idea.visualQuery, niche: profile.niche, date, position: pos }),
+            `${row.brand_id}/${date}-${pos + 1}-cover`,
+            used,
+          ),
     );
   }
 
@@ -279,7 +286,13 @@ export async function generateCustomIdea(
 
 export type Cover = { videoUrl: string | null; imageUrl: string | null; credit: string };
 
-/** Sucht ein Ersatz-Bild/-Video zur Idee und spiegelt es in den eigenen Speicher (D-050). Fehler → null. */
+/** So viele Treffer pro Suchbegriff werden versucht, falls sich eine Datei nicht laden lässt. */
+const COVER_TRIES = 3;
+
+/**
+ * Sucht ein Ersatz-Bild/-Video zur Idee und spiegelt es in den eigenen Speicher (D-050). `used` verhindert,
+ * dass mehrere Karten dasselbe Motiv zeigen. Fehler → null.
+ */
 export async function findCover(
   deps: {
     visuals?: VisualSource;
@@ -287,33 +300,38 @@ export async function findCover(
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
     log?: (msg: string) => void;
   },
-  query: string,
+  queries: string[],
   key: string,
+  used: Set<string> = new Set(),
 ): Promise<Cover | null> {
-  if (!deps.visuals || !query.trim()) return null;
+  if (!deps.visuals) return null;
   try {
-    const hit = await deps.visuals.find(query);
-    if (!hit) return null;
-    if (!deps.media) return { videoUrl: hit.videoUrl, imageUrl: hit.imageUrl, credit: hit.credit };
-    const copy = await mirrorReelMedia(
-      {
-        url: key,
-        platform: 'instagram',
-        creatorHandle: null,
-        notes: null,
-        videoUrl: hit.videoUrl,
-        thumbnailUrl: hit.imageUrl,
-      },
-      key,
-      deps.media,
-      deps.fetchImpl,
-    );
-    if (!copy.videoUrl && !copy.thumbnailUrl) return null;
-    return { videoUrl: copy.videoUrl, imageUrl: copy.thumbnailUrl, credit: hit.credit };
+    for (const query of queries) {
+      const hits = (await deps.visuals.find(query)).filter((h) => !used.has(h.videoUrl ?? h.imageUrl ?? ''));
+      for (const hit of hits.slice(0, COVER_TRIES)) {
+        used.add(hit.videoUrl ?? hit.imageUrl ?? '');
+        if (!deps.media) return { videoUrl: hit.videoUrl, imageUrl: hit.imageUrl, credit: hit.credit };
+        const copy = await mirrorReelMedia(
+          {
+            url: key,
+            platform: 'instagram',
+            creatorHandle: null,
+            notes: null,
+            videoUrl: hit.videoUrl,
+            thumbnailUrl: hit.imageUrl,
+          },
+          key,
+          deps.media,
+          deps.fetchImpl,
+        );
+        if (copy.videoUrl || copy.thumbnailUrl)
+          return { videoUrl: copy.videoUrl, imageUrl: copy.thumbnailUrl, credit: hit.credit };
+      }
+    }
   } catch (err) {
     deps.log?.(`Ersatz-Bild fehlgeschlagen: ${String(err)}`);
-    return null;
   }
+  return null;
 }
 
 /** Ideen ohne Bild nachträglich ausstatten (z. B. Demo-Nische, ältere Ideen). */
@@ -323,9 +341,16 @@ export async function fillMissingCovers(
   niche: string,
 ): Promise<number> {
   let filled = 0;
-  for (const idea of ideas) {
+  const used = new Set<string>();
+  for (const [i, idea] of ideas.entries()) {
     const key = `${idea.brand_id}/${idea.idea_date}-${idea.position ?? `c-${idea.id.slice(0, 8)}`}-cover`;
-    const cover = await findCover(deps, idea.visual_query || niche, key);
+    const queries = visualQueries({
+      visualQuery: idea.visual_query,
+      niche,
+      date: idea.idea_date,
+      position: idea.position ? idea.position - 1 : i,
+    });
+    const cover = await findCover(deps, queries, key, used);
     if (!cover) continue;
     await deps.setCover(idea.id, cover);
     filled++;
