@@ -41,7 +41,7 @@ export function Button({
   const lit = variant === 'primary' && !disabled;
   const fg = disabled
     ? colors.textMuted
-    : { primary: colors.onContrast, secondary: colors.text, ghost: colors.accent, danger: colors.danger }[variant];
+    : { primary: colors.onAction, secondary: colors.text, ghost: colors.accent, danger: colors.danger }[variant];
   const flat = variant === 'secondary' || (variant === 'primary' && !!disabled);
   const small = size === 'sm';
   return (

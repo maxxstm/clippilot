@@ -33,7 +33,7 @@ describe('Farbpalette (WCAG AA ≥ 4.5:1)', () => {
   });
 
   it.each(actionGradient)('Knopfschrift auf Verlauf %s', (stop) => {
-    expect(contrastRatio(palette.onContrast, stop)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(palette.onAction, stop)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(lights.map((l, i) => [i + 1, l] as const))('Tageslicht %s: Schrift und Akzent auf der Karte', (_n, light) => {
