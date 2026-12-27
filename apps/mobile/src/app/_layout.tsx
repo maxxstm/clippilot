@@ -115,8 +115,12 @@ function Routes({ loading, onboarded, seen }: { loading: boolean; onboarded: boo
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Screen name="auth/callback" />
-      {/* Kündigen und Widerrufen müssen auch ohne Anmeldung erreichbar sein (D-084) */}
-      <Stack.Screen name="contract" />
+      {/*
+        Kündigen und Widerrufen müssen auch ohne Anmeldung erreichbar sein (D-084).
+        Als „contract/index“, weil Expo Router nach dem Anmelden sonst hier landet: Fällt die offene Seite weg, nimmt er
+        die erlaubte Route mit dem kürzesten Namen. Freie Routen brauchen deshalb einen längeren Namen als „onboarding“.
+      */}
+      <Stack.Screen name="contract/index" />
       <Stack.Screen name="+not-found" />
     </Stack>
   );
