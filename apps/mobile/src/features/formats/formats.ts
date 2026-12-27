@@ -15,9 +15,16 @@ type Copy = {
   [Id in keyof (typeof de)['formats']['presets']]: Record<keyof (typeof de)['formats']['presets'][Id], string>;
 };
 
-/** Vorausgefüllte Setup-Antworten. Alles bleibt in den sechs Schritten änderbar. */
-export function presetValues(format: FormatId | null, texts: Copy, language: string): Partial<ProfileFormValues> {
-  if (!format || format === 'custom') return {};
+/**
+ * Setup-Antworten einer Vorlage; undefined bei „Individuell“. Sie legen Thema, Zielgruppe und Stil fest, das Setup
+ * fragt nur noch Plattformen, Rhythmus und Sprache ab (D-076). Später ist im Profil alles änderbar.
+ */
+export function presetValues(
+  format: FormatId | null,
+  texts: Copy,
+  language: string,
+): Partial<ProfileFormValues> | undefined {
+  if (!format || format === 'custom') return undefined;
   const copy = texts[format];
   return {
     displayName: copy.name,
