@@ -13,6 +13,7 @@ import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { ListSkeleton } from '@/components/Skeleton';
 import { ErrorState } from '@/components/StateViews';
+import { AccountSheet } from '@/features/connect/AccountSheet';
 import { useConnectionState, useDisconnectAccount } from '@/features/connect/api';
 import {
   POST_PLATFORMS,
@@ -28,7 +29,8 @@ export default function ConnectionsScreen() {
   const { t } = useTranslation();
   const state = useConnectionState();
   const disconnect = useDisconnectAccount();
-  const [removing, setRemoving] = useState<PostPlatform | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   if (state.isPending)
     return (
@@ -43,7 +45,10 @@ export default function ConnectionsScreen() {
   const isOn = (p: PostPlatform) => state.account(p)?.status === 'connected';
   const count = POST_PLATFORMS.filter(isOn).length;
   const next = POST_PLATFORMS.find((p) => !isOn(p));
-  const removingAccount = removing ? state.account(removing) : undefined;
+  const all = POST_PLATFORMS.flatMap(state.accounts);
+  const selectedAccount = all.find((a) => a.id === selected);
+  const removingAccount = all.find((a) => a.id === removing);
+  const speaks = (l: string | null) => (l ? t(`profile.languages.${l as 'de'}`) : null);
   const connected = <Icon name="checkmark-circle" size={24} tone="success" />;
 
   return (
@@ -65,23 +70,50 @@ export default function ConnectionsScreen() {
       {count ? <StepProgress index={count - 1} total={POST_PLATFORMS.length} /> : null}
 
       <List>
-        {POST_PLATFORMS.map((p) => {
-          const account = state.account(p);
-          const on = account?.status === 'connected';
-          return (
-            <ListRow
-              key={p}
-              testID={`connect-${p}`}
-              icon={platformIcon(p)}
-              title={t(`platforms.${p}`)}
-              subtitle={
-                on ? (account.display_name ?? '') : t(account ? 'connect.status.expired' : 'connect.status.off')
-              }
-              subtitleTone={account && !on ? 'danger' : undefined}
-              onPress={() => (on ? setRemoving(p) : open(p))}
-              right={on ? connected : <Badge tone="primary" label={t(account ? 'connect.renew' : 'connect.connect')} />}
-            />
-          );
+        {POST_PLATFORMS.flatMap((p) => {
+          const accounts = state.accounts(p);
+          if (!accounts.length)
+            return (
+              <ListRow
+                key={p}
+                testID={`connect-${p}`}
+                icon={platformIcon(p)}
+                title={t(`platforms.${p}`)}
+                subtitle={t('connect.status.off')}
+                onPress={() => open(p)}
+                right={<Badge tone="primary" label={t('connect.connect')} />}
+              />
+            );
+          return accounts.map((account, i) => {
+            const on = account.status === 'connected';
+            // Ein einzelnes Konto ohne Sprache gilt für alles; erst bei mehreren muss man wählen
+            const missing = on && accounts.length > 1 && !account.language;
+            const name = account.display_name || t(`platforms.${p}`);
+            return (
+              <ListRow
+                key={account.id}
+                testID={i ? `connect-${p}-${i + 1}` : `connect-${p}`}
+                icon={platformIcon(p)}
+                title={t(`platforms.${p}`)}
+                subtitle={
+                  on
+                    ? [name, missing ? t('connect.assign.missing') : speaks(account.language)]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : `${name} · ${t('connect.status.expired')}`
+                }
+                subtitleTone={!on || missing ? 'danger' : undefined}
+                onPress={() => (on ? setSelected(account.id) : open(p))}
+                right={
+                  on && !missing ? (
+                    connected
+                  ) : (
+                    <Badge tone="primary" label={t(on ? 'connect.assign.action' : 'connect.renew')} />
+                  )
+                }
+              />
+            );
+          });
         })}
         <ListRow
           testID="connect-snapchat"
@@ -115,9 +147,28 @@ export default function ConnectionsScreen() {
       ) : null}
       <AppText variant="caption">{t('connect.snapchatHint')}</AppText>
 
+      {selectedAccount && !removing ? (
+        <AccountSheet
+          key={selectedAccount.id}
+          account={selectedAccount}
+          onClose={() => setSelected(null)}
+          onAddAnother={() => {
+            setSelected(null);
+            open(selectedAccount.platform as PostPlatform);
+          }}
+          onDisconnect={() => {
+            setSelected(null);
+            setRemoving(selectedAccount.id);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         visible={!!removingAccount}
-        title={t('connect.disconnectTitle', { platform: removing ? t(`platforms.${removing}`) : '' })}
+        title={t('connect.disconnectTitle', {
+          platform:
+            removingAccount?.display_name ||
+            t(`platforms.${(removingAccount?.platform ?? 'instagram') as PostPlatform}`),
+        })}
         body={disconnect.isError ? t('common.errorGeneric') : t('connect.disconnectBody')}
         confirmLabel={t('connect.disconnect')}
         cancelLabel={t('common.cancel')}

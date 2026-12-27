@@ -80,6 +80,8 @@ export async function publishToPlatform(p: {
   projectId: string;
   platform: PostPlatform;
   caption: string;
+  accountId: string;
+  aiGenerated: boolean;
 }): Promise<PublishResult> {
   let r = await invokeFunction<PublishResponse>('publish-post', { action: 'create', ...p });
   const postId = r.postId;
@@ -99,13 +101,20 @@ export async function publishToPlatform(p: {
 export function usePlanPosts() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (p: { projectId: string; platforms: PostPlatform[]; caption: string; at: Date }) => {
-      for (const platform of p.platforms)
+    mutationFn: async (p: {
+      projectId: string;
+      targets: { platform: PostPlatform; accountId: string }[];
+      caption: string;
+      aiGenerated: boolean;
+      at: Date;
+    }) => {
+      for (const target of p.targets)
         await invokeFunction('publish-post', {
           action: 'plan',
           projectId: p.projectId,
-          platform,
+          ...target,
           caption: p.caption,
+          aiGenerated: p.aiGenerated,
           at: p.at.toISOString(),
         });
     },

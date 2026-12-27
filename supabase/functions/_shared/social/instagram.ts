@@ -34,10 +34,10 @@ type TokenInfo = {
   expires_at?: number;
   granular_scopes?: { scope: string; target_ids?: string[] }[];
 };
-/** Konto-ID, für die das Posten freigegeben wurde. */
-const publishTarget = (info: TokenInfo) =>
-  info.granular_scopes?.find((g) => g.scope === PUBLISH_SCOPE)?.target_ids?.[0];
-type IgAccount = { id: string; username?: string };
+/** Konto-IDs, für die das Posten freigegeben wurde; leer = Meta macht dazu keine Angabe. */
+const publishTargets = (info: TokenInfo) =>
+  info.granular_scopes?.find((g) => g.scope === PUBLISH_SCOPE)?.target_ids ?? [];
+export type IgAccount = { id: string; username?: string };
 
 async function igJson<T>(res: Response, what: string): Promise<T> {
   const body = (await res.json().catch(() => ({}))) as T & { error?: MetaError };
@@ -97,7 +97,7 @@ export class InstagramClient {
     if (!res.ok) throw new ConnectError('invalid_key');
   }
 
-  /** Code → Token der Business-Integration + das freigegebene Instagram-Konto. */
+  /** Code → Token der Business-Integration + alle dafür freigegebenen Instagram-Konten. */
   async exchangeCode(code: string) {
     const token = await this.get<{ access_token: string }>(
       '/oauth/access_token',
@@ -116,47 +116,58 @@ export class InstagramClient {
       'Berechtigungen',
     );
     if (info.scopes && !info.scopes.includes(PUBLISH_SCOPE)) throw new ConnectError('missing_permission');
-    const account = await this.account(token.access_token, publishTarget(info));
+    const accounts = await this.accounts(token.access_token, publishTargets(info));
     return {
       accessToken: token.access_token,
       // 0 = läuft nicht ab (Standard der Konfiguration)
       expiresAt: info.expires_at ? new Date(info.expires_at * 1000) : null,
-      userId: account.id,
-      username: account.username || 'Instagram',
+      accounts: accounts.map((a) => ({ id: a.id, username: a.username || 'Instagram' })),
     };
   }
 
   /** Meta liefert die Kontenliste gelegentlich leer; dann hilft die Konto-ID aus den Berechtigungen. */
-  private async account(token: string, fallbackId?: string): Promise<IgAccount> {
+  private async accounts(token: string, targets: string[]): Promise<IgAccount[]> {
     const fields = { fields: 'id,username', access_token: token };
     const { data } = await this.get<{ data?: IgAccount[] }>('/me/assigned_instagram_accounts', fields, 'Konto');
-    if (data?.[0]) return data[0];
-    if (!fallbackId) throw new ConnectError('no_instagram');
-    return this.get<IgAccount>(`/${encodeURIComponent(fallbackId)}`, fields, 'Konto');
+    if (data?.length) {
+      const allowed = data.filter((a) => targets.includes(a.id));
+      return allowed.length ? allowed : data;
+    }
+    if (!targets.length) throw new ConnectError('no_instagram');
+    return Promise.all(targets.map((id) => this.get<IgAccount>(`/${encodeURIComponent(id)}`, fields, 'Konto')));
   }
 
-  /** Konto zu einem Token aus dem Meta-Dashboard; prüft mit einem echten Aufruf, ob es posten darf. */
-  private async tokenAccount(token: string, host: IgHost): Promise<IgAccount> {
-    const account =
-      host === 'facebook'
-        ? await this.debug(token).then((info) => this.account(token, publishTarget(info)))
-        : await this.get<{ user_id: string; username?: string }>(
-            '/me',
-            { fields: 'user_id,username', access_token: token },
-            'Konto',
-          ).then((r) => ({ id: String(r.user_id), username: r.username }));
-    await this.get(`/${encodeURIComponent(account.id)}/content_publishing_limit`, { access_token: token }, 'Erlaubnis');
-    return account;
+  /** Alle Konten zu einem Token aus dem Meta-Dashboard. */
+  private async tokenAccounts(token: string, host: IgHost): Promise<IgAccount[]> {
+    if (host === 'facebook') return this.accounts(token, publishTargets(await this.debug(token)));
+    const me = await this.get<{ user_id: string; username?: string }>(
+      '/me',
+      { fields: 'user_id,username', access_token: token },
+      'Konto',
+    );
+    return [{ id: String(me.user_id), username: me.username }];
   }
 
-  /** Eigenes Konto mit einem Token aus „Generate access tokens“ verbinden, ganz ohne Weiterleitung (D-067). */
-  static async connectToken(token: string, fetchImpl: FetchLike = fetch) {
+  /**
+   * Eigenes Konto mit einem Token aus „Generate access tokens“ verbinden, ganz ohne Weiterleitung (D-067).
+   * Gehören mehrere Konten zum Token und ist noch keins gewählt, kommen sie zur Auswahl zurück (D-072).
+   */
+  static async connectToken(token: string, accountId?: string, fetchImpl: FetchLike = fetch) {
     const order: IgHost[] = token.startsWith('IG') ? ['instagram', 'facebook'] : ['facebook', 'instagram'];
     let failure: unknown;
     for (const host of order) {
       const client = new InstagramClient({ appId: '', appSecret: '', configId: '', redirectUri: '' }, fetchImpl, host);
       try {
-        const account = await client.tokenAccount(token, host);
+        const accounts = await client.tokenAccounts(token, host);
+        const account = accountId ? accounts.find((a) => a.id === accountId) : accounts[0];
+        if (!account) throw new ConnectError('no_instagram');
+        if (!accountId && accounts.length > 1) return { choices: accounts };
+        // Echter Aufruf: darf das Token auf diesem Konto posten?
+        await client.get(
+          `/${encodeURIComponent(account.id)}/content_publishing_limit`,
+          { access_token: token },
+          'Erlaubnis',
+        );
         return {
           provider: IG_PROVIDERS[host],
           userId: account.id,
@@ -198,12 +209,23 @@ export class InstagramClient {
     return { accessToken: r.access_token, expiresIn: r.expires_in };
   }
 
-  async createReelContainer(igUserId: string, token: string, videoUrl: string, caption: string) {
+  async createReelContainer(
+    igUserId: string,
+    token: string,
+    reel: { videoUrl: string; caption: string; aiGenerated: boolean },
+  ) {
     const r = await igJson<{ id: string }>(
       await this.fetchImpl(`${this.graph}/${encodeURIComponent(igUserId)}/media`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: true }),
+        body: JSON.stringify({
+          media_type: 'REELS',
+          video_url: reel.videoUrl,
+          caption: reel.caption,
+          share_to_feed: true,
+          // Selbstauskunft gegenüber Instagram, nur setzen, wenn sie zutrifft
+          ...(reel.aiGenerated ? { is_ai_generated: true } : {}),
+        }),
       }),
       'Upload',
     );

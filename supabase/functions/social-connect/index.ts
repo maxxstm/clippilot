@@ -1,7 +1,8 @@
 // Edge Function: Plattformen verbinden (geführter Ablauf, D-055).
 // POST {action:'start', platform, returnTo}  → {url} zum Anmelden
 // POST {action:'verify', service, …}         → Schlüssel beim Anbieter prüfen, bevor die App ihn speichert
-// POST {action:'token', token}               → eigenes Instagram mit einem Token aus dem Meta-Dashboard verbinden (D-067)
+// POST {action:'token', token, accountId?}   → eigenes Instagram mit einem Token aus dem Meta-Dashboard verbinden (D-067);
+//                                              bei mehreren Konten kommt erst {choices} zurück (D-072)
 // POST {action:'disconnect', accountId}      → beim Anbieter abmelden und Konto entfernen
 // GET  (Rücksprung vom Anbieter)             → Konto speichern → zurück in die App
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -27,6 +28,10 @@ const bodySchema = z.union([
     action: z.literal('token'),
     platform: z.literal('instagram'),
     token: z.string().trim().min(40).max(1000),
+    accountId: z
+      .string()
+      .regex(/^\d{1,30}$/)
+      .optional(),
   }),
   z.object({ action: z.literal('disconnect'), accountId: z.uuid() }),
 ]);
@@ -144,12 +149,14 @@ Deno.serve(async (req) => {
         );
       } else {
         const r = await client.instagram(k).exchangeCode(code);
-        await saveAccount(
-          admin,
-          state.uid,
-          { platform: 'instagram', provider: 'instagram_unified', externalId: r.userId, name: r.username },
-          { access: r.accessToken, expiresAt: r.expiresAt },
-        );
+        // Bei Meta wurden genau diese Konten freigegeben; welche Nische welches nutzt, wählt der Nutzer in der App
+        for (const a of r.accounts)
+          await saveAccount(
+            admin,
+            state.uid,
+            { platform: 'instagram', provider: 'instagram_unified', externalId: a.id, name: a.username },
+            { access: r.accessToken, expiresAt: r.expiresAt },
+          );
       }
       return back(state.ret, platform.data);
     } catch (err) {
@@ -199,7 +206,8 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'token') {
-      const r = await InstagramClient.connectToken(body.token);
+      const r = await InstagramClient.connectToken(body.token, body.accountId);
+      if ('choices' in r) return json({ choices: r.choices });
       await saveAccount(
         admin,
         userId,

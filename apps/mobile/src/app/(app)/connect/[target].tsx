@@ -227,6 +227,8 @@ function InstagramToken({ frame, onBack }: { frame: Frame; onBack: () => void })
   const { t } = useTranslation();
   const connect = useConnectToken();
   const [token, setToken] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const choices = connect.data?.choices;
   const mistake = token ? tokenMistake(token) : null;
   const code = connect.isError ? errorCode(connect.error) : null;
   const own = TOKEN_ERRORS.find((c) => c === code);
@@ -245,11 +247,16 @@ function InstagramToken({ frame, onBack }: { frame: Frame; onBack: () => void })
           testID="instagram-connect"
           label={t('connect.instagramToken.save')}
           loading={connect.isPending}
-          disabled={!token || !!mistake}
+          disabled={!token || !!mistake || (!!choices && !chosen)}
           onPress={() =>
-            connect.mutate(token, {
-              onSuccess: () => router.replace('/connect/instagram?result=connected' as Href),
-            })
+            connect.mutate(
+              { token, ...(chosen ? { accountId: chosen } : {}) },
+              {
+                onSuccess: (r) => {
+                  if (!r.choices) router.replace('/connect/instagram?result=connected' as Href);
+                },
+              },
+            )
           }
         />
       }
@@ -261,12 +268,31 @@ function InstagramToken({ frame, onBack }: { frame: Frame; onBack: () => void })
           value={token}
           onChange={(v) => {
             connect.reset();
+            setChosen(null);
             setToken(v);
           }}
           error={error}
         />
         {token && !error ? <Notice tone="success" text={t('connect.instagramToken.looksGood')} /> : null}
       </Card>
+      {choices ? (
+        <View
+          style={styles.list}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('connect.instagramToken.choose')}
+        >
+          <AppText variant="label">{t('connect.instagramToken.choose')}</AppText>
+          {choices.map((a) => (
+            <ChoiceRow
+              key={a.id}
+              icon={platformIcon('instagram')}
+              title={a.username || a.id}
+              selected={chosen === a.id}
+              onPress={() => setChosen(a.id)}
+            />
+          ))}
+        </View>
+      ) : null}
       <Notice icon="lock-closed-outline" text={t('connect.instagramToken.note')} />
     </StepScreen>
   );
