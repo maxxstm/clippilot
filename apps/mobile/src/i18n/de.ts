@@ -59,7 +59,7 @@ export const de = {
   formats: {
     label: 'Vorlage',
     title: 'Was willst du starten?',
-    subtitle: 'Eine Vorlage füllt dein Setup schon aus. Ändern kannst du alles.',
+    subtitle: 'Mit einer Vorlage ist fast alles fertig. Du wählst nur noch, wo und wie oft du postest.',
     sheetBody: 'Mit einer Vorlage starten oder alles selbst festlegen.',
     haveAccount: 'Ich habe schon ein Konto',
     change: '{{name}} gewählt. Ändern',
@@ -99,6 +99,7 @@ export const de = {
     },
   },
   setup: {
+    presetHint: 'Thema, Zielgruppe und Stil bringt die Vorlage mit. Später kannst du im Profil alles ändern.',
     steps: {
       goal: 'Was willst du erreichen?',
       niche: 'Worüber machst du Videos?',

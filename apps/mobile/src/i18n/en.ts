@@ -58,7 +58,7 @@ export const en: Translations = {
   formats: {
     label: 'Template',
     title: 'What do you want to start?',
-    subtitle: 'A template fills in your setup. You can change everything.',
+    subtitle: 'With a template almost everything is done. You only choose where and how often you post.',
     sheetBody: 'Start from a template or decide everything yourself.',
     haveAccount: 'I already have an account',
     change: '{{name}} selected. Change',
@@ -98,6 +98,7 @@ export const en: Translations = {
     },
   },
   setup: {
+    presetHint: 'The template brings topic, audience and style. You can change everything later in your profile.',
     steps: {
       goal: 'What do you want to achieve?',
       niche: 'What are your videos about?',

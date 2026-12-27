@@ -25,34 +25,37 @@ test('ohne Bewegung erscheint nur kurz das Logo', async ({ page }) => {
   await openLogin(page);
 });
 
-test('Vorlage füllt das Setup aus, „Neue Nische“ öffnet das Fenster', async ({ page, request }) => {
+test('Vorlage verkürzt das Setup, „Neue Nische“ öffnet das Fenster', async ({ page, request }) => {
   test.skip(!MAILPIT, 'E2E_MAILPIT_URL nicht gesetzt – lokaler Supabase-Stack nötig');
   await loginWithCode(page, request, `e2e-format-${Date.now()}@example.com`, 'Follow the Money');
   const next = () => page.getByRole('button', { name: 'Weiter', exact: true }).click();
 
-  // Vom ersten Schritt zurück zur Auswahl und wieder vor
-  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
+  // Nur ein Schritt: Plattformen, Rhythmus und Sprache. Zurück führt zur Auswahl.
+  const onlyStep = page.getByRole('heading', { name: 'Wo und wie oft postest du?' });
+  await expect(onlyStep).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ich habe schon einen Text' })).toBeHidden();
   await page.getByRole('button', { name: 'Zurück' }).click();
   await expect(page.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
   await next();
-  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
-  await next();
-  await expect(page.getByLabel('In deinen Worten')).toHaveValue(/Warum Dinge kosten/);
-  await next();
-  await expect(page.getByRole('checkbox', { name: 'Studenten' })).toBeChecked();
-  await next();
-  await expect(page.getByRole('checkbox', { name: 'Alles wird teurer' })).toBeChecked();
-  await next();
-  await expect(page.getByRole('radio', { name: 'Ohne Gesicht' })).toBeChecked();
-  await next();
+  await expect(onlyStep).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Instagram' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Täglich' })).toBeChecked();
+  await page.getByRole('radio', { name: '5× pro Woche' }).click();
   await page.getByRole('button', { name: 'Meine erste Idee erstellen' }).click();
 
   await page.getByRole('tab', { name: 'Profil' }).click();
   await expect(page.getByRole('button', { name: 'Follow the Money, Aktiv' })).toBeVisible();
 
-  // Der Gratis-Tarif erlaubt eine Nische: löschen, dann über das Fenster individuell neu anlegen
+  // Thema, Zielgruppe und Stil kommen aus der Vorlage, der Rhythmus aus der eigenen Wahl
   await page.getByRole('button', { name: 'Nische bearbeiten' }).click();
+  await expect(page.getByLabel('Nische', { exact: true })).toHaveValue(/Warum Dinge kosten/);
+  await page.getByRole('tab', { name: 'Zielgruppe' }).click();
+  await expect(page.getByLabel(/^Schmerzpunkte/)).toHaveValue(/Alles wird teurer/);
+  await page.getByRole('tab', { name: 'Stil' }).click();
+  await expect(page.getByLabel('Videos pro Woche')).toHaveValue('5');
+  await page.getByRole('tab', { name: 'Basis' }).click();
+
+  // Der Gratis-Tarif erlaubt eine Nische: löschen, dann über das Fenster individuell neu anlegen
   await page.getByTestId('delete-niche').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Nische löschen' }).click();
   await page.getByRole('tab', { name: 'Profil' }).click();
@@ -61,9 +64,8 @@ test('Vorlage füllt das Setup aus, „Neue Nische“ öffnet das Fenster', asyn
   await expect(sheet.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
   await sheet.getByRole('radio', { name: 'AI-Hack des Tages' }).click();
   await sheet.getByRole('button', { name: 'Weiter' }).click();
-  await next();
-  await expect(page.getByLabel('In deinen Worten')).toHaveValue(/AI-Trick/);
-  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByText('AI-Hack des Tages')).toBeVisible();
+  await expect(onlyStep).toBeVisible();
   await page.getByRole('button', { name: 'Abbrechen' }).click();
   await page.getByTestId('brand-add').click();
   await sheet.getByRole('radio', { name: 'Individuell' }).click();

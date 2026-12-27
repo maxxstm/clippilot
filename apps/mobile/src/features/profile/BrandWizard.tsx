@@ -50,6 +50,8 @@ import {
 /** Geführtes Setup in 6 Schritten (D-054): fast alles per Tipp, danach sofort die erste Idee. */
 const STEPS = ['goal', 'niche', 'audience', 'pains', 'style', 'platforms'] as const;
 type Step = (typeof STEPS)[number];
+/** Mit Vorlage (D-076) bleibt nur, was jeder selbst entscheidet. Den Rest legt die Vorlage fest. */
+const PRESET_STEPS: readonly Step[] = ['platforms'];
 const STEP_FIELDS: Record<Step, (keyof ProfileFormValues)[]> = {
   goal: ['goal'],
   niche: ['niche'],
@@ -71,7 +73,7 @@ type Props = {
   completeOnboarding?: boolean;
   /** Vorhandene Nische noch einmal durchgehen */
   brand?: BrandRow;
-  /** Vorausgefüllte Antworten einer Vorlage (D-073) */
+  /** Antworten einer Vorlage (D-073); gesetzt = verkürztes Setup */
   preset?: Partial<ProfileFormValues>;
   /** Zurück vor den ersten Schritt */
   onBack?: () => void;
@@ -98,8 +100,9 @@ export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone 
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState(false);
 
-  const step = STEPS[index] ?? 'goal';
-  const isLast = index === STEPS.length - 1;
+  const steps = preset ? PRESET_STEPS : STEPS;
+  const step = steps[index] ?? 'goal';
+  const isLast = index === steps.length - 1;
   const busy = create.isPending || update.isPending;
   const failure = create.error ?? update.error;
 
@@ -109,7 +112,7 @@ export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone 
     const full = form.validate();
     if (!full.ok) {
       // z. B. zu langer importierter Text: zum ersten betroffenen Schritt springen
-      const bad = STEPS.findIndex((s) => STEP_FIELDS[s].some((f) => full.errors[f]));
+      const bad = steps.findIndex((s) => STEP_FIELDS[s].some((f) => full.errors[f]));
       if (bad >= 0) setIndex(bad);
       return;
     }
@@ -155,7 +158,7 @@ export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone 
             onPress={onNext}
             loading={busy}
           />
-          {index === 0 ? (
+          {index === 0 && !preset ? (
             <Button variant="ghost" label={t('setup.import.open')} onPress={() => setImporting(true)} />
           ) : null}
         </>
@@ -169,13 +172,21 @@ export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone 
             onPress={back}
           />
         ) : null}
-        <View style={styles.flex}>
-          <StepProgress index={index} total={STEPS.length} />
-        </View>
-        <AppText variant="caption">{`${index + 1}/${STEPS.length}`}</AppText>
+        {steps.length > 1 ? (
+          <>
+            <View style={styles.flex}>
+              <StepProgress index={index} total={steps.length} />
+            </View>
+            <AppText variant="caption">{`${index + 1}/${steps.length}`}</AppText>
+          </>
+        ) : (
+          <AppText variant="label" tone="textMuted">
+            {preset?.displayName}
+          </AppText>
+        )}
       </View>
       <Appear style={styles.step}>
-        <PageHead title={t(`setup.steps.${step}`)} body={t(`setup.hints.${step}`)} />
+        <PageHead title={t(`setup.steps.${step}`)} body={preset ? t('setup.presetHint') : t(`setup.hints.${step}`)} />
         {imported && index === 0 ? <Notice tone="success" text={t('setup.import.done')} /> : null}
         <StepBody step={step} form={form} />
         {failure ? (
