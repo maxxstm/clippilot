@@ -18,6 +18,7 @@ import {
 } from '../_shared/ideas/trendResearch.ts';
 import { trendTags } from '../_shared/ideas/trendTags.ts';
 import { GeminiTranscriber } from '../_shared/media/transcribe.ts';
+import { takeSnapshot } from '../_shared/profile/store.ts';
 import { pruneReelMedia, reelStore } from '../_shared/reelStore.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 
@@ -176,6 +177,9 @@ Deno.serve(async (req) => {
     await admin.from('trend_reels').delete().eq('brand_id', brand.id).lt('found_on', keep);
     const attached = await attachToday(rows);
     if (geminiKey && rows.length) background(transcribeAll(rows, geminiKey));
+    background(
+      takeSnapshot(admin, { userId: brand.user_id, brandId: brand.id, date, apifyToken, env: (k) => Deno.env.get(k) }),
+    );
     return json({ status, trends: rows.length, attached });
   } catch (err) {
     console.error('Trend-Suche fehlgeschlagen', err);

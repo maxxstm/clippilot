@@ -163,3 +163,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Das Schlüsselpaar entsteht beim ersten Gebrauch und liegt im Vault. Adressen sind auf die Push-Dienste von Google, Apple, Mozilla und Microsoft beschränkt.
   - Der Service Worker speichert nichts zwischen, damit neue Versionen sofort ankommen. iPhone: nur vom Startbildschirm aus.
   - Offen: Zustellung über den echten Push-Dienst, aus der Entwicklungsumgebung nicht erreichbar.
+- **D-071 Bestandsaufnahme der eigenen Profile** (Max, 2026-12-27: Status-quo-Analyse über die aktiven Verbindungen). Nach der Trend-Suche liest `research-trends` höchstens alle 28 Tage pro Nische die eigenen Konten: Instagram (Profil, 20 Reels, bis zu 5 Vorbilder zum Vergleich) und TikTok (12 Videos) über Apify, YouTube kostenlos über die verbundene Anmeldung.
+  - Ergebnis in `agent_runs` (`action = 'profile_snapshot'`), keine neue Tabelle nötig. Nur öffentliche Profildaten und Kanalzahlen, nie Tokens.
+  - Höchstens 0,13 $ pro Lauf, gebucht in `trend_runs` und damit Teil der Monatsgrenze von 4,50 $.
+  - Reichweite pro Follower-Typ, Speicherungen und Profilaufrufe kennt nur Instagram selbst; dafür muss das Konto verbunden sein.
