@@ -60,6 +60,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `social_videos`         | Videos der verbundenen Konten mit Zahlen; `group_id` hält dasselbe Video auf mehreren Plattformen zusammen (D-078); nur service_role schreibt                                           |
 | `social_video_days`     | Aufrufe je Video und Tag für den Verlauf; nur service_role schreibt                                                                                                                     |
 | `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
+| `plan_waitlist`         | Vormerkung für ein Abo (Plan, Zeitraum) pro Nutzer (D-079)                                                                                                                              |
 | `api_keys`              | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
 | `notification_settings` | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
 | `push_subscriptions`    | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                          |
@@ -132,7 +133,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung

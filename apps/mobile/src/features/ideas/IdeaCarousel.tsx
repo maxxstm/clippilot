@@ -227,13 +227,16 @@ function Reel({
         { transform: [{ translateX: offset }], opacity: idea.status === 'dismissed' ? 0.5 : 1 },
       ]}
     >
-      <LinearGradient
-        colors={lightFor(index + 1).scene}
-        locations={[0, 0.55, 1]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.75, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
+      {/* Nur ohne Bild: hinter einem Reel schimmert der Verlauf sonst an den runden Ecken durch */}
+      {media?.poster || embed ? null : (
+        <LinearGradient
+          colors={lightFor(index + 1).scene}
+          locations={[0, 0.55, 1]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.75, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       {media || embed ? (
         <ReelBackground video={media?.video ?? null} poster={media?.poster ?? null} embed={embed} frame={screen} />
       ) : null}

@@ -35,11 +35,7 @@ export function PhoneFrame({
   const corner = Math.round(width * 0.2);
   return (
     <View testID="phone-frame" style={[styles.frame, resize, { width, height, borderRadius: corner }]}>
-      {(['17%', '25%', '36%'] as const).map((top, i) => (
-        <View key={top} style={[styles.key, { left: -4, top, height: i ? '9%' : '5%' }]} />
-      ))}
-      <View style={[styles.key, { right: -4, top: '27%', height: '14%' }]} />
-      <View style={[styles.screen, { borderRadius: corner - BEZEL, backgroundColor: colors.surface }]}>
+      <View style={[styles.screen, { borderRadius: corner - BEZEL }]}>
         {children}
         <View pointerEvents="none" style={styles.islandRow}>
           <View
@@ -61,10 +57,10 @@ const styles = StyleSheet.create({
   frame: {
     padding: BEZEL,
     backgroundColor: device.body,
-    boxShadow: `0 0 0 1.5px ${device.edge}, 0 0 0 3.5px ${device.rim}, 0 14px 30px -14px rgba(0, 0, 0, 0.9)`,
+    boxShadow: `0 0 0 2px ${device.rim}, 0 14px 30px -14px rgba(0, 0, 0, 0.9)`,
   },
-  key: { position: 'absolute', width: 4, borderRadius: 2, backgroundColor: device.key },
-  screen: { flex: 1, overflow: 'hidden' },
+  // Schwarz wie der Rahmen, damit an den runden Ecken nichts Helles durchscheint
+  screen: { flex: 1, overflow: 'hidden', backgroundColor: device.body },
   islandRow: { position: 'absolute', top: 11, left: 0, right: 0, alignItems: 'center' },
   island: { height: 30, minWidth: 88, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   islandText: { fontSize: 14, lineHeight: 18 },

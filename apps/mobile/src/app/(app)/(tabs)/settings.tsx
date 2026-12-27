@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { signOut } from '@/features/auth/authApi';
+import { useProfile } from '@/features/profile/api';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
@@ -26,6 +27,7 @@ export default function SettingsScreen() {
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
   const social = useSocialAccounts();
+  const profile = useProfile();
   const device = useDevice();
   const reminders = useReminderSettings();
 
@@ -61,6 +63,13 @@ export default function SettingsScreen() {
             testID="menu-reminders"
           />
         ) : null}
+        <ListRow
+          icon="diamond-outline"
+          title={t('plans.menu')}
+          subtitle={t(profile.data?.plan === 'free' ? 'plans.menuFree' : 'plans.menuPaid')}
+          onPress={go('/plans' as Href)}
+          testID="menu-plans"
+        />
       </List>
 
       {brand ? (

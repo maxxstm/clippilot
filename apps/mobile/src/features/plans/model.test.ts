@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+
+import { formatPrice, isPaywallDue, localDay, perMonth, perVideo, yearlySaving } from './model';
+
+describe('Preise', () => {
+  it('rechnet das Jahresabo auf den Monat um', () => {
+    expect(perMonth('creator', 'monthly')).toBe(1499);
+    expect(perMonth('creator', 'yearly')).toBe(1000);
+    expect(perMonth('autopilot', 'yearly')).toBe(2667);
+  });
+  it('nennt Ersparnis und Videopreis nie zu günstig', () => {
+    expect(yearlySaving()).toBe(33);
+    expect(perVideo('monthly')).toBe(134);
+    expect(perVideo('yearly')).toBe(89);
+  });
+  it('schreibt Beträge in der Sprache der App', () => {
+    expect(formatPrice(1499, 'de').replace(/\s/g, ' ')).toBe('14,99 €');
+    expect(formatPrice(1499, 'en')).toBe('€14.99');
+  });
+});
+
+describe('Paywall beim Öffnen', () => {
+  const base = { lastShown: null, today: '2026-12-28', plan: 'free', joined: false };
+  it('kommt höchstens einmal am Tag', () => {
+    expect(isPaywallDue(base)).toBe(true);
+    expect(isPaywallDue({ ...base, lastShown: '2026-12-27' })).toBe(true);
+    expect(isPaywallDue({ ...base, lastShown: '2026-12-28' })).toBe(false);
+  });
+  it('stört weder Zahlende noch Leute auf der Warteliste', () => {
+    expect(isPaywallDue({ ...base, plan: 'pro' })).toBe(false);
+    expect(isPaywallDue({ ...base, plan: undefined })).toBe(false);
+    expect(isPaywallDue({ ...base, joined: true })).toBe(false);
+  });
+  it('zählt den Kalendertag auf dem Gerät', () => {
+    expect(localDay(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05');
+  });
+});

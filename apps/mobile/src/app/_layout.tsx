@@ -15,6 +15,8 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { useStart } from '@/features/formats/useStart';
+import { Paywall } from '@/features/plans/Paywall';
+import { usePaywall } from '@/features/plans/usePaywall';
 import { useProfile } from '@/features/profile/api';
 import { isOnboarded } from '@/features/profile/schema';
 import { envResult } from '@/lib/env';
@@ -48,7 +50,7 @@ export default function RootLayout() {
  * - erstes Öffnen ohne Session → Auswahl der Vorlage (D-073)
  * - ohne Session → Login
  * - mit Session, Onboarding offen → Onboarding
- * - sonst → App (Tabs)
+ * - sonst → App (Tabs), beim Öffnen einmal am Tag davor die Abos (D-079)
  */
 function RootNavigator() {
   const { session, isLoading } = useAuth();
@@ -57,7 +59,8 @@ function RootNavigator() {
   const { start, isPending: startPending, save } = useStart();
   const pathname = usePathname();
   // Nur beim normalen Öffnen der App, nicht bei Login-Links, Erinnerungen oder Neuladen einer Unterseite
-  const [intro, setIntro] = useState(() => ['/', '/login', '/welcome'].includes(pathname));
+  const [opened] = useState(() => ['/', '/login', '/welcome'].includes(pathname));
+  const [intro, setIntro] = useState(opened);
 
   const onboarded = isOnboarded(profile.data);
   // Die Auswahl gilt nur bis zum fertigen Setup
@@ -66,11 +69,17 @@ function RootNavigator() {
     if (!startPending && used) save({ seen: true, format: null });
   });
 
+  const paywall = usePaywall(opened);
+
   if (startPending) return null;
-  const loading = isLoading || (Boolean(session) && profile.isPending);
+  const loading = isLoading || (Boolean(session) && profile.isPending) || paywall.isPending;
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Routes loading={loading} onboarded={onboarded} seen={start.seen} />
+      {paywall.visible && !loading ? (
+        <Paywall onClose={paywall.close} />
+      ) : (
+        <Routes loading={loading} onboarded={onboarded} seen={start.seen} />
+      )}
       {intro ? <Intro duration={session ? 1500 : 2600} ready={!loading} onDone={() => setIntro(false)} /> : null}
     </View>
   );

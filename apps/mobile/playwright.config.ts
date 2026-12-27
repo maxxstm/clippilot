@@ -11,6 +11,13 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'de-DE',
+    // Die Abos kommen einmal am Tag beim Öffnen (D-079); nur plans.spec.ts prüft das
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: `http://localhost:${PORT}`, localStorage: [{ name: 'clippilot.paywall', value: '9999-12-31' }] },
+      ],
+    },
     trace: 'retain-on-failure',
     ...(process.env.PLAYWRIGHT_CHROME_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHROME_CHANNEL } : {}),
   },

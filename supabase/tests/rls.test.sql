@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(121);
+select plan(128);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -38,6 +38,28 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.profiles), 1, 'A sieht nur das eigene Profil');
 select is((select count(*)::int from public.daily_ideas), 0, 'A sieht keine Ideen von B');
 select ok((select count(*)::int from public.viral_references where user_id is null) >= 1, 'globale kuratierte Referenzen sind lesbar');
+
+-- Vormerkung für ein Abo (D-079)
+select lives_ok(
+  $$insert into public.plan_waitlist (user_id, plan, billing) values ('00000000-0000-0000-0000-00000000000a', 'autopilot', 'yearly')
+    on conflict (user_id) do update set user_id = excluded.user_id, plan = excluded.plan, billing = excluded.billing$$,
+  'A merkt ein Abo vor');
+select lives_ok(
+  $$insert into public.plan_waitlist (user_id, plan, billing) values ('00000000-0000-0000-0000-00000000000a', 'creator', 'monthly')
+    on conflict (user_id) do update set user_id = excluded.user_id, plan = excluded.plan, billing = excluded.billing$$,
+  'A wechselt die Vormerkung');
+select is((select plan from public.plan_waitlist), 'creator', 'A sieht die eigene Vormerkung');
+select throws_ok(
+  $$insert into public.plan_waitlist (user_id, plan, billing) values ('00000000-0000-0000-0000-00000000000b', 'creator', 'monthly')$$,
+  '42501', null, 'A kann B nichts vormerken');
+select throws_ok(
+  $$update public.plan_waitlist set plan = 'studio' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+  '23514', null, 'unbekannte Abos werden abgelehnt');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.plan_waitlist), 0, 'B sieht die Vormerkung von A nicht');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+delete from public.plan_waitlist;
+select is((select count(*)::int from public.plan_waitlist), 0, 'A löscht die eigene Vormerkung');
 
 update public.profiles set display_name = 'gehackt' where user_id = '00000000-0000-0000-0000-00000000000b';
 select is((select display_name from public.profiles where user_id = '00000000-0000-0000-0000-00000000000b'), null, 'A kann Profil von B nicht ändern');
