@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lights, palette, primaryGradient, type Palette } from './colors';
+import { comic, lights, palette, primaryGradient, type Palette } from './colors';
 import { contrastRatio } from './contrast';
 
 const surfaces = ['background', 'surface', 'surfaceRaised'] as const;
@@ -35,6 +35,10 @@ describe('Farbpalette (WCAG AA ≥ 4.5:1)', () => {
 
   it.each(primaryGradient)('Knopfschrift auf Verlauf %s', (stop) => {
     expect(contrastRatio(palette.onPrimary, stop)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['paper', 'gold'] as const)('Tusche auf %s', (bg) => {
+    expect(contrastRatio(comic.ink, comic[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(lights.map((l, i) => [i + 1, l] as const))('Licht %s: Schrift und Akzent auf der Karte', (_n, light) => {

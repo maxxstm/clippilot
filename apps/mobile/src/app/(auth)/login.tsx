@@ -14,10 +14,12 @@ import { Screen } from '@/components/Screen';
 import { StateIcon } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import { emailSchema, mapAuthError, otpSchema, sendMagicLink, verifyEmailCode } from '@/features/auth/authApi';
+import { useStart } from '@/features/formats/useStart';
 import { lightFor } from '@/theme/colors';
 
 export default function LoginScreen() {
   const { t } = useTranslation();
+  const { start, save } = useStart();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -131,6 +133,13 @@ export default function LoginScreen() {
             onPress={onSend}
             loading={send.isPending}
           />
+          {start.format ? (
+            <Button
+              variant="ghost"
+              label={t('formats.change', { name: t(`formats.${start.format}.name`) })}
+              onPress={() => save({ ...start, seen: false })}
+            />
+          ) : null}
         </View>
       </View>
     </Screen>

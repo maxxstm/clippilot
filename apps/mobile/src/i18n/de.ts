@@ -55,6 +55,49 @@ export const de = {
     stepOf: 'Frage {{current}} von {{total}}',
     finishing: 'Deine Nische wird angelegt …',
   },
+  intro: { skip: 'Startanimation überspringen', light: 'Licht', camera: 'Kamera', action: 'Action' },
+  formats: {
+    label: 'Vorlage',
+    title: 'Was willst du starten?',
+    subtitle: 'Eine Vorlage füllt dein Setup schon aus. Ändern kannst du alles.',
+    sheetBody: 'Mit einer Vorlage starten oder alles selbst festlegen.',
+    haveAccount: 'Ich habe schon ein Konto',
+    change: '{{name}} gewählt. Ändern',
+    follow_the_money: {
+      name: 'Follow the Money',
+      body: 'Für alle, die wissen wollen, warum alles so viel kostet. Gezeichnete Videos ohne Gesicht.',
+    },
+    ai_hack: {
+      name: 'AI-Hack des Tages',
+      body: 'Für alle, die mit AI Zeit sparen wollen. Ein Tool, ein Trick, 20 Sekunden, ohne Gesicht.',
+    },
+    custom: {
+      name: 'Individuell',
+      body: 'Dein Thema, deine Zielgruppe, dein Stil. In sechs kurzen Schritten.',
+    },
+    presets: {
+      follow_the_money: {
+        name: 'Follow the Money',
+        niche: 'Warum Dinge kosten, was sie kosten: gezeichnete Erklärvideos über Preise im Alltag',
+        groups: 'Studenten, Angestellte',
+        pains: 'Alles wird teurer|Keiner erklärt, wohin das Geld geht|Preise wirken willkürlich',
+        pillars: 'Unterhaltung, Preise erklärt',
+        tone: 'Humorvoll',
+        notes:
+          'Gezeichnet, ohne Gesicht. Eine kleine Münze führt durch jedes Video. Zahlen nur mit Quelle. Am Ende fragen, welcher Preis als Nächstes dran ist.',
+      },
+      ai_hack: {
+        name: 'AI-Hack des Tages',
+        niche: 'Jeden Tag ein AI-Trick, der ein Alltagsproblem in Sekunden löst',
+        groups: 'Studenten, Angestellte, Selbstständige',
+        pains: 'Zu viele Tools, unklar, was sich lohnt|Angst, bei AI abgehängt zu werden|Zu wenig Zeit im Alltag',
+        pillars: 'Tipps & Hacks, Tutorials',
+        tone: 'Locker',
+        notes:
+          'Ohne Gesicht: Bildschirmaufnahme mit Stimme, etwa 20 Sekunden. Pro Video ein Tool und ein Trick, den man sofort nachmachen und weiterschicken kann. Alltagssprache statt Fachbegriffe.',
+      },
+    },
+  },
   setup: {
     steps: {
       goal: 'Was willst du erreichen?',

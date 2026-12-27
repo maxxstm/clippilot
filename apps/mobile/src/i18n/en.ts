@@ -54,6 +54,49 @@ export const en: Translations = {
     stepOf: 'Question {{current}} of {{total}}',
     finishing: 'Creating your niche …',
   },
+  intro: { skip: 'Skip start animation', light: 'Lights', camera: 'Camera', action: 'Action' },
+  formats: {
+    label: 'Template',
+    title: 'What do you want to start?',
+    subtitle: 'A template fills in your setup. You can change everything.',
+    sheetBody: 'Start from a template or decide everything yourself.',
+    haveAccount: 'I already have an account',
+    change: '{{name}} selected. Change',
+    follow_the_money: {
+      name: 'Follow the Money',
+      body: 'For everyone who wonders why things cost so much. Hand-drawn videos, no face needed.',
+    },
+    ai_hack: {
+      name: 'AI hack of the day',
+      body: 'For everyone who wants to save time with AI. One tool, one trick, 20 seconds, no face needed.',
+    },
+    custom: {
+      name: 'Custom',
+      body: 'Your own topic, your audience, your style. In six short steps.',
+    },
+    presets: {
+      follow_the_money: {
+        name: 'Follow the Money',
+        niche: 'Why things cost what they cost: hand-drawn explainers about everyday prices',
+        groups: 'Students, Employees',
+        pains: 'Everything gets more expensive|Nobody explains where the money goes|Prices feel random',
+        pillars: 'Entertainment, Prices explained',
+        tone: 'Humorous',
+        notes:
+          'Hand-drawn, no face. A little coin leads through every video. Numbers only with a source. End by asking which price to look at next.',
+      },
+      ai_hack: {
+        name: 'AI hack of the day',
+        niche: 'One AI trick a day that solves an everyday problem in seconds',
+        groups: 'Students, Employees, Self-employed',
+        pains: 'Too many tools, unclear which are worth it|Afraid of falling behind on AI|Too little time in the day',
+        pillars: 'Tips & hacks, Tutorials',
+        tone: 'Casual',
+        notes:
+          'No face: screen recording with a voice, about 20 seconds. One tool and one trick per video that people can copy right away and share. Plain words, no jargon.',
+      },
+    },
+  },
   setup: {
     steps: {
       goal: 'What do you want to achieve?',

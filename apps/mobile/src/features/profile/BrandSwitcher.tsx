@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
+import { FormatSheet } from '@/features/formats/FormatSheet';
 import { useIsAdmin } from '@/features/settings/api';
 import { requireSupabase } from '@/lib/supabase';
 import { transition } from '@/theme/tokens';
@@ -36,6 +38,7 @@ export function BrandSwitcher() {
   const profile = useProfile();
   const plans = usePlans();
   const isAdmin = useIsAdmin();
+  const [adding, setAdding] = useState(false);
 
   const plan = plans.data?.find((p) => p.id === profile.data?.plan);
   const maxBrands = Number((plan?.limits as Record<string, unknown> | undefined)?.brands ?? 1);
@@ -90,7 +93,7 @@ export function BrandSwitcher() {
           accessibilityLabel={t('brands.add')}
           aria-disabled={!canAdd}
           disabled={!canAdd}
-          onPress={() => router.push('/brand-new')}
+          onPress={() => setAdding(true)}
           style={({ pressed }) => [
             styles.brand,
             styles.add,
@@ -113,6 +116,7 @@ export function BrandSwitcher() {
           ? t('brands.planUnlimited', { plan: plan?.name ?? '' })
           : t('brands.plan', { plan: plan?.name ?? '', used, max: maxBrands })}
       </AppText>
+      {adding ? <FormatSheet onClose={() => setAdding(false)} /> : null}
     </View>
   );
 }
