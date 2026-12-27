@@ -13,6 +13,7 @@ import { Screen } from '@/components/Screen';
 import { LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { DemoGate } from '@/features/demo/DemoGate';
 import { useContracts, useDeclare, type Contract, type Receipt } from '@/features/plans/billing';
 import { canWithdraw, formatPrice } from '@/features/plans/model';
 import { useBillingError } from '@/features/plans/useBillingError';
@@ -22,6 +23,15 @@ import { useBillingError } from '@/features/plans/useBillingError';
  * Geht auch ohne Anmeldung; dann wird die Erklärung vermerkt und von Hand bearbeitet.
  */
 export default function ContractScreen() {
+  const { t } = useTranslation();
+  return (
+    <DemoGate body={t('demo.contractBody')}>
+      <ContractForm />
+    </DemoGate>
+  );
+}
+
+function ContractForm() {
   const { t, i18n } = useTranslation();
   const { session, isLoading } = useAuth();
   const params = useLocalSearchParams<{ kind?: string }>();

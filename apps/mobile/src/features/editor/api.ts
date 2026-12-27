@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { demoVideoUrl } from '@/features/demo/backend';
+import { isDemoOn } from '@/features/demo/state';
 import { captionWithHashtags } from '@/features/ideas/model';
 import { useActiveBrandId } from '@/features/profile/api';
 import type { Json } from '@/lib/database.types';
@@ -208,6 +210,8 @@ export async function transcribeTimeline(
 }
 
 export async function signedVideoUrl(path: string): Promise<string> {
+  const demo = isDemoOn() ? demoVideoUrl(path) : null;
+  if (demo) return demo;
   const { data, error } = await requireSupabase()
     .storage.from('renders')
     .createSignedUrl(path, 60 * 60);

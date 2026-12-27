@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { setDemoOn } from '@/features/demo/state';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = { session: Session | null; isLoading: boolean };
@@ -25,7 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => {
         if (active) setIsLoading(false);
       });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      // Wer sich danach anmeldet, soll seine eigenen Daten sehen
+      if (event === 'SIGNED_OUT') setDemoOn(false);
       setSession(next);
     });
     return () => {

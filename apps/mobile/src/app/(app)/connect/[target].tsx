@@ -48,6 +48,7 @@ import {
   tokenMistake,
 } from '@/features/connect/steps';
 import { ButtonLook, CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
+import { DemoGate } from '@/features/demo/DemoGate';
 import { platformIcon } from '@/features/platformIcons';
 import { webAppUrl } from '@/lib/basePath';
 import { envResult } from '@/lib/env';
@@ -69,6 +70,15 @@ const toTarget = (target: ConnectTarget) => router.replace(`/connect/${target}` 
 
 /** Geführtes Verbinden einer Plattform (D-055): immer nur ein Schritt, am Ende Erfolg oder konkrete Hilfe. */
 export default function ConnectScreen() {
+  const { t } = useTranslation();
+  return (
+    <DemoGate body={t('demo.connectBody')}>
+      <ConnectFlow />
+    </DemoGate>
+  );
+}
+
+function ConnectFlow() {
   const { t } = useTranslation();
   const { target, result } = useLocalSearchParams<{ target: string; result?: string }>();
   const state = useConnectionState();

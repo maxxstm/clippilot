@@ -669,6 +669,17 @@ export const en: Translations = {
     insights: 'Insights',
     settings: 'Profile',
   },
+  demo: {
+    label: 'View the app with sample data',
+    on: 'Demo on',
+    off: 'Demo off',
+    badge: 'Demo',
+    notice: 'You are looking at sample data. Try anything, nothing is saved and nothing is really posted.',
+    gateTitle: 'Demo mode is on',
+    connectBody: 'You connect your real account without the demo. Turn it off to continue right here.',
+    contractBody: 'This is about your real contract. Turn off the demo to cancel or withdraw from it.',
+    turnOff: 'Turn demo off',
+  },
   today: {
     noNicheTitle: 'No niche yet',
     noNicheBody: 'Create your first niche and get 3 ideas every morning.',

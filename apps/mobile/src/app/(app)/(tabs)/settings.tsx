@@ -6,10 +6,13 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { List, ListRow } from '@/components/List';
+import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { signOut } from '@/features/auth/authApi';
+import { DemoToggle } from '@/features/demo/DemoToggle';
+import { useDemo } from '@/features/demo/useDemo';
 import { useBilling } from '@/features/plans/billing';
 import { useProfile } from '@/features/profile/api';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
@@ -25,6 +28,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { session } = useAuth();
   const { brand } = useActiveBrand();
+  const demo = useDemo();
   const accounts = useBrandAccounts(brand?.id);
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
@@ -45,7 +49,8 @@ export default function SettingsScreen() {
 
   return (
     <Screen kind="tab" glow={lightFor(1).scene[0]}>
-      <ScreenHeader title={t('tabs.settings')} />
+      <ScreenHeader title={t('tabs.settings')} right={<DemoToggle />} badge={false} />
+      {demo ? <Notice icon="flask-outline" text={t('demo.notice')} /> : null}
       <BrandSwitcher />
 
       <List title={t('menu.app')}>
