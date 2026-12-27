@@ -6,6 +6,7 @@ import { PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from '
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { useFloatingSpace } from '@/components/FloatingSpace';
 import { Icon } from '@/components/Icon';
 import { PhoneFrame, phoneScreen } from '@/components/PhoneFrame';
 import { PlanActions } from '@/features/plan/PlanActions';
@@ -64,7 +65,8 @@ export function IdeaCarousel({
   showText: boolean;
 }) {
   const { t } = useTranslation();
-  const size = phoneSize(useWindowDimensions(), showText);
+  const window = useWindowDimensions();
+  const size = phoneSize({ width: window.width, height: window.height - useFloatingSpace() }, showText);
   const screen = phoneScreen(size);
   const projects = useIdeaProjects(ideas.map((i) => i.id));
   const byIdea = useMemo(() => latestProjectByIdea(projects.data ?? []), [projects.data]);

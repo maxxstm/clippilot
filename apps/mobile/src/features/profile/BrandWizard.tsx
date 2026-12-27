@@ -78,9 +78,11 @@ type Props = {
   /** Zurück vor den ersten Schritt */
   onBack?: () => void;
   onDone?: () => void;
+  /** Wohin nach dem Anlegen, wenn nicht dorthin, wo auch Schließen führt */
+  onCreated?: () => void;
 };
 
-export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone }: Props) {
+export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone, onCreated }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const create = useCreateBrand();
@@ -120,7 +122,7 @@ export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone 
     // Der Heute-Tab zeigt nach dem Onboarding zuerst groß die erste Idee
     if (completeOnboarding) queryClient.setQueryData(firstIdeaKey, true);
     // Nach Erfolg schaltet der Root-Navigator automatisch in die App.
-    create.mutate({ data: full.data, completeOnboarding }, { onSuccess: () => onDone?.() });
+    create.mutate({ data: full.data, completeOnboarding }, { onSuccess: () => (onCreated ?? onDone)?.() });
   };
 
   if (importing) {
