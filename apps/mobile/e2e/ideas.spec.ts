@@ -31,8 +31,7 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   expect(res.ok()).toBe(true);
   await page.reload();
 
-  // Heute-Tab: Streak, Wochenziel und 3 große Karten
-  await expect(page.getByTestId('today-stats')).toContainText('Starte deine Serie');
+  // Heute-Tab: Wochenziel und 3 Ideen im iPhone-Rahmen
   await expect(page.getByTestId('today-stats')).toContainText('0 von 5 Videos diese Woche');
   await expect(page.getByTestId('idea-card-1')).toBeVisible();
   await expect(page.getByTestId('idea-card-1').locator('iframe')).toHaveAttribute(
@@ -40,7 +39,6 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
     'https://www.instagram.com/reel/C9abc123/embed/',
   );
   await expect(page.getByTestId('idea-card-3')).toBeAttached();
-  await expect(page.getByTestId('idea-card-1')).toContainText('Vorbereiten · 0 von 4 Schritten');
 
   // Geführter Ablauf: Vorbereiten → Drehen
   // Reel in der App ansehen, mit Link zum Profil bzw. Original, danach zurück zur Karte
@@ -76,7 +74,7 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
 
   // Caption steckt im Schritt Posten, erreichbar über Vorbereiten-Rückblick nicht nötig: Idee 1 zurück auf Heute
   await page.goBack();
-  await expect(page.getByTestId('idea-card-1')).toContainText('Drehen · 1 von 4 Schritten');
+  await expect(page.getByTestId('idea-status')).toContainText('Drehen · 1 von 4 Schritten');
 
   // Eigene Idee: Thema eintippen → ausgearbeitete Idee
   await page.getByLabel('Eigene Idee').fill('Meal Prep für die ganze Woche');

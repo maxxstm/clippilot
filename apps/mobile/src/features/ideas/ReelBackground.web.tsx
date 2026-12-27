@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { embedCover } from './carousel';
+
 /** Instagrams Player hat oben eine weiße Profilzeile (rund 56 px); die Kachel zeigt nur das Bild darunter. */
 const INSTAGRAM_CROP = { top: -68, height: 'calc(100% + 240px)', transform: 'scale(1.2)', transformOrigin: 'top' };
 
@@ -11,10 +13,13 @@ export function ReelBackground({
   video,
   poster,
   embed,
+  frame,
 }: {
   video: string | null;
   poster: string | null;
   embed?: string | null;
+  /** Größe der Fläche, damit der Player der Plattform sie sauber füllt */
+  frame?: { width: number; height: number };
 }) {
   const [reduce] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -56,7 +61,11 @@ export function ReelBackground({
           allow="autoplay; encrypted-media"
           referrerPolicy="strict-origin-when-cross-origin"
           sandbox="allow-scripts allow-same-origin"
-          style={{ ...style, border: 0, ...(embed.includes('instagram.com') ? INSTAGRAM_CROP : null) }}
+          style={{
+            ...style,
+            border: 0,
+            ...(frame ? embedCover(embed, frame) : embed.includes('instagram.com') ? INSTAGRAM_CROP : null),
+          }}
         />
       </div>
     );
