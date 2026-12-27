@@ -177,3 +177,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
   - Die Animation läuft bei jedem normalen Öffnen (2,6 s ohne Anmeldung, sonst 1,5 s), während die App darunter lädt. Antippen überspringt sie; bei „Bewegung reduzieren“ steht nur kurz das Logo da. Keine neue Bibliothek.
   - Themen-Erkennung: „Preise“ zählte als „Reisen“, jetzt als Finanzen.
+- **D-075 Reels im iPhone-Rahmen auf Heute** (Max, 2026-12-27: „Nur das Reel bewegt sich“; er wählte Vorlage B von vier; ersetzt die wischbaren Karten aus D-049 und D-056). Ein schwarzer iPhone-Rahmen steht still, darin wechselt nur das Reel per Pfeil oder Wischen, im Kreis. Wo beim iPhone die Dynamic Island sitzt, steht „Idee 1/2/3“ in Magenta.
+  - Auf dem Reel liegt kein Text mehr. Titel, erster Satz, Zahlen und Quelle stehen darunter. „Text an/aus“ oben rechts blendet sie aus, dann wird das iPhone größer; das Gerät merkt sich die Wahl.
+  - Datum, Nische, Uhrzeit und Fortschrittsbalken sind auf Heute weg. Der Schritt (z. B. „Drehen · 1 von 4 Schritten“) erscheint, sobald eine Idee angefangen ist; die beste Zeit steht in der Idee.
+  - Ein Tipp auf das Reel öffnet weiter den Player (D-064), „Zur Idee“ führt direkt zur Idee.
+  - Reels ohne eigene Kopie: Der Player der Plattform wird auf den Rahmen vergrößert (`embedCover`), damit weder Profilzeile noch weiße Ränder zu sehen sind. Annahme: Instagram zeigt mindestens ein Bild im Format 4:5; mit echtem Instagram im Container nicht prüfbar.
+  - `e2e/today.spec.ts` stellt Anmeldung und Datenbank nach und läuft deshalb auch in der CI.
