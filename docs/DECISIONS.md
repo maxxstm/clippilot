@@ -177,7 +177,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
   - Die Animation läuft bei jedem normalen Öffnen (2,6 s ohne Anmeldung, sonst 1,5 s), während die App darunter lädt. Antippen überspringt sie; bei „Bewegung reduzieren“ steht nur kurz das Logo da. Keine neue Bibliothek.
   - Themen-Erkennung: „Preise“ zählte als „Reisen“, jetzt als Finanzen.
-- **D-075 Reels im iPhone-Rahmen auf Heute** (Max, 2026-12-27: „Nur das Reel bewegt sich“; er wählte Vorlage B von vier; ersetzt die wischbaren Karten aus D-049 und D-056). Ein schwarzer iPhone-Rahmen steht still, darin wechselt nur das Reel per Pfeil oder Wischen, im Kreis. Wo beim iPhone die Dynamic Island sitzt, steht „Idee 1/2/3“ in Magenta.
+- **D-075 Reels im iPhone-Rahmen auf Heute** (Max, 2026-12-27: „Nur das Reel bewegt sich“; er wählte Vorlage B von vier; ersetzt die wischbaren Karten aus D-049 und D-056). Ein schwarzer iPhone-Rahmen steht still, darin wechselt nur das Reel per Pfeil oder Wischen, im Kreis. Wo beim iPhone die Dynamic Island sitzt, steht „Idee 1/2/3“ in Magenta. Der Rahmen ist eine glatte schwarze Form: keine Tasten und keine helle Linie um das Reel (Max, 2026-12-27).
   - Auf dem Reel liegt kein Text mehr. Titel, erster Satz, Zahlen und Quelle stehen darunter. „Text an/aus“ oben rechts blendet sie aus, dann wird das iPhone größer; das Gerät merkt sich die Wahl.
   - Datum, Nische, Uhrzeit und Fortschrittsbalken sind auf Heute weg. Der Schritt (z. B. „Drehen · 1 von 4 Schritten“) erscheint, sobald eine Idee angefangen ist; die beste Zeit steht in der Idee.
   - Ein Tipp auf das Reel öffnet weiter den Player (D-064), „Zur Idee“ führt direkt zur Idee.
@@ -201,3 +201,8 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - KI-Kennzeichnung ist bei allen Beiträgen einer Serie an.
   - Vorerst nur für den Betreiber sichtbar (`admin_only`). Skripte, Regeln und Folgen liegen nie in diesem öffentlichen Repo. Die Themen- und Skript-Erzeugung folgt; bis dahin legt der Server Folgen mit `create_episode()` an.
   - Erinnerungen (Folge wartet, Termin fällt aus) liegen in einer eigenen Migration, weil sie die Push-Tabellen aus D-070 voraussetzen.
+- **D-079 Abo-Seite beim Öffnen, vorerst mit Vormerkung** (Max, 2026-12-27: „wenn die App geöffnet wird, dass direkt die möglichen Abos angezeigt werden“). Autopilot und Creator stehen zur Wahl, darunter der Vergleich mit Gratis. Preise und Grenzen liegen nur in `features/plans/model.ts`.
+  - Sie kommt beim normalen Öffnen nach der Startanimation, höchstens einmal am Tag und Gerät, immer mit „Weiter mit Gratis“. Nicht für Zahlende, nicht nach einer Vormerkung, nicht direkt nach dem Setup und nicht beim Aufruf einer Unterseite. Jederzeit erreichbar unter Profil, „Abo“.
+  - TODO(phase-6): echter Kauf über die Stores. Bis dahin merkt der Knopf das Abo nur vor (`plan_waitlist`), und die Seite sagt, dass nichts bezahlt wird und bis zum Start alles nutzbar bleibt. Die Grenzen aus dem Vergleich werden noch nicht gezählt.
+  - Kein künstlicher Zeitdruck und keine erfundenen Bewertungen. Beim Jahresabo steht der volle Betrag groß, der Monatswert klein.
+  - Antwortet die Warteliste nicht, startet die App ohne Abo-Seite.

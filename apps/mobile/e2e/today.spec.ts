@@ -172,6 +172,8 @@ test('Reel ohne eigenes Video: der Player füllt den Rahmen', async ({ page }) =
   await openToday(page, { embedOnly: true });
   const player = page.getByTestId('idea-card-1').locator('iframe');
   await expect(player).toHaveAttribute('src', 'https://www.instagram.com/reel/C9abc123/embed/');
+  // Eine Scrollleiste im Player (Windows) ließe unten einen weißen Streifen stehen
+  await expect(player).toHaveAttribute('scrolling', 'no');
   const inner = await player.boundingBox();
   const screen = await box(page, 'idea-card-1');
   if (!inner) throw new Error('Player fehlt');

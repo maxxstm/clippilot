@@ -26,6 +26,7 @@ export default function AppLayout() {
       <Stack.Screen name="series/setup" options={{ title: t('series.setup') }} />
       <Stack.Screen name="episode/[id]" options={{ title: t('series.episode') }} />
       <Stack.Screen name="brand-new" options={{ headerShown: false, presentation: 'modal' }} />
+      <Stack.Screen name="plans" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="setup" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="project/[id]" options={{ title: t('tabs.editor') }} />
       <Stack.Screen name="post/[id]" options={{ title: t('tabs.publish') }} />
