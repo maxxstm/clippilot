@@ -8,8 +8,10 @@ import {
   generateCustomIdea,
   generateForUser,
   toCreatorProfile,
+  type IdeaInsert,
   type IdeasRepository,
   type ProfileRow,
+  type SampleIdea,
 } from './pipeline.ts';
 import { buildIdeaPrompt } from './prompt.ts';
 import { ideaBatchSchema, type CreatorProfile, type IdeaGenerator } from './types.ts';
@@ -26,6 +28,24 @@ const profile: CreatorProfile = {
   tone: 'Locker',
   platforms: ['instagram', 'tiktok'],
   language: 'de',
+};
+
+const validIdeas = {
+  ideas: [0, 1, 2].map((i) => ({
+    title: `Idee ${i}`,
+    hook: 'Ein starker Hook',
+    script: 'Ein vollständiges Skript mit genug Länge.',
+    shotList: [
+      { shot: 'A', description: 'a', durationSeconds: 3 },
+      { shot: 'B', description: 'b', durationSeconds: null },
+    ],
+    environment: 'Küche, Tageslicht',
+    caption: 'Caption 👇',
+    hashtags: ['fitness', '#reels', 'tipps'],
+    platforms: ['instagram'],
+    bestTime: '18:30',
+    referenceNotes: ['passt gut'],
+  })),
 };
 
 const profileRow: ProfileRow = {
@@ -139,24 +159,6 @@ describe('ViralSource', () => {
 });
 
 describe('GeminiIdeaGenerator', () => {
-  const validIdeas = {
-    ideas: [0, 1, 2].map((i) => ({
-      title: `Idee ${i}`,
-      hook: 'Ein starker Hook',
-      script: 'Ein vollständiges Skript mit genug Länge.',
-      shotList: [
-        { shot: 'A', description: 'a', durationSeconds: 3 },
-        { shot: 'B', description: 'b', durationSeconds: null },
-      ],
-      environment: 'Küche, Tageslicht',
-      caption: 'Caption 👇',
-      hashtags: ['fitness', '#reels', 'tipps'],
-      platforms: ['instagram'],
-      bestTime: '18:30',
-      referenceNotes: ['passt gut'],
-    })),
-  };
-
   it('sendet Prompt + Schema und validiert die Antwort', async () => {
     const fetchImpl = vi.fn(
       async () =>
@@ -362,5 +364,116 @@ describe('Demo-Generator mit langen Setup-Texten (D-054)', () => {
       references: [],
       topic: 'y'.repeat(500),
     });
+  });
+});
+
+describe('Überlastete KI (D-080)', () => {
+  const viral = new TableViralSource(async () => viralRows);
+  const busy = () =>
+    new GeminiIdeaGenerator('k', 'm', async () => new Response('', { status: 503 }), { sleep: async () => {} });
+  const working: IdeaGenerator = {
+    id: 'gemini:x',
+    generate: async () => ideaBatchSchema.parse(validIdeas).ideas,
+  };
+  const format = { id: 'f1', name: 'Serie', intro: '', style: '', parts: 5, next_part: 4 };
+
+  function repoWith(samples: SampleIdea[] | null, later = samples) {
+    const log = {
+      replaced: [] as (IdeaInsert & { id: string })[],
+      busy: [] as string[],
+      inserted: 0,
+      next: 0,
+      refs: 0,
+    };
+    let calls = 0;
+    const repo: IdeasRepository = {
+      hasIdeas: async () => true,
+      insertIdeas: async () => {
+        log.inserted++;
+        return [];
+      },
+      insertReferences: async (rows) => void (log.refs += rows.length),
+      advanceFormat: async (_, next) => void (log.next = next),
+      samples: {
+        find: async () => (calls++ ? later : samples),
+        replace: async (rows) => void log.replaced.push(...rows),
+        markBusy: async (ids) => void log.busy.push(...ids),
+      },
+    };
+    return { repo, log };
+  }
+  const samples: SampleIdea[] = [1, 2, 3].map((n) => ({
+    id: `alt-${n}`,
+    position: n,
+    format_id: n === 1 ? 'f1' : null,
+    format_part: n === 1 ? 3 : null,
+  }));
+
+  it('ersetzt Beispiel-Ideen an Ort und Stelle und nimmt denselben Serien-Part', async () => {
+    const { repo, log } = repoWith(samples);
+    const r = await generateForUser(
+      { repo, generator: working, viral, replaceSamples: true },
+      { ...profileRow, format },
+      '2026-12-27',
+    );
+    expect(r.status).toBe('created');
+    expect(log.replaced.map((x) => [x.id, x.position, x.generator])).toEqual([
+      ['alt-1', 1, 'gemini:x'],
+      ['alt-2', 2, 'gemini:x'],
+      ['alt-3', 3, 'gemini:x'],
+    ]);
+    expect(log.replaced[0]?.format_part).toBe(3);
+    expect(log.next).toBe(4);
+    expect(log.refs).toBeGreaterThan(0);
+    expect(log.inserted).toBe(0);
+  });
+
+  it('lässt sie stehen und merkt sie vor, solange die KI ausgelastet ist', async () => {
+    const { repo, log } = repoWith(samples);
+    const r = await generateForUser({ repo, generator: busy(), viral, replaceSamples: true }, profileRow, '2026-12-27');
+    expect(r.status).toBe('busy');
+    expect(log.busy).toEqual(['alt-1', 'alt-2', 'alt-3']);
+    expect(log.replaced).toEqual([]);
+  });
+
+  it('rührt nichts an, womit schon gearbeitet wird, auch wenn das erst währenddessen beginnt', async () => {
+    for (const { repo, log } of [repoWith(null), repoWith(samples, null)]) {
+      const deps = { repo, generator: working, viral, replaceSamples: true };
+      expect((await generateForUser(deps, profileRow, '2026-12-27')).status).toBe('skipped');
+      expect(log.replaced).toEqual([]);
+    }
+  });
+
+  it('fragt nach einem Totalausfall für die übrigen Nischen nicht noch einmal', async () => {
+    let calls = 0;
+    const g = new GeminiIdeaGenerator(
+      'k',
+      'm',
+      async () => {
+        calls++;
+        return new Response('', { status: 503 });
+      },
+      { sleep: async () => {} },
+    );
+    const input = { profile, date: '2026-12-27', references: [] };
+    expect((await generateWithFallback(g, input)).generator).toBe('demo-fallback');
+    const first = calls;
+    await generateWithFallback(g, input);
+    expect(calls).toBe(first);
+  });
+
+  it('speichert das Modell, das wirklich geantwortet hat', async () => {
+    const g = new GeminiIdeaGenerator(
+      'k',
+      'm',
+      async (url) =>
+        url.includes('ersatz')
+          ? Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(validIdeas) }] } }] })
+          : new Response('', { status: 429 }),
+      { fallbacks: ['ersatz'] },
+    );
+    expect((await generateWithFallback(g, { profile, date: '2026-12-27', references: [] })).generator).toBe(
+      'gemini:ersatz',
+    );
   });
 });
