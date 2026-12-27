@@ -13,14 +13,14 @@ const B = uuid(21);
 const PROJECT_DE = uuid(30);
 const PROJECT_EN = uuid(31);
 
-const account = (id: string, brand_id: string | null, updated_at: string, status = 'connected') => ({
+const account = (id: string, language: string | null, updated_at: string, status = 'connected') => ({
   id,
   user_id: USER,
   platform: 'instagram',
   provider: 'instagram_unified',
   external_profile_id: id === A ? 'ig-a' : 'ig-b',
   status,
-  brand_id,
+  language,
   updated_at,
 });
 const project = (id: string, brand_id: string) => ({
@@ -32,7 +32,7 @@ const project = (id: string, brand_id: string) => ({
 });
 
 type Table = Record<string, unknown>[];
-let tables: { social_accounts: Table; social_tokens: Table; projects: Table; posts: Table };
+let tables: { brands: Table; social_accounts: Table; social_tokens: Table; projects: Table; posts: Table };
 /** Aufrufe bei Instagram: Konto, Schlüssel, Inhalt */
 let calls: { path: string; token: string; body: Record<string, unknown> }[];
 
@@ -88,8 +88,12 @@ describe('Posten mit zwei Instagram-Konten', () => {
   beforeEach(() => {
     calls = [];
     tables = {
-      // A gehört zur deutschen, B zur englischen Nische
-      social_accounts: [account(A, DE, '2026-12-01T00:00:00Z'), account(B, EN, '2026-12-27T00:00:00Z')],
+      brands: [
+        { id: DE, user_id: USER, language: 'de' },
+        { id: EN, user_id: USER, language: 'en' },
+      ],
+      // A postet auf Deutsch, B auf Englisch
+      social_accounts: [account(A, 'de', '2026-12-01T00:00:00Z'), account(B, 'en', '2026-12-27T00:00:00Z')],
       social_tokens: [
         { social_account_id: A, access_token: 'token-a', expires_at: null },
         { social_account_id: B, access_token: 'token-b', expires_at: null },
@@ -129,7 +133,7 @@ describe('Posten mit zwei Instagram-Konten', () => {
   it('geplante Beiträge behalten ihr Konto, auch wenn danach alles umsortiert wird', async () => {
     await plan(PROJECT_DE);
     await plan(PROJECT_EN);
-    for (const a of tables.social_accounts) a.brand_id = a.id === A ? EN : DE;
+    for (const a of tables.social_accounts) a.language = a.id === A ? 'en' : 'de';
     for (const p of tables.posts) p.scheduled_at = new Date(Date.now() - 1000).toISOString();
 
     expect((await cron()).body.started).toBe(2);
@@ -147,12 +151,12 @@ describe('Posten mit zwei Instagram-Konten', () => {
   });
 
   it('postet nie ersatzweise auf dem anderen Konto', async () => {
-    // Konto der Nische abgelaufen
+    // Deutsches Konto abgelaufen
     tables.social_accounts[0]!.status = 'expired';
     expect(await create(PROJECT_DE)).toMatchObject({ status: 412, body: { error: 'not_connected' } });
-    // Nische ohne Konto
+    // Kein deutsches Konto
     tables.social_accounts[0]!.status = 'connected';
-    tables.social_accounts[0]!.brand_id = null;
+    tables.social_accounts[0]!.language = null;
     expect(await create(PROJECT_DE)).toMatchObject({ status: 412, body: { error: 'account_not_assigned' } });
     expect(await plan(PROJECT_DE)).toMatchObject({ status: 412, body: { error: 'account_not_assigned' } });
     expect(tables.posts).toEqual([]);
@@ -186,17 +190,24 @@ describe('Posten mit zwei Instagram-Konten', () => {
 });
 
 describe('Kontowahl', () => {
-  const row = (id: string, brand_id: string | null, status = 'connected') => ({ id, brand_id, status });
-  it('nimmt ein einzelnes Konto nur, wenn es keiner anderen Nische gehört', () => {
-    expect(chooseAccount([row(A, null)], { brandId: DE })).toMatchObject({ account: { id: A } });
-    expect(chooseAccount([row(A, EN)], { brandId: DE })).toEqual({ error: 'account_not_assigned' });
-    expect(chooseAccount([row(A, EN)], { brandId: null })).toEqual({ error: 'account_not_assigned' });
-    expect(chooseAccount([row(A, null), row(B, null)], { brandId: DE })).toEqual({ error: 'account_not_assigned' });
+  const row = (id: string, language: string | null, status = 'connected') => ({ id, language, status });
+  const none = { error: 'account_not_assigned' };
+  it('nimmt ein einzelnes Konto nur, wenn es keine andere Sprache hat', () => {
+    expect(chooseAccount([row(A, null)], { language: 'de' })).toMatchObject({ account: { id: A } });
+    expect(chooseAccount([row(A, 'en')], { language: 'de' })).toEqual(none);
+    expect(chooseAccount([row(A, 'en')], { language: null })).toEqual(none);
+    expect(chooseAccount([row(A, null), row(B, null)], { language: 'de' })).toEqual(none);
+  });
+  it('rät bei zwei Konten derselben Sprache nicht, die ausdrückliche Wahl gilt', () => {
+    const both = [row(A, 'de'), row(B, 'de')];
+    expect(chooseAccount(both, { language: 'de' })).toEqual(none);
+    expect(chooseAccount(both, { language: 'de', accountId: B })).toMatchObject({ account: { id: B } });
   });
   it('zählt abgelaufene Konten mit, statt still auszuweichen', () => {
-    expect(chooseAccount([row(A, null, 'expired'), row(B, null)], { brandId: DE })).toEqual({
-      error: 'account_not_assigned',
+    expect(chooseAccount([row(A, 'de', 'expired'), row(B, null)], { language: 'de' })).toEqual({
+      error: 'not_connected',
     });
-    expect(chooseAccount([], { brandId: DE })).toEqual({ error: 'not_connected' });
+    expect(chooseAccount([row(A, null, 'expired'), row(B, null)], { language: 'de' })).toEqual(none);
+    expect(chooseAccount([], { language: 'de' })).toEqual({ error: 'not_connected' });
   });
 });

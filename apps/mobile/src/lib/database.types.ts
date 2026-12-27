@@ -967,6 +967,7 @@ export type Database = {
           display_name: string | null;
           external_profile_id: string | null;
           id: string;
+          language: string | null;
           platform: string;
           provider: string;
           status: string;
@@ -980,6 +981,7 @@ export type Database = {
           display_name?: string | null;
           external_profile_id?: string | null;
           id?: string;
+          language?: string | null;
           platform: string;
           provider: string;
           status?: string;
@@ -992,6 +994,7 @@ export type Database = {
           display_name?: string | null;
           external_profile_id?: string | null;
           id?: string;
+          language?: string | null;
           platform?: string;
           provider?: string;
           status?: string;
@@ -1223,7 +1226,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      assign_social_account: { Args: { p_account: string; p_brand: string }; Returns: undefined };
       claim_due_posts: {
         Args: { p_limit: number };
         Returns: {
@@ -1299,6 +1301,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
         Returns: undefined;
       };
+      set_account_language: { Args: { p_account: string; p_language: string }; Returns: undefined };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };
     };

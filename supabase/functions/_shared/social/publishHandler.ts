@@ -43,10 +43,10 @@ type Account = {
   id: string;
   provider: string;
   external_profile_id: string;
-  brand_id: string | null;
+  language: string | null;
   status: string;
 };
-const ACCOUNT_FIELDS = 'id, provider, external_profile_id, brand_id, status';
+const ACCOUNT_FIELDS = 'id, provider, external_profile_id, language, status';
 type Post = {
   id: string;
   user_id: string;
@@ -343,9 +343,15 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       .eq('user_id', userId)
       .eq('platform', body.platform);
     if (accountsError) throw accountsError;
+    const { data: brand } = await admin
+      .from('brands')
+      .select('language')
+      .eq('id', project.brand_id)
+      .eq('user_id', userId)
+      .maybeSingle();
     const choice = chooseAccount((accounts ?? []) as Account[], {
       accountId: body.accountId,
-      brandId: project.brand_id,
+      language: brand?.language ?? null,
     });
     if ('error' in choice) return json({ error: choice.error }, 412);
     const { account } = choice;

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import type { ContentLanguage } from '@/features/profile/schema';
 import { useAppSecrets, useIsAdmin, useSocialAccounts, type AppSecretName } from '@/features/settings/api';
 import { webAppUrl } from '@/lib/basePath';
 import { FunctionError, invokeFunction } from '@/lib/functions';
@@ -82,15 +83,14 @@ export function useConnectToken() {
   });
 }
 
-/** Legt fest, für welche Nische ein Konto postet; null löst die Zuordnung. */
-export function useAssignAccount() {
+/** Legt fest, in welcher Sprache ein Konto postet. */
+export function useSetAccountLanguage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ accountId, brandId }: { accountId: string; brandId: string | null }) => {
-      const { error } = await requireSupabase().rpc('assign_social_account', {
+    mutationFn: async ({ accountId, language }: { accountId: string; language: ContentLanguage }) => {
+      const { error } = await requireSupabase().rpc('set_account_language', {
         p_account: accountId,
-        // Die generierten Typen kennen null bei Funktionsargumenten nicht
-        p_brand: brandId as string,
+        p_language: language,
       });
       if (error) throw error;
     },

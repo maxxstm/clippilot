@@ -23,25 +23,22 @@ import {
   type PostPlatform,
 } from '@/features/connect/steps';
 import { platformIcon } from '@/features/platformIcons';
-import { useBrands } from '@/features/profile/brands';
 
 /** Übersicht „Wo willst du posten?“ (D-055): ein Status pro Plattform, ein Tipp startet die Führung. */
 export default function ConnectionsScreen() {
   const { t } = useTranslation();
   const state = useConnectionState();
   const disconnect = useDisconnectAccount();
-  const brands = useBrands();
   const [selected, setSelected] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
-  if (state.isPending || brands.isPending)
+  if (state.isPending)
     return (
       <Screen kind="stack">
         <ListSkeleton rows={4} />
       </Screen>
     );
-  if (state.isError || brands.isError)
-    return <ErrorState onRetry={() => void Promise.all([state.refetch(), brands.refetch()])} />;
+  if (state.isError) return <ErrorState onRetry={() => void state.refetch()} />;
 
   const open = (target: ConnectTarget) =>
     router.push({ pathname: '/connect/[target]', params: { target } } as unknown as Href);
@@ -51,7 +48,7 @@ export default function ConnectionsScreen() {
   const all = POST_PLATFORMS.flatMap(state.accounts);
   const selectedAccount = all.find((a) => a.id === selected);
   const removingAccount = all.find((a) => a.id === removing);
-  const niche = (id: string | null) => brands.data.find((b) => b.id === id)?.name;
+  const speaks = (l: string | null) => (l ? t(`profile.languages.${l as 'de'}`) : null);
   const connected = <Icon name="checkmark-circle" size={24} tone="success" />;
 
   return (
@@ -89,8 +86,8 @@ export default function ConnectionsScreen() {
             );
           return accounts.map((account, i) => {
             const on = account.status === 'connected';
-            // Ein einzelnes Konto ohne Nische gilt für alle; erst bei mehreren muss man wählen
-            const missing = on && accounts.length > 1 && !account.brand_id;
+            // Ein einzelnes Konto ohne Sprache gilt für alles; erst bei mehreren muss man wählen
+            const missing = on && accounts.length > 1 && !account.language;
             const name = account.display_name || t(`platforms.${p}`);
             return (
               <ListRow
@@ -100,7 +97,7 @@ export default function ConnectionsScreen() {
                 title={t(`platforms.${p}`)}
                 subtitle={
                   on
-                    ? [name, missing ? t('connect.assign.missing') : niche(account.brand_id)]
+                    ? [name, missing ? t('connect.assign.missing') : speaks(account.language)]
                         .filter(Boolean)
                         .join(' · ')
                     : `${name} · ${t('connect.status.expired')}`
@@ -154,7 +151,6 @@ export default function ConnectionsScreen() {
         <AccountSheet
           key={selectedAccount.id}
           account={selectedAccount}
-          brands={brands.data}
           onClose={() => setSelected(null)}
           onAddAnother={() => {
             setSelected(null);

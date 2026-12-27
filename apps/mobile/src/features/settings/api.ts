@@ -74,7 +74,7 @@ export function useSocialAccounts() {
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('social_accounts')
-        .select('id, platform, display_name, status, created_at, brand_id')
+        .select('id, platform, display_name, status, created_at, language')
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data ?? [];

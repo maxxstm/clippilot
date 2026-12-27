@@ -3,14 +3,14 @@ import { expect, test } from '@playwright/test';
 import { completeOnboarding, loginWithCode, MAILPIT } from './helpers';
 
 /**
- * Zwei Instagram-Konten, zwei Nischen (D-072): zuordnen in echter Datenbank, posten auf dem richtigen Konto.
+ * Zwei Instagram-Konten, zwei Sprachen (D-072): festlegen in echter Datenbank, posten auf dem richtigen Konto.
  * E2E_SERVICE_KEY ist der lokale Secret Key aus `supabase status`; verbundene Konten darf nur der Server anlegen.
  */
 const SERVICE_KEY = process.env.E2E_SERVICE_KEY;
 const API = process.env.E2E_API_URL ?? 'http://127.0.0.1:54321';
 test.skip(!MAILPIT || !SERVICE_KEY, 'Lokaler Stack und E2E_SERVICE_KEY nötig');
 
-test('Konten einer Nische zuordnen und mit dem richtigen posten', async ({ page, request }) => {
+test('Sprache je Konto festlegen und mit dem richtigen posten', async ({ page, request }) => {
   const email = `e2e-accounts-${Date.now()}@example.com`;
   await loginWithCode(page, request, email);
   await completeOnboarding(page);
@@ -25,7 +25,6 @@ test('Konten einer Nische zuordnen und mit dem richtigen posten', async ({ page,
   const user_id = users.find((u: { email: string }) => u.email === email).id as string;
   const [first] = await (await request.get(`${API}/rest/v1/brands?user_id=eq.${user_id}`, { headers })).json();
   await request.patch(`${API}/rest/v1/brands?id=eq.${first.id}`, { headers, data: { name: 'Geld DE' } });
-  await insert('brands', { user_id, name: 'Money EN', niche: 'Prices', language: 'en' });
   const account = (display_name: string) => ({
     user_id,
     platform: 'instagram',
@@ -51,39 +50,46 @@ test('Konten einer Nische zuordnen und mit dem richtigen posten', async ({ page,
     return r.fulfill({ json: { postId: 'x', status: 'published' }, headers: cors });
   });
 
-  // Ohne Zuordnung wird nicht geraten
+  // Ohne Sprache wird nicht geraten
   await page.goto(`/post/${project?.id}`);
-  await expect(page.getByTestId('assign-instagram')).toContainText('noch kein Konto festgelegt');
-  await expect(page.getByTestId('post-all')).toHaveCount(0);
-  await page.getByTestId('assign-instagram').click();
+  const post = page.getByTestId('publish-instagram');
+  await expect(post).toContainText('Wähle das Konto für dieses Video');
+  await expect(page.getByTestId('post-all')).toBeDisabled();
 
+  await page.goto('/connections');
   const row = (name: string) => page.getByRole('button', { name: new RegExp(`Instagram, ${name}`) });
   const sheet = page.getByTestId('account-sheet');
-  const assign = async (name: string, niche: string) => {
+  const speak = async (name: string, language: string) => {
     await row(name).click();
-    await sheet.getByRole('radio', { name: niche }).click();
-    await expect(sheet.getByRole('radio', { name: niche })).toHaveAttribute('aria-checked', 'true');
+    await expect(sheet.getByText('Für welche Sprache postet dieses Konto?')).toBeVisible();
+    await sheet.getByTestId('account-language').click();
+    await sheet.getByRole('radio', { name: language }).click();
+    await expect(sheet.getByTestId('account-language')).toContainText(language);
     await sheet.getByRole('button', { name: 'Fertig' }).click();
-    await expect(row(name)).toContainText(niche);
+    await expect(row(name)).toContainText(language);
   };
-  await expect(row('geld.de')).toContainText('noch keiner Nische zugeordnet');
-  await assign('geld.de', 'Geld DE');
-  await assign('money.en', 'Money EN');
+  await expect(row('geld.de')).toContainText('noch keine Sprache gewählt');
+  await speak('geld.de', 'Deutsch');
+  await speak('money.en', 'Englisch');
 
+  // Das Video der deutschen Nische geht von selbst an das deutsche Konto
   await page.goto(`/post/${project?.id}`);
-  await expect(page.getByTestId('publish-instagram')).toContainText('geld.de');
+  await expect(post).toContainText('geld.de');
   await page.getByTestId('ai-generated').click();
   await page.getByTestId('post-all').click();
-  await expect(page.getByTestId('publish-instagram')).toContainText('Veröffentlicht');
+  await expect(post).toContainText('Veröffentlicht');
   expect(calls).toEqual([
     expect.objectContaining({ action: 'create', platform: 'instagram', accountId: a?.id, aiGenerated: true }),
   ]);
 
-  // Dieselbe Nische bekommt das andere Konto: das bisherige wird frei
+  // Zwei deutsche Konten: die App fragt, statt zu raten
   await page.goto('/connections');
-  await assign('money.en', 'Geld DE');
-  await expect(row('geld.de')).toContainText('noch keiner Nische zugeordnet');
+  await speak('money.en', 'Deutsch');
   await page.goto(`/post/${project?.id}`);
-  await expect(page.getByTestId('publish-instagram')).toContainText('money.en');
-  expect(b?.id).not.toBe(a?.id);
+  await expect(page.getByTestId('post-all')).toBeDisabled();
+  await page.getByTestId('account-instagram').click();
+  await post.getByRole('radio', { name: 'money.en' }).click();
+  await page.getByTestId('post-all').click();
+  await expect(post).toContainText('Veröffentlicht');
+  expect(calls.at(-1)).toMatchObject({ accountId: b?.id });
 });

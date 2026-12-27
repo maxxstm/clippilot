@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { Badge } from '@/components/Badge';
 import { Button, IconButton } from '@/components/Button';
+import { Dropdown } from '@/components/Dropdown';
 import { Icon } from '@/components/Icon';
 import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
@@ -17,7 +17,7 @@ import { ErrorState, LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import { Toggle } from '@/components/Toggle';
 import { VideoPreview } from '@/components/VideoPreview';
-import { chooseAccount } from '@/features/connect/accounts';
+import { defaultAccount } from '@/features/connect/accounts';
 import { LINKS, POST_PLATFORMS, type PostPlatform } from '@/features/connect/steps';
 import { signedVideoUrl, useProject, useSaveProject } from '@/features/editor/api';
 import { parseTimeline } from '@/features/editor/timeline';
@@ -36,6 +36,7 @@ import {
   type PublishResult,
   type SharePlatform,
 } from '@/features/publish/api';
+import { useBrands } from '@/features/profile/brands';
 import { useSocialAccounts } from '@/features/settings/api';
 import { FunctionError } from '@/lib/functions';
 
@@ -47,12 +48,14 @@ export default function PostScreen() {
   const qc = useQueryClient();
   const project = useProject(id);
   const accounts = useSocialAccounts();
+  const brands = useBrands();
   const posts = usePosts();
   const save = useSaveProject();
   const markPosted = useMarkPosted();
   const [caption, setCaption] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [choice, setChoice] = useState<Partial<Record<PostPlatform, boolean>>>({});
+  const [picked, setPicked] = useState<Partial<Record<PostPlatform, string>>>({});
   const [progress, setProgress] = useState<Partial<Record<PostPlatform, Progress>>>({});
   const [aiGenerated, setAiGenerated] = useState(false);
   const [planning, setPlanning] = useState(false);
@@ -73,25 +76,22 @@ export default function PostScreen() {
     };
   }, [outputPath]);
 
-  if (project.isPending || accounts.isPending) return <LoadingState />;
+  if (project.isPending || accounts.isPending || brands.isPending) return <LoadingState />;
   if (project.isError) return <ErrorState onRetry={() => void project.refetch()} />;
   if (!project.data) return <ErrorState message={t('ideas.notFound')} />;
   const p = project.data;
   if (!p.output_path) return <ErrorState message={t('publish.noVideo')} />;
 
   const text = caption ?? p.caption;
-  const target = (platform: PostPlatform) => chooseAccount(accounts.data ?? [], platform, p.brand_id);
-  const accountOf = (platform: PostPlatform) => {
-    const r = target(platform);
-    return 'account' in r ? r.account : undefined;
-  };
-  const isConnected = (platform: PostPlatform) => !!accountOf(platform);
+  const language = brands.data?.find((b) => b.id === p.brand_id)?.language ?? null;
+  const connectedTo = (platform: PostPlatform) =>
+    (accounts.data ?? []).filter((a) => a.platform === platform && a.status === 'connected');
+  /** Selbst gewähltes Konto, sonst das in der Sprache des Videos; undefined = erst wählen (D-072) */
+  const accountOf = (platform: PostPlatform) =>
+    connectedTo(platform).find((a) => a.id === picked[platform]) ??
+    defaultAccount(accounts.data ?? [], platform, language);
+  const isConnected = (platform: PostPlatform) => connectedTo(platform).length > 0;
   const direct = POST_PLATFORMS.filter(isConnected);
-  /** Verbunden, aber für diese Nische ist kein Konto festgelegt (D-072) */
-  const unassigned = POST_PLATFORMS.filter((x) => {
-    const r = target(x);
-    return 'error' in r && r.error === 'account_not_assigned';
-  });
   const share: SharePlatform[] = [...POST_PLATFORMS.filter((x) => !isConnected(x)), 'snapchat'];
   /** Frühere Veröffentlichung oder laufender Upload dieses Videos, damit nichts doppelt gepostet wird */
   const earlier = (platform: PostPlatform) =>
@@ -104,7 +104,8 @@ export default function PostScreen() {
     const s = progress[platform];
     return s ? s === 'busy' || s.status !== 'failed' : !!earlier(platform);
   };
-  const isChosen = (platform: PostPlatform) => !isSettled(platform) && (choice[platform] ?? !plannedPost(platform));
+  const isChosen = (platform: PostPlatform) =>
+    !!accountOf(platform) && !isSettled(platform) && (choice[platform] ?? !plannedPost(platform));
   const chosen = direct.filter(isChosen);
   const busy = direct.some((x) => progress[x] === 'busy');
 
@@ -163,6 +164,7 @@ export default function PostScreen() {
     if (before) return t(`publish.status.${before.status as 'published'}`);
     const at = plannedPost(platform)?.scheduled_at;
     if (at) return t('publish.plan.at', { when: when(localDay(at), localTime(at)) });
+    if (!accountOf(platform)) return t('publish.direct.notAssigned');
     const as = t(`publish.direct.as.${platform}`);
     const name = accountOf(platform)?.display_name;
     return name ? `${name} · ${as}` : as;
@@ -236,7 +238,7 @@ export default function PostScreen() {
         </View>
       </View>
 
-      {direct.length || unassigned.length ? (
+      {direct.length ? (
         <View style={styles.section}>
           <List title={t('publish.targets')}>
             {direct.map((platform) => {
@@ -244,6 +246,8 @@ export default function PostScreen() {
               const s = progress[platform];
               const done = isSettled(platform) && s !== 'busy';
               const waiting = plannedPost(platform);
+              const options = connectedTo(platform);
+              const pickable = !isSettled(platform) && (options.length > 1 || !accountOf(platform));
               const failed = !!s && s !== 'busy' && s.status === 'failed';
               return (
                 <ListRow
@@ -260,12 +264,25 @@ export default function PostScreen() {
                       <Toggle
                         label={t(`platforms.${platform}`)}
                         value={s === 'busy' || isChosen(platform)}
-                        disabled={busy}
+                        disabled={busy || !accountOf(platform)}
                         onChange={(v) => setChoice((c) => ({ ...c, [platform]: v }))}
                       />
                     )
                   }
                 >
+                  {pickable ? (
+                    <Dropdown
+                      testID={`account-${platform}`}
+                      label={t('publish.direct.account', { platform: t(`platforms.${platform}`) })}
+                      placeholder={t('publish.direct.pick')}
+                      value={accountOf(platform)?.id ?? null}
+                      options={options.map((a) => ({
+                        value: a.id,
+                        label: a.display_name || t(`platforms.${platform}`),
+                      }))}
+                      onChange={(id) => setPicked((c) => ({ ...c, [platform]: id }))}
+                    />
+                  ) : null}
                   {link || inInbox(platform) || (waiting && !s) ? (
                     <View style={styles.actions}>
                       {link ? (
@@ -305,17 +322,6 @@ export default function PostScreen() {
                 </ListRow>
               );
             })}
-            {unassigned.map((platform) => (
-              <ListRow
-                key={platform}
-                testID={`assign-${platform}`}
-                icon={platformIcon(platform)}
-                title={t(`platforms.${platform}`)}
-                subtitle={t('publish.direct.notAssigned')}
-                onPress={() => router.push('/connections')}
-                right={<Badge tone="primary" label={t('publish.direct.assign')} />}
-              />
-            ))}
           </List>
           {open ? (
             <List>

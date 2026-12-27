@@ -1,38 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseAccount } from './accounts';
+import { defaultAccount } from './accounts';
 
-const row = (id: string, brand_id: string | null, status = 'connected', platform = 'instagram') => ({
+const row = (id: string, language: string | null, status = 'connected', platform = 'instagram') => ({
   id,
-  brand_id,
+  language,
   status,
   platform,
 });
+const pick = (accounts: ReturnType<typeof row>[], language: string | null = 'de') =>
+  defaultAccount(accounts, 'instagram', language)?.id;
 
-describe('chooseAccount', () => {
-  it('nimmt das Konto der Nische, egal in welcher Reihenfolge', () => {
+describe('defaultAccount', () => {
+  it('nimmt das Konto in der Sprache des Videos, egal in welcher Reihenfolge', () => {
     const list = [row('a', 'de'), row('b', 'en')];
     for (const accounts of [list, [...list].reverse()]) {
-      expect(chooseAccount(accounts, 'instagram', 'de')).toMatchObject({ account: { id: 'a' } });
-      expect(chooseAccount(accounts, 'instagram', 'en')).toMatchObject({ account: { id: 'b' } });
+      expect(pick(accounts, 'de')).toBe('a');
+      expect(pick(accounts, 'en')).toBe('b');
     }
   });
-  it('nimmt ein einzelnes Konto nur, wenn es keiner anderen Nische gehört', () => {
-    expect(chooseAccount([row('a', null)], 'instagram', 'de')).toMatchObject({ account: { id: 'a' } });
-    expect(chooseAccount([row('a', 'en')], 'instagram', 'de')).toEqual({ error: 'account_not_assigned' });
-    expect(chooseAccount([row('a', null), row('b', null)], 'instagram', 'de')).toEqual({
-      error: 'account_not_assigned',
-    });
+  it('nimmt ein einzelnes Konto nur, wenn es keine andere Sprache hat', () => {
+    expect(pick([row('a', null)])).toBe('a');
+    expect(pick([row('a', 'en')])).toBeUndefined();
+    expect(pick([row('a', null), row('b', null)])).toBeUndefined();
+    expect(pick([row('a', null, 'connected', 'youtube')])).toBeUndefined();
   });
-  it('weicht bei abgelaufener Anmeldung nicht auf ein anderes Konto aus', () => {
-    expect(chooseAccount([row('a', 'de', 'expired'), row('b', null)], 'instagram', 'de')).toEqual({
-      error: 'not_connected',
-    });
-    expect(chooseAccount([row('a', null, 'expired'), row('b', null)], 'instagram', 'de')).toEqual({
-      error: 'account_not_assigned',
-    });
-    expect(chooseAccount([row('a', null, 'connected', 'youtube')], 'instagram', 'de')).toEqual({
-      error: 'not_connected',
-    });
+  it('rät nicht bei zwei passenden oder abgelaufenen Konten', () => {
+    expect(pick([row('a', 'de'), row('b', 'de')])).toBeUndefined();
+    expect(pick([row('a', 'de', 'expired'), row('b', null)])).toBeUndefined();
   });
 });
