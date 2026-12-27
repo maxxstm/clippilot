@@ -54,9 +54,9 @@ export function messageFor({ kind, ref, language, data }: Notification): Message
   if (kind === 'post') {
     const platform = PLATFORMS[str(data.platform)] ?? str(data.platform);
     const body = title || t.untitled;
-    if (data.status === 'published') return { title: t.published(platform), body, url: 'publish', tag };
-    if (data.status === 'draft') return { title: t.draft(platform), body: t.draftBody, url: 'publish', tag };
-    return { title: t.failed(platform), body: str(data.error) || t.failedBody, url: 'publish', tag };
+    if (data.status === 'published') return { title: t.published(platform), body, url: 'insights', tag };
+    if (data.status === 'draft') return { title: t.draft(platform), body: t.draftBody, url: 'insights', tag };
+    return { title: t.failed(platform), body: str(data.error) || t.failedBody, url: 'insights', tag };
   }
   if (kind === 'evening') return { title: t.evening, body: t.eveningBody(title), url: '', tag };
   if (kind === 'series') {

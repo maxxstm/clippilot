@@ -125,7 +125,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await page.getByTestId('to-publish').click();
   await expect(page.getByTestId('publish-connect')).toBeVisible();
   await page.getByTestId('publish-tiktok').getByRole('button', { name: 'Als gepostet markieren' }).click();
-  await expect(page.getByTestId('publish-tiktok')).toContainText('Im Verlauf eingetragen');
+  await expect(page.getByTestId('publish-tiktok')).toContainText('In Insights eingetragen');
 
   // Mit verbundenen Konten: ein Tipp postet überall (Plattformen simuliert)
   const postUrl = page.url();
@@ -151,10 +151,13 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await expect(page.getByTestId('publish-youtube')).toContainText('Tageslimit erreicht');
   expect(posted.sort()).toEqual(['instagram', 'youtube']);
 
+  // Alte Adresse führt zu Insights; dort hat das Video eine Kachel (D-078)
   await page.goto('/publish');
-  await expect(page.getByTestId('post-log-entry').first()).toContainText('TikTok');
-  await expect(page.getByTestId('post-log-entry').first()).toContainText('Veröffentlicht');
-  await expect(page.getByText('Mein erstes Video').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/insights$/);
+  await expect(page.getByTestId('insight-tile')).toHaveCount(1);
+  await expect(page.getByTestId('insight-tile')).toContainText('Mein erstes Video');
+  await page.getByTestId('insight-tile').click();
+  await expect(page.getByTestId('insight-tiktok')).toContainText('Verbinde TikTok');
 });
 
 test('Profil: Übersicht mit Unterseiten für Konten, Formate und Vorbilder', async ({ page, request }) => {

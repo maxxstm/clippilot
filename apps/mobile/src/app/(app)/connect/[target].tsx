@@ -528,7 +528,7 @@ function Success({ target, state }: { target: ConnectTarget; state: State }) {
             <Button variant="ghost" label={t('connect.success.enough')} onPress={toOverview} />
           </>
         ) : (
-          <Button label={t('connect.success.done')} onPress={() => router.replace('/publish')} />
+          <Button label={t('connect.success.done')} onPress={() => router.replace('/insights')} />
         )
       }
     >

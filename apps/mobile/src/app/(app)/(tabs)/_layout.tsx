@@ -10,7 +10,7 @@ const TABS = [
   { name: 'index', key: 'today' },
   { name: 'plan', key: 'plan' },
   { name: 'editor', key: 'editor' },
-  { name: 'publish', key: 'publish' },
+  { name: 'insights', key: 'insights' },
   { name: 'settings', key: 'settings' },
 ] as const;
 
@@ -18,7 +18,7 @@ const ICONS = {
   index: { icon: 'sunny-outline', active: 'sunny' },
   plan: { icon: 'calendar-outline', active: 'calendar' },
   editor: { icon: 'film-outline', active: 'film' },
-  publish: { icon: 'paper-plane-outline', active: 'paper-plane' },
+  insights: { icon: 'stats-chart-outline', active: 'stats-chart' },
   settings: { icon: 'person-outline', active: 'person' },
 } as const;
 

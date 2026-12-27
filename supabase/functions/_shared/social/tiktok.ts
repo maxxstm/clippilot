@@ -5,9 +5,14 @@
  * Doku: developers.tiktok.com/docs/en/content-posting-api-reference-upload-video
  */
 import { ConnectError } from './connectError.ts';
+import { NO_STATS, type PlatformVideo } from './insights.ts';
 import { RemoteVideo, type FetchLike, type PublishState } from './publishState.ts';
 
 export const TIKTOK_SCOPES = ['user.info.basic', 'video.upload'];
+/** Nur für Insights (D-078). Lehnt man sie ab, klappt das Posten trotzdem. */
+const STATS_SCOPE = 'video.list';
+const PAGE = 20;
+const MAX_VIDEOS = 60;
 const API = 'https://open.tiktokapis.com/v2';
 /** Erlaubt sind 5 bis 64 MB pro Stück; das letzte nimmt den Rest auf. */
 const CHUNK = 10_000_000;
@@ -22,6 +27,18 @@ type TokenBody = {
   error?: string;
   error_description?: string;
 };
+type TikTokVideo = {
+  id: string;
+  create_time: number;
+  title?: string;
+  video_description?: string;
+  cover_image_url?: string;
+  share_url?: string;
+  view_count?: number;
+  like_count?: number;
+  comment_count?: number;
+  share_count?: number;
+};
 type ApiBody<T> = { data?: T; error?: { code?: string; message?: string } };
 
 const FAIL_TEXT: Record<string, string> = {
@@ -31,6 +48,23 @@ const FAIL_TEXT: Record<string, string> = {
   duration_check_failed: 'Das Video ist für TikTok zu kurz oder zu lang.',
   spam_risk_too_many_posts: 'TikTok erlaubt heute keine weiteren Posts über Apps.',
 };
+
+/** Beitrags-IDs sind größer, als JavaScript Zahlen genau darstellt, deshalb vor dem Lesen in Text verwandeln. */
+function parseBody<T>(text: string): T {
+  try {
+    return JSON.parse(
+      text.replace(/("public\w*_available_post_id"\s*:\s*)\[([\d\s,]*)\]/g, (_, name: string, ids: string) => {
+        const list = ids.split(',').map((id) => id.trim());
+        return `${name}[${list
+          .filter(Boolean)
+          .map((id) => `"${id}"`)
+          .join(',')}]`;
+      }),
+    ) as T;
+  } catch {
+    return {} as T;
+  }
+}
 
 export function chunkPlan(total: number): { size: number; count: number } {
   return total < CHUNK ? { size: total, count: 1 } : { size: CHUNK, count: Math.floor(total / CHUNK) };
@@ -45,7 +79,7 @@ export class TikTokClient {
   authorizeUrl(state: string): string {
     return `https://www.tiktok.com/v2/auth/authorize/?${new URLSearchParams({
       client_key: this.cfg.clientKey,
-      scope: TIKTOK_SCOPES.join(','),
+      scope: [...TIKTOK_SCOPES, STATS_SCOPE].join(','),
       redirect_uri: this.cfg.redirectUri,
       response_type: 'code',
       state,
@@ -71,7 +105,7 @@ export class TikTokClient {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json; charset=UTF-8' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const json = (await res.json().catch(() => ({}))) as ApiBody<T>;
+    const json = parseBody<ApiBody<T>>(await res.text());
     const code = json.error?.code;
     if (!res.ok || (code && code !== 'ok') || !json.data) {
       if (code === 'access_token_invalid') throw new ConnectError('expired', 'TikTok: Anmeldung abgelaufen');
@@ -157,14 +191,50 @@ export class TikTokClient {
   }
 
   async publishState(token: string, publishId: string): Promise<PublishState> {
-    const r = await this.api<{ status: string; fail_reason?: string }>('/post/publish/status/fetch/', token, {
-      publish_id: publishId,
-    });
+    const r = await this.api<{ status: string; fail_reason?: string; publicaly_available_post_id?: string[] }>(
+      '/post/publish/status/fetch/',
+      token,
+      {
+        publish_id: publishId,
+      },
+    );
     if (r.status === 'SEND_TO_USER_INBOX') return { status: 'inbox' };
-    // TikTok nennt über diese Schnittstelle nur Beitrags-IDs, keinen Link
-    if (r.status === 'PUBLISH_COMPLETE') return { status: 'published', externalId: null, permalink: null };
+    // TikTok nennt hier keinen Link, und die Beitrags-ID erst nach der Prüfung des Videos
+    if (r.status === 'PUBLISH_COMPLETE')
+      return { status: 'published', externalId: r.publicaly_available_post_id?.[0] ?? null, permalink: null };
     if (r.status === 'FAILED')
       return { status: 'failed', message: FAIL_TEXT[r.fail_reason ?? ''] ?? `TikTok: ${r.fail_reason ?? 'Fehler'}` };
     return { status: 'processing' };
+  }
+
+  /** Öffentliche Videos des Kontos mit Zahlen, neueste zuerst. */
+  async videos(token: string): Promise<PlatformVideo[]> {
+    const fields =
+      'id,title,video_description,create_time,cover_image_url,share_url,view_count,like_count,comment_count,share_count';
+    const out: PlatformVideo[] = [];
+    let cursor: number | undefined;
+    do {
+      const page = await this.api<{ videos?: TikTokVideo[]; cursor?: number; has_more?: boolean }>(
+        `/video/list/?fields=${fields}`,
+        token,
+        { max_count: PAGE, ...(cursor === undefined ? {} : { cursor }) },
+      );
+      for (const v of page.videos ?? [])
+        out.push({
+          externalId: v.id,
+          title: '',
+          caption: v.video_description || v.title || '',
+          permalink: v.share_url ?? null,
+          coverUrl: v.cover_image_url ?? null,
+          publishedAt: new Date(v.create_time * 1000).toISOString(),
+          ...NO_STATS,
+          views: v.view_count ?? null,
+          likes: v.like_count ?? null,
+          comments: v.comment_count ?? null,
+          shares: v.share_count ?? null,
+        });
+      cursor = page.has_more ? page.cursor : undefined;
+    } while (cursor !== undefined && out.length < MAX_VIDEOS);
+    return out;
   }
 }

@@ -33,6 +33,17 @@ async function download(
   return { bytes, type };
 }
 
+/** Kopiert ein Bild in den eigenen Speicher und liefert die neue Adresse. */
+export async function mirrorImage(
+  url: string,
+  key: string,
+  store: MediaStore,
+  fetchImpl: FetchLike = fetch,
+): Promise<string | null> {
+  const img = await download(fetchImpl, url, MAX_IMAGE_BYTES, 'image');
+  return img ? store.save(`${key}.${IMAGE_EXT[img.type] ?? 'jpg'}`, img.bytes, img.type) : null;
+}
+
 /**
  * Kopiert Video und Vorschaubild eines viralen Reels in den eigenen Speicher. Die Links aus dem
  * Instagram-CDN laufen nach wenigen Tagen ab und dürfen nicht von fremden Seiten eingebunden werden;
@@ -47,8 +58,7 @@ export async function mirrorReelMedia(
 ): Promise<MirroredMedia> {
   const out: MirroredMedia = { videoUrl: null, thumbnailUrl: null };
   try {
-    const img = ref.thumbnailUrl ? await download(fetchImpl, ref.thumbnailUrl, MAX_IMAGE_BYTES, 'image') : null;
-    if (img) out.thumbnailUrl = await store.save(`${key}.${IMAGE_EXT[img.type] ?? 'jpg'}`, img.bytes, img.type);
+    if (ref.thumbnailUrl) out.thumbnailUrl = await mirrorImage(ref.thumbnailUrl, key, store, fetchImpl);
   } catch (err) {
     log?.(`Vorschaubild ${key}: ${String(err)}`);
     out.thumbnailUrl = null;

@@ -38,7 +38,7 @@ export function Skeleton({
   );
 }
 
-/** Platzhalter in der Form einer Liste (Studio, Posten, Unterseiten). */
+/** Platzhalter in der Form einer Liste (Studio, Insights, Unterseiten). */
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();

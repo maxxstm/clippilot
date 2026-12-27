@@ -201,6 +201,15 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - KI-Kennzeichnung ist bei allen Beiträgen einer Serie an.
   - Vorerst nur für den Betreiber sichtbar (`admin_only`). Skripte, Regeln und Folgen liegen nie in diesem öffentlichen Repo. Die Themen- und Skript-Erzeugung folgt; bis dahin legt der Server Folgen mit `create_episode()` an.
   - Erinnerungen (Folge wartet, Termin fällt aus) liegen in einer eigenen Migration, weil sie die Push-Tabellen aus D-070 voraussetzen.
+- **D-078 Insights statt Posten** (Max, 2026-12-27). Der Tab „Posten“ leitete nur weiter. Gepostet wird aus dem Studio, Geplantes steht im Planer, und Insights zeigt, wie die Videos laufen. `/publish` leitet auf `/insights` um, weil die Adresse in verschickten Erinnerungen steht.
+  - `sync-insights` lädt die öffentlichen Videos der verbundenen Konten: beim Öffnen (je Konto höchstens alle zehn Minuten) und per Cron rund alle sechs Stunden. Auch außerhalb von ClipPilot gepostete Videos sind dabei. So hat Max es am 27.12.2026 gewählt.
+  - Eine Kachel pro Video: ClipPilot-Beiträge erkennt der Server an der ID der Plattform, alles andere an gleichem Text innerhalb von drei Tagen, höchstens ein Video je Plattform. Im Zweifel bleiben es zwei Kacheln, denn falsch addierte Zahlen wären schlimmer (`linkVideos`).
+  - Unbekannt ist nie 0: Fehlt eine Zahl, steht der Grund da. Snapchat gibt keine Zahlen heraus, YouTube nennt in der Data API weder Shares noch Wiedergabezeit.
+  - Instagram braucht zusätzlich „manage_insights“, sonst kommen nur Likes und Kommentare. TikTok braucht `video.list`; die Einrichtung nennt den Scope. Ob ihn die Sandbox freigibt, sagt TikToks Doku nicht, das zeigt erst der echte Test.
+  - Trennt man ein Konto, werden seine geladenen Videos, Zahlen und Vorschaubilder gelöscht.
+  - Verlauf: ein Stand pro Tag und Video (`social_video_days`), die Balken zeigen den Zuwachs. Insights gilt über alle Nischen, weil Konten keiner Nische gehören.
+  - Zugriffstoken holt jetzt `_shared/social/access.ts` für Posten und Insights gemeinsam.
+  - Eigener Code ohne neue Pakete. Mit echten Konten noch nicht geprüft.
 - **D-079 Abo-Seite beim Öffnen, vorerst mit Vormerkung** (Max, 2026-12-27: „wenn die App geöffnet wird, dass direkt die möglichen Abos angezeigt werden“). Autopilot und Creator stehen zur Wahl, darunter der Vergleich mit Gratis. Preise und Grenzen liegen nur in `features/plans/model.ts`.
   - Sie kommt beim normalen Öffnen nach der Startanimation, höchstens einmal am Tag und Gerät, immer mit „Weiter mit Gratis“. Nicht für Zahlende, nicht nach einer Vormerkung, nicht direkt nach dem Setup und nicht beim Aufruf einer Unterseite. Jederzeit erreichbar unter Profil, „Abo“.
   - TODO(phase-6): echter Kauf über die Stores. Bis dahin merkt der Knopf das Abo nur vor (`plan_waitlist`), und die Seite sagt, dass nichts bezahlt wird und bis zum Start alles nutzbar bleibt. Die Grenzen aus dem Vergleich werden noch nicht gezählt.

@@ -29,7 +29,9 @@ export default function AppLayout() {
       <Stack.Screen name="plans" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="setup" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="project/[id]" options={{ title: t('tabs.editor') }} />
-      <Stack.Screen name="post/[id]" options={{ title: t('tabs.publish') }} />
+      <Stack.Screen name="post/[id]" options={{ title: t('publish.title') }} />
+      <Stack.Screen name="insight/[id]" options={{ title: t('tabs.insights') }} />
+      <Stack.Screen name="publish" options={{ headerShown: false }} />
     </Stack>
   );
 }
