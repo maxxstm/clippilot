@@ -7,10 +7,16 @@ import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { generateCustomIdea, type IdeasRepository, type ProfileRow } from '../_shared/ideas/pipeline.ts';
+import { trendReference, type TrendRow } from '../_shared/ideas/trendResearch.ts';
+import type { ViralReference } from '../_shared/ideas/types.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 
-const bodySchema = z.object({ topic: z.string().trim().min(3).max(500) });
+const bodySchema = z.union([
+  z.object({ topic: z.string().trim().min(3).max(500) }),
+  // Aus einem Reel der Trends-Seite (D-061)
+  z.object({ trendId: z.uuid() }),
+]);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -42,6 +48,23 @@ Deno.serve(async (req) => {
     .eq('user_id', userId)
     .maybeSingle();
   if (!brand) return json({ error: 'no_brand' }, 409);
+
+  let topic: string;
+  let source: ViralReference | undefined;
+  if ('trendId' in parsed.data) {
+    const { data: trend } = await admin
+      .from('trend_reels')
+      .select('*')
+      .eq('id', parsed.data.trendId)
+      .eq('user_id', userId)
+      .eq('brand_id', brand.id)
+      .maybeSingle();
+    if (!trend) return json({ error: 'trend_not_found' }, 404);
+    source = trendReference(trend as TrendRow);
+    // Mindestlänge der Spalte prompt: Reels ohne Caption brauchen einen eigenen Text
+    const about = source.title ?? (source.creatorHandle ? `Reel von @${source.creatorHandle}` : 'Reel aus den Trends');
+    topic = `Trend: ${about}`.slice(0, 500);
+  } else topic = parsed.data.topic;
 
   // Tageslimit (Admins unbegrenzt)
   const date = berlinDate();
@@ -87,12 +110,7 @@ Deno.serve(async (req) => {
     onboarding_completed_at: profile.onboarding_completed_at,
   };
   try {
-    const result = await generateCustomIdea(
-      { repo, generator, viral, log: console.warn },
-      row,
-      date,
-      parsed.data.topic,
-    );
+    const result = await generateCustomIdea({ repo, generator, viral, log: console.warn }, row, date, topic, source);
     if (!result) return json({ error: 'incomplete_profile' }, 409);
     return json(result);
   } catch (err) {

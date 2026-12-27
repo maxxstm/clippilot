@@ -60,6 +60,16 @@ export default function SettingsScreen() {
             onPress={go('/profile')}
             testID="menu-edit"
           />
+          {brand.is_demo ? null : (
+            <ListRow
+              icon="trending-up-outline"
+              title={t('trends.title')}
+              subtitle={t('trends.teaser')}
+              lines={1}
+              onPress={go('/trends' as Href)}
+              testID="menu-trends"
+            />
+          )}
           <ListRow
             icon="flame-outline"
             title={t('menu.reels')}

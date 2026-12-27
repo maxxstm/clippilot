@@ -30,9 +30,14 @@ export type SourceRef = {
   thumbnail_url?: string | null;
 };
 
+/** Referenz, deren Medien die Kachel zeigt: die Vorlage, sonst ein nachträglich ergänzter viraler Loop (D-061). */
+export function mediaRef<T extends SourceRef>(refs: readonly T[]): T | undefined {
+  return refs.find((r) => r.is_source && (r.video_url || r.thumbnail_url)) ?? refs.find((r) => r.video_url);
+}
+
 /** Gespiegeltes Video + Vorschaubild der Vorlage (D-049) – läuft als Kachel-Hintergrund. */
 export function sourceMedia(refs: readonly SourceRef[]): { video: string | null; poster: string | null } | null {
-  const ref = refs.find((r) => r.is_source && (r.video_url || r.thumbnail_url));
+  const ref = mediaRef(refs);
   return ref ? { video: ref.video_url ?? null, poster: ref.thumbnail_url ?? null } : null;
 }
 

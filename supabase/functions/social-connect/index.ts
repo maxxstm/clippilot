@@ -20,7 +20,7 @@ type Platform = z.infer<typeof platformSchema>;
 const key = z.string().trim().min(4).max(500);
 const bodySchema = z.union([
   z.object({ action: z.literal('start'), platform: platformSchema, returnTo: z.string().max(500) }),
-  z.object({ action: z.literal('verify'), service: z.literal('gemini'), id: key }),
+  z.object({ action: z.literal('verify'), service: z.enum(['gemini', 'apify']), id: key }),
   z.object({ action: z.literal('verify'), service: platformSchema, id: key, secret: key }),
   z.object({ action: z.literal('disconnect'), accountId: z.uuid() }),
 ]);
@@ -188,10 +188,13 @@ Deno.serve(async (req) => {
 
     if (body.action === 'verify') {
       if (!(await isAdmin())) throw new ConnectError('not_admin');
-      if (body.service === 'gemini') {
-        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
-          headers: { 'x-goog-api-key': body.id },
-        });
+      if (body.service === 'gemini' || body.service === 'apify') {
+        const res =
+          body.service === 'gemini'
+            ? await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+                headers: { 'x-goog-api-key': body.id },
+              })
+            : await fetch('https://api.apify.com/v2/users/me', { headers: { Authorization: `Bearer ${body.id}` } });
         await res.body?.cancel();
         if ([400, 401, 403].includes(res.status)) throw new ConnectError('invalid_key');
         if (!res.ok) throw new ConnectError('failed');

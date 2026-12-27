@@ -173,8 +173,9 @@ export async function generateForUser(
   const used = new Set<string>();
   for (const [pos, idea] of ideas.entries()) {
     const ref = sourced ? references[pos] : undefined;
-    const media =
-      ref && deps.media && (ref.videoUrl || ref.thumbnailUrl)
+    const media = ref?.mirrored
+      ? { videoUrl: ref.videoUrl ?? null, thumbnailUrl: ref.thumbnailUrl ?? null }
+      : ref && deps.media && (ref.videoUrl || ref.thumbnailUrl)
         ? await mirrorReelMedia(ref, `${row.brand_id}/${date}-${pos + 1}`, deps.media, deps.fetchImpl)
         : undefined;
     sourceMedia.push(media);
@@ -239,10 +240,12 @@ export async function generateCustomIdea(
   row: ProfileRow,
   date: string,
   topic: string,
+  /** Reel, aus dem die Idee entstehen soll (Trends-Seite, D-061) */
+  source?: ViralReference,
 ): Promise<{ id: string; generator: string } | null> {
   const profile = toCreatorProfile(row);
   if (!profile) return null;
-  const references = await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
+  const references = source ? [source] : await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
   const { generator, ideas } = await generateWithFallback(deps.generator, { profile, date, references, topic }, (err) =>
     deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen (eigene Idee): ${String(err)}`),
   );
@@ -271,14 +274,16 @@ export async function generateCustomIdea(
   if (!inserted) return null;
   if (references.length) {
     await deps.repo.insertReferences(
-      references.map((ref, i) => ({
-        user_id: row.user_id,
-        idea_id: inserted.id,
-        url: ref.url,
-        platform: ref.platform,
-        creator_handle: ref.creatorHandle,
-        why_it_works: idea.referenceNotes[i] || ref.notes,
-      })),
+      references.map((ref, i) =>
+        refRow(
+          row.user_id,
+          inserted.id,
+          ref,
+          idea.referenceNotes[i] || ref.notes,
+          !!source,
+          ref.mirrored ? { videoUrl: ref.videoUrl ?? null, thumbnailUrl: ref.thumbnailUrl ?? null } : undefined,
+        ),
+      ),
     );
   }
   return { id: inserted.id, generator };

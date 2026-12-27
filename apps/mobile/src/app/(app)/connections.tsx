@@ -14,7 +14,13 @@ import { Screen } from '@/components/Screen';
 import { ListSkeleton } from '@/components/Skeleton';
 import { ErrorState } from '@/components/StateViews';
 import { useConnectionState, useDisconnectAccount } from '@/features/connect/api';
-import { POST_PLATFORMS, type ConnectTarget, type PostPlatform } from '@/features/connect/steps';
+import {
+  POST_PLATFORMS,
+  SERVICE_NAMES,
+  SERVICE_STEPS,
+  type ConnectTarget,
+  type PostPlatform,
+} from '@/features/connect/steps';
 import { platformIcon } from '@/features/platformIcons';
 
 /** Übersicht „Wo willst du posten?“ (D-055): ein Status pro Plattform, ein Tipp startet die Führung. */
@@ -39,7 +45,6 @@ export default function ConnectionsScreen() {
   const next = POST_PLATFORMS.find((p) => !isOn(p));
   const removingAccount = removing ? state.account(removing) : undefined;
   const connected = <Icon name="checkmark-circle" size={24} tone="success" />;
-  const hasGemini = state.has('gemini_api_key');
 
   return (
     <Screen
@@ -88,14 +93,17 @@ export default function ConnectionsScreen() {
 
       {state.isAdmin ? (
         <List title={t('connect.extras')}>
-          <ListRow
-            testID="connect-gemini"
-            icon={platformIcon('gemini')}
-            title="Gemini"
-            subtitle={t('connect.geminiUse')}
-            onPress={() => open('gemini')}
-            right={hasGemini ? connected : <Badge tone="primary" label={t('connect.connect')} />}
-          />
+          {Object.values(SERVICE_STEPS).map(({ service, secret }) => (
+            <ListRow
+              key={service}
+              testID={`connect-${service}`}
+              icon={platformIcon(service)}
+              title={SERVICE_NAMES[service]}
+              subtitle={t(`connect.${service}Use`)}
+              onPress={() => open(service)}
+              right={state.has(secret) ? connected : <Badge tone="primary" label={t('connect.connect')} />}
+            />
+          ))}
           <ListRow
             testID="connect-keys"
             icon="options-outline"

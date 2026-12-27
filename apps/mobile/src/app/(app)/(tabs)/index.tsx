@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -40,6 +40,7 @@ import { isDemo, type Idea } from '@/features/ideas/model';
 import { ideaProgress, latestProjectByIdea } from '@/features/ideas/progress';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useSocialAccounts } from '@/features/settings/api';
+import { useDailyResearch, useTrends } from '@/features/trends/api';
 import { lightFor } from '@/theme/colors';
 import { layout, transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -72,6 +73,7 @@ export default function TodayScreen() {
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
 
   useMissingCovers(daily);
+  useDailyResearch(daily.length > 0 && !brand?.is_demo);
 
   // Noch keine Tagesideen (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
   useEffect(() => {
@@ -81,6 +83,8 @@ export default function TodayScreen() {
     }
   }, [ideas.isSuccess, daily.length, generate, brand?.is_demo]);
 
+  // Nur verdecken, was noch fehlt oder gerade ersetzt wird; ein Lauf für eine andere Nische stört nicht
+  const generating = generate.isPending && (!daily.length || !!generate.variables?.replaceDemo);
   let content: React.ReactNode;
   if (!brandPending && !brand) {
     // Keine Nische (z. B. alle gelöscht): leer starten, Nische anlegen oder Demo ansehen
@@ -97,8 +101,8 @@ export default function TodayScreen() {
         </View>
       </>
     );
-  } else if (ideas.isPending || generate.isPending) {
-    content = <Loading label={generate.isPending ? t('today.generating') : t('common.loading')} />;
+  } else if (ideas.isPending || generating) {
+    content = <Loading label={generating ? t('today.generating') : t('common.loading')} />;
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
   } else if (showFirst && daily[0] && !brand?.is_demo) {
@@ -132,6 +136,7 @@ export default function TodayScreen() {
               )}
             </Notice>
           ) : null}
+          {brand?.is_demo ? null : <TrendsRow />}
           <CustomIdeas ideas={custom} />
           <InstagramHint />
         </View>
@@ -270,6 +275,23 @@ function Carousel({ ideas, active, onActive }: { ideas: Idea[]; active: number; 
         </View>
       )}
     </View>
+  );
+}
+
+function TrendsRow() {
+  const { t } = useTranslation();
+  const trends = useTrends();
+  const count = trends.data?.length ?? 0;
+  return (
+    <List>
+      <ListRow
+        testID="today-trends"
+        icon="trending-up-outline"
+        title={t('trends.title')}
+        subtitle={count ? t('trends.count', { count }) : t('trends.teaser')}
+        onPress={() => router.push('/trends' as Href)}
+      />
+    </List>
   );
 }
 

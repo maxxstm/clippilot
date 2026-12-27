@@ -72,7 +72,9 @@ export async function routeLocalFunctions(page: Page) {
         status: 200,
         headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
       });
-    const res = await route.fetch({ url: `http://127.0.0.1:${port}/` });
+    // Hintergrund-Aufrufe (Bilder, Trends) können noch laufen, wenn der Test schon fertig ist
+    const res = await route.fetch({ url: `http://127.0.0.1:${port}/` }).catch(() => null);
+    if (!res) return route.abort().catch(() => undefined);
     return route.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
   });
 }

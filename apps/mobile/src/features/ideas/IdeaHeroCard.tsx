@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/useTheme';
 import { KpiRow } from './KpiRow';
 import type { Idea } from './model';
 import { ideaProgress, type IdeaProject } from './progress';
-import { kpis, sourceMedia, sourceVideo } from './reel';
+import { kpis, mediaRef, sourceMedia, sourceVideo } from './reel';
 import { ReelBackground } from './ReelBackground';
 import { ReelEmbed } from './ReelEmbed';
 
@@ -44,7 +44,12 @@ export function IdeaHeroCard({
   const cover =
     idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
   const media = sourceMedia(idea.idea_references) ?? cover;
-  const credit = media === cover ? idea.cover_credit : null;
+  const loop = media === cover ? undefined : mediaRef(idea.idea_references);
+  const credit = loop?.creator_handle
+    ? t(loop.is_source ? 'ideas.loopSource' : 'ideas.loopExample', { creator: loop.creator_handle })
+    : media === cover
+      ? idea.cover_credit
+      : null;
   const source = !media && Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
   const reel = source?.embed ?? null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen

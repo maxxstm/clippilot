@@ -163,9 +163,9 @@ export class CustomIdeaError extends Error {
 export function useCreateCustomIdea() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (topic: string): Promise<string> => {
+    mutationFn: async (input: string | { trendId: string }): Promise<string> => {
       const { data, error } = await requireSupabase().functions.invoke<{ id: string }>('create-custom-idea', {
-        body: { topic },
+        body: typeof input === 'string' ? { topic: input } : input,
       });
       if (error) {
         const status = (error as { context?: { status?: number } }).context?.status;

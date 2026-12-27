@@ -64,7 +64,7 @@ ${refs}${
     sourced
       ? `
 
-Wichtig: Idee 1 basiert auf Vorlage 1, Idee 2 auf Vorlage 2, Idee 3 auf Vorlage 3 (soweit vorhanden). Übernimm, was die Vorlage erfolgreich macht: Hook-Mechanik, Aufbau, Tempo, Schnitt und Bildsprache. Übertrage es auf die Nische und Zielgruppe des Creators, ohne Inhalte wörtlich zu kopieren. Beschreibe in shotList und environment konkret, wie aufgenommen und geschnitten wird (Einstellungsgrößen, Schnitte, Text-Overlays). referenceNotes[i]: ein Satz, warum Vorlage i viral ging.`
+Wichtig: ${topic ? 'Alle Ideen basieren auf Vorlage 1.' : 'Idee 1 basiert auf Vorlage 1, Idee 2 auf Vorlage 2, Idee 3 auf Vorlage 3 (soweit vorhanden).'} Übernimm, was die Vorlage erfolgreich macht: Hook-Mechanik, Aufbau, Tempo, Schnitt und Bildsprache. Übertrage es auf die Nische und Zielgruppe des Creators, ohne Inhalte wörtlich zu kopieren. Beschreibe in shotList und environment konkret, wie aufgenommen und geschnitten wird (Einstellungsgrößen, Schnitte, Text-Overlays). referenceNotes[i]: ein Satz, warum Vorlage i viral ging.`
       : ''
   }
 

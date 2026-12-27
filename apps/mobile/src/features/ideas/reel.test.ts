@@ -59,6 +59,10 @@ describe('sourceMedia', () => {
         },
       ]),
     ).toEqual({ video: 'https://x/s.mp4', poster: 'https://x/s.jpg' });
+    // Nachträglich ergänzter Loop: läuft, solange keine echte Vorlage da ist (D-061)
+    expect(sourceMedia([{ url: 'c', platform: 'instagram', video_url: 'https://x/c.mp4' }])?.video).toBe(
+      'https://x/c.mp4',
+    );
     expect(sourceMedia([{ url: 'b', platform: 'instagram', is_source: true }])).toBeNull();
   });
 });

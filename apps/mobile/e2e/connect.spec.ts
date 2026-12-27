@@ -89,6 +89,25 @@ test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto'
   await expect(page.getByRole('heading', { name: 'Zugang bei Google anlegen' })).toBeVisible();
 });
 
+test('Apify: Token prüfen und speichern', async ({ page, request }) => {
+  const b: Backend = { admin: true, secrets: [], accounts: [], calls: [] };
+  await mockBackend(page, b);
+  await loginWithCode(page, request, `e2e-connect-apify-${Date.now()}@example.com`);
+  await completeOnboarding(page);
+
+  await page.goto('/connections');
+  await page.getByTestId('connect-apify').click();
+  await expect(page.getByRole('heading', { name: 'Apify verbinden' })).toBeVisible();
+  await page.getByRole('button', { name: 'Gemacht' }).click();
+  await expect(page.getByRole('button', { name: 'Token-Seite öffnen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Gemacht' }).click();
+  await page.getByLabel('Dein Schlüssel').fill('richtig');
+  await page.getByRole('button', { name: 'Prüfen und speichern' }).click();
+  await expect(page).toHaveURL(/\/trends$/);
+  expect(b.secrets).toEqual(['apify_token']);
+  expect(b.calls).toContainEqual({ action: 'verify', service: 'apify', id: 'richtig' });
+});
+
 test('Instagram: aus der Login URL werden alle Angaben gelesen', async ({ page, request }) => {
   const b: Backend = { admin: true, secrets: [], accounts: [], calls: [] };
   await mockBackend(page, b);

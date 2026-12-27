@@ -124,6 +124,7 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
   const brand: BrandRow = {
     id: 'b1',
     user_id: 'u1',
+    trend_tags: [],
     name: 'Kochen',
     niche: 'Kochen',
     audience_description: 'Studis',

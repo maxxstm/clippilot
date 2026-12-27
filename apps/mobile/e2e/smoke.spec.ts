@@ -7,6 +7,18 @@ test('Login-Seite lädt auf Deutsch', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Login-Link senden' })).toBeVisible();
 });
 
+test('Anmeldeseite zeigt eigene Loops aus dem eigenen Ordner', async ({ page }) => {
+  await page.goto('/');
+  const loops = page.getByTestId('idea-video');
+  await expect(loops).toHaveCount(3);
+  for (const loop of await loops.all()) {
+    await expect(loop).toHaveAttribute('src', /^\/([\w-]+\/)?loops\/\w+\.mp4$/);
+    // Spielt wirklich: Datei geladen, stumm, in Schleife
+    await expect.poll(() => loop.evaluate((v: HTMLVideoElement) => v.readyState >= 2 && !v.paused)).toBe(true);
+    expect(await loop.evaluate((v: HTMLVideoElement) => v.muted && v.loop)).toBe(true);
+  }
+});
+
 test('ungültige E-Mail zeigt Fehlermeldung', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('E-Mail-Adresse').fill('kein-mail');
