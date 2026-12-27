@@ -1,3 +1,4 @@
+import { askGemini, GEMINI_MODEL, type GeminiOptions } from '../gemini.ts';
 import { z } from 'zod';
 
 import { PLATFORMS } from '../ideas/types.ts';
@@ -83,8 +84,9 @@ type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 export class GeminiSetupAssistant implements SetupAssistant {
   constructor(
     private readonly apiKey: string,
-    private readonly model = 'gemini-3.8-flash',
+    private readonly model = GEMINI_MODEL,
     private readonly fetchImpl: FetchLike = fetch,
+    private readonly options: Pick<GeminiOptions<unknown>, 'sleep' | 'fallbacks' | 'budgetMs'> = {},
   ) {}
 
   async suggestPainPoints({ niche, audience }: { niche: string; audience: string }): Promise<string[]> {
@@ -126,19 +128,19 @@ ${text}
   }
 
   private async ask(prompt: string, schema: object, temperature: number): Promise<unknown> {
-    const res = await this.fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature, responseMimeType: 'application/json', responseJsonSchema: schema },
-        }),
+    const { value } = await askGemini({
+      // Hier wartet jemand vor dem Bildschirm
+      budgetMs: 30_000,
+      ...this.options,
+      apiKey: this.apiKey,
+      model: this.model,
+      fetchImpl: this.fetchImpl,
+      request: {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature, responseMimeType: 'application/json', responseJsonSchema: schema },
       },
-    );
-    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-    const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    return JSON.parse(body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '');
+      parse: (json) => json,
+    });
+    return value;
   }
 }

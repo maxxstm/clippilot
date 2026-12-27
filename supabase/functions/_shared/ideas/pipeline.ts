@@ -107,7 +107,18 @@ export interface IdeasRepository {
   insertReferences(rows: ReferenceInsert[]): Promise<void>;
   /** Format weiterschalten: nächster Part, nach dem letzten Part wieder von vorn */
   advanceFormat(formatId: string, nextPart: number): Promise<void>;
+  /** Beispiel-Ideen später durch echte ersetzen (D-080) */
+  samples?: {
+    /** Heutige Tagesideen, wenn alle vom Demo-Generator stammen und unberührt sind; sonst null */
+    find(brandId: string, date: string): Promise<SampleIdea[] | null>;
+    /** Überschreibt sie an Ort und Stelle, damit eine geöffnete Idee nicht verschwindet */
+    replace(rows: (IdeaInsert & { id: string })[]): Promise<void>;
+    /** Merkt vor, dass die KI ausgelastet war: der Server versucht es später noch einmal */
+    markBusy(ids: string[]): Promise<void>;
+  };
 }
+
+export type SampleIdea = { id: string; position: number | null; format_id: string | null; format_part: number | null };
 
 export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
   if (!row.onboarding_completed_at || !row.niche) return null;
@@ -133,7 +144,11 @@ export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
   };
 }
 
-export type RunResult = { userId: string; status: 'created' | 'skipped' | 'incomplete_profile'; generator?: string };
+export type RunResult = {
+  userId: string;
+  status: 'created' | 'skipped' | 'busy' | 'incomplete_profile';
+  generator?: string;
+};
 
 /** Erzeugt die 3 Tagesideen einer Marke. Idempotent: existieren schon Ideen, passiert nichts. */
 export async function generateForUser(
@@ -147,16 +162,21 @@ export async function generateForUser(
     /** Ersatz-Bild/-Video zur Nische, wenn kein Vorlagen-Video da ist (D-050) */
     visuals?: VisualSource;
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
+    /** Unberührte Beispiel-Ideen ersetzen, falls die KI jetzt antwortet */
+    replaceSamples?: boolean;
   },
   row: ProfileRow,
   date: string,
 ): Promise<RunResult> {
   const profile = toCreatorProfile(row);
   if (!profile) return { userId: row.user_id, status: 'incomplete_profile' };
-  if (await deps.repo.hasIdeas(row.brand_id, date)) return { userId: row.user_id, status: 'skipped' };
+  const samples = deps.replaceSamples ? await deps.repo.samples?.find(row.brand_id, date) : null;
+  if (!samples && (await deps.repo.hasIdeas(row.brand_id, date))) return { userId: row.user_id, status: 'skipped' };
 
   const references = await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
-  const fmt = row.format;
+  // Die Beispiel-Idee hat den Part schon verbraucht: denselben noch einmal nehmen, sonst fehlt einer in der Serie
+  const usedPart = samples?.find((s) => s.format_id && s.format_id === row.format?.id)?.format_part;
+  const fmt = row.format && usedPart ? { ...row.format, next_part: usedPart } : row.format;
   const format: SeriesFormat | undefined = fmt
     ? { name: fmt.name, intro: fmt.intro, style: fmt.style, part: fmt.next_part, parts: fmt.parts }
     : undefined;
@@ -165,6 +185,13 @@ export async function generateForUser(
     { profile, date, references, format },
     (err) => deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen für ${row.user_id}: ${String(err)}`),
   );
+
+  if (samples && generator.startsWith('demo')) {
+    await deps.repo.samples?.markBusy(samples.map((s) => s.id));
+    return { userId: row.user_id, status: 'busy', generator };
+  }
+  // Eigener Dateiname beim Ersetzen, sonst zeigt der Zwischenspeicher weiter das Bild der Beispiel-Idee
+  const mediaKey = (pos: number) => `${row.brand_id}/${date}-${pos + 1}${samples ? '-ki' : ''}`;
 
   // Echte virale Vorlagen (mit Kennzahlen): Idee i bekommt Vorlage i als Quell-Video (läuft auf der Kachel)
   const sourced = references.some((r) => r.views != null || r.transcript);
@@ -176,7 +203,7 @@ export async function generateForUser(
     const media = ref?.mirrored
       ? { videoUrl: ref.videoUrl ?? null, thumbnailUrl: ref.thumbnailUrl ?? null }
       : ref && deps.media && (ref.videoUrl || ref.thumbnailUrl)
-        ? await mirrorReelMedia(ref, `${row.brand_id}/${date}-${pos + 1}`, deps.media, deps.fetchImpl)
+        ? await mirrorReelMedia(ref, mediaKey(pos), deps.media, deps.fetchImpl)
         : undefined;
     sourceMedia.push(media);
     const hasMedia = !!(media?.videoUrl || media?.thumbnailUrl);
@@ -186,37 +213,48 @@ export async function generateForUser(
         : await findCover(
             deps,
             visualQueries({ visualQuery: idea.visualQuery, niche: profile.niche, date, position: pos }),
-            `${row.brand_id}/${date}-${pos + 1}-cover`,
+            `${mediaKey(pos)}-cover`,
             used,
           ),
     );
   }
 
-  const inserted = await deps.repo.insertIdeas(
-    ideas.map((idea, i) => ({
-      user_id: row.user_id,
-      brand_id: row.brand_id,
-      source: 'daily' as const,
-      idea_date: date,
-      position: i + 1,
-      title: idea.title,
-      hook: idea.hook,
-      script: idea.script,
-      shot_list: idea.shotList,
-      environment: idea.environment,
-      caption: idea.caption,
-      hashtags: idea.hashtags,
-      platforms: idea.platforms,
-      best_time: idea.bestTime,
-      generator,
-      format_id: fmt && i === 0 ? fmt.id : null,
-      format_part: fmt && i === 0 ? fmt.next_part : null,
-      visual_query: idea.visualQuery || null,
-      cover_video_url: covers[i]?.videoUrl ?? null,
-      cover_image_url: covers[i]?.imageUrl ?? null,
-      cover_credit: covers[i]?.credit ?? null,
-    })),
-  );
+  const rows = ideas.map((idea, i) => ({
+    user_id: row.user_id,
+    brand_id: row.brand_id,
+    source: 'daily' as const,
+    idea_date: date,
+    position: i + 1,
+    title: idea.title,
+    hook: idea.hook,
+    script: idea.script,
+    shot_list: idea.shotList,
+    environment: idea.environment,
+    caption: idea.caption,
+    hashtags: idea.hashtags,
+    platforms: idea.platforms,
+    best_time: idea.bestTime,
+    generator,
+    format_id: fmt && i === 0 ? fmt.id : null,
+    format_part: fmt && i === 0 ? fmt.next_part : null,
+    visual_query: idea.visualQuery || null,
+    cover_video_url: covers[i]?.videoUrl ?? null,
+    cover_image_url: covers[i]?.imageUrl ?? null,
+    cover_credit: covers[i]?.credit ?? null,
+  }));
+  let inserted: { id: string; position: number | null }[];
+  if (samples) {
+    // Bilder suchen dauert: hat inzwischen jemand mit einer Beispiel-Idee angefangen, bleibt alles, wie es ist
+    if (!(await deps.repo.samples?.find(row.brand_id, date))) return { userId: row.user_id, status: 'skipped' };
+    const withIds = rows.flatMap((r) => {
+      const id = samples.find((s) => s.position === r.position)?.id;
+      return id ? [{ ...r, id }] : [];
+    });
+    await deps.repo.samples?.replace(withIds);
+    inserted = withIds;
+  } else {
+    inserted = await deps.repo.insertIdeas(rows);
+  }
   if (fmt) await deps.repo.advanceFormat(fmt.id, fmt.next_part >= fmt.parts ? 1 : fmt.next_part + 1);
 
   const refRows: ReferenceInsert[] = [];

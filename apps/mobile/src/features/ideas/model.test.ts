@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { berlinDate } from './date';
-import { captionWithHashtags, isDemo, parseShotList } from './model';
+import { captionWithHashtags, isAiBusy, isDemo, parseShotList } from './model';
 
 describe('ideas model', () => {
   it('parst shot_list robust', () => {
@@ -20,6 +20,9 @@ describe('ideas model', () => {
     expect(isDemo([{ generator: 'demo' }, { generator: 'demo-fallback' }])).toBe(true);
     expect(isDemo([{ generator: 'gemini:x' }])).toBe(false);
     expect(isDemo([])).toBe(false);
+    expect(isAiBusy([{ generator: 'demo-fallback' }])).toBe(true);
+    expect(isAiBusy([{ generator: 'demo' }])).toBe(false);
+    expect(isAiBusy([])).toBe(false);
   });
 
   it('Datum in Berliner Zeit', () => {
