@@ -10,9 +10,10 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { CustomIdeaError, useCreateCustomIdea } from '@/features/ideas/api';
 import { KpiRow } from '@/features/ideas/KpiRow';
-import { openReference } from '@/features/ideas/ReferenceLink';
+import { openReference } from '@/features/ideas/openReference';
 import { kpis } from '@/features/ideas/reel';
-import { ReelBackground } from '@/features/ideas/ReelBackground';
+import { ReelPlayer } from '@/features/ideas/ReelPlayer';
+import { CreatorLink } from '@/features/ideas/ReelViewer';
 import { useActiveBrand } from '@/features/profile/brands';
 import { toModelUrl, useAddModelReel, useModelReels } from '@/features/profile/niche';
 import { useTrend } from '@/features/trends/api';
@@ -59,13 +60,11 @@ function Detail({ trend }: { trend: Trend }) {
       }
     >
       {create.isError ? <Notice tone="danger" text={t(limited ? 'today.customLimit' : 'today.customError')} /> : null}
-      {trend.video_url || trend.thumbnail_url ? (
-        <View style={[styles.media, { borderRadius: radius.xl, backgroundColor: colors.surface }]}>
-          <ReelBackground video={trend.video_url} poster={trend.thumbnail_url} />
-        </View>
-      ) : null}
+      <View style={[styles.media, { borderRadius: radius.xl, backgroundColor: colors.surface }]}>
+        <ReelPlayer reel={trend} />
+      </View>
       <View style={styles.head}>
-        {trend.creator_handle ? <AppText variant="title">@{trend.creator_handle}</AppText> : null}
+        <CreatorLink reel={trend} />
         <KpiRow items={kpis(trend)} testID="trend-kpis" />
         {trend.title ? <AppText>{trend.title}</AppText> : null}
         {trend.sound ? <AppText variant="muted">{t('trends.sound', { sound: trend.sound })}</AppText> : null}
@@ -102,7 +101,7 @@ function Detail({ trend }: { trend: Trend }) {
 }
 
 const styles = StyleSheet.create({
-  media: { width: '100%', maxWidth: 300, aspectRatio: 0.66, alignSelf: 'center', overflow: 'hidden' },
+  media: { width: '100%', maxWidth: 330, aspectRatio: 9 / 16, alignSelf: 'center', overflow: 'hidden' },
   head: { gap: 10 },
   actions: { gap: 8 },
 });

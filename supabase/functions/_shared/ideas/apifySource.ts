@@ -65,15 +65,17 @@ const median = (xs: number[]) => {
  * drei Ideen unterschiedliche Vorlagen bekommen.
  */
 export function pickViral(refs: ViralReference[], limit: number): ViralReference[] {
+  // Ohne Aufrufzahl grob aus den Likes geschätzt, sonst stünden solche Reels immer ganz oben
+  const reach = (r: ViralReference) => r.views ?? (r.likes ?? 0) * 20;
   const byOwner = new Map<string, number[]>();
   for (const r of refs) {
     const k = r.creatorHandle ?? r.url;
-    byOwner.set(k, [...(byOwner.get(k) ?? []), r.views ?? 0]);
+    byOwner.set(k, [...(byOwner.get(k) ?? []), reach(r)]);
   }
   const scored = refs
     .filter((r) => (r.views ?? 0) > 0 || (r.likes ?? 0) > 0)
     .map((r) => {
-      const views = r.views ?? (r.likes ?? 0) * 20;
+      const views = reach(r);
       const base = Math.max(1, median(byOwner.get(r.creatorHandle ?? r.url) ?? [views]));
       const outlier = views / base;
       const shareBoost = 1 + Math.min(1, (r.shares ?? 0) / Math.max(1, views / 100));
@@ -108,6 +110,21 @@ export const APIFY_USD_PER_ITEM = 0.0026;
 /** Harte Grenze pro Actor-Aufruf, die Apify selbst durchsetzt */
 export const APIFY_MAX_USD_PER_CALL = 0.06;
 const FRESH_DAYS = 60;
+/** Gibt es zu wenig Frisches, darf es älter sein: lieber ein halbes Jahr alter Hit als ein Reel mit 17 Likes */
+const WINDOWS_DAYS = [FRESH_DAYS, 180, 365];
+const ENOUGH_REELS = 6;
+
+/** Darunter ist ein Reel kein Trend, auch wenn es zum Hashtag passt */
+export const MIN_VIEWS = 10_000;
+export const MIN_LIKES = 300;
+export function isViral(r: ViralReference): boolean {
+  return (r.views ?? 0) >= MIN_VIEWS || (r.likes ?? 0) >= MIN_LIKES;
+}
+
+/** Kennung eines Reels; `/p/X/` und `/reel/X/` sind dasselbe Video. */
+export function reelCode(url: string): string | null {
+  return url.match(/instagram\.com\/(?:[\w.]+\/)?(?:reels?|p)\/([\w-]{5,40})/i)?.[1] ?? null;
+}
 
 export type TrendSearch = { items: number; reels: ViralReference[]; calls: number };
 
@@ -124,7 +141,7 @@ export class ApifyTrendSearch {
   constructor(
     private readonly token: string,
     private readonly fetchImpl: FetchLike = fetch,
-    private readonly timeoutSeconds = 90,
+    private readonly timeoutSeconds = 75,
   ) {}
 
   /** Wie viele Aufrufe `search` macht; damit wird das Budget vorab reserviert. */
@@ -165,17 +182,56 @@ export class ApifyTrendSearch {
     const byUrl = new Map<string, ViralReference>();
     for (const item of raw) {
       const ref = toReference(item);
-      if (ref) byUrl.set(ref.url, ref);
+      if (ref) byUrl.set(reelCode(ref.url) ?? ref.url, ref);
     }
-    const all = [...byUrl.values()];
-    const oldest = now.getTime() - FRESH_DAYS * 86_400_000;
-    const fresh = all.filter((r) => !r.postedAt || Date.parse(r.postedAt) >= oldest);
-    return { items: raw.length, reels: fresh.length >= 3 ? fresh : all, calls: jobs.length };
+    const viral = [...byUrl.values()].filter(isViral);
+    const within = (days: number) =>
+      viral.filter((r) => !r.postedAt || Date.parse(r.postedAt) >= now.getTime() - days * 86_400_000);
+    const windows = WINDOWS_DAYS.map(within);
+    const reels = windows.find((w) => w.length >= ENOUGH_REELS) ?? windows.at(-1)!;
+    return { items: raw.length, reels, calls: jobs.length };
   }
 
-  private async run(actor: string, input: Record<string, unknown>, maxItems: number): Promise<ApifyReel[]> {
+  /**
+   * Die Hashtag-Suche liefert oft nur Link, Likes und Text, aber weder Video noch Bild noch Aufrufe.
+   * Diese Angaben holt der Reel-Actor pro Link nach (ein Ergebnis pro Reel, D-063).
+   */
+  async details(refs: ViralReference[]): Promise<{ items: number; reels: ViralReference[] }> {
+    const codes = refs.map((r) => reelCode(r.url)).filter((c): c is string => !!c);
+    if (!codes.length) return { items: 0, reels: refs };
+    const raw = await this.run(
+      'apify~instagram-reel-scraper',
+      { username: codes.map((c) => `https://www.instagram.com/reel/${c}/`) },
+      codes.length,
+      45,
+    );
+    const byCode = new Map<string, ViralReference>();
+    for (const item of raw) {
+      const ref = toReference(item);
+      const code = ref && reelCode(ref.url);
+      if (code) byCode.set(code, ref);
+    }
+    return {
+      items: raw.length,
+      reels: refs.map((r) => {
+        const extra = byCode.get(reelCode(r.url) ?? '');
+        if (!extra) return r;
+        const known = Object.fromEntries(
+          Object.entries(extra).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)),
+        );
+        return { ...r, ...known, url: r.url };
+      }),
+    };
+  }
+
+  private async run(
+    actor: string,
+    input: Record<string, unknown>,
+    maxItems: number,
+    timeout = this.timeoutSeconds,
+  ): Promise<ApifyReel[]> {
     const q = new URLSearchParams({
-      timeout: String(this.timeoutSeconds),
+      timeout: String(timeout),
       maxItems: String(maxItems),
       maxTotalChargeUsd: String(APIFY_MAX_USD_PER_CALL),
     });

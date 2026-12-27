@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { KpiRow } from '@/features/ideas/KpiRow';
-import { kpis } from '@/features/ideas/reel';
+import { embedUrl, kpis } from '@/features/ideas/reel';
 import { ReelBackground } from '@/features/ideas/ReelBackground';
 import { lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
@@ -35,7 +35,7 @@ export function TrendTile({ trend, index }: { trend: Trend; index: number }) {
       ]}
     >
       <LinearGradient colors={lightFor((index % 3) + 1).scene} style={StyleSheet.absoluteFill} />
-      <ReelBackground video={trend.video_url} poster={trend.thumbnail_url} />
+      <ReelBackground video={trend.video_url} poster={trend.thumbnail_url} embed={embedUrl(trend)} />
       <LinearGradient
         colors={['rgba(7,7,8,0)', 'rgba(7,7,8,0.25)', 'rgba(7,7,8,0.92)']}
         locations={[0, 0.45, 1]}

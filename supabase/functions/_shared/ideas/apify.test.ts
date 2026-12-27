@@ -53,6 +53,14 @@ describe('Apify-Reels', () => {
     ]);
   });
 
+  it('setzt Reels ohne Aufrufzahl nicht automatisch nach oben', () => {
+    const refs = [
+      { ...reel('anna', 'A1xxxx', 0), videoPlayCount: undefined, likesCount: 400 },
+      reel('ben', 'B1xxxx', 900000),
+    ].map((x) => toReference(x)!);
+    expect(pickViral(refs, 2).map((p) => p.creatorHandle)).toEqual(['ben', 'anna']);
+  });
+
   it('macht aus Profil- und Reel-Links Actor-Eingaben', () => {
     expect(apifyTarget('https://www.instagram.com/anna.fit/')).toBe('anna.fit');
     expect(apifyTarget('https://www.instagram.com/reel/C9abc123/?igsh=x')).toBe(
@@ -69,7 +77,7 @@ describe('Apify-Reels', () => {
         body: JSON.parse(String(init?.body)),
         auth: new Headers(init?.headers).get('Authorization') ?? '',
       });
-      return Response.json([reel('anna', 'A1xxxx', 1000), reel('ben', 'B1xxxx', 90000)]);
+      return Response.json([reel('anna', 'A1xxxx', 20000), reel('ben', 'B1xxxx', 90000)]);
     };
     const found = await new ApifyTrendSearch('tok', fetchImpl).search(['a', 'b', 'c'], ['1', '2', '3', '4', '5']);
     expect(found).toMatchObject({ items: 4, calls: 2 });
@@ -94,14 +102,21 @@ describe('Apify-Reels', () => {
     const fetchImpl = async (url: string) =>
       url.includes('hashtag')
         ? Response.json([
-            reel('a', 'A1xxxx', 9, at('2026-12-20T00:00:00Z')),
-            reel('b', 'B1xxxx', 9, at('2026-12-20T00:00:00Z')),
-            reel('c', 'C1xxxx', 9, at('2026-12-20T00:00:00Z')),
-            reel('d', 'D1xxxx', 9, at('2024-01-01T00:00:00Z')),
+            reel('a', 'A1xxxx', 90000, at('2026-12-20T00:00:00Z')),
+            reel('b', 'B1xxxx', 90000, at('2026-12-20T00:00:00Z')),
+            reel('c', 'C1xxxx', 90000, at('2026-12-20T00:00:00Z')),
+            reel('d', 'D1xxxx', 90000, at('2024-01-01T00:00:00Z')),
+            reel('e', 'E1xxxx', 40, at('2026-12-26T00:00:00Z')),
           ])
         : new Response('', { status: 500 });
     const found = await new ApifyTrendSearch('tok', fetchImpl).search(['x'], ['y'], now);
     expect(found.reels.map((r) => r.creatorHandle)).toEqual(['a', 'b', 'c']);
+    const older = async () =>
+      Response.json([
+        reel('a', 'A1xxxx', 90000, at('2026-12-20T00:00:00Z')),
+        reel('f', 'F1xxxx', 90000, at('2026-09-01T00:00:00Z')),
+      ]);
+    expect((await new ApifyTrendSearch('tok', older).search(['x'], [], now)).reels).toHaveLength(2);
     const broken = new ApifyTrendSearch('tok', async () => new Response('', { status: 401 }));
     await expect(broken.search(['x'], [])).rejects.toEqual(new ApifyError(401));
   });

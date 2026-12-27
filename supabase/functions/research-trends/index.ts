@@ -119,6 +119,9 @@ Deno.serve(async (req) => {
       if (error) throw error;
     },
     async save(rows) {
+      // Zweiter Versuch am selben Tag ersetzt den ersten
+      const cleared = await admin.from('trend_reels').delete().eq('brand_id', brand.id).eq('found_on', date);
+      if (cleared.error) throw cleared.error;
       const { error } = await admin.from('trend_reels').upsert(rows, { onConflict: 'brand_id,url' });
       if (error) throw error;
     },

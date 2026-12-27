@@ -43,7 +43,12 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await expect(page.getByTestId('idea-card-1')).toContainText('Vorbereiten · 0 von 4 Schritten');
 
   // Geführter Ablauf: Vorbereiten → Drehen
-  // Oben läuft das Reel (Tipp startet es), Tipp auf den Text öffnet die Idee
+  // Reel in der App ansehen, mit Link zum Profil bzw. Original, danach zurück zur Karte
+  await page.getByTestId('reel-play').first().click();
+  await expect(page.getByTestId('reel-viewer').locator('iframe')).toHaveAttribute('src', /C9abc123\/embed/);
+  await expect(page.getByTestId('reel-viewer').getByText('Auf Instagram öffnen')).toBeVisible();
+  await page.getByTestId('reel-close').click();
+  await expect(page.getByTestId('reel-viewer')).toHaveCount(0);
   await page
     .getByTestId('idea-card-1')
     .getByText(/von 4 Schritten/)
@@ -51,7 +56,7 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await expect(page.getByTestId('step-prepare')).toContainText('Skript');
   await expect(page.getByTestId('step-prepare')).toContainText('Szenen');
   await page.getByTestId('idea-references').click();
-  await expect(page.getByRole('link', { name: /Auf (Instagram|TikTok|YouTube) öffnen/ }).first()).toBeVisible();
+  await expect(page.getByTestId('step-prepare').getByRole('button', { name: 'Reel ansehen' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Posten/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
   await expect(page.getByTestId('create-video')).toContainText('Clips hochladen');

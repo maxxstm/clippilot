@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Glass } from '@/components/Glass';
@@ -15,9 +15,9 @@ import { useTheme } from '@/theme/useTheme';
 import { KpiRow } from './KpiRow';
 import type { Idea } from './model';
 import { ideaProgress, type IdeaProject } from './progress';
-import { kpis, mediaRef, sourceMedia, sourceVideo } from './reel';
+import { embedUrl, kpis, mediaRef, playableRef, sourceMedia } from './reel';
 import { ReelBackground } from './ReelBackground';
-import { ReelEmbed } from './ReelEmbed';
+import { ReelPlayButton } from './ReelViewer';
 
 /** Seitenverhältnis der Karten im Heute-Tab. */
 export const CARD_RATIO = 1.42;
@@ -40,66 +40,68 @@ export function IdeaHeroCard({
   const dismissed = idea.status === 'dismissed';
   const light = lightFor(index + 1);
   const height = Math.round(width * CARD_RATIO);
-  // Bevorzugt: gespiegeltes Vorlagen-Video (D-049), sonst Bild/Loop zur Nische (D-050), sonst eingebetteter Player (D-047)
+  // Bevorzugt: gespiegeltes Vorlagen-Video (D-049), sonst Bild/Loop zur Nische (D-050), sonst das Bild aus dem Player der Plattform (D-063)
   const cover =
     idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
   const media = sourceMedia(idea.idea_references) ?? cover;
-  const loop = media === cover ? undefined : mediaRef(idea.idea_references);
+  const playable = playableRef(idea.idea_references);
+  const embed = !media && playable ? embedUrl(playable) : null;
+  const loop = embed ? playable : media === cover ? undefined : mediaRef(idea.idea_references);
   const credit = loop?.creator_handle
     ? t(loop.is_source ? 'ideas.loopSource' : 'ideas.loopExample', { creator: loop.creator_handle })
     : media === cover
       ? idea.cover_credit
       : null;
-  const source = !media && Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
-  const reel = source?.embed ?? null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
-  const kpiRef = idea.idea_references.find((r) => r.is_source) ?? source?.ref;
+  const kpiRef = idea.idea_references.find((r) => r.is_source) ?? playable;
   const status =
     progress.count === 4
       ? t('ideas.posted')
       : `${t(`ideas.steps.${progress.current}`)} · ${t('today.progress', { count: progress.count })}`;
 
   return (
-    <Pressable
-      testID={`idea-card-${idea.position ?? 'custom'}`}
-      accessibilityRole="button"
-      accessibilityLabel={`${t('ideas.position', { n: index + 1 })}: ${idea.title}. ${t('today.progress', { count: progress.count })}`}
-      onPress={() => router.push({ pathname: '/idea/[id]', params: { id: idea.id } })}
-      style={({ pressed }) => [
-        styles.card,
-        transition,
-        {
-          width,
-          height,
-          borderRadius: radius.xl,
-          backgroundColor: colors.surface,
-          opacity: dismissed ? 0.5 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
-        },
-      ]}
-    >
-      <LinearGradient
-        colors={light.scene}
-        locations={[0, 0.55, 1]}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.75, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {media ? (
-        <>
-          <ReelBackground video={media.video} poster={media.poster} />
-          <LinearGradient
-            colors={['rgba(7,7,8,0.72)', 'rgba(7,7,8,0.14)', 'rgba(7,7,8,0.2)', 'rgba(7,7,8,0.74)', 'rgba(7,7,8,0.95)']}
-            locations={[0, 0.22, 0.32, 0.55, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </>
-      ) : null}
-      {reel ? (
-        <View testID="idea-reel" style={{ height: Math.round(height * 0.5) }}>
-          <ReelEmbed src={reel} title={t('today.reelTitle')} />
-        </View>
-      ) : (
+    <View style={{ width, height }}>
+      <Pressable
+        testID={`idea-card-${idea.position ?? 'custom'}`}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('ideas.position', { n: index + 1 })}: ${idea.title}. ${t('today.progress', { count: progress.count })}`}
+        onPress={() => router.push({ pathname: '/idea/[id]', params: { id: idea.id } })}
+        style={({ pressed }) => [
+          styles.card,
+          transition,
+          {
+            width,
+            height,
+            borderRadius: radius.xl,
+            backgroundColor: colors.surface,
+            opacity: dismissed ? 0.5 : 1,
+            transform: [{ scale: pressed ? 0.985 : 1 }],
+          },
+        ]}
+      >
+        <LinearGradient
+          colors={light.scene}
+          locations={[0, 0.55, 1]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.75, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        {media || embed ? (
+          <>
+            <ReelBackground video={media?.video ?? null} poster={media?.poster ?? null} embed={embed} />
+            <LinearGradient
+              colors={[
+                'rgba(7,7,8,0.72)',
+                'rgba(7,7,8,0.14)',
+                'rgba(7,7,8,0.2)',
+                'rgba(7,7,8,0.74)',
+                'rgba(7,7,8,0.95)',
+              ]}
+              locations={[0, 0.22, 0.32, 0.55, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : null}
         <Viewfinder
           color={light.accent}
           size={20}
@@ -107,11 +109,9 @@ export function IdeaHeroCard({
           round={8}
           style={[StyleSheet.absoluteFill, styles.finder]}
         />
-      )}
-      <View style={[styles.content, reel ? styles.contentReel : null]}>
-        {reel ? null : (
+        <View style={styles.content}>
           <View style={styles.top}>
-            <AppText variant="label" style={{ color: media ? colors.text : light.accent }}>
+            <AppText variant="label" style={{ color: media || embed ? colors.text : light.accent }}>
               {t('ideas.position', { n: index + 1 })}
             </AppText>
             {idea.best_time ? (
@@ -123,35 +123,34 @@ export function IdeaHeroCard({
               </Glass>
             ) : null}
           </View>
-        )}
-        <View style={styles.bottom}>
-          {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
-          <AppText
-            variant="title"
-            numberOfLines={reel ? 3 : 4}
-            style={[media && styles.onMedia, dismissed && styles.strike]}
-          >
-            {idea.title}
-          </AppText>
-          {reel ? null : (
+          <View style={styles.bottom}>
+            {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
+            <AppText
+              variant="title"
+              numberOfLines={4}
+              style={[(media || embed) && styles.onMedia, dismissed && styles.strike]}
+            >
+              {idea.title}
+            </AppText>
             <AppText numberOfLines={3} style={styles.hook}>
               „{idea.hook}“
             </AppText>
-          )}
-          <View style={styles.progress}>
-            <StepProgress index={progress.count - 1} total={4} color={light.accent} />
-            <AppText variant="caption" tone="text">
-              {status}
-            </AppText>
+            <View style={styles.progress}>
+              <StepProgress index={progress.count - 1} total={4} color={light.accent} />
+              <AppText variant="caption" tone="text">
+                {status}
+              </AppText>
+            </View>
+            {credit ? (
+              <AppText variant="caption" numberOfLines={1} testID="idea-credit" style={styles.credit}>
+                {credit}
+              </AppText>
+            ) : null}
           </View>
-          {credit ? (
-            <AppText variant="caption" numberOfLines={1} testID="idea-credit" style={styles.credit}>
-              {credit}
-            </AppText>
-          ) : null}
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+      {playable ? <ReelPlayButton reel={playable} style={styles.play} /> : null}
+    </View>
   );
 }
 
@@ -159,7 +158,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', boxShadow: '0 24px 48px -24px rgba(0, 0, 0, 0.8)' },
   finder: { margin: 14 },
   content: { flex: 1, padding: 28, justifyContent: 'space-between' },
-  contentReel: { padding: 20, justifyContent: 'flex-end' },
+  play: { position: 'absolute', top: 72, left: 24 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   time: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 6 },
   bottom: { gap: 10 },

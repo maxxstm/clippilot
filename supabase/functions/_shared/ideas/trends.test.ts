@@ -16,7 +16,7 @@ const reel = (n: number) => ({
   url: `https://www.instagram.com/reel/CODE${n}x/`,
   ownerUsername: `creator${n}`,
   caption: `Idee ${n} #KITools #Coding`,
-  videoPlayCount: 1000 * (n + 1),
+  videoPlayCount: 10_000 * (n + 1),
   videoUrl: `https://cdn.ig/${n}.mp4`,
   displayUrl: `https://cdn.ig/${n}.jpg`,
   videoDuration: 21.4,
@@ -77,7 +77,7 @@ describe('Trend-Suche', () => {
       video_url: 'https://store/b/2026-12-27-t1.mp4',
       transcript: 'Text zu https://store/b/2026-12-27-t1.mp4',
     });
-    expect(log.reserved).toBe(0.06);
+    expect(log.reserved).toBe(0.12);
     expect(log.finished).toEqual([{ status: 'done', tags: ['ki'], items: 15, costUsd: 0.039 }]);
   });
 
@@ -104,7 +104,7 @@ describe('Trend-Suche', () => {
     };
     const bad = await fail(401);
     expect(bad.status).toBe('invalid_key');
-    expect(bad.log.released).toBe(0.06);
+    expect(bad.log.released).toBe(0.12);
     expect((await fail(402)).status).toBe('no_credit');
     const timeout = await fail(408);
     expect(timeout.status).toBe('failed');
@@ -128,7 +128,65 @@ describe('Trend-Suche', () => {
     expect(refs.map((r) => r.idea_id)).toEqual(['i2', 'i3']);
     expect(new Set([top.url, ...refs.map((r) => r.url)]).size).toBe(3);
     expect(refs.every((r) => r.is_source === false && r.video_url)).toBe(true);
-    expect(trendReference(top)).toMatchObject({ mirrored: true, videoUrl: top.video_url, views: 4000 });
+    expect(trendReference(top)).toMatchObject({ mirrored: true, videoUrl: top.video_url, views: 40_000 });
+  });
+
+  it('lädt Video, Bild und Aufrufe nach, wenn die Hashtag-Suche sie weglässt', async () => {
+    const bare = (n: number, likesCount: number) => ({
+      url: `https://www.instagram.com/p/CODE${n}x/`,
+      ownerUsername: `creator${n}`,
+      likesCount,
+      commentsCount: 5,
+    });
+    const asked: { username: string[] }[] = [];
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      if (url.includes('hashtag-scraper')) return Response.json([bare(1, 900), bare(2, 31_000), bare(3, 17)]);
+      if (!url.includes('reel-scraper')) return web([])(url);
+      asked.push(JSON.parse(String(init?.body)));
+      return Response.json([{ ...reel(2), likesCount: -1 }]);
+    };
+    const { repo, log } = fakeRepo();
+    await researchTrends({ token: 't', repo, media, fetchImpl }, input);
+    expect(asked[0]!.username.sort()).toEqual([
+      'https://www.instagram.com/reel/CODE1x/',
+      'https://www.instagram.com/reel/CODE2x/',
+    ]);
+    // 17 Likes sind kein Trend; das Reel ohne Details bleibt mit Link und Likes erhalten
+    expect(log.saved.map((r) => r.creator_handle).sort()).toEqual(['creator1', 'creator2']);
+    expect(log.saved.find((r) => r.creator_handle === 'creator2')).toMatchObject({
+      url: 'https://www.instagram.com/p/CODE2x/',
+      view_count: 30_000,
+      like_count: 31_000,
+      video_url: expect.stringContaining('.mp4'),
+      thumbnail_url: expect.stringContaining('.jpg'),
+    });
+    expect(log.finished[0]).toMatchObject({ status: 'done', items: 4 });
+    // Auch ohne eigene Kopie bekommt die Idee ein Reel, das in der App abspielbar ist
+    const refs = attachTrends(
+      'u',
+      [1, 2, 3].map((i) => ({ id: `i${i}`, idea_references: [] })),
+      log.saved,
+    );
+    expect(refs.map((r) => r.video_url !== null)).toEqual([true, false]);
+    const again = refs.map((r) => ({
+      id: r.idea_id,
+      idea_references: [{ url: r.url, video_url: r.video_url ?? null }],
+    }));
+    expect(attachTrends('u', again, log.saved)).toEqual([]);
+  });
+
+  it('behält die Treffer, wenn die Details scheitern', async () => {
+    const { repo, log } = fakeRepo();
+    const fetchImpl = async (url: string) =>
+      url.includes('hashtag-scraper')
+        ? Response.json([{ ...reel(4), videoUrl: undefined }])
+        : url.includes('apify.com')
+          ? new Response('', { status: 500 })
+          : web([])(url);
+    const r = await researchTrends({ token: 't', repo, media, fetchImpl }, input);
+    expect(r.status).toBe('done');
+    expect(log.saved[0]).toMatchObject({ video_url: null, thumbnail_url: expect.any(String) });
+    expect(log.finished[0]).toMatchObject({ items: 2, costUsd: 0.0052 });
   });
 
   it('nennt Originalton nicht als Sound', () => {
