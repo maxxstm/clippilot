@@ -157,6 +157,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Idee führt mit „Im Studio umsetzen“ direkt dorthin, mit Szenen und Skript. Den Zwischenschritt „Bin vorbereitet“ gibt es nicht mehr.
   - Eigener Code ohne neue Pakete. Musik bringt der Nutzer selbst mit; eine Bibliothek bräuchte Lizenzen.
 - **D-070 Erinnerungen per Web Push** (Max, 2026-12-27). Kein fremder Dienst: Verschlüsselung (RFC 8291) und Absender-Nachweis (RFC 8292) sind eigener Code auf WebCrypto, geprüft mit den Beispielwerten aus dem RFC. Kostenlos.
+  - Kennt der Server die Tabelle `notification_settings` noch nicht, blendet die App Hinweis und Menüpunkt aus. So lässt sich die App vor der Migration `studio_push_trends` veröffentlichen.
   - Arten: neue Ideen am Morgen, Einträge aus dem Planer, Ergebnis automatischer Beiträge, abends falls noch nichts gepostet ist. Alles einzeln abschaltbar, zwei Uhrzeiten wählbar, Zeitzone Europe/Berlin.
   - `pg_cron` prüft alle fünf Minuten in der Datenbank und ruft `notify` nur, wenn etwas fällig ist. `notification_log` sorgt dafür, dass jede Erinnerung einmal kommt.
   - Das Schlüsselpaar entsteht beim ersten Gebrauch und liegt im Vault. Adressen sind auf die Push-Dienste von Google, Apple, Mozilla und Microsoft beschränkt.

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/Button';
 import { List, ListRow } from '@/components/List';
 
-import { useDevice } from './api';
+import { useDevice, useReminderSettings } from './api';
 
 const KEY = 'clippilot.reminder-hint';
 const hidden = () => typeof localStorage === 'undefined' || localStorage.getItem(KEY) === 'off';
@@ -14,8 +14,10 @@ const hidden = () => typeof localStorage === 'undefined' || localStorage.getItem
 export function ReminderHint() {
   const { t } = useTranslation();
   const device = useDevice();
+  // Kennt der Server Erinnerungen noch nicht, bleibt der Hinweis weg
+  const ready = useReminderSettings().isSuccess;
   const [off, setOff] = useState(hidden);
-  if (off || (device.data !== 'off' && device.data !== 'install')) return null;
+  if (off || !ready || (device.data !== 'off' && device.data !== 'install')) return null;
   return (
     <List>
       <ListRow
