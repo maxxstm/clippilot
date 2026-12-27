@@ -82,15 +82,24 @@ describe('InstagramClient', () => {
     expect(await login({ scopes, expires_at: 0 }, [{ id: '1784', username: 'max' }])).toEqual({
       accessToken: 'tok',
       expiresAt: null,
-      userId: '1784',
-      username: 'max',
+      accounts: [{ id: '1784', username: 'max' }],
     });
     const granular_scopes = [{ scope: 'instagram_content_publish', target_ids: ['55'] }];
     expect(await login({ scopes, granular_scopes, expires_at: 1_800_000_000 }, [])).toMatchObject({
-      userId: '55',
-      username: 'ersatz',
+      accounts: [{ id: '55', username: 'ersatz' }],
       expiresAt: new Date(1_800_000_000_000),
     });
+  });
+
+  it('liefert alle freigegebenen Konten, nicht nur das erste', async () => {
+    const list = [
+      { id: '1', username: 'de' },
+      { id: '2', username: 'en' },
+      { id: '3', username: 'privat' },
+    ];
+    const granular_scopes = [{ scope: 'instagram_content_publish', target_ids: ['1', '2'] }];
+    expect((await login({ granular_scopes }, list)).accounts.map((a) => a.username)).toEqual(['de', 'en']);
+    expect((await login({}, list)).accounts).toHaveLength(3);
   });
 
   it('erklärt fehlende Erlaubnis und fehlendes Konto', async () => {
@@ -108,7 +117,9 @@ describe('InstagramClient', () => {
       if (url.endsWith('/media_publish')) return new Response(JSON.stringify({ id: 'm1' }));
       return new Response(JSON.stringify({ permalink: 'https://www.instagram.com/reel/abc/' }));
     });
-    expect(await ig.createReelContainer('1784', 't', 'https://v.mp4', 'Hallo')).toBe('c1');
+    expect(
+      await ig.createReelContainer('1784', 't', { videoUrl: 'https://v.mp4', caption: 'Hallo', aiGenerated: false }),
+    ).toBe('c1');
     expect((await ig.containerStatus('c1', 't')).code).toBe('FINISHED');
     expect(await ig.publish('1784', 't', 'c1')).toEqual({
       mediaId: 'm1',
@@ -125,9 +136,9 @@ describe('InstagramClient', () => {
 
   describe('Token aus dem Meta-Dashboard', () => {
     type Answers = Record<string, unknown>;
-    const connect = (token: string, answers: Answers) => {
+    const connect = (token: string, answers: Answers, accountId?: string) => {
       const asked: string[] = [];
-      const run = InstagramClient.connectToken(token, async (raw) => {
+      const run = InstagramClient.connectToken(token, accountId, async (raw) => {
         const url = new URL(raw);
         const key = `${url.hostname.split('.')[1]} ${url.pathname.replace('/v26.0', '')}`;
         asked.push(key);
@@ -145,6 +156,21 @@ describe('InstagramClient', () => {
       expect(await run).toEqual({ provider: 'instagram_unified', userId: '17', username: 'max', expiresAt: null });
     });
 
+    it('fragt bei mehreren Konten nach und verbindet nur das gewählte', async () => {
+      const list = [
+        { id: '17', username: 'geld.de' },
+        { id: '18', username: 'money.en' },
+      ];
+      const answers = {
+        'facebook /me/assigned_instagram_accounts': { data: list },
+        'facebook /17/content_publishing_limit': { data: [] },
+        'facebook /18/content_publishing_limit': { data: [] },
+      };
+      expect(await connect('EAAx', answers).run).toEqual({ choices: list });
+      expect(await connect('EAAx', answers, '18').run).toMatchObject({ userId: '18', username: 'money.en' });
+      await expect(connect('EAAx', answers, '99').run).rejects.toMatchObject({ code: 'no_instagram' });
+    });
+
     it('verbindet ältere Apps über Instagrams Schnittstelle, egal wie das Token beginnt', async () => {
       const answers = {
         'instagram /me': { user_id: 17, username: 'max' },
@@ -153,7 +179,8 @@ describe('InstagramClient', () => {
       const direct = connect('IGAAx', answers);
       expect(await direct.run).toMatchObject({ provider: 'instagram_token', userId: '17', username: 'max' });
       expect(direct.asked.every((k) => k.startsWith('instagram'))).toBe(true);
-      expect((await connect('neu', answers).run).expiresAt?.getTime()).toBeGreaterThan(Date.now() + 59 * 86_400_000);
+      const later = await connect('neu', answers).run;
+      expect('expiresAt' in later && later.expiresAt?.getTime()).toBeGreaterThan(Date.now() + 59 * 86_400_000);
     });
 
     it('unterscheidet falsches Token, fehlende Erlaubnis und fehlendes Konto', async () => {

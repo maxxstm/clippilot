@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Badge } from '@/components/Badge';
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { List, ListRow } from '@/components/List';
@@ -16,6 +17,7 @@ import { ErrorState, LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import { Toggle } from '@/components/Toggle';
 import { VideoPreview } from '@/components/VideoPreview';
+import { chooseAccount } from '@/features/connect/accounts';
 import { LINKS, POST_PLATFORMS, type PostPlatform } from '@/features/connect/steps';
 import { signedVideoUrl, useProject, useSaveProject } from '@/features/editor/api';
 import { parseTimeline } from '@/features/editor/timeline';
@@ -35,6 +37,7 @@ import {
   type SharePlatform,
 } from '@/features/publish/api';
 import { useSocialAccounts } from '@/features/settings/api';
+import { FunctionError } from '@/lib/functions';
 
 type Progress = 'busy' | PublishResult;
 
@@ -51,6 +54,7 @@ export default function PostScreen() {
   const [url, setUrl] = useState<string | null>(null);
   const [choice, setChoice] = useState<Partial<Record<PostPlatform, boolean>>>({});
   const [progress, setProgress] = useState<Partial<Record<PostPlatform, Progress>>>({});
+  const [aiGenerated, setAiGenerated] = useState(false);
   const [planning, setPlanning] = useState(false);
   const planPosts = usePlanPosts();
   const cancel = useCancelPost();
@@ -76,9 +80,18 @@ export default function PostScreen() {
   if (!p.output_path) return <ErrorState message={t('publish.noVideo')} />;
 
   const text = caption ?? p.caption;
-  const isConnected = (platform: PostPlatform) =>
-    !!accounts.data?.some((a) => a.platform === platform && a.status === 'connected');
+  const target = (platform: PostPlatform) => chooseAccount(accounts.data ?? [], platform, p.brand_id);
+  const accountOf = (platform: PostPlatform) => {
+    const r = target(platform);
+    return 'account' in r ? r.account : undefined;
+  };
+  const isConnected = (platform: PostPlatform) => !!accountOf(platform);
   const direct = POST_PLATFORMS.filter(isConnected);
+  /** Verbunden, aber für diese Nische ist kein Konto festgelegt (D-072) */
+  const unassigned = POST_PLATFORMS.filter((x) => {
+    const r = target(x);
+    return 'error' in r && r.error === 'account_not_assigned';
+  });
   const share: SharePlatform[] = [...POST_PLATFORMS.filter((x) => !isConnected(x)), 'snapchat'];
   /** Frühere Veröffentlichung oder laufender Upload dieses Videos, damit nichts doppelt gepostet wird */
   const earlier = (platform: PostPlatform) =>
@@ -101,9 +114,17 @@ export default function PostScreen() {
   };
 
   const postOne = async (platform: PostPlatform) => {
+    const accountId = accountOf(platform)?.id;
+    if (!accountId) return;
     setProgress((s) => ({ ...s, [platform]: 'busy' }));
-    const result = await publishToPlatform({ projectId: p.id, platform, caption: text }).catch(
-      (err: Error): PublishResult => ({ status: 'failed', message: err.message }),
+    const result = await publishToPlatform({ projectId: p.id, platform, caption: text, accountId, aiGenerated }).catch(
+      (err: Error): PublishResult => ({
+        status: 'failed',
+        message:
+          err instanceof FunctionError && err.code === 'account_not_assigned'
+            ? t('publish.direct.notAssigned')
+            : err.message,
+      }),
     );
     setProgress((s) => ({ ...s, [platform]: result }));
   };
@@ -142,7 +163,9 @@ export default function PostScreen() {
     if (before) return t(`publish.status.${before.status as 'published'}`);
     const at = plannedPost(platform)?.scheduled_at;
     if (at) return t('publish.plan.at', { when: when(localDay(at), localTime(at)) });
-    return t(`publish.direct.as.${platform}`);
+    const as = t(`publish.direct.as.${platform}`);
+    const name = accountOf(platform)?.display_name;
+    return name ? `${name} · ${as}` : as;
   };
   const inInbox = (platform: PostPlatform) => {
     const s = progress[platform];
@@ -213,7 +236,7 @@ export default function PostScreen() {
         </View>
       </View>
 
-      {direct.length ? (
+      {direct.length || unassigned.length ? (
         <View style={styles.section}>
           <List title={t('publish.targets')}>
             {direct.map((platform) => {
@@ -282,7 +305,36 @@ export default function PostScreen() {
                 </ListRow>
               );
             })}
+            {unassigned.map((platform) => (
+              <ListRow
+                key={platform}
+                testID={`assign-${platform}`}
+                icon={platformIcon(platform)}
+                title={t(`platforms.${platform}`)}
+                subtitle={t('publish.direct.notAssigned')}
+                onPress={() => router.push('/connections')}
+                right={<Badge tone="primary" label={t('publish.direct.assign')} />}
+              />
+            ))}
           </List>
+          {open ? (
+            <List>
+              <ListRow
+                icon="sparkles-outline"
+                title={t('publish.ai.label')}
+                subtitle={t(aiGenerated && chosen.includes('tiktok') ? 'publish.ai.tiktok' : 'publish.ai.hint')}
+                right={
+                  <Toggle
+                    testID="ai-generated"
+                    label={t('publish.ai.label')}
+                    value={aiGenerated}
+                    disabled={busy}
+                    onChange={setAiGenerated}
+                  />
+                }
+              />
+            </List>
+          ) : null}
           {busy ? (
             <Notice text={t('publish.direct.keepOpen')} />
           ) : chosen.includes('tiktok') ? (
@@ -342,7 +394,16 @@ export default function PostScreen() {
             if (!time) return;
             persistCaption();
             planPosts.mutate(
-              { projectId: p.id, platforms: chosen, caption: text, at: toInstant(day, time) },
+              {
+                projectId: p.id,
+                targets: chosen.flatMap((platform) => {
+                  const accountId = accountOf(platform)?.id;
+                  return accountId ? [{ platform, accountId }] : [];
+                }),
+                caption: text,
+                aiGenerated,
+                at: toInstant(day, time),
+              },
               {
                 onSuccess: () => {
                   setPlanning(false);

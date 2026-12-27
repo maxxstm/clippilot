@@ -154,6 +154,7 @@ describe('YouTubeClient', () => {
       videoUrl: 'https://v.test/a.mp4',
       title: 'Titel',
       caption: 'Text',
+      aiGenerated: true,
     });
     expect(r).toEqual({ id: 'vid1', permalink: 'https://www.youtube.com/shorts/vid1' });
     expect(f.calls.filter((c) => c.init?.method === 'PUT').map((c) => header(c, 'Content-Range'))).toEqual([
@@ -162,7 +163,10 @@ describe('YouTubeClient', () => {
       `bytes 16777216-20971519/${total}`,
     ]);
     const start = f.calls.find((c) => c.init?.method === 'POST');
-    expect(JSON.parse(String(start?.init?.body)).status.privacyStatus).toBe('public');
+    expect(JSON.parse(String(start?.init?.body)).status).toMatchObject({
+      privacyStatus: 'public',
+      containsSyntheticMedia: true,
+    });
   });
 
   it('säubert Titel und Beschreibung', () => {

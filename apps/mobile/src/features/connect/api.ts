@@ -66,12 +66,35 @@ export function useVerifyAndSaveKeys() {
   });
 }
 
-/** Eigenes Instagram mit dem Schlüssel aus dem Meta-Dashboard verbinden; der Server prüft ihn vorher bei Meta. */
+export type SocialAccount = NonNullable<ReturnType<typeof useSocialAccounts>['data']>[number];
+export type TokenChoice = { id: string; username?: string };
+
+/**
+ * Eigenes Instagram mit dem Schlüssel aus dem Meta-Dashboard verbinden; der Server prüft ihn vorher bei Meta.
+ * Gehören mehrere Konten dazu, kommen sie als choices zurück und der Aufruf folgt mit accountId noch einmal (D-072).
+ */
 export function useConnectToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (token: string) => invokeFunction('social-connect', { action: 'token', platform: 'instagram', token }),
+    mutationFn: (p: { token: string; accountId?: string }) =>
+      invokeFunction<{ choices?: TokenChoice[] }>('social-connect', { action: 'token', platform: 'instagram', ...p }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
+  });
+}
+
+/** Legt fest, für welche Nische ein Konto postet; null löst die Zuordnung. */
+export function useAssignAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ accountId, brandId }: { accountId: string; brandId: string | null }) => {
+      const { error } = await requireSupabase().rpc('assign_social_account', {
+        p_account: accountId,
+        // Die generierten Typen kennen null bei Funktionsargumenten nicht
+        p_brand: brandId as string,
+      });
+      if (error) throw error;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
   });
 }
 
@@ -95,6 +118,7 @@ export function useConnectionState() {
     isError: admin.isError || accounts.isError || secrets.isError,
     refetch: () => Promise.all([admin.refetch(), accounts.refetch(), ...(admin.data ? [secrets.refetch()] : [])]),
     has: (name: string) => secrets.data?.has(name as AppSecretName) ?? false,
+    accounts: (p: PostPlatform) => (accounts.data ?? []).filter((a) => a.platform === p),
     /** Verbundenes oder abgelaufenes Konto einer Plattform (neuestes zuerst) */
     account: (p: PostPlatform) =>
       accounts.data?.find((a) => a.platform === p && a.status === 'connected') ??

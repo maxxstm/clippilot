@@ -676,6 +676,7 @@ export type Database = {
       posts: {
         Row: {
           agent_id: string | null;
+          ai_generated: boolean;
           brand_id: string | null;
           caption: string;
           container_id: string | null;
@@ -689,6 +690,7 @@ export type Database = {
           project_id: string | null;
           published_at: string | null;
           scheduled_at: string | null;
+          social_account_id: string | null;
           source: string;
           status: string;
           updated_at: string;
@@ -698,6 +700,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agent_id?: string | null;
+          ai_generated?: boolean;
           brand_id?: string | null;
           caption?: string;
           container_id?: string | null;
@@ -711,6 +714,7 @@ export type Database = {
           project_id?: string | null;
           published_at?: string | null;
           scheduled_at?: string | null;
+          social_account_id?: string | null;
           source?: string;
           status?: string;
           updated_at?: string;
@@ -719,6 +723,7 @@ export type Database = {
         };
         Update: {
           agent_id?: string | null;
+          ai_generated?: boolean;
           brand_id?: string | null;
           caption?: string;
           container_id?: string | null;
@@ -732,6 +737,7 @@ export type Database = {
           project_id?: string | null;
           published_at?: string | null;
           scheduled_at?: string | null;
+          social_account_id?: string | null;
           source?: string;
           status?: string;
           updated_at?: string;
@@ -1217,10 +1223,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      assign_social_account: { Args: { p_account: string; p_brand: string }; Returns: undefined };
       claim_due_posts: {
         Args: { p_limit: number };
         Returns: {
           agent_id: string | null;
+          ai_generated: boolean;
           brand_id: string | null;
           caption: string;
           container_id: string | null;
@@ -1234,6 +1242,7 @@ export type Database = {
           project_id: string | null;
           published_at: string | null;
           scheduled_at: string | null;
+          social_account_id: string | null;
           source: string;
           status: string;
           updated_at: string;

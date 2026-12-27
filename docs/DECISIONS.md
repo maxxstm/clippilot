@@ -163,3 +163,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Das Schlüsselpaar entsteht beim ersten Gebrauch und liegt im Vault. Adressen sind auf die Push-Dienste von Google, Apple, Mozilla und Microsoft beschränkt.
   - Der Service Worker speichert nichts zwischen, damit neue Versionen sofort ankommen. iPhone: nur vom Startbildschirm aus.
   - Offen: Zustellung über den echten Push-Dienst, aus der Entwicklungsumgebung nicht erreichbar.
+- **D-072 Jeder Beitrag hat ein festes Zielkonto; KI-Kennzeichnung** (Max, 2026-12-27). Vorher ging ein Beitrag an das zuletzt aktualisierte Konto der Plattform, bei zwei Instagram-Konten also womöglich an das falsche.
+  - `posts.social_account_id` wird beim Anlegen festgelegt. Hochladen, Planen und Statusprüfung nutzen genau dieses Konto. Ist es getrennt oder abgelaufen, scheitert der Beitrag, statt auf ein anderes Konto auszuweichen.
+  - Auswahl (`_shared/social/account.ts`, gleiche Regel in der App unter `features/connect/accounts.ts`): ausdrücklich gewähltes Konto, sonst das der Nische. Ein einziges Konto ohne Nische darf jede Nische nutzen. Sonst Fehler `account_not_assigned`.
+  - Ein Konto pro Nische und Plattform (Index), zugeordnet über `assign_social_account`. Geplante Beiträge behalten ihr Konto.
+  - Mehrere Instagram-Konten an einem Schlüssel: Die App fragt, welches verbunden wird. Bei der Anmeldung per Klick werden alle dort freigegebenen Konten verbunden.
+  - `posts.ai_generated` geht als `is_ai_generated` an Instagram und als `containsSyntheticMedia` an YouTube. TikTok-Entwürfe kennen das nicht, die App erinnert daran.
+  - Die Logik von `publish-post` liegt in `_shared/social/publishHandler.ts`, damit sie mit einer Datenbank im Speicher testbar ist. Offen: nur mit nachgebauten Antworten von Meta und Google geprüft.
