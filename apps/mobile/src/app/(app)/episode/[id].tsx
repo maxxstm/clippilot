@@ -22,7 +22,7 @@ import { useSeriesTexts } from '@/features/series/useTexts';
 
 const MAX_TAKES = 5;
 
-/** Eine Folge ansehen, prüfen und freigeben (D-080) */
+/** Eine Folge ansehen, prüfen und freigeben (D-082) */
 export default function EpisodeScreen() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -7,7 +7,7 @@ import { useActiveBrandId } from '@/features/profile/api';
 import { requireSupabase } from '@/lib/supabase';
 
 import { berlinDate } from './date';
-import type { Idea, IdeaStatus } from './model';
+import { isAiBusy, type Idea, type IdeaStatus } from './model';
 import { postingStats, type IdeaProject } from './progress';
 import { sourceMedia } from './reel';
 
@@ -43,6 +43,8 @@ export function useTodayIdeas() {
       if (error) throw error;
       return (data ?? []) as Idea[];
     },
+    // KI war überlastet: jede Minute nachsehen, ob der Server die Beispiel-Ideen ersetzt hat (D-080)
+    refetchInterval: ({ state }) => (isAiBusy((state.data ?? []).filter((i) => i.source === 'daily')) ? 60_000 : false),
   });
 }
 

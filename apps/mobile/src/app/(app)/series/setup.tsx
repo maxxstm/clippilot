@@ -39,7 +39,7 @@ type Series = NonNullable<ReturnType<typeof useSeries>['data']>;
 type Accounts = NonNullable<ReturnType<typeof useSocialAccounts>['data']>;
 type Channel = { on: boolean; accounts: string[]; voice: string };
 
-/** Autopilot in drei Schritten einrichten oder ändern (D-080) */
+/** Autopilot in drei Schritten einrichten oder ändern (D-082) */
 export default function SeriesSetupScreen() {
   const template = useSeriesTemplate();
   const series = useSeries();

@@ -26,7 +26,7 @@ import { FormatSheet } from '@/features/formats/FormatSheet';
 import { FirstIdea } from '@/features/ideas/FirstIdea';
 import { phoneSize } from '@/features/ideas/carousel';
 import { IdeaCarousel } from '@/features/ideas/IdeaCarousel';
-import { isDemo, type Idea } from '@/features/ideas/model';
+import { isAiBusy, isDemo, type Idea } from '@/features/ideas/model';
 import { ReelTextToggle } from '@/features/ideas/ReelTextToggle';
 import { useReelText } from '@/features/ideas/useReelText';
 import { useActiveBrand } from '@/features/profile/brands';
@@ -103,12 +103,12 @@ export default function TodayScreen() {
         )}
         <View style={styles.more}>
           {isDemo(daily) ? (
-            <Notice text={t('today.demoHint')}>
+            <Notice text={t(isAiBusy(daily) ? 'today.busyHint' : 'today.demoHint')}>
               <Button
                 size="sm"
                 variant="secondary"
                 icon="refresh"
-                label={t('today.replaceDemo')}
+                label={t(isAiBusy(daily) ? 'today.retryNow' : 'today.replaceDemo')}
                 onPress={() => generate.mutate({ replaceDemo: true })}
               />
             </Notice>

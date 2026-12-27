@@ -65,7 +65,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `notification_settings`        | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
 | `push_subscriptions`           | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                          |
 | `notification_log`             | Verschickte Erinnerungen, jede genau einmal; nur service_role                                                                                                                           |
-| `series`, `series_*`           | Autopilot einer Vorlage (D-080): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen; ändern nur über `save_series`, `set_series_active`                                              |
+| `series`, `series_*`           | Autopilot einer Vorlage (D-082): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen; ändern nur über `save_series`, `set_series_active`                                              |
 | `episodes`, `episode_variants` | Folgen und ihre Sprachfassungen; Ablauf in `advance_series()`, Freigabe über `decide_episode`                                                                                           |
 | `agent_runs`                   | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
 
@@ -135,7 +135,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-080), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-082), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
@@ -144,7 +144,7 @@ apps/mobile/            Expo-App
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-080), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070),
+                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070),
                         _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml

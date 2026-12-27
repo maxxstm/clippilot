@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import { loginWithCode, MAILPIT } from './helpers';
 
-/** Autopilot (D-080) gegen die echte lokale Datenbank. Stimme und Render-Dienst sind nachgestellt. */
+/** Autopilot (D-082) gegen die echte lokale Datenbank. Stimme und Render-Dienst sind nachgestellt. */
 const SERVICE_KEY = process.env.E2E_SERVICE_KEY;
 const API = process.env.E2E_API_URL ?? 'http://127.0.0.1:54321';
 test.skip(!MAILPIT || !SERVICE_KEY, 'Lokaler Stack und E2E_SERVICE_KEY nötig');

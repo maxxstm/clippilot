@@ -1,4 +1,4 @@
--- Erinnerungen der Serien in die vorhandene Zustellung einhängen (D-080).
+-- Erinnerungen der Serien in die vorhandene Zustellung einhängen (D-082).
 -- Setzt 20261227160000_studio_push_trends voraus.
 alter table public.notification_log drop constraint notification_log_kind_check;
 alter table public.notification_log add constraint notification_log_kind_check
