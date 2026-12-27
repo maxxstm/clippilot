@@ -34,18 +34,21 @@ describe('phoneSize', () => {
     const without = phoneSize({ width, height }, false);
     expect(withText.width + 122).toBeLessThanOrEqual(width);
     expect(without.width).toBeGreaterThanOrEqual(withText.width);
-    expect(withText.height / withText.width).toBeGreaterThan(2);
+    // Bildfläche genau 9:16, damit Reels ganz zu sehen sind
+    for (const s of [withText, without]) expect((s.width - 18) * 16).toBe((s.height - 18) * 9);
   });
 });
 
 describe('embedCover', () => {
-  const frame = { width: 194, height: 412 };
+  const frame = { width: 225, height: 400 };
 
   it('Instagram: Profilzeile liegt über dem Rahmen, das Bild füllt ihn ganz', () => {
     const c = embedCover('https://www.instagram.com/reel/abc/embed/', frame);
     const scale = Number(/[\d.]+/.exec(c.transform ?? '')?.[0]);
-    expect(c.top + 56 * scale).toBeLessThanOrEqual(0);
-    expect(c.top + (56 + 425) * scale).toBeGreaterThanOrEqual(frame.height);
+    expect(c.top + 54 * scale).toBeLessThanOrEqual(0);
+    expect(c.top + (54 + 425) * scale).toBeGreaterThanOrEqual(frame.height);
+    // Das Reel selbst (9:16 in der Fläche 4:5) wird höchstens 1 % beschnitten
+    expect((425 * 9 * scale) / 16 / frame.width).toBeLessThan(1.01);
     expect(c.left).toBeLessThanOrEqual(0);
     expect(c.left + c.width * scale).toBeGreaterThanOrEqual(frame.width);
   });

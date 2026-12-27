@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
 import { embedCover } from './carousel';
+import { useVideoSound } from './useVideoSound';
 
 /** Instagrams Player hat oben eine weiße Profilzeile (rund 56 px); die Kachel zeigt nur das Bild darunter. */
 const INSTAGRAM_CROP = { top: -68, height: 'calc(100% + 240px)', transform: 'scale(1.2)', transformOrigin: 'top' };
 
 /**
- * Web: Vorlagen-Video als Kachel-Hintergrund, stumm in Schleife (D-049). Bei „Bewegung reduzieren"
+ * Web: Vorlagen-Video als Kachel-Hintergrund, in Schleife (D-049), stumm bis auf das Reel im iPhone (`sound`). Bei „Bewegung reduzieren"
  * bleibt das Vorschaubild stehen. Ohne eigene Kopie zeigt der Player der Plattform sein Bild (D-063).
  */
 export function ReelBackground({
@@ -14,28 +15,41 @@ export function ReelBackground({
   poster,
   embed,
   frame,
+  whole = false,
+  shown = false,
+  sound = false,
+  onBlocked,
 }: {
   video: string | null;
   poster: string | null;
   embed?: string | null;
   /** Größe der Fläche, damit der Player der Plattform sie sauber füllt */
   frame?: { width: number; height: number };
+  /** Reel ganz zeigen statt die Fläche zu füllen */
+  whole?: boolean;
+  /** Gerade im Bild (Karussell) */
+  shown?: boolean;
+  sound?: boolean;
+  /** Der Browser lässt Ton erst nach einem Klick zu */
+  onBlocked?: (blocked: boolean) => void;
 }) {
   const [reduce] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   );
   const [failed, setFailed] = useState(false);
+  const player = useVideoSound({ src: failed || reduce ? null : video, shown, sound, onBlocked });
   const style = {
     position: 'absolute',
     inset: 0,
     width: '100%',
     height: '100%',
-    objectFit: 'cover',
+    objectFit: whole ? 'contain' : 'cover',
     pointerEvents: 'none',
   } as const;
   if (video && !failed && !reduce)
     return (
       <video
+        ref={player}
         data-testid="idea-video"
         src={video}
         poster={poster ?? undefined}

@@ -33,6 +33,18 @@ async function download(
   return { bytes, type };
 }
 
+/**
+ * Hat die MP4-Datei eine Tonspur? Instagram liefert manche Reels in getrennten Dateien für Bild und Ton,
+ * dann ist das Video stumm. Gesucht wird der Handler-Typ `soun` in einem `hdlr`-Kasten.
+ */
+export function hasAudioTrack(bytes: Uint8Array): boolean {
+  const is = (at: number, word: string) => [...word].every((c, i) => bytes[at + i] === c.charCodeAt(0));
+  for (let i = bytes.indexOf(0x68); i >= 0; i = bytes.indexOf(0x68, i + 1))
+    // hdlr, 4 Byte Version/Flags, 4 Byte reserviert, Handler-Typ
+    if (is(i, 'hdlr') && is(i + 12, 'soun')) return true;
+  return false;
+}
+
 /** Kopiert ein Bild in den eigenen Speicher und liefert die neue Adresse. */
 export async function mirrorImage(
   url: string,
@@ -47,7 +59,8 @@ export async function mirrorImage(
 /**
  * Kopiert Video und Vorschaubild eines viralen Reels in den eigenen Speicher. Die Links aus dem
  * Instagram-CDN laufen nach wenigen Tagen ab und dürfen nicht von fremden Seiten eingebunden werden;
- * die Kopie läuft dagegen stumm in Schleife auf der Ideen-Kachel (D-049). Fehler → null, nie Abbruch.
+ * die Kopie läuft dagegen in Schleife auf der Ideen-Kachel (D-049). Reels ohne Tonspur werden nicht kopiert:
+ * Dann zeigt die App das Bild und Instagrams Player, der Ton hat. Fehler → null, nie Abbruch.
  */
 export async function mirrorReelMedia(
   ref: ViralReference,
@@ -55,6 +68,8 @@ export async function mirrorReelMedia(
   store: MediaStore,
   fetchImpl: FetchLike = fetch,
   log?: (msg: string) => void,
+  /** Stock-Loops haben nie Ton */
+  silentOk = false,
 ): Promise<MirroredMedia> {
   const out: MirroredMedia = { videoUrl: null, thumbnailUrl: null };
   try {
@@ -65,7 +80,8 @@ export async function mirrorReelMedia(
   }
   try {
     const vid = ref.videoUrl ? await download(fetchImpl, ref.videoUrl, MAX_VIDEO_BYTES, 'video') : null;
-    if (vid) out.videoUrl = await store.save(`${key}.mp4`, vid.bytes, 'video/mp4');
+    if (vid && !silentOk && !hasAudioTrack(vid.bytes)) log?.(`Video ${key}: ohne Tonspur`);
+    else if (vid) out.videoUrl = await store.save(`${key}.mp4`, vid.bytes, 'video/mp4');
   } catch (err) {
     log?.(`Video ${key}: ${String(err)}`);
     out.videoUrl = null;

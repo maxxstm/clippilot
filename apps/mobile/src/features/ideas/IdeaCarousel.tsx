@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -11,7 +11,7 @@ import { Icon } from '@/components/Icon';
 import { PhoneFrame, phoneScreen } from '@/components/PhoneFrame';
 import { PlanActions } from '@/features/plan/PlanActions';
 import { parseTime } from '@/features/plan/model';
-import { lightFor } from '@/theme/colors';
+import { glass, lightFor } from '@/theme/colors';
 import { motion, transition, web } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -23,12 +23,16 @@ import { ideaProgress, latestProjectByIdea, type IdeaProject } from './progress'
 import { embedUrl, kpis, mediaRef, playableRef, sourceMedia } from './reel';
 import { ReelBackground } from './ReelBackground';
 import { canPlay, ReelViewer } from './ReelViewer';
+import { useReelSound } from './useReelText';
 
 const slide = web({
   transitionProperty: 'transform',
   transitionDuration: `${motion.slow}ms`,
   transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)',
 });
+
+/** Abstand zwischen den Reels, sonst schimmert das Nachbar-Reel bei krummer Bildschirmskalierung am Rand durch. */
+const SLIDE_GAP = 16;
 
 const openIdea = (id: string) => router.push({ pathname: '/idea/[id]', params: { id } });
 
@@ -75,6 +79,11 @@ export function IdeaCarousel({
   const [previous, setPrevious] = useState(current);
   const [drag, setDrag] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [sound, toggleSound] = useReelSound();
+  const [blocked, setBlocked] = useState(false);
+  // Tabs bleiben im Hintergrund geladen: Ton nur, solange Heute zu sehen und kein Vollbild offen ist
+  const focused = useIsFocused();
+  const audible = sound && focused && !watching;
 
   // Im Browser folgt auf ein Wischen noch ein Klick; der darf das Reel nicht öffnen
   const [swiped, setSwiped] = useState(false);
@@ -109,7 +118,7 @@ export function IdeaCarousel({
     setPrevious(current);
     onActive(nextIndex(current, step, count));
   };
-  const player = reelOf(idea).player;
+  const { player, media } = reelOf(idea);
 
   return (
     <View style={styles.root}>
@@ -132,8 +141,10 @@ export function IdeaCarousel({
                   project={byIdea.get(item.id)}
                   screen={screen}
                   shown={place === 0}
-                  offset={place * screen.width + drag}
+                  offset={place * (screen.width + SLIDE_GAP) + drag}
                   animated={!drag && !jumps}
+                  sound={audible}
+                  onBlocked={setBlocked}
                   onPress={() => {
                     if (swiped) return;
                     if (reelOf(item).player) setWatching(true);
@@ -143,6 +154,9 @@ export function IdeaCarousel({
               );
             })}
           </View>
+          {Platform.OS === 'web' && media?.video ? (
+            <SoundButton on={sound && !blocked} onPress={() => (sound && blocked ? undefined : toggleSound())} />
+          ) : null}
         </PhoneFrame>
         {count > 1 ? <Arrow onPress={() => go(1)} /> : null}
       </View>
@@ -192,6 +206,26 @@ function Arrow({ back, onPress }: { back?: boolean; onPress: () => void }) {
   );
 }
 
+/** Ton an oder aus, unten rechts im Bild wie bei Instagram. Solange der Browser Ton sperrt, gibt ihn der Klick frei. */
+function SoundButton({ on, onPress }: { on: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { radius } = useTheme();
+  return (
+    <Pressable
+      testID="reel-sound"
+      accessibilityRole="switch"
+      aria-checked={on}
+      accessibilityLabel={t('today.reelSound')}
+      onPress={onPress}
+      style={styles.sound}
+    >
+      <View style={[styles.soundIcon, { borderRadius: radius.pill, backgroundColor: glass.onImage }]}>
+        <Icon name={on ? 'volume-high' : 'volume-mute'} size={16} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** Ein Reel im Rahmen, ohne Text darüber. */
 function Reel({
   idea,
@@ -201,6 +235,8 @@ function Reel({
   shown,
   offset,
   animated,
+  sound,
+  onBlocked,
   onPress,
 }: {
   idea: Idea;
@@ -210,10 +246,12 @@ function Reel({
   shown: boolean;
   offset: number;
   animated: boolean;
+  sound: boolean;
+  onBlocked: (blocked: boolean) => void;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
-  const { media, embed, player } = reelOf(idea);
+  const { media, embed, player, cover } = reelOf(idea);
   return (
     <Pressable
       testID={`idea-card-${idea.position ?? 'custom'}`}
@@ -240,7 +278,16 @@ function Reel({
         />
       )}
       {media || embed ? (
-        <ReelBackground video={media?.video ?? null} poster={media?.poster ?? null} embed={embed} frame={screen} />
+        <ReelBackground
+          video={media?.video ?? null}
+          poster={media?.poster ?? null}
+          embed={embed}
+          frame={screen}
+          whole={!cover}
+          shown={shown}
+          sound={sound}
+          onBlocked={onBlocked}
+        />
       ) : null}
     </Pressable>
   );
@@ -295,6 +342,16 @@ const styles = StyleSheet.create({
   // Pfeile dürfen bis an den Bildschirmrand, damit das iPhone groß bleibt
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13, marginHorizontal: -20 },
   arrow: { width: 44, height: 44, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  sound: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  soundIcon: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   text: { width: '100%', maxWidth: 460, alignItems: 'center', gap: 7, paddingHorizontal: 8 },
   title: { fontSize: 22, lineHeight: 27, letterSpacing: -0.3 },
   strike: { textDecorationLine: 'line-through' },

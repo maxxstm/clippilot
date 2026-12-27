@@ -16,8 +16,8 @@ export function swipeStep(dx: number): 1 | -1 | null {
   return dx < 0 ? 1 : -1;
 }
 
-/** Breite zu Höhe des iPhone-Rahmens. */
-const PHONE_RATIO = 212 / 430;
+/** Schwarzer Rand des iPhones rund um das Bild. */
+export const BEZEL = 9;
 /** Pfeile links und rechts samt Abstand. */
 const ARROWS = 122;
 
@@ -28,13 +28,16 @@ const ARROWS = 122;
 export function phoneSize(screen: { width: number; height: number }, text: boolean): { width: number; height: number } {
   const free = screen.height - (text ? 420 : 316);
   const byHeight = Math.min(Math.max(free, text ? 340 : 400), text ? 520 : 600);
-  const width = Math.round(Math.min(byHeight * PHONE_RATIO, Math.min(screen.width, 640) - ARROWS));
-  return { width, height: Math.round(width / PHONE_RATIO) };
+  const byWidth = Math.min(screen.width, 640) - ARROWS;
+  // Das Bild ist genau 9:16 in ganzen Pixeln, so passt jedes Reel ohne Beschnitt und ohne Spalt hinein
+  const unit = Math.floor(Math.min((byHeight - 2 * BEZEL) / 16, (byWidth - 2 * BEZEL) / 9));
+  return { width: unit * 9 + 2 * BEZEL, height: unit * 16 + 2 * BEZEL };
 }
 
 /**
  * Player der Plattformen als Hintergrund (D-063): so vergrößert, dass nur das Video im Rahmen liegt.
- * Instagram zeigt oben 56 px Profilzeile und darunter mindestens ein Bild im Format 4:5, YouTube das Short in 9:16.
+ * Instagram zeigt oben 54 px Profilzeile, darunter das Reel ganz in einer Fläche 4:5 (nachgemessen); YouTube zeigt es in 9:16.
+ * Oben und unten fällt je 1 px weg, damit vom weißen Player nichts durchscheint.
  */
 export function embedCover(embed: string, frame: { width: number; height: number }) {
   if (!embed.includes('instagram.com')) {
@@ -42,12 +45,12 @@ export function embedCover(embed: string, frame: { width: number; height: number
     return { width, height: frame.height, left: (frame.width - width) / 2, top: 0 };
   }
   const width = 340;
-  const scale = Math.max(frame.width / width, frame.height / 425) * 1.02;
+  const scale = Math.max(frame.width / width, frame.height / 423);
   return {
     width,
     height: 900,
     left: (frame.width - width * scale) / 2,
-    top: -57 * scale,
+    top: -55 * scale,
     transform: `scale(${scale})`,
     transformOrigin: 'top left',
   };
