@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0E0C11",
+        "backgroundColor": "#070708",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,15 +27,15 @@
       "name": "ClipPilot",
       "shortName": "ClipPilot",
       "lang": "de",
-      "themeColor": "#0E0C11",
-      "backgroundColor": "#0E0C11"
+      "themeColor": "#070708",
+      "backgroundColor": "#070708"
     },
     "plugins": ["expo-router", "expo-localization"],
     "scheme": "clippilot",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0E0C11"
+      "backgroundColor": "#070708"
     }
   }
 }

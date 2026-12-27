@@ -1,0 +1,207 @@
+// Edge Function: tägliche Trend-Suche über Apify (D-061).
+// - Cron (x-cron-secret, { brandId }): eine Nische pro Aufruf
+// - Nutzer (JWT): die eigene aktive Nische; läuft höchstens einmal pro Tag, weitere Aufrufe sind kostenlos
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+
+import { bearer, corsHeaders, json } from '../_shared/http.ts';
+import { apifyTarget } from '../_shared/ideas/apifySource.ts';
+import { berlinDate } from '../_shared/ideas/date.ts';
+import {
+  attachTrends,
+  MONTH_BUDGET_USD,
+  researchTrends,
+  type ClaimResult,
+  type TrendRepository,
+  type TrendRow,
+} from '../_shared/ideas/trendResearch.ts';
+import { trendTags } from '../_shared/ideas/trendTags.ts';
+import { GeminiTranscriber } from '../_shared/media/transcribe.ts';
+import { pruneReelMedia, reelStore } from '../_shared/reelStore.ts';
+import { getAppSecret } from '../_shared/secrets.ts';
+
+const cronBody = z.object({ brandId: z.uuid() });
+/** Größere Videos sprengen Geminis Grenze für mitgeschickte Dateien */
+const MAX_TRANSCRIBE_BYTES = 12 * 1024 * 1024;
+
+function toBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const url = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceKey) return json({ error: 'server_misconfigured' }, 500);
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+
+  let brandId: string | null = null;
+  let onlyUserId: string | null = null;
+  const cronSecret = req.headers.get('x-cron-secret');
+  if (cronSecret) {
+    const { data: valid, error } = await admin.rpc('verify_cron_secret', { candidate: cronSecret });
+    if (error || valid !== true) return json({ error: 'unauthorized' }, 401);
+    const body = cronBody.safeParse(await req.json().catch(() => null));
+    if (!body.success) return json({ error: 'invalid_body' }, 400);
+    brandId = body.data.brandId;
+  } else {
+    const token = bearer(req);
+    if (!token) return json({ error: 'unauthorized' }, 401);
+    const { data: auth, error } = await admin.auth.getUser(token);
+    if (error || !auth.user) return json({ error: 'unauthorized' }, 401);
+    onlyUserId = auth.user.id;
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('active_brand_id')
+      .eq('user_id', onlyUserId)
+      .maybeSingle();
+    brandId = (profile?.active_brand_id as string | null | undefined) ?? null;
+  }
+  if (!brandId) return json({ error: 'no_brand' }, 409);
+
+  let brandQuery = admin
+    .from('brands')
+    .select('id, user_id, niche, language, trend_tags')
+    .eq('id', brandId)
+    .eq('is_demo', false);
+  if (onlyUserId) brandQuery = brandQuery.eq('user_id', onlyUserId);
+  const { data: brand } = await brandQuery.maybeSingle();
+  if (!brand) return json({ error: 'no_brand' }, 409);
+
+  const date = berlinDate();
+  const run = () => admin.from('trend_runs');
+  const repo: TrendRepository = {
+    async claim(reserve) {
+      const { data, error } = await admin.rpc('claim_trend_run', {
+        p_brand: brand.id,
+        p_user: brand.user_id,
+        p_date: date,
+        p_reserve: reserve,
+        p_month_budget: MONTH_BUDGET_USD,
+      });
+      if (error) throw error;
+      return data as ClaimResult;
+    },
+    async finish({ status, tags, items, costUsd }) {
+      const { error } = await run()
+        .update({
+          status,
+          tags,
+          items,
+          ...(costUsd === null ? {} : { cost_usd: costUsd }),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('brand_id', brand.id)
+        .eq('run_date', date);
+      if (error) throw error;
+    },
+    async release(reserve) {
+      const { data } = await run()
+        .select('id, attempts, cost_usd')
+        .eq('brand_id', brand.id)
+        .eq('run_date', date)
+        .single();
+      if (!data) return;
+      // Kosten eines früheren Versuchs von heute bleiben gebucht
+      const { error } =
+        data.attempts > 1
+          ? await run()
+              .update({
+                status: 'failed',
+                attempts: data.attempts - 1,
+                cost_usd: Math.max(0, Number(data.cost_usd) - reserve),
+              })
+              .eq('id', data.id)
+          : await run().delete().eq('id', data.id);
+      if (error) throw error;
+    },
+    async save(rows) {
+      const { error } = await admin.from('trend_reels').upsert(rows, { onConflict: 'brand_id,url' });
+      if (error) throw error;
+    },
+  };
+
+  try {
+    const [apifyToken, geminiKey, models] = await Promise.all([
+      getAppSecret(admin, 'apify_token', (k) => Deno.env.get(k)),
+      getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k)),
+      admin.from('viral_references').select('url').eq('brand_id', brand.id),
+    ]);
+    const language = brand.language === 'en' ? 'en' : 'de';
+    const transcriber = geminiKey ? new GeminiTranscriber(geminiKey) : null;
+    const { status, rows } = await researchTrends(
+      {
+        token: apifyToken,
+        repo,
+        // REEL_LOOPS=off: keine Kopien fremder Videos, z. B. bis die Rechte für den Verkauf geklärt sind (D-061)
+        media: Deno.env.get('REEL_LOOPS') === 'off' ? undefined : reelStore(admin),
+        transcribe: transcriber
+          ? async (videoUrl, duration) => {
+              const res = await fetch(videoUrl, { signal: AbortSignal.timeout(10_000) });
+              const bytes = new Uint8Array(await res.arrayBuffer());
+              if (!res.ok || bytes.length > MAX_TRANSCRIBE_BYTES) return null;
+              const segments = await transcriber.transcribe({
+                audioBase64: toBase64(bytes),
+                mimeType: 'video/mp4',
+                duration,
+                language,
+              });
+              return (
+                segments
+                  .map((s) => s.text)
+                  .join(' ')
+                  .slice(0, 3000) || null
+              );
+            }
+          : undefined,
+        log: console.warn,
+      },
+      {
+        userId: brand.user_id,
+        brandId: brand.id,
+        date,
+        tags: trendTags(brand),
+        creators: [
+          ...new Set((models.data ?? []).map((m) => apifyTarget(m.url as string)).filter((t): t is string => !!t)),
+        ],
+      },
+    );
+
+    const keep = await pruneReelMedia(admin, brand.id, date);
+    await admin.from('trend_reels').delete().eq('brand_id', brand.id).lt('found_on', keep);
+    const attached = await attachToday(rows);
+    return json({ status, trends: rows.length, attached });
+  } catch (err) {
+    console.error('Trend-Suche fehlgeschlagen', err);
+    return json({ error: 'failed' }, 502);
+  }
+
+  async function attachToday(fresh: TrendRow[]): Promise<number> {
+    let trends = fresh;
+    if (!trends.length) {
+      const { data } = await admin
+        .from('trend_reels')
+        .select('*')
+        .eq('brand_id', brand!.id)
+        .eq('found_on', date)
+        .order('rank');
+      trends = (data ?? []) as TrendRow[];
+    }
+    if (!trends.length) return 0;
+    const { data: ideas } = await admin
+      .from('daily_ideas')
+      .select('id, idea_references(url, video_url)')
+      .eq('brand_id', brand!.id)
+      .eq('source', 'daily')
+      .eq('idea_date', date)
+      .order('position');
+    const refs = attachTrends(brand!.user_id, ideas ?? [], trends);
+    if (!refs.length) return 0;
+    const { error } = await admin.from('idea_references').insert(refs);
+    if (error) throw error;
+    return refs.length;
+  }
+});

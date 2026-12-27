@@ -15,14 +15,14 @@ import { useTheme } from '@/theme/useTheme';
 import { KpiRow } from './KpiRow';
 import type { Idea } from './model';
 import { ideaProgress, type IdeaProject } from './progress';
-import { kpis, sourceMedia, sourceVideo } from './reel';
+import { kpis, mediaRef, sourceMedia, sourceVideo } from './reel';
 import { ReelBackground } from './ReelBackground';
 import { ReelEmbed } from './ReelEmbed';
 
 /** Seitenverhältnis der Karten im Heute-Tab. */
 export const CARD_RATIO = 1.42;
 
-/** Große Hochkant-Karte im Heute-Tab: Blick durch den Sucher, jede Idee in ihrem Tageslicht. */
+/** Große Hochkant-Karte im Heute-Tab: Blick durch den Sucher, jede Idee in ihrem Licht. */
 export function IdeaHeroCard({
   idea,
   index,
@@ -44,7 +44,12 @@ export function IdeaHeroCard({
   const cover =
     idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
   const media = sourceMedia(idea.idea_references) ?? cover;
-  const credit = media === cover ? idea.cover_credit : null;
+  const loop = media === cover ? undefined : mediaRef(idea.idea_references);
+  const credit = loop?.creator_handle
+    ? t(loop.is_source ? 'ideas.loopSource' : 'ideas.loopExample', { creator: loop.creator_handle })
+    : media === cover
+      ? idea.cover_credit
+      : null;
   const source = !media && Platform.OS === 'web' ? sourceVideo(idea.idea_references) : null;
   const reel = source?.embed ?? null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
@@ -84,8 +89,8 @@ export function IdeaHeroCard({
         <>
           <ReelBackground video={media.video} poster={media.poster} />
           <LinearGradient
-            colors={['rgba(14,12,17,0.78)', 'rgba(14,12,17,0.12)', 'rgba(14,12,17,0.8)', 'rgba(14,12,17,0.95)']}
-            locations={[0, 0.27, 0.48, 1]}
+            colors={['rgba(7,7,8,0.72)', 'rgba(7,7,8,0.14)', 'rgba(7,7,8,0.2)', 'rgba(7,7,8,0.74)', 'rgba(7,7,8,0.95)']}
+            locations={[0, 0.22, 0.32, 0.55, 1]}
             style={StyleSheet.absoluteFill}
           />
         </>
@@ -121,7 +126,11 @@ export function IdeaHeroCard({
         )}
         <View style={styles.bottom}>
           {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
-          <AppText variant="title" numberOfLines={reel ? 3 : 4} style={dismissed && styles.strike}>
+          <AppText
+            variant="title"
+            numberOfLines={reel ? 3 : 4}
+            style={[media && styles.onMedia, dismissed && styles.strike]}
+          >
             {idea.title}
           </AppText>
           {reel ? null : (
@@ -155,6 +164,8 @@ const styles = StyleSheet.create({
   time: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 6 },
   bottom: { gap: 10 },
   hook: { opacity: 0.92 },
+  // Helle Motive: Schrift bleibt auch über weißen Stellen lesbar
+  onMedia: { textShadowColor: 'rgba(7, 7, 8, 0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 14 },
   strike: { textDecorationLine: 'line-through' },
   progress: { gap: 9, marginTop: 8 },
   credit: { fontSize: 12 },

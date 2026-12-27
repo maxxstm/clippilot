@@ -11,6 +11,11 @@ const only =
     names.includes(n);
 
 describe('connectSteps', () => {
+  it('braucht für Gemini und Apify nur einen Schlüssel', () => {
+    expect(connectSteps('gemini', true, () => false)).toEqual(['geminiKey']);
+    expect(connectSteps('apify', true, () => false)).toEqual(['apifyKey']);
+  });
+
   it('führt den Betreiber beim ersten Mal durch die komplette Einrichtung', () => {
     expect(connectSteps('instagram', true, none)).toEqual([
       'accountType',

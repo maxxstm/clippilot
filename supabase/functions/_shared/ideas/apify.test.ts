@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApifyReelSource, apifyTarget, pickViral, toReference } from './apifySource.ts';
+import { ApifyError, ApifyTrendSearch, apifyTarget, pickViral, toReference } from './apifySource.ts';
 import { generateForUser, type IdeasRepository, type ProfileRow, type ReferenceInsert } from './pipeline.ts';
 import { DemoIdeaGenerator } from './demoGenerator.ts';
 import { buildIdeaPrompt } from './prompt.ts';
@@ -61,21 +61,49 @@ describe('Apify-Reels', () => {
     expect(apifyTarget('https://www.instagram.com/explore/tags/fitness/')).toBeNull();
   });
 
-  it('ruft den Actor mit Limit auf und gibt die viralsten zurück', async () => {
-    let body: Record<string, unknown> = {};
-    let auth = '';
-    const fetchImpl = async (_url: string, init?: RequestInit) => {
-      body = JSON.parse(String(init?.body));
-      auth = new Headers(init?.headers).get('Authorization') ?? '';
-      return new Response(JSON.stringify([reel('anna', 'A1xxxx', 1000), reel('anna', 'A2xxxx', 90000)]));
+  it('sucht nach Hashtags und Creatorn mit harter Kostengrenze und ohne Bezahl-Zusätze', async () => {
+    const calls: { url: URL; body: Record<string, unknown>; auth: string }[] = [];
+    const fetchImpl = async (url: string, init?: RequestInit) => {
+      calls.push({
+        url: new URL(url),
+        body: JSON.parse(String(init?.body)),
+        auth: new Headers(init?.headers).get('Authorization') ?? '',
+      });
+      return Response.json([reel('anna', 'A1xxxx', 1000), reel('ben', 'B1xxxx', 90000)]);
     };
-    const src = new ApifyReelSource('tok', ['a', 'b', 'c', 'd', 'e', 'f', 'g'], fetchImpl);
-    const found = await src.findForNiche('Fitness', ['instagram'], 3);
-    expect((body.username as string[]).length).toBe(6);
-    expect(body.resultsLimit).toBe(5);
-    expect(body.includeSharesCount).toBe(true);
-    expect(auth).toBe('Bearer tok');
-    expect(found[0]?.url).toBe('https://www.instagram.com/reel/A2xxxx/');
+    const found = await new ApifyTrendSearch('tok', fetchImpl).search(['a', 'b', 'c'], ['1', '2', '3', '4', '5']);
+    expect(found).toMatchObject({ items: 4, calls: 2 });
+    expect(found.reels).toHaveLength(2);
+    expect(calls.map((c) => c.url.pathname.split('/')[3])).toEqual([
+      'apify~instagram-hashtag-scraper',
+      'apify~instagram-reel-scraper',
+    ]);
+    expect(calls[0]!.body).toEqual({ hashtags: ['a', 'b', 'c'], resultsType: 'reels', resultsLimit: 6 });
+    expect(calls[1]!.body.username).toHaveLength(4);
+    for (const c of calls) {
+      expect(c.auth).toBe('Bearer tok');
+      expect(c.url.searchParams.get('maxTotalChargeUsd')).toBe('0.06');
+      expect(c.body).not.toHaveProperty('includeSharesCount');
+      expect(c.body).not.toHaveProperty('includeTranscript');
+    }
+  });
+
+  it('bevorzugt neue Reels und übersteht den Ausfall einer Quelle', async () => {
+    const now = new Date('2026-12-27T00:00:00Z');
+    const at = (timestamp: string) => ({ timestamp });
+    const fetchImpl = async (url: string) =>
+      url.includes('hashtag')
+        ? Response.json([
+            reel('a', 'A1xxxx', 9, at('2026-12-20T00:00:00Z')),
+            reel('b', 'B1xxxx', 9, at('2026-12-20T00:00:00Z')),
+            reel('c', 'C1xxxx', 9, at('2026-12-20T00:00:00Z')),
+            reel('d', 'D1xxxx', 9, at('2024-01-01T00:00:00Z')),
+          ])
+        : new Response('', { status: 500 });
+    const found = await new ApifyTrendSearch('tok', fetchImpl).search(['x'], ['y'], now);
+    expect(found.reels.map((r) => r.creatorHandle)).toEqual(['a', 'b', 'c']);
+    const broken = new ApifyTrendSearch('tok', async () => new Response('', { status: 401 }));
+    await expect(broken.search(['x'], [])).rejects.toEqual(new ApifyError(401));
   });
 
   it('hängt pro Idee genau ihr Quell-Video mit Kennzahlen an und nennt es im Prompt', async () => {

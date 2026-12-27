@@ -269,6 +269,7 @@ export type Database = {
           posting_frequency_per_week: number;
           style_notes: string | null;
           tone: string | null;
+          trend_tags: string[];
           updated_at: string;
           user_id: string;
         };
@@ -295,6 +296,7 @@ export type Database = {
           posting_frequency_per_week?: number;
           style_notes?: string | null;
           tone?: string | null;
+          trend_tags?: string[];
           updated_at?: string;
           user_id: string;
         };
@@ -320,6 +322,7 @@ export type Database = {
           posting_frequency_per_week?: number;
           style_notes?: string | null;
           tone?: string | null;
+          trend_tags?: string[];
           updated_at?: string;
           user_id?: string;
         };
@@ -884,6 +887,132 @@ export type Database = {
           },
         ];
       };
+      trend_reels: {
+        Row: {
+          brand_id: string;
+          comment_count: number | null;
+          created_at: string;
+          creator_handle: string | null;
+          duration_seconds: number | null;
+          found_on: string;
+          hashtags: string[];
+          id: string;
+          like_count: number | null;
+          platform: string;
+          posted_at: string | null;
+          rank: number;
+          sound: string | null;
+          thumbnail_url: string | null;
+          title: string | null;
+          transcript: string | null;
+          url: string;
+          user_id: string;
+          video_url: string | null;
+          view_count: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand_id: string;
+          comment_count?: number | null;
+          created_at?: string;
+          creator_handle?: string | null;
+          duration_seconds?: number | null;
+          found_on: string;
+          hashtags?: string[];
+          id?: string;
+          like_count?: number | null;
+          platform?: string;
+          posted_at?: string | null;
+          rank: number;
+          sound?: string | null;
+          thumbnail_url?: string | null;
+          title?: string | null;
+          transcript?: string | null;
+          url: string;
+          user_id: string;
+          video_url?: string | null;
+          view_count?: number | null;
+        };
+        Update: {
+          brand_id?: string;
+          comment_count?: number | null;
+          created_at?: string;
+          creator_handle?: string | null;
+          duration_seconds?: number | null;
+          found_on?: string;
+          hashtags?: string[];
+          id?: string;
+          like_count?: number | null;
+          platform?: string;
+          posted_at?: string | null;
+          rank?: number;
+          sound?: string | null;
+          thumbnail_url?: string | null;
+          title?: string | null;
+          transcript?: string | null;
+          url?: string;
+          user_id?: string;
+          video_url?: string | null;
+          view_count?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trend_reels_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      trend_runs: {
+        Row: {
+          attempts: number;
+          brand_id: string | null;
+          cost_usd: number;
+          id: string;
+          items: number;
+          run_date: string;
+          status: string;
+          tags: string[];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          brand_id?: string | null;
+          cost_usd?: number;
+          id?: string;
+          items?: number;
+          run_date: string;
+          status?: string;
+          tags?: string[];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          brand_id?: string | null;
+          cost_usd?: number;
+          id?: string;
+          items?: number;
+          run_date?: string;
+          status?: string;
+          tags?: string[];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'trend_runs_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
       viral_references: {
         Row: {
           added_at: string;
@@ -934,12 +1063,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      claim_trend_run: {
+        Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
+        Returns: string;
+      };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
       disable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       enable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       get_app_secret: { Args: { secret_name: string }; Returns: string };
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
+      invoke_trend_research: { Args: Record<PropertyKey, never>; Returns: number };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };

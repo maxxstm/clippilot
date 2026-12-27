@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -30,6 +30,7 @@ import {
   useFirstIdeaIntro,
   useGenerateIdeas,
   useIdeaProjects,
+  useMissingCovers,
   usePostingStats,
   useTodayIdeas,
 } from '@/features/ideas/api';
@@ -39,6 +40,7 @@ import { isDemo, type Idea } from '@/features/ideas/model';
 import { ideaProgress, latestProjectByIdea } from '@/features/ideas/progress';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useSocialAccounts } from '@/features/settings/api';
+import { useDailyResearch, useTrends } from '@/features/trends/api';
 import { lightFor } from '@/theme/colors';
 import { layout, transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -70,6 +72,9 @@ export default function TodayScreen() {
   const daily = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'daily'), [ideas.data]);
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
 
+  useMissingCovers(daily);
+  useDailyResearch(daily.length > 0 && !brand?.is_demo);
+
   // Noch keine Tagesideen (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
   useEffect(() => {
     if (ideas.isSuccess && daily.length === 0 && !triedAuto.current && !brand?.is_demo) {
@@ -78,6 +83,8 @@ export default function TodayScreen() {
     }
   }, [ideas.isSuccess, daily.length, generate, brand?.is_demo]);
 
+  // Nur verdecken, was noch fehlt oder gerade ersetzt wird; ein Lauf für eine andere Nische stört nicht
+  const generating = generate.isPending && (!daily.length || !!generate.variables?.replaceDemo);
   let content: React.ReactNode;
   if (!brandPending && !brand) {
     // Keine Nische (z. B. alle gelöscht): leer starten, Nische anlegen oder Demo ansehen
@@ -94,8 +101,8 @@ export default function TodayScreen() {
         </View>
       </>
     );
-  } else if (ideas.isPending || generate.isPending) {
-    content = <Loading label={generate.isPending ? t('today.generating') : t('common.loading')} />;
+  } else if (ideas.isPending || generating) {
+    content = <Loading label={generating ? t('today.generating') : t('common.loading')} />;
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
   } else if (showFirst && daily[0] && !brand?.is_demo) {
@@ -129,6 +136,7 @@ export default function TodayScreen() {
               )}
             </Notice>
           ) : null}
+          {brand?.is_demo ? null : <TrendsRow />}
           <CustomIdeas ideas={custom} />
           <InstagramHint />
         </View>
@@ -140,7 +148,7 @@ export default function TodayScreen() {
     <Screen
       kind="tab"
       wide={wide}
-      glow={lightFor(active + 1).accent}
+      glow={lightFor(active + 1).scene[0]}
       refreshControl={
         <RefreshControl
           refreshing={ideas.isRefetching}
@@ -200,8 +208,8 @@ function WeekGoal() {
           {text}
         </AppText>
         <View style={styles.streak}>
-          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'primary' : 'textMuted'} />
-          <AppText variant="caption" tone={streak > 0 ? 'primary' : 'textMuted'}>
+          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'highlight' : 'textMuted'} />
+          <AppText variant="caption" tone={streak > 0 ? 'highlight' : 'textMuted'}>
             {streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}
           </AppText>
         </View>
@@ -211,7 +219,7 @@ function WeekGoal() {
   );
 }
 
-/** Drei Ideen, drei Tageslichter: wischen auf dem Handy, nebeneinander auf breiten Displays. */
+/** Drei Ideen, drei Lichter: wischen auf dem Handy, nebeneinander auf breiten Displays. */
 function Carousel({ ideas, active, onActive }: { ideas: Idea[]; active: number; onActive: (i: number) => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -267,6 +275,23 @@ function Carousel({ ideas, active, onActive }: { ideas: Idea[]; active: number; 
         </View>
       )}
     </View>
+  );
+}
+
+function TrendsRow() {
+  const { t } = useTranslation();
+  const trends = useTrends();
+  const count = trends.data?.length ?? 0;
+  return (
+    <List>
+      <ListRow
+        testID="today-trends"
+        icon="trending-up-outline"
+        title={t('trends.title')}
+        subtitle={count ? t('trends.count', { count }) : t('trends.teaser')}
+        onPress={() => router.push('/trends' as Href)}
+      />
+    </List>
   );
 }
 

@@ -36,6 +36,10 @@ import {
   type GuideStepName,
   type KeyStepName,
   type PostPlatform,
+  isService,
+  isServiceStep,
+  SERVICE_NAMES,
+  type ServiceStep,
 } from '@/features/connect/steps';
 import { CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
 import { platformIcon } from '@/features/platformIcons';
@@ -68,7 +72,7 @@ export default function ConnectScreen() {
   if (state.isError) return <ErrorState onRetry={() => void state.refetch()} />;
   if (result === 'connected') return <Success target={target} state={state} />;
   if (result) return <Problem target={target} code={toConnectError(result)} onRetry={() => toTarget(target)} />;
-  if (target === 'gemini' && !state.isAdmin) return <Problem target={target} code="not_admin" onRetry={toOverview} />;
+  if (isService(target) && !state.isAdmin) return <Problem target={target} code="not_admin" onRetry={toOverview} />;
   return <Wizard key={target} target={target} state={state} />;
 }
 
@@ -110,6 +114,8 @@ function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
   const next = () => {
     if (index < steps.length - 1) return setIndex(index + 1);
     savePlace(target, null);
+    // Nach Apify gleich die erste Suche zeigen
+    if (target === 'apify') return router.replace('/trends' as Href);
     toOverview();
   };
   const frame: Frame = { index, total: steps.length, onBack: index > 0 ? () => setIndex(index - 1) : undefined };
@@ -268,7 +274,7 @@ function Keys({
   onNext,
 }: {
   frame: Frame;
-  step: Exclude<KeyStepName, 'metaKeys'> | 'geminiKey';
+  step: Exclude<KeyStepName, 'metaKeys'> | ServiceStep;
   onNext: () => void;
 }) {
   const { t } = useTranslation();
@@ -276,13 +282,13 @@ function Keys({
   const [id, setId] = useState('');
   const [secret, setSecret] = useState('');
   const [current, setCurrent] = useState(0);
-  const gemini = step === 'geminiKey';
+  const service = isServiceStep(step) ? step : null;
   const error = save.isError ? t(`connect.errors.${errorCode(save.error)}`) : undefined;
   const change = (set: (v: string) => void) => (v: string) => {
     save.reset();
     set(v);
   };
-  const waiting = gemini && current < 2;
+  const waiting = service && current < 2;
   return (
     <StepScreen
       frame={frame}
@@ -291,26 +297,38 @@ function Keys({
           <Button label={t('connect.nextHint')} onPress={() => setCurrent(current + 1)} />
         ) : (
           <Button
-            label={t(gemini ? 'connect.checkSave' : 'connect.checkNext')}
+            label={t(service ? 'connect.checkSave' : 'connect.checkNext')}
             onPress={() => save.mutate({ step, id, secret }, { onSuccess: onNext })}
             loading={save.isPending}
-            disabled={!id || (!gemini && !secret)}
+            disabled={!id || (!service && !secret)}
           />
         )
       }
     >
       <PageHead title={t(`connect.${step}.title`)} body={t(`connect.${step}.body`)} />
-      {gemini ? (
+      {service ? (
         <Instructions
           current={current}
           onSelect={setCurrent}
           items={[
             {
-              title: t('connect.geminiKey.s1'),
-              body: t('connect.geminiKey.s1Body'),
-              content: <LinkButton label={t('connect.geminiKey.open')} url={LINKS.gemini} />,
+              title: t(`connect.${service}.s1`),
+              body: t(`connect.${service}.s1Body`),
+              content: (
+                <LinkButton
+                  label={t(`connect.${service}.open`)}
+                  url={service === 'apifyKey' ? LINKS.apifySignup : LINKS.gemini}
+                />
+              ),
             },
-            { title: t('connect.geminiKey.s2'), body: t('connect.geminiKey.s2Body') },
+            {
+              title: t(`connect.${service}.s2`),
+              body: t(`connect.${service}.s2Body`),
+              content:
+                service === 'apifyKey' ? (
+                  <LinkButton label={t('connect.apifyKey.openToken')} url={LINKS.apify} />
+                ) : undefined,
+            },
             {
               title: t('connect.pasteHere'),
               body: t('connect.pasteBody'),
@@ -320,13 +338,23 @@ function Keys({
         />
       ) : (
         <Card>
-          <KeyField label={t(`connect.${step}.id`)} value={id} onChange={change(setId)} secret={false} />
-          <KeyField label={t(`connect.${step}.secret`)} value={secret} onChange={change(setSecret)} error={error} />
+          <KeyField
+            label={t(`connect.${step as Exclude<typeof step, ServiceStep>}.id`)}
+            value={id}
+            onChange={change(setId)}
+            secret={false}
+          />
+          <KeyField
+            label={t(`connect.${step as Exclude<typeof step, ServiceStep>}.secret`)}
+            value={secret}
+            onChange={change(setSecret)}
+            error={error}
+          />
         </Card>
       )}
       <Notice
-        icon={gemini ? undefined : 'lock-closed-outline'}
-        text={t(gemini ? 'connect.geminiKey.note' : 'connect.keyNote')}
+        icon={service ? undefined : 'lock-closed-outline'}
+        text={service ? t(`connect.${service}.note`) : t('connect.keyNote')}
       />
     </StepScreen>
   );
@@ -466,8 +494,8 @@ function Success({ target, state }: { target: ConnectTarget; state: State }) {
   const isOn = (p: PostPlatform) => state.account(p)?.status === 'connected';
   const count = POST_PLATFORMS.filter(isOn).length;
   const next = POST_PLATFORMS.find((p) => !isOn(p));
-  const name = target === 'gemini' ? 'Gemini' : t(`platforms.${target}`);
-  const handle = target === 'gemini' ? null : state.account(target)?.display_name;
+  const name = isService(target) ? SERVICE_NAMES[target] : t(`platforms.${target}`);
+  const handle = isService(target) ? null : state.account(target)?.display_name;
   return (
     <Screen
       kind="stack"
@@ -522,7 +550,7 @@ function Problem({ target, code, onRetry }: { target: ConnectTarget; code: Conne
           <PageHead
             center
             title={t(final ? 'connect.problem.titleFinal' : 'connect.problem.title', {
-              platform: target === 'gemini' ? 'Gemini' : t(`platforms.${target}`),
+              platform: isService(target) ? SERVICE_NAMES[target] : t(`platforms.${target}`),
             })}
             body={t(`connect.errors.${code}`)}
           />

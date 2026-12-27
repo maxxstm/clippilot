@@ -4,7 +4,8 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 export type NicheVisual = { videoUrl: string | null; imageUrl: string | null; credit: string };
 
 export interface VisualSource {
-  find(query: string): Promise<NicheVisual | null>;
+  /** Treffer, bester zuerst; leer, wenn nichts passt. */
+  find(query: string): Promise<NicheVisual[]>;
 }
 
 const clean = (q: string) =>
@@ -13,6 +14,9 @@ const clean = (q: string) =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
+
+/** Längere Clips sind für eine Schleife unnötig groß. */
+const MAX_SECONDS = 30;
 
 /**
  * Pexels (kostenlose API, Schlüssel nötig): Hochkant-Videos, frei nutzbar laut Pexels-Lizenz.
@@ -24,11 +28,11 @@ export class PexelsVisualSource implements VisualSource {
     private readonly fetchImpl: FetchLike = fetch,
   ) {}
 
-  async find(query: string): Promise<NicheVisual | null> {
+  async find(query: string): Promise<NicheVisual[]> {
     const q = clean(query);
-    if (!q) return null;
+    if (!q) return [];
     const res = await this.fetchImpl(
-      `https://api.pexels.com/videos/search?query=${encodeURIComponent(q)}&orientation=portrait&size=medium&per_page=5`,
+      `https://api.pexels.com/v1/videos/search?query=${encodeURIComponent(q)}&orientation=portrait&size=medium&per_page=10`,
       { headers: { Authorization: this.apiKey } },
     );
     if (!res.ok) throw new Error(`Pexels HTTP ${res.status}`);
@@ -40,39 +44,46 @@ export class PexelsVisualSource implements VisualSource {
         video_files?: { link?: string; file_type?: string; width?: number; height?: number }[];
       }[];
     };
-    for (const v of body.videos ?? []) {
+    return (body.videos ?? []).flatMap((v) => {
+      if ((v.duration ?? 0) > MAX_SECONDS) return [];
       const files = (v.video_files ?? [])
         .filter(
           (f) => f.file_type === 'video/mp4' && f.link && (f.width ?? 0) >= 540 && (f.height ?? 0) > (f.width ?? 0),
         )
         .sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
       const file = files[0];
-      if (!file?.link) continue;
-      return { videoUrl: file.link, imageUrl: v.image ?? null, credit: `Video: ${v.user?.name ?? 'Pexels'} / Pexels` };
-    }
-    return null;
+      if (!file?.link) return [];
+      return [
+        { videoUrl: file.link, imageUrl: v.image ?? null, credit: `Video: ${v.user?.name ?? 'Pexels'} / Pexels` },
+      ];
+    });
   }
 }
 
-/** Openverse (ohne Schlüssel): Creative-Commons-Fotos im Hochformat, kommerziell nutzbar, mit Namensnennung. */
+/**
+ * Openverse (ohne Schlüssel): gemeinfreie Fotos im Hochformat (CC0/PDM). Diese dürfen auch in einer verkauften App
+ * beschnitten werden; die verkleinerte Fassung reicht für die Kachel und lädt schnell.
+ */
 export class OpenverseVisualSource implements VisualSource {
   constructor(private readonly fetchImpl: FetchLike = fetch) {}
 
-  async find(query: string): Promise<NicheVisual | null> {
+  async find(query: string): Promise<NicheVisual[]> {
     const q = clean(query);
-    if (!q) return null;
+    if (!q) return [];
     const res = await this.fetchImpl(
-      `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&aspect_ratio=tall&license_type=commercial&mature=false&page_size=5`,
+      `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&aspect_ratio=tall&license=cc0,pdm&category=photograph&mature=false&page_size=10`,
       { headers: { 'User-Agent': 'ClipPilot/1.0' } },
     );
     if (!res.ok) throw new Error(`Openverse HTTP ${res.status}`);
     const body = (await res.json()) as {
-      results?: { url?: string; creator?: string | null; license?: string; license_version?: string }[];
+      results?: { url?: string; thumbnail?: string | null; creator?: string | null; license?: string }[];
     };
-    const hit = (body.results ?? []).find((r) => r.url && /^https:\/\//.test(r.url));
-    if (!hit?.url) return null;
-    const license = `CC ${(hit.license ?? '').toUpperCase()} ${hit.license_version ?? ''}`.trim();
-    return { videoUrl: null, imageUrl: hit.url, credit: `Foto: ${hit.creator?.trim() || 'unbekannt'} (${license})` };
+    return (body.results ?? []).flatMap((r) => {
+      const url = r.thumbnail || r.url;
+      if (!url || !/^https:\/\//.test(url)) return [];
+      const license = r.license === 'cc0' ? 'CC0' : 'gemeinfrei';
+      return [{ videoUrl: null, imageUrl: url, credit: `Foto: ${r.creator?.trim() || 'unbekannt'} (${license})` }];
+    });
   }
 }
 
@@ -83,15 +94,15 @@ export class FallbackVisualSource implements VisualSource {
     private readonly log: (err: unknown) => void = () => {},
   ) {}
 
-  async find(query: string): Promise<NicheVisual | null> {
+  async find(query: string): Promise<NicheVisual[]> {
     for (const s of this.sources) {
       try {
-        const hit = await s.find(query);
-        if (hit) return hit;
+        const hits = await s.find(query);
+        if (hits.length) return hits;
       } catch (err) {
         this.log(err);
       }
     }
-    return null;
+    return [];
   }
 }

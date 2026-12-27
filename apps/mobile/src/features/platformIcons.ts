@@ -6,6 +6,7 @@ const ICONS: Record<string, IconName> = {
   youtube: 'logo-youtube',
   snapchat: 'logo-snapchat',
   gemini: 'sparkles-outline',
+  apify: 'trending-up-outline',
 };
 
 /** Symbol einer Plattform oder eines Dienstes, überall dasselbe. */

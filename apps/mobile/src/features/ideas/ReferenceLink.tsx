@@ -14,6 +14,18 @@ import { kpis } from './reel';
 
 const KNOWN = ['instagram', 'tiktok', 'youtube'] as const;
 
+/** Öffnet ein Video in der App der Plattform, im Web in einem neuen Tab. */
+export function openReference(url: string, platform: string) {
+  void openPlatformLink(url, platform, {
+    os: Platform.OS,
+    canOpenURL: Linking.canOpenURL,
+    openURL: Linking.openURL,
+    openWeb: (webUrl) => {
+      if (typeof window !== 'undefined') window.open(webUrl, '_blank', 'noopener,noreferrer');
+    },
+  });
+}
+
 /** Virales Beispiel: öffnet das Video direkt in der App der Plattform. */
 export function ReferenceLink({ reference }: { reference: IdeaReference }) {
   const { t } = useTranslation();
@@ -21,22 +33,12 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
   const platform = KNOWN.find((p) => p === reference.platform) ?? 'instagram';
   const label = t('ideas.openOn', { platform: t(`platforms.${platform}`) });
 
-  const onPress = () =>
-    void openPlatformLink(reference.url, reference.platform, {
-      os: Platform.OS,
-      canOpenURL: Linking.canOpenURL,
-      openURL: Linking.openURL,
-      openWeb: (url) => {
-        if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener,noreferrer');
-      },
-    });
-
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={label}
       accessibilityHint={reference.why_it_works ?? undefined}
-      onPress={onPress}
+      onPress={() => openReference(reference.url, reference.platform)}
       style={({ pressed }) => [
         styles.row,
         transition,
@@ -46,7 +48,7 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
       <IconTile name={platformIcon(platform)} size={36} />
       <View style={styles.text}>
         {reference.is_source ? (
-          <AppText variant="caption" tone="primary">
+          <AppText variant="caption" tone="accent">
             {t('ideas.sourceVideo')}
           </AppText>
         ) : null}
@@ -59,7 +61,7 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
         <KpiRow items={kpis(reference)} />
         {reference.why_it_works ? <AppText variant="muted">{reference.why_it_works}</AppText> : null}
       </View>
-      <Icon name="open-outline" size={18} tone="primary" />
+      <Icon name="open-outline" size={18} tone="accent" />
     </Pressable>
   );
 }

@@ -1,8 +1,8 @@
 import { Platform, type ViewStyle } from 'react-native';
 
 /**
- * Zentrale Design-Tokens von ClipPilot (D-056). Leitidee „Licht“: warmes Dunkel als Bühne, Aprikose (goldene Stunde)
- * als einziger Akzent für Handlungen, und drei Tageslichter für die drei Ideen des Tages.
+ * Zentrale Design-Tokens von ClipPilot (D-056). Leitidee „Licht“: Schwarz als Bühne, Magenta (D-058)
+ * als einziger Akzent für Handlungen, und drei Lichter für die drei Ideen des Tages.
  * Farben mit Kontrastpflicht stehen in colors.ts und werden in contrast.test.ts geprüft.
  */
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;

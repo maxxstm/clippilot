@@ -49,6 +49,8 @@ Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_rol
 ## Tägliche Ideen (Phase 2)
 
 ```
+pg_cron 03:30 UTC → public.invoke_trend_research() → pg_net POST {functions_url}/research-trends, ein Aufruf pro aktiver Nische (D-061)
+  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify → reel-media + trend_reels → fehlende Loops an die Tagesideen
 pg_cron 04:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
 App nach Onboarding → supabase.functions.invoke('generate-daily-ideas') (Nutzer-JWT, nur eigene Ideen)
 Edge Function → Profile laden → ViralSource.findForNiche() → IdeaGenerator.generate() (Zod-geprüft, Fallback Demo)

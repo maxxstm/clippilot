@@ -1,4 +1,4 @@
-import type { ViralReference, ViralSource } from './types.ts';
+import type { ViralReference } from './types.ts';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -9,15 +9,26 @@ const num = (...values: unknown[]): number | null => {
   for (const v of values) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.round(v);
   return null;
 };
+const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
 const str = (...values: unknown[]): string | null => {
   for (const v of values) if (typeof v === 'string' && v.trim()) return v.trim();
   return null;
 };
 
+function hashtagsOf(list: unknown, caption: string | null): string[] {
+  const raw =
+    Array.isArray(list) && list.length ? list : [...(caption ?? '').matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1]);
+  const tags = raw.filter((t): t is string => typeof t === 'string').map((t) => t.replace(/^#/, '').toLowerCase());
+  return [...new Set(tags.filter(Boolean))].slice(0, 30);
+}
+
 export function toReference(item: ApifyReel): ViralReference | null {
   const url = str(item.url, item.postUrl);
   if (!url || !/^https:\/\/(www\.)?instagram\.com\//i.test(url)) return null;
   const caption = str(item.caption, item.text);
+  const music = rec(item.musicInfo);
+  const song = str(music.song_name, music.songName, music.title);
+  const posted = str(item.timestamp, item.takenAt);
   return {
     url,
     platform: 'instagram',
@@ -29,6 +40,14 @@ export function toReference(item: ApifyReel): ViralReference | null {
     comments: num(item.commentsCount, item.commentCount),
     shares: num(item.sharesCount, item.shareCount),
     transcript: str(item.transcript)?.slice(0, 3000) ?? null,
+    hashtags: hashtagsOf(item.hashtags, caption),
+    // „Original audio" ist kein Trend-Sound, den andere wiederfinden
+    sound:
+      song && !/^original\b/i.test(song)
+        ? [song, str(music.artist_name, music.artistName)].filter(Boolean).join(' · ').slice(0, 160)
+        : null,
+    durationSeconds: num(item.videoDuration, item.duration),
+    postedAt: posted && !Number.isNaN(Date.parse(posted)) ? new Date(posted).toISOString() : null,
     videoUrl: str(item.videoUrl, item.video_url),
     thumbnailUrl: str(item.displayUrl, item.thumbnailUrl, item.coverUrl),
   };
@@ -77,44 +96,100 @@ export function pickViral(refs: ViralReference[], limit: number): ViralReference
   return picked;
 }
 
+/** Fehler von Apify mit dem HTTP-Status; 401/403 = Token ungültig. */
+export class ApifyError extends Error {
+  constructor(readonly status: number) {
+    super(`Apify HTTP ${status}`);
+  }
+}
+
+/** Preis pro Ergebnis der offiziellen Instagram-Actors im kostenlosen Tarif (Stand Dezember 2026). */
+export const APIFY_USD_PER_ITEM = 0.0026;
+/** Harte Grenze pro Actor-Aufruf, die Apify selbst durchsetzt */
+export const APIFY_MAX_USD_PER_CALL = 0.06;
+const FRESH_DAYS = 60;
+
+export type TrendSearch = { items: number; reels: ViralReference[]; calls: number };
+
 /**
- * Virale Instagram-Reels mit Kennzahlen über den offiziellen Apify-Actor `apify/instagram-reel-scraper`
- * (Max, 2026-12-16: Scraping-Dienst gewählt). Eingabe sind die Vorbild-Creator und -Reels der Nische.
- * Kosten begrenzt: höchstens 6 Konten × 5 Reels pro Tag und Nische.
+ * Trend-Suche über die offiziellen Apify-Actors (D-061): Hashtags der Nische und, falls hinterlegt,
+ * Vorbild-Creator. Bewusst ohne `includeSharesCount` (nur Bezahltarif) und ohne Transkript
+ * (kostet pro Minute extra); den Text liefert unsere eigene Transkription.
  */
-export class ApifyReelSource implements ViralSource {
-  static readonly MAX_ACCOUNTS = 6;
-  static readonly PER_ACCOUNT = 5;
+export class ApifyTrendSearch {
+  static readonly MAX_CREATORS = 4;
+  static readonly PER_CREATOR = 3;
+  static readonly PER_TAG = 6;
 
   constructor(
     private readonly token: string,
-    private readonly targets: string[],
     private readonly fetchImpl: FetchLike = fetch,
+    private readonly timeoutSeconds = 90,
   ) {}
 
-  async findForNiche(_niche: string, _platforms: string[], limit: number): Promise<ViralReference[]> {
-    const usernames = this.targets.slice(0, ApifyReelSource.MAX_ACCOUNTS);
-    if (!usernames.length) return [];
-    const res = await this.fetchImpl(
-      'https://api.apify.com/v2/acts/apify~instagram-reel-scraper/run-sync-get-dataset-items?timeout=120',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` },
-        body: JSON.stringify({
-          username: usernames,
-          resultsLimit: ApifyReelSource.PER_ACCOUNT,
-          onlyPostsNewerThan: '60 days',
-          skipPinnedPosts: true,
-          includeSharesCount: true,
-          includeTranscript: true,
-          includeDownloadedVideo: false,
-        }),
-      },
-    );
-    if (!res.ok) throw new Error(`Apify HTTP ${res.status}`);
-    const items = (await res.json()) as ApifyReel[];
-    const refs = (Array.isArray(items) ? items : []).map(toReference).filter((r): r is ViralReference => !!r);
-    return pickViral(refs, limit);
+  /** Wie viele Aufrufe `search` macht; damit wird das Budget vorab reserviert. */
+  static calls(tags: string[], creators: string[]): number {
+    return Number(tags.length > 0) + Number(creators.length > 0);
+  }
+
+  async search(tags: string[], creators: string[], now = new Date()): Promise<TrendSearch> {
+    const targets = creators.slice(0, ApifyTrendSearch.MAX_CREATORS);
+    const jobs: Promise<ApifyReel[]>[] = [];
+    if (tags.length)
+      jobs.push(
+        this.run(
+          'apify~instagram-hashtag-scraper',
+          { hashtags: tags, resultsType: 'reels', resultsLimit: ApifyTrendSearch.PER_TAG },
+          tags.length * ApifyTrendSearch.PER_TAG,
+        ),
+      );
+    if (targets.length)
+      jobs.push(
+        this.run(
+          'apify~instagram-reel-scraper',
+          {
+            username: targets,
+            resultsLimit: ApifyTrendSearch.PER_CREATOR,
+            onlyPostsNewerThan: `${FRESH_DAYS} days`,
+            skipPinnedPosts: true,
+          },
+          targets.length * ApifyTrendSearch.PER_CREATOR,
+        ),
+      );
+    // Fällt eine Quelle aus, reicht die andere; erst wenn nichts geht, ist der Lauf gescheitert
+    const settled = await Promise.allSettled(jobs);
+    const ok = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    const failed = settled.find((r) => r.status === 'rejected');
+    if (!ok.length && failed) throw failed.reason;
+    const raw = ok.flat();
+    const byUrl = new Map<string, ViralReference>();
+    for (const item of raw) {
+      const ref = toReference(item);
+      if (ref) byUrl.set(ref.url, ref);
+    }
+    const all = [...byUrl.values()];
+    const oldest = now.getTime() - FRESH_DAYS * 86_400_000;
+    const fresh = all.filter((r) => !r.postedAt || Date.parse(r.postedAt) >= oldest);
+    return { items: raw.length, reels: fresh.length >= 3 ? fresh : all, calls: jobs.length };
+  }
+
+  private async run(actor: string, input: Record<string, unknown>, maxItems: number): Promise<ApifyReel[]> {
+    const q = new URLSearchParams({
+      timeout: String(this.timeoutSeconds),
+      maxItems: String(maxItems),
+      maxTotalChargeUsd: String(APIFY_MAX_USD_PER_CALL),
+    });
+    const res = await this.fetchImpl(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?${q}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` },
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new ApifyError(res.status);
+    }
+    const items: unknown = await res.json();
+    return Array.isArray(items) ? (items as ApifyReel[]) : [];
   }
 }
 

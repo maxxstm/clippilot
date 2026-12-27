@@ -19,6 +19,8 @@ export default function AppLayout() {
       <Stack.Screen name="connections" options={{ title: t('menu.connections') }} />
       <Stack.Screen name="connect/[target]" options={{ title: t('connect.header') }} />
       <Stack.Screen name="keys" options={{ title: t('connect.moreKeys') }} />
+      <Stack.Screen name="trends/index" options={{ title: t('trends.title') }} />
+      <Stack.Screen name="trends/[id]" options={{ title: t('trends.reel') }} />
       <Stack.Screen name="brand-new" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="setup" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="project/[id]" options={{ title: t('tabs.editor') }} />

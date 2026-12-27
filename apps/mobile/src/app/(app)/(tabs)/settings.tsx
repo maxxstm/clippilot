@@ -31,14 +31,14 @@ export default function SettingsScreen() {
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
-    <Screen kind="tab" glow={lightFor(1).accent}>
+    <Screen kind="tab" glow={lightFor(1).scene[0]}>
       <ScreenHeader title={t('tabs.settings')} />
       <BrandSwitcher />
 
       <List title={t('menu.app')}>
         <ListRow
           icon="link-outline"
-          iconTone={connected.length ? 'success' : 'primary'}
+          iconTone={connected.length ? 'success' : 'accent'}
           title={t('menu.connections')}
           subtitle={
             connected.length
@@ -60,6 +60,16 @@ export default function SettingsScreen() {
             onPress={go('/profile')}
             testID="menu-edit"
           />
+          {brand.is_demo ? null : (
+            <ListRow
+              icon="trending-up-outline"
+              title={t('trends.title')}
+              subtitle={t('trends.teaser')}
+              lines={1}
+              onPress={go('/trends' as Href)}
+              testID="menu-trends"
+            />
+          )}
           <ListRow
             icon="flame-outline"
             title={t('menu.reels')}

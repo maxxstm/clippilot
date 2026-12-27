@@ -10,7 +10,7 @@ import { Icon, type IconName } from './Icon';
 type Props = {
   label: string;
   onPress: () => void;
-  /** primary: genau eine pro Bildschirm. secondary: Fläche. ghost: nur Text. danger: Löschen. */
+  /** primary: genau eine pro Bildschirm. secondary: dunkles Magenta. ghost: nur Text in hellem Magenta. danger: Löschen. */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'md' | 'sm';
   icon?: IconName;
@@ -41,7 +41,9 @@ export function Button({
   const lit = variant === 'primary' && !disabled;
   const fg = disabled
     ? colors.textMuted
-    : { primary: colors.onPrimary, secondary: colors.text, ghost: colors.primary, danger: colors.danger }[variant];
+    : { primary: colors.onPrimary, secondary: colors.onPrimary, ghost: colors.highlight, danger: colors.danger }[
+        variant
+      ];
   const flat = variant === 'secondary' || (variant === 'primary' && !!disabled);
   const small = size === 'sm';
   return (
@@ -64,10 +66,14 @@ export function Button({
           minHeight: small ? 44 : touch + 6,
           paddingHorizontal: variant === 'ghost' || variant === 'danger' ? 14 : small ? 16 : 24,
           borderRadius: radius.pill,
-          backgroundColor: flat ? colors.surfaceRaised : pressed && !lit ? colors.surfaceRaised : 'transparent',
-          boxShadow: lit
-            ? 'inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 28px -12px rgba(255, 159, 110, 0.6)'
-            : undefined,
+          backgroundColor: flat
+            ? disabled
+              ? colors.surfaceRaised
+              : colors.primaryMuted
+            : pressed && !lit
+              ? colors.surfaceRaised
+              : 'transparent',
+          boxShadow: lit ? `inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 28px -14px ${colors.primary}99` : undefined,
           opacity: loading ? 0.75 : pressed ? 0.88 : 1,
           transform: [{ scale: pressed ? 0.975 : 1 }],
         },
@@ -107,7 +113,7 @@ export function IconButton({
   icon: IconName;
   label: string;
   onPress: () => void;
-  tone?: 'text' | 'primary' | 'danger' | 'textMuted';
+  tone?: 'text' | 'accent' | 'danger' | 'textMuted';
   /** ohne Fläche */
   plain?: boolean;
   disabled?: boolean;

@@ -55,7 +55,7 @@ export default function LoginScreen() {
 
   if (sentTo) {
     return (
-      <Screen glow={lightFor(1).accent}>
+      <Screen glow={lightFor(1).scene[0]}>
         <Appear style={[styles.column, styles.sent]}>
           <StateIcon name="mail-outline" />
           <PageHead center title={t('auth.linkSentTitle')} body={t('auth.linkSentBody', { email: sentTo })} />
@@ -98,7 +98,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen glow={lightFor(1).accent}>
+    <Screen glow={lightFor(1).scene[0]}>
       <View style={styles.column}>
         <Logo />
         <Appear style={styles.hero}>

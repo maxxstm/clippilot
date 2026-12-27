@@ -15,13 +15,11 @@ import {
   type RunResult,
 } from '../_shared/ideas/pipeline.ts';
 import type { ViralSource } from '../_shared/ideas/types.ts';
-import { ApifyReelSource, apifyTarget } from '../_shared/ideas/apifySource.ts';
-import type { MediaStore } from '../_shared/ideas/reelMedia.ts';
 import { FallbackVisualSource, OpenverseVisualSource, PexelsVisualSource } from '../_shared/ideas/nicheVisual.ts';
-
-const REEL_MEDIA_DAYS = 14;
+import { trendReference, type TrendRow } from '../_shared/ideas/trendResearch.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { CombinedViralSource, YouTubeShortsViralSource } from '../_shared/ideas/youtubeViralSource.ts';
+import { pruneReelMedia, reelStore } from '../_shared/reelStore.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -69,27 +67,7 @@ Deno.serve(async (req) => {
 
   const date = berlinDate();
   // Vorlagen-Videos der Kacheln: Kopie im öffentlichen Bucket reel-media, 14 Tage aufbewahrt (D-049)
-  const media: MediaStore = {
-    async save(path, bytes, contentType) {
-      const bucket = admin.storage.from('reel-media');
-      const { error } = await bucket.upload(path, bytes, { contentType, upsert: true });
-      if (error) throw error;
-      return bucket.getPublicUrl(path).data.publicUrl;
-    },
-  };
-  const pruneReelMedia = async (brandId: string, today: string) => {
-    try {
-      const cutoff = new Date(`${today}T00:00:00Z`);
-      cutoff.setUTCDate(cutoff.getUTCDate() - REEL_MEDIA_DAYS);
-      const keep = cutoff.toISOString().slice(0, 10);
-      const bucket = admin.storage.from('reel-media');
-      const { data } = await bucket.list(brandId, { limit: 1000 });
-      const old = (data ?? []).filter((f) => f.name.slice(0, 10) < keep).map((f) => `${brandId}/${f.name}`);
-      if (old.length) await bucket.remove(old);
-    } catch (err) {
-      console.warn('Aufräumen reel-media fehlgeschlagen', err);
-    }
-  };
+  const media = reelStore(admin);
   const repo: IdeasRepository = {
     async hasIdeas(brandId, d) {
       const { count, error } = await admin
@@ -194,7 +172,6 @@ Deno.serve(async (req) => {
   }
 
   const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
-  const apifyToken = await getAppSecret(admin, 'apify_token', (k) => Deno.env.get(k));
   // Ersatz-Bild/-Video ohne Vorlagen-Video: Pexels (wenn Schlüssel), sonst Openverse (D-050)
   const pexelsKey = await getAppSecret(admin, 'pexels_api_key', (k) => Deno.env.get(k));
   const visuals = new FallbackVisualSource(
@@ -219,33 +196,35 @@ Deno.serve(async (req) => {
         .or(`brand_id.is.null,brand_id.eq.${row.brand_id}`);
       return [...((own ?? []) as ViralRow[]), ...viralCache];
     });
-    // Vorbild-Creator und -Reels der Nische → Apify liefert deren virale Reels mit Kennzahlen (D-048)
-    let targets: string[] = [];
-    if (apifyToken) {
-      const { data: models } = await admin.from('viral_references').select('url').eq('brand_id', row.brand_id);
-      targets = [...new Set((models ?? []).map((m) => apifyTarget(m.url)).filter((t): t is string => !!t))];
-    }
+    // Virale Reels aus der Trend-Suche von heute (research-trends, D-061): Grundlage und Video der drei Ideen
+    const { data: trendRows } = await admin
+      .from('trend_reels')
+      .select('*')
+      .eq('brand_id', row.brand_id)
+      .eq('found_on', date)
+      .order('rank')
+      .limit(3);
+    const trends = ((trendRows ?? []) as TrendRow[]).map(trendReference);
     // Automatisch + kostenlos: bis zu 2 aktuelle virale YouTube Shorts, Rest aus der kuratierten Liste (D-031)
-    const viral: ViralSource =
-      apifyToken && targets.length
+    const viral: ViralSource = trends.length
+      ? new CombinedViralSource(
+          [
+            { source: { findForNiche: () => Promise.resolve(trends) }, max: 3 },
+            { source: table, max: 3 },
+          ],
+          (err) => console.warn('Trends nicht nutzbar', err),
+        )
+      : youtubeKey
         ? new CombinedViralSource(
             [
-              { source: new ApifyReelSource(apifyToken, targets), max: 3 },
+              { source: new YouTubeShortsViralSource(youtubeKey), max: 2 },
               { source: table, max: 3 },
             ],
-            (err) => console.warn('Apify-Suche fehlgeschlagen', err),
+            (err) => console.warn('YouTube-Suche fehlgeschlagen', err),
           )
-        : youtubeKey
-          ? new CombinedViralSource(
-              [
-                { source: new YouTubeShortsViralSource(youtubeKey), max: 2 },
-                { source: table, max: 3 },
-              ],
-              (err) => console.warn('YouTube-Suche fehlgeschlagen', err),
-            )
-          : table;
+        : table;
     try {
-      await pruneReelMedia(row.brand_id, date);
+      await pruneReelMedia(admin, row.brand_id, date);
       results.push(await generateForUser({ repo, generator, viral, log: console.warn, media, visuals }, row, date));
     } catch (err) {
       console.error(`Ideen für Marke ${row.brand_id} fehlgeschlagen`, err);
@@ -282,7 +261,7 @@ Deno.serve(async (req) => {
     const missing = (rows ?? []).filter(
       (r) =>
         !(r.idea_references as { is_source: boolean; video_url: string | null; thumbnail_url: string | null }[]).some(
-          (ref) => ref.is_source && (ref.video_url || ref.thumbnail_url),
+          (ref) => ref.video_url || (ref.is_source && ref.thumbnail_url),
         ),
     );
     return fillMissingCovers(

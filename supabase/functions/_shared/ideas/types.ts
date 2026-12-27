@@ -52,6 +52,13 @@ export type ViralReference = {
   /** Direkte Medien-Links (Instagram-CDN, laufen ab) – werden vor dem Speichern gespiegelt (D-049) */
   videoUrl?: string | null;
   thumbnailUrl?: string | null;
+  /** true = videoUrl/thumbnailUrl liegen schon im eigenen Speicher (Trend-Suche, D-061) */
+  mirrored?: boolean;
+  hashtags?: string[];
+  /** Verwendeter Song, falls kein Originalton */
+  sound?: string | null;
+  durationSeconds?: number | null;
+  postedAt?: string | null;
 };
 
 /** Strukturierte Ausgabe pro Idee – jede Implementierung muss genau das liefern (Zod-geprüft). */

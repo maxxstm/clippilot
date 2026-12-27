@@ -26,7 +26,7 @@ export default function PublishScreen() {
   const ready = (projects.data ?? []).filter((p) => p.output_path);
 
   return (
-    <Screen kind="tab" glow={lightFor(3).accent}>
+    <Screen kind="tab" glow={lightFor(3).scene[0]}>
       <ScreenHeader title={t('tabs.publish')} subtitle={t('publish.subtitle')} />
       {projects.isPending || posts.isPending ? (
         <ListSkeleton />
@@ -45,7 +45,7 @@ export default function PublishScreen() {
                 <ListRow
                   key={p.id}
                   icon="play"
-                  iconTone="primary"
+                  iconTone="accent"
                   title={p.title || t('editor.untitled')}
                   subtitle={p.caption?.split('\n')[0] || undefined}
                   lines={1}

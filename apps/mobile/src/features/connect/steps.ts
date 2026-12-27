@@ -1,7 +1,11 @@
 /** Reine Ablauf-Logik für das geführte Verbinden (D-055), ohne UI testbar. */
 export const POST_PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
 export type PostPlatform = (typeof POST_PLATFORMS)[number];
-export const CONNECT_TARGETS = [...POST_PLATFORMS, 'gemini'] as const;
+/** Dienste mit einem einzigen Schlüssel, den der Betreiber einträgt. */
+export const SERVICES = ['gemini', 'apify'] as const;
+export type Service = (typeof SERVICES)[number];
+export const SERVICE_NAMES: Record<Service, string> = { gemini: 'Gemini', apify: 'Apify' };
+export const CONNECT_TARGETS = [...POST_PLATFORMS, ...SERVICES] as const;
 export type ConnectTarget = (typeof CONNECT_TARGETS)[number];
 
 /** Werte, die Anbieter im Formular verlangen und die man nur kopieren muss. */
@@ -33,13 +37,26 @@ export const KEY_STEPS = {
 } as const;
 export type KeyStepName = keyof typeof KEY_STEPS;
 
-export type ConnectStep = GuideStepName | KeyStepName | 'accountType' | 'geminiKey' | 'login';
+export const SERVICE_STEPS = {
+  geminiKey: { service: 'gemini', secret: 'gemini_api_key' },
+  apifyKey: { service: 'apify', secret: 'apify_token' },
+} as const;
+export type ConnectStep = GuideStepName | KeyStepName | 'accountType' | ServiceStep | 'login';
+export type ServiceStep = keyof typeof SERVICE_STEPS;
 
 const SETUP: Record<PostPlatform, { keys: KeyStepName; steps: ConnectStep[] }> = {
   instagram: { keys: 'metaKeys', steps: ['metaAccount', 'metaApp', 'metaLogin', 'metaKeys'] },
   tiktok: { keys: 'tiktokKeys', steps: ['tiktokApp', 'tiktokProducts', 'tiktokKeys'] },
   youtube: { keys: 'googleKeys', steps: ['googleProject', 'googleKeys', 'googleApi'] },
 };
+
+export function isService(value: string): value is Service {
+  return (SERVICES as readonly string[]).includes(value);
+}
+
+export function isServiceStep(step: string): step is ServiceStep {
+  return step in SERVICE_STEPS;
+}
 
 export function isConnectTarget(value: string | undefined): value is ConnectTarget {
   return (CONNECT_TARGETS as readonly string[]).includes(value ?? '');
@@ -50,7 +67,7 @@ export function isConnectTarget(value: string | undefined): value is ConnectTarg
  * alle anderen Nutzer melden sich nur noch an.
  */
 export function connectSteps(target: ConnectTarget, isAdmin: boolean, has: (secret: string) => boolean): ConnectStep[] {
-  if (target === 'gemini') return ['geminiKey'];
+  if (isService(target)) return [`${target}Key`];
   const { keys, steps } = SETUP[target];
   const { service: _service, ...names } = KEY_STEPS[keys];
   const ready = !isAdmin || Object.values(names).every(has);
@@ -79,6 +96,8 @@ export function toConnectError(value: unknown): ConnectErrorCode {
 
 export const LINKS = {
   gemini: 'https://aistudio.google.com/apikey',
+  apifySignup: 'https://console.apify.com/sign-up',
+  apify: 'https://console.apify.com/settings/integrations',
   // Öffentliche Startseite: Die Registrierung selbst zeigt ohne Facebook-Anmeldung nur eine Fehlerseite
   metaHome: 'https://developers.facebook.com/',
   metaCreate: 'https://developers.facebook.com/apps/creation/',

@@ -5,7 +5,15 @@ import { webAppUrl } from '@/lib/basePath';
 import { FunctionError, invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
-import { KEY_STEPS, toConnectError, type KeyStepName, type PostPlatform } from './steps';
+import {
+  isServiceStep,
+  KEY_STEPS,
+  SERVICE_STEPS,
+  toConnectError,
+  type KeyStepName,
+  type PostPlatform,
+  type ServiceStep,
+} from './steps';
 
 export function errorCode(err: unknown) {
   return toConnectError(err instanceof FunctionError ? err.code : 'failed');
@@ -25,25 +33,25 @@ export function useStartConnect() {
   });
 }
 
-type KeyInput = { step: KeyStepName | 'geminiKey'; id: string; secret: string; config?: string };
+type KeyInput = { step: KeyStepName | ServiceStep; id: string; secret: string; config?: string };
 
 /** Prüft Schlüssel erst beim Anbieter und speichert sie nur, wenn sie funktionieren. */
 export function useVerifyAndSaveKeys() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ step, id, secret, config }: KeyInput) => {
-      const gemini = step === 'geminiKey';
+      const single = isServiceStep(step) ? SERVICE_STEPS[step] : null;
       await invokeFunction(
         'social-connect',
-        gemini
-          ? { action: 'verify', service: 'gemini', id }
-          : { action: 'verify', service: KEY_STEPS[step].service, id, secret },
+        single
+          ? { action: 'verify', service: single.service, id }
+          : { action: 'verify', service: KEY_STEPS[step as KeyStepName].service, id, secret },
       );
-      const values: [AppSecretName, string][] = gemini
-        ? [['gemini_api_key', id]]
+      const values: [AppSecretName, string][] = single
+        ? [[single.secret, id]]
         : [
-            [KEY_STEPS[step].id, id],
-            [KEY_STEPS[step].secret, secret],
+            [KEY_STEPS[step as KeyStepName].id, id],
+            [KEY_STEPS[step as KeyStepName].secret, secret],
           ];
       if (step === 'metaKeys' && config) values.push([KEY_STEPS.metaKeys.config, config]);
       for (const [secret_name, secret_value] of values) {
@@ -51,7 +59,11 @@ export function useVerifyAndSaveKeys() {
         if (error) throw error;
       }
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['app-secrets'] }),
+    onSettled: (_d, _e, { step }) => {
+      // Neuer Apify-Token: die erste Trend-Suche darf sofort starten (D-061)
+      if (step === 'apifyKey') void qc.invalidateQueries({ queryKey: ['trend-research'] });
+      return qc.invalidateQueries({ queryKey: ['app-secrets'] });
+    },
   });
 }
 

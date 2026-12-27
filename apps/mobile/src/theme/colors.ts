@@ -1,47 +1,57 @@
 /**
- * Farbpalette „Licht“ (D-056). ClipPilot ist immer dunkel (D-030).
+ * Farbpalette (D-058): Schwarz, Weiß und Magenta. ClipPilot ist immer dunkel (D-030).
  * Alle Text/Hintergrund-Kombinationen erfüllen WCAG AA (≥ 4.5:1), geprüft in contrast.test.ts.
  */
 export const palette = {
-  /** Bühne: fast schwarz mit warmem Unterton */
-  background: '#0E0C11',
+  /** Bühne: neutrales Schwarz */
+  background: '#070708',
   /** Karten und Listen */
-  surface: '#18151C',
-  /** Zweite Ebene: Felder in Karten, gewählte Flächen, Dialoge */
-  surfaceRaised: '#231F29',
+  surface: '#141416',
+  /** Zweite Ebene: Felder in Karten, Dialoge */
+  surfaceRaised: '#212124',
   /** Haarlinien */
-  border: '#2E2935',
+  border: '#29292D',
   /** Rahmen von Bedienelementen (Felder, Auswahl) */
-  borderStrong: '#4B4455',
-  text: '#F8F4EF',
-  textMuted: '#B0A8B6',
-  /** Goldene Stunde: der einzige Akzent für Handlungen und Auswahl */
-  primary: '#FFB37D',
-  onPrimary: '#26130A',
-  /** Dunkle, warme Fläche für Ausgewähltes */
-  primarySoft: '#33241F',
+  borderStrong: '#56565E',
+  text: '#FFFFFF',
+  textMuted: '#B4B4BC',
+  /** Magenta: Flächen, Rahmen und Linien. Als Schrift auf Dunkel zu schwach, dafür gibt es `highlight` */
+  primary: '#E5007D',
+  onPrimary: '#FFFFFF',
+  /** Fläche für Ausgewähltes, immer zusammen mit Magenta an Rahmen oder Symbol */
+  primarySoft: '#2B2B30',
+  /** Weiß gehört den Eingabefeldern (D-059): Weiß heißt „hier ausfüllen“ */
+  field: '#FFFFFF',
+  onField: '#0B0B0C',
+  onFieldMuted: '#5C5C66',
+  /** Zweitrangige Knöpfe: dunkles Magenta */
+  primaryMuted: '#4A0A2E',
+  /** Helles Magenta für Schrift und Symbole: gewählt oder erreicht */
+  highlight: '#FF5CB3',
+  /** Verweise und Symbole ohne eigene Fläche */
+  accent: '#FFFFFF',
   danger: '#FF9D92',
-  dangerSoft: '#3A1F22',
+  dangerSoft: '#3D1D24',
   success: '#86DDB2',
-  successSoft: '#1B2F2A',
-  /** Blaue Stunde: Hinweise */
-  info: '#AEB8FF',
-  infoSoft: '#24243A',
+  successSoft: '#17332C',
+  /** Hinweise: neutral, damit Magenta den Handlungen vorbehalten bleibt */
+  info: '#B4B4BC',
+  infoSoft: '#212124',
 } as const;
 
 export type Palette = Record<keyof typeof palette, string>;
 
-/** Verlauf der Hauptaktion: Licht von oben links. */
-export const primaryGradient = ['#FFC893', '#FF9F6E'] as const;
+/** Verlauf der Hauptaktion. */
+export const primaryGradient = ['#E5007D', '#C9006E'] as const;
 
 /**
- * Drei Tageslichter, eines pro Tagesidee: Morgen, Mittag, blaue Stunde.
+ * Drei Lichter, eines pro Tagesidee: Magenta, Graphit, Silber.
  * accent = Schrift und Linien, scene = Verlauf der Karte ohne Titelbild (dunkel genug für helle Schrift).
  */
 export const lights = [
-  { accent: '#FFC27A', scene: ['#8A4A1E', '#3A1D18', '#140F14'] },
-  { accent: '#FFA0A6', scene: ['#86304A', '#3B1828', '#140F14'] },
-  { accent: '#AEB8FF', scene: ['#3B3F8F', '#201F45', '#110F17'] },
+  { accent: '#FFFFFF', scene: ['#A8005C', '#4A062B', '#0A0A0B'] },
+  { accent: '#FF7CC2', scene: ['#3B3B41', '#1D1D20', '#0A0A0B'] },
+  { accent: '#FFFFFF', scene: ['#5F5F68', '#2C2C31', '#0A0A0B'] },
 ] as const;
 
 export type Light = (typeof lights)[number];
@@ -51,10 +61,10 @@ export function lightFor(position: number): Light {
 }
 
 export const glass = {
-  fill: 'rgba(24, 21, 28, 0.74)',
+  fill: 'rgba(20, 20, 22, 0.74)',
   /** Knöpfe und Marken auf Bildern */
-  onImage: 'rgba(14, 12, 17, 0.58)',
+  onImage: 'rgba(7, 7, 8, 0.58)',
   edge: 'rgba(255, 255, 255, 0.09)',
   blur: 'blur(22px) saturate(160%)',
-  backdrop: 'rgba(8, 6, 10, 0.68)',
+  backdrop: 'rgba(3, 3, 4, 0.7)',
 } as const;

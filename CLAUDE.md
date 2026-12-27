@@ -24,19 +24,19 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 
 ## 3. Tech-Stack
 
-| Bereich         | Wahl                                                                                                                         |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web   |
-| State/Data      | TanStack Query, Zod                                                                                                          |
-| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                           |
-| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                         |
-| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                      |
-| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker       |
-| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)                 |
-| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031)             |
-| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055, D-057) |
-| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                          |
-| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                  |
+| Bereich         | Wahl                                                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web                                             |
+| State/Data      | TanStack Query, Zod                                                                                                                                                    |
+| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                                                                     |
+| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                                                                   |
+| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                                                                |
+| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker                                                 |
+| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)                                                           |
+| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031), Instagram-Reels per Apify (`research-trends`, D-061) |
+| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055, D-057)                                           |
+| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                                                                    |
+| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                                                            |
 
 ## 4. Datenmodell (Überblick)
 
@@ -49,6 +49,8 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `daily_ideas`      | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
 | `idea_references`  | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
 | `viral_references` | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
+| `trend_reels`      | virale Reels der täglichen Trend-Suche pro Nische (D-061), 14 Tage; nur service_role schreibt                                                                                           |
+| `trend_runs`       | ein Suchlauf pro Nische und Tag, zugleich Kostenbuch für Apify (`claim_trend_run`)                                                                                                      |
 | `media_assets`     | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
 | `projects`         | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
 | `render_jobs`      | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
@@ -124,15 +126,15 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), connect/ (geführtes Verbinden), publish/, settings/
+  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), connect/ (geführtes Verbinden), publish/, settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
-  public/               PWA-Manifest, Icons, Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch)
+  public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
+  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
                         transcribe/, social-connect/ (Verbinden), publish-post/ (Posten),
                         _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md

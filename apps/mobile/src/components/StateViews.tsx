@@ -27,7 +27,7 @@ export function LoadingState({ label }: { label?: string }) {
 }
 
 /** Symbol im Sucherrahmen: gemeinsames Bild für leere, fertige und fehlerhafte Zustände. */
-export function StateIcon({ name, tone = 'primary' }: { name: IconName; tone?: keyof Palette }) {
+export function StateIcon({ name, tone = 'highlight' }: { name: IconName; tone?: keyof Palette }) {
   const { colors } = useTheme();
   return (
     <Viewfinder color={colors[tone]} size={18} stroke={2.5} round={9} style={styles.icon}>

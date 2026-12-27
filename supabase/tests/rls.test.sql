@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(80);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -217,6 +217,26 @@ select is(
   array[public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 'setup', 1),
         public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 'setup', 1)],
   array[true, false], 'zweiter Aufruf über dem Limit wird abgelehnt');
+
+-- Trend-Suche (D-061): Kostengrenze und Zugriff
+reset role;
+select is(public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '2030-01-10', 0.06, 0.10), 'claimed', 'erster Lauf des Tages wird reserviert');
+select is(public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '2030-01-10', 0.06, 0.10), 'running', 'gleichzeitiger zweiter Lauf wird abgewiesen');
+select is(public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '2030-01-11', 0.06, 0.10), 'budget', 'über der Monatsgrenze wird nicht gesucht');
+select is(public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '2030-02-01', 0.06, 0.10), 'claimed', 'neuer Monat, neues Budget');
+update public.trend_runs set status = 'done' where run_date = '2030-02-01';
+select is(public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '2030-02-01', 0.06, 9), 'done', 'fertiger Lauf wird nicht wiederholt');
+update public.trend_runs set status = 'failed', attempts = 2 where run_date = '2030-02-01';
+select is(public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '2030-02-01', 0.06, 9), 'exhausted', 'höchstens zwei Versuche pro Tag');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.trend_runs), 0, 'A sieht keine Läufe von B');
+select throws_ok($$select public.claim_trend_run('30000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a', '2030-03-01', 0.06, 9)$$, '42501', null, 'Clients können keine Suche buchen');
+select throws_ok($$insert into public.trend_reels (user_id, brand_id, found_on, rank, url) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000b', '2030-01-01', 1, 'https://x')$$, '42501', null, 'Trends schreibt nur der Server');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.trend_runs), 2, 'B sieht eigene Läufe');
+select lives_ok($$update public.brands set trend_tags = array['ki', 'coding'] where id = '30000000-0000-0000-0000-00000000000b'$$, 'B setzt eigene Suchbegriffe');
+reset role;
 
 select * from finish();
 rollback;
