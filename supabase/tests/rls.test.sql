@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(86);
+select plan(102);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -259,6 +259,45 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok($$select * from public.claim_due_posts(5)$$, '42501', null, 'Clients können keine Beiträge auslösen');
 reset role;
+
+-- Erinnerungen (D-070)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select lives_ok($$select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/1', repeat('A', 87), repeat('B', 22), 'de')$$, 'B meldet ein Gerät an');
+select throws_ok($$select public.save_push_subscription('https://evil.test/x', repeat('A', 87), repeat('B', 22), 'de')$$, '23514', null, 'nur echte Push-Dienste');
+select throws_ok($$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-00000000000b', 'https://fcm.googleapis.com/fcm/send/2', repeat('A', 87), repeat('B', 22))$$, '42501', null, 'Geräte nur über die Funktion');
+select is((select count(*)::int from public.notification_settings), 1, 'Einstellungen entstehen beim Anmelden');
+select throws_ok($$select * from public.due_notifications()$$, '42501', null, 'Clients sehen keine fälligen Erinnerungen');
+select throws_ok($$select * from public.claim_notifications(5)$$, '42501', null, 'Clients können keine Erinnerungen auslösen');
+select throws_ok($$select * from public.ensure_push_keys(null, null)$$, '42501', null, 'Clients lesen keine Push-Schlüssel');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.push_subscriptions) + (select count(*)::int from public.notification_settings), 0, 'A sieht Geräte und Einstellungen von B nicht');
+reset role;
+
+-- Fester Zeitpunkt: 15. Juli 2030, 08:10 in Berlin (Sommerzeit)
+update public.profiles set active_brand_id = '30000000-0000-0000-0000-00000000000b' where user_id = '00000000-0000-0000-0000-00000000000b';
+insert into public.daily_ideas (user_id, brand_id, idea_date, position, title) values
+  ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', '2030-07-15', 1, 'Idee 1'),
+  ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', '2030-07-15', 2, 'Idee 2');
+insert into public.content_plan (user_id, brand_id, title, planned_on, planned_time) values
+  ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Drehtag', '2030-07-15', null),
+  ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Reel', '2030-07-15', '18:00');
+select results_eq($$select kind, data ->> 'title' from public.due_notifications('2030-07-15 06:10+00') order by 1, 2$$,
+  $$values ('ideas'::text, 'Idee 1'::text), ('plan', 'Drehtag')$$, 'morgens: Ideen und Einträge ohne Uhrzeit');
+select is((select count(*)::int from public.due_notifications('2030-07-15 05:50+00')), 0, 'vor der gewählten Uhrzeit kommt nichts');
+select results_eq($$select kind, data ->> 'time' from public.due_notifications('2030-07-15 15:40+00')$$,
+  $$values ('plan'::text, '18:00'::text)$$, 'eine halbe Stunde vor dem Termin');
+select results_eq($$select kind, data ->> 'title' from public.due_notifications('2030-07-15 17:05+00')$$,
+  $$values ('evening'::text, 'Drehtag'::text)$$, 'abends, solange nichts gepostet ist');
+insert into public.posts (user_id, platform, status, method, published_at) values
+  ('00000000-0000-0000-0000-00000000000b', 'youtube', 'published', 'api', '2030-07-15 10:00+00');
+select is((select count(*)::int from public.due_notifications('2030-07-15 17:05+00')), 0, 'nach dem Posten bleibt es abends still');
+insert into public.posts (user_id, platform, status, method, scheduled_at, error) values
+  ('00000000-0000-0000-0000-00000000000b', 'youtube', 'failed', 'api', now(), 'Limit');
+update public.notification_settings set ideas = false, plan = false, evening = false;
+select is((select count(*)::int from public.claim_notifications(100) where kind = 'post' and data ->> 'error' = 'Limit'), 1, 'fehlgeschlagener Beitrag wird gemeldet');
+select is((select count(*)::int from public.claim_notifications(100)), 0, 'jede Erinnerung kommt genau einmal');
+select is((select count(*)::int from public.ensure_push_keys(null, null)), (select count(*)::int from vault.secrets where name = 'clippilot_push_private'), 'ohne Schlüssel kommt nichts zurück');
 
 select * from finish();
 rollback;

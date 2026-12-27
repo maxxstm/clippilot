@@ -50,8 +50,9 @@ Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_rol
 
 ```
 pg_cron 03:30 UTC → public.invoke_trend_research() → pg_net POST {functions_url}/research-trends, ein Aufruf pro aktiver Nische (D-061)
-  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify (Suche, dann Videos pro Reel, D-063) → reel-media + trend_reels → fehlende Loops an die Tagesideen → danach gesprochener Text im Hintergrund
+  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify (beliebte Reels zum Thema, D-068; fehlende Videos pro Reel, D-063) → reel-media + trend_reels → fehlende Loops an die Tagesideen → danach gesprochener Text im Hintergrund
 pg_cron jede Minute → public.invoke_due_posts() → nur wenn etwas ansteht: publish-post {action:'due'} → claim_due_posts → Upload (D-065)
+pg_cron alle 5 Min. → public.invoke_notifications() → nur wenn etwas fällig ist: notify {action:'due'} → claim_notifications → Web Push (D-070)
 pg_cron 04:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
 App nach Onboarding → supabase.functions.invoke('generate-daily-ideas') (Nutzer-JWT, nur eigene Ideen)
 Edge Function → Profile laden → ViralSource.findForNiche() → IdeaGenerator.generate() (Zod-geprüft, Fallback Demo)
@@ -60,6 +61,12 @@ Edge Function → Profile laden → ViralSource.findForNiche() → IdeaGenerator
 
 App: Tab „Heute" zeigt die 3 Karten, ein Tipp öffnet erst das Vorbild-Reel (D-064), `/idea/[id]` zeigt Hook, Skript, Shot-Liste,
 Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → App, sonst Web).
+
+## Studio (D-069)
+
+`projects.timeline_json` beschreibt den Schnitt (`features/editor/timeline.ts`, reine Funktionen mit Tests). `Player` spielt ihn live ab,
+`BrowserRenderEngine` erstellt daraus das Video; beide zeichnen mit `compose.drawFrame`. Originalclips bleiben in IndexedDB (`fileStore.ts`),
+hochgeladen wird nur das fertige Video. Oberfläche: `features/editor/studio/` (`Studio`, `Preview`, `Tracks`, `Toolbar`, `ToolPanel`).
 
 ## Adapter
 
@@ -70,7 +77,7 @@ Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functio
 | `IdeaGenerator` | Gemini Free Tier oder Claude (Mini-Budget)    | beliebiges LLM                    |
 | `ViralSource`   | YouTube Data API + Tabelle `viral_references` | Scraper-Dienst (Instagram/TikTok) |
 | `Publisher`     | Instagram, TikTok, YouTube (`publish-post`)   | weitere Plattformen               |
-| `RenderBackend` | FFmpeg-Worker lokal/GitHub Actions            | VPS                               |
+| `RenderBackend` | `BrowserRenderEngine` (WebCodecs, D-034)      | VPS                               |
 | `Storage`       | Supabase Storage                              | S3-kompatibel                     |
 
 ## CI/CD

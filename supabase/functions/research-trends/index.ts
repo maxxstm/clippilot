@@ -129,6 +129,15 @@ Deno.serve(async (req) => {
           : await run().delete().eq('id', data.id);
       if (error) throw error;
     },
+    async known() {
+      const { data, error } = await admin
+        .from('trend_reels')
+        .select('url')
+        .eq('brand_id', brand.id)
+        .lt('found_on', date);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.url as string));
+    },
     async save(rows) {
       // Zweiter Versuch am selben Tag ersetzt den ersten
       const cleared = await admin.from('trend_reels').delete().eq('brand_id', brand.id).eq('found_on', date);
@@ -156,7 +165,7 @@ Deno.serve(async (req) => {
         userId: brand.user_id,
         brandId: brand.id,
         date,
-        tags: trendTags(brand),
+        tags: trendTags(brand, date),
         creators: [
           ...new Set((models.data ?? []).map((m) => apifyTarget(m.url as string)).filter((t): t is string => !!t)),
         ],

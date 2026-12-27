@@ -63,8 +63,15 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await page.getByTestId('idea-references').click();
   await expect(page.getByTestId('step-prepare').getByRole('button', { name: 'Reel ansehen' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Posten/ })).toBeDisabled();
-  await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
-  await expect(page.getByTestId('create-video')).toContainText('Clips hochladen');
+  // Ein Tipp führt direkt ins Studio, dort stehen Szenen und Skript der Idee
+  await page.getByTestId('create-video').click();
+  await expect(page.getByTestId('add-clips')).toBeVisible();
+  await expect(page.getByText('Film die Szenen deiner Idee')).toBeVisible();
+  await page.getByTestId('open-script').click();
+  await expect(page.getByTestId('script-sheet')).toContainText('Skript');
+  await page.getByRole('button', { name: 'Schließen' }).last().click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByTestId('open-studio')).toContainText('Im Studio weitermachen');
   await expect(page.getByTestId('step-prepare')).toContainText('erledigt');
 
   // Caption steckt im Schritt Posten, erreichbar über Vorbereiten-Rückblick nicht nötig: Idee 1 zurück auf Heute
@@ -75,7 +82,6 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await page.getByLabel('Eigene Idee').fill('Meal Prep für die ganze Woche');
   await page.getByRole('button', { name: 'Idee ausarbeiten' }).click();
   await expect(page.getByTestId('step-prepare')).toContainText('Meal Prep für die ganze Woche');
-  await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
   await page.goBack();
   await expect(page.getByText('Deine eigenen Ideen')).toBeVisible();
 

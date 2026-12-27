@@ -521,6 +521,12 @@
     },
     "create-custom-idea": {
       "verify_jwt": false
+    },
+    "research-trends": {
+      "verify_jwt": false
+    },
+    "notify": {
+      "verify_jwt": false
     }
   }
 }

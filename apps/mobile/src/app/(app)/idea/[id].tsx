@@ -158,29 +158,27 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
     ),
   };
 
-  // Genau eine Hauptaktion, passend zum geöffneten Schritt, immer erreichbar am unteren Rand
+  // Genau eine Hauptaktion: Die Idee wird im Studio gedreht und geschnitten, ohne Umweg (D-069)
+  const studio = project ? (
+    <Button
+      testID="open-studio"
+      icon="cut-outline"
+      label={t('ideas.openStudio')}
+      onPress={() => openProject(project.id)}
+    />
+  ) : (
+    <Button
+      testID="create-video"
+      icon="videocam-outline"
+      label={t('ideas.makeInStudio')}
+      loading={createProject.isPending}
+      onPress={startProject}
+    />
+  );
   const action: Record<IdeaStep, ReactNode> = {
-    prepare: progress.done.prepare ? null : (
-      <Button
-        icon="checkmark"
-        label={t('ideas.prepared')}
-        onPress={() => setStatus.mutate({ id: idea.id, status: 'accepted' })}
-      />
-    ),
-    shoot: project ? (
-      <Button label={t('ideas.continueEditing')} onPress={() => openProject(project.id)} />
-    ) : (
-      <Button
-        testID="create-video"
-        icon="cloud-upload-outline"
-        label={t('ideas.uploadClips')}
-        loading={createProject.isPending}
-        onPress={startProject}
-      />
-    ),
-    cut: project ? (
-      <Button icon="cut-outline" label={t('ideas.openStudio')} onPress={() => openProject(project.id)} />
-    ) : null,
+    prepare: studio,
+    shoot: studio,
+    cut: studio,
     post: project?.output_path ? (
       <Button
         icon="paper-plane-outline"

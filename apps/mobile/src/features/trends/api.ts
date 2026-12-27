@@ -8,7 +8,7 @@ import { requireSupabase } from '@/lib/supabase';
 
 import type { Trend } from './model';
 
-/** Die zuletzt gefundenen Trends der aktiven Nische (heute, sonst vom letzten Lauf). */
+/** Die zuletzt gefundenen Trends der aktiven Nische (neueste zuerst, frühere Hits danach). */
 export function useTrends() {
   const brandId = useActiveBrandId();
   return useQuery({
@@ -21,9 +21,9 @@ export function useTrends() {
         .eq('brand_id', brandId as string)
         .order('found_on', { ascending: false })
         .order('rank')
-        .limit(12);
+        .limit(24);
       if (error) throw error;
-      return data.filter((t) => t.found_on === data[0]?.found_on);
+      return data;
     },
   });
 }

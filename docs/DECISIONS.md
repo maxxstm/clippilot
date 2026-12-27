@@ -145,3 +145,20 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Typische Verwechslungen (App-ID, Geheimcode, Link) fallen schon beim Einfügen auf. Jeder Schritt zeigt den gesuchten Knopf und hat bei Bedarf „Ich finde das nicht“.
   - Die Anmeldung per Klick (D-057) bleibt im Server und greift, sobald App-ID, Geheimcode und Konfiguration unter „Weitere Schlüssel“ hinterlegt sind. Sie ist für Kundenkonten nötig.
   - Offen: Meta beschreibt weder Laufzeit noch Rechte des neuen Tokens. Nur mit nachgebauten Antworten getestet, nicht mit einem echten Konto.
+- **D-068 Trends zeigen nur bewiesene Reichweite** (Max, 2026-12-27: „Die Zahlen sollen beweisen, dass dieses Format funktioniert“; ersetzt Quelle und Grenzen aus D-061 und D-063). Die Hashtag-Suche sortiert nicht nach Beliebtheit, deshalb kamen Reels mit 100 bis ein paar tausend Likes.
+  - Neue Quelle: offizieller Actor `apify/instagram-search-scraper` mit der Suche „popular“ (beliebte Reels zu einem Thema, 2,70 $ pro 1.000 Ergebnisse). Hashtag-Suche entfällt, Vorbild-Creator bleiben.
+  - Mindestens 10.000 Likes und, falls bekannt, 100.000 Aufrufe. Versteckte Likes: ab 500.000 Aufrufen. Reels aus 90 Tagen, bei weniger als 6 Treffern aus 365, dann 730 Tagen. Höchstens zwei pro Creator. Lieber wenige Treffer als schwache.
+  - Suchbegriffe sind Themen statt Hashtags und wechseln täglich. Schon gezeigte Reels kommen erst wieder, wenn es keine drei neuen gibt. Die Migration löscht alte Treffer unter den Grenzen.
+  - Kosten: gerechnet 0,10 bis 0,13 $ pro Nische und Tag, die Monatsgrenze von 4,50 $ bleibt. Der neue Actor ist noch nicht mit einem echten Token gelaufen.
+- **D-069 Studio wie CapCut oder Edits** (Max, 2026-12-27; ersetzt die Liste mit Clip-Karten aus D-034, Rendern im Browser bleibt).
+  - Ein Bildschirm: Livebild, Zeitleiste mit festem Abspielkopf, Werkzeugleiste. Teilen, Kürzen am Griff, Tempo ohne Tonhöhe, Lautstärke, Ausschnitt, Filter, Kopieren, Text, Untertitel (automatisch, auch Wort für Wort), Musik, Sprachaufnahme, Sprechpausen entfernen, Rückgängig.
+  - `drawFrame` zeichnet Vorschau und Export, deshalb sieht das fertige Video genauso aus wie die Vorschau. Alles bleibt in `projects.timeline_json`; geteilte Clips teilen sich eine Quelldatei (`src`). Alte Projekte laden weiter.
+  - Die Clips liegen in IndexedDB auf dem Gerät und sind nach dem Neuladen noch da. Räumt der Browser sie weg, bittet das Studio um erneute Auswahl, der Schnitt bleibt.
+  - Die Idee führt mit „Im Studio umsetzen“ direkt dorthin, mit Szenen und Skript. Den Zwischenschritt „Bin vorbereitet“ gibt es nicht mehr.
+  - Eigener Code ohne neue Pakete. Musik bringt der Nutzer selbst mit; eine Bibliothek bräuchte Lizenzen.
+- **D-070 Erinnerungen per Web Push** (Max, 2026-12-27). Kein fremder Dienst: Verschlüsselung (RFC 8291) und Absender-Nachweis (RFC 8292) sind eigener Code auf WebCrypto, geprüft mit den Beispielwerten aus dem RFC. Kostenlos.
+  - Arten: neue Ideen am Morgen, Einträge aus dem Planer, Ergebnis automatischer Beiträge, abends falls noch nichts gepostet ist. Alles einzeln abschaltbar, zwei Uhrzeiten wählbar, Zeitzone Europe/Berlin.
+  - `pg_cron` prüft alle fünf Minuten in der Datenbank und ruft `notify` nur, wenn etwas fällig ist. `notification_log` sorgt dafür, dass jede Erinnerung einmal kommt.
+  - Das Schlüsselpaar entsteht beim ersten Gebrauch und liegt im Vault. Adressen sind auf die Push-Dienste von Google, Apple, Mozilla und Microsoft beschränkt.
+  - Der Service Worker speichert nichts zwischen, damit neue Versionen sofort ankommen. iPhone: nur vom Startbildschirm aus.
+  - Offen: Zustellung über den echten Push-Dienst, aus der Entwicklungsumgebung nicht erreichbar.

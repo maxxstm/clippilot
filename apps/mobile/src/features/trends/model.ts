@@ -53,7 +53,9 @@ export function parseTags(value: string): string[] {
     .map((t) =>
       t
         .toLowerCase()
-        .replace(/[^\p{L}\p{N}_]/gu, '')
+        .replace(/[^\p{L}\p{N}_ ]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim()
         .slice(0, 40),
     )
     .filter((t) => t.length >= 2);

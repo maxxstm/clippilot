@@ -592,6 +592,65 @@ export type Database = {
         };
         Relationships: [];
       };
+      notification_log: {
+        Row: {
+          kind: string;
+          ref: string;
+          sent_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          ref: string;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          kind?: string;
+          ref?: string;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_settings: {
+        Row: {
+          evening: boolean;
+          evening_time: string;
+          ideas: boolean;
+          language: string;
+          morning_time: string;
+          plan: boolean;
+          posts: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          evening?: boolean;
+          evening_time?: string;
+          ideas?: boolean;
+          language?: string;
+          morning_time?: string;
+          plan?: boolean;
+          posts?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          evening?: boolean;
+          evening_time?: string;
+          ideas?: boolean;
+          language?: string;
+          morning_time?: string;
+          plan?: boolean;
+          posts?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       plans: {
         Row: {
           id: string;
@@ -815,6 +874,34 @@ export type Database = {
             referencedColumns: ['id', 'user_id'];
           },
         ];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       render_jobs: {
         Row: {
@@ -1157,17 +1244,49 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_notifications: {
+        Args: { p_limit: number };
+        Returns: {
+          data: Json;
+          kind: string;
+          language: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
       claim_trend_run: {
         Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
         Returns: string;
       };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
+      due_notifications: {
+        Args: { p_now?: string };
+        Returns: {
+          data: Json;
+          kind: string;
+          language: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
+      ensure_push_keys: {
+        Args: { p_private: string; p_public: string };
+        Returns: {
+          private_key: string;
+          public_key: string;
+        }[];
+      };
       get_app_secret: { Args: { secret_name: string }; Returns: string };
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
       invoke_due_posts: { Args: Record<PropertyKey, never>; Returns: boolean };
+      invoke_notifications: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_trend_research: { Args: Record<PropertyKey, never>; Returns: number };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
+        Returns: undefined;
+      };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };
     };

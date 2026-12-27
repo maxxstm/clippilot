@@ -17,7 +17,8 @@ const reel = (n: number) => ({
   url: `https://www.instagram.com/reel/CODE${n}x/`,
   ownerUsername: `creator${n}`,
   caption: `Idee ${n} #KITools #Coding`,
-  videoPlayCount: 10_000 * (n + 1),
+  videoPlayCount: 100_000 * (n + 1),
+  likesCount: 10_000 + n,
   videoUrl: `https://cdn.ig/${n}.mp4`,
   displayUrl: `https://cdn.ig/${n}.jpg`,
   videoDuration: 21.4,
@@ -25,7 +26,7 @@ const reel = (n: number) => ({
   musicInfo: { song_name: 'Song', artist_name: 'Band' },
 });
 
-function fakeRepo(claim: Awaited<ReturnType<TrendRepository['claim']>> = 'claimed') {
+function fakeRepo(claim: Awaited<ReturnType<TrendRepository['claim']>> = 'claimed', known: string[] = []) {
   const log = {
     reserved: 0,
     released: 0,
@@ -39,6 +40,7 @@ function fakeRepo(claim: Awaited<ReturnType<TrendRepository['claim']>> = 'claime
     },
     finish: async (r) => void log.finished.push(r),
     release: async (r) => void (log.released += r),
+    known: async () => new Set(known),
     save: async (rows) => void log.saved.push(...rows),
   };
   return { repo, log };
@@ -77,8 +79,8 @@ describe('Trend-Suche', () => {
       video_url: 'https://store/b/2026-12-27-t1.mp4',
       transcript: null,
     });
-    expect(log.reserved).toBe(0.12);
-    expect(log.finished).toEqual([{ status: 'done', tags: ['ki'], items: 15, costUsd: 0.039, reserveUsd: 0.12 }]);
+    expect(log.reserved).toBe(0.22);
+    expect(log.finished).toEqual([{ status: 'done', tags: ['ki'], items: 15, costUsd: 0.0405, reserveUsd: 0.22 }]);
   });
 
   it('trägt gesprochenen Text erst nach dem Speichern nach und hört bei Überlastung auf', async () => {
@@ -123,7 +125,7 @@ describe('Trend-Suche', () => {
     };
     const bad = await fail(401);
     expect(bad.status).toBe('invalid_key');
-    expect(bad.log.released).toBe(0.12);
+    expect(bad.log.released).toBe(0.22);
     expect((await fail(402)).status).toBe('no_credit');
     const timeout = await fail(408);
     expect(timeout.status).toBe('failed');
@@ -147,10 +149,10 @@ describe('Trend-Suche', () => {
     expect(refs.map((r) => r.idea_id)).toEqual(['i2', 'i3']);
     expect(new Set([top.url, ...refs.map((r) => r.url)]).size).toBe(3);
     expect(refs.every((r) => r.is_source === false && r.video_url)).toBe(true);
-    expect(trendReference(top)).toMatchObject({ mirrored: true, videoUrl: top.video_url, views: 40_000 });
+    expect(trendReference(top)).toMatchObject({ mirrored: true, videoUrl: top.video_url, views: 400_000 });
   });
 
-  it('lädt Video, Bild und Aufrufe nach, wenn die Hashtag-Suche sie weglässt', async () => {
+  it('lädt Video, Bild und Aufrufe nach, wenn die Suche sie weglässt', async () => {
     const bare = (n: number, likesCount: number) => ({
       url: `https://www.instagram.com/p/CODE${n}x/`,
       ownerUsername: `creator${n}`,
@@ -159,7 +161,7 @@ describe('Trend-Suche', () => {
     });
     const asked: { username: string[] }[] = [];
     const fetchImpl = async (url: string, init?: RequestInit) => {
-      if (url.includes('hashtag-scraper')) return Response.json([bare(1, 900), bare(2, 31_000), bare(3, 17)]);
+      if (url.includes('search-scraper')) return Response.json([bare(1, 12_000), bare(2, 31_000), bare(3, 4_800)]);
       if (!url.includes('reel-scraper')) return web([])(url);
       asked.push(JSON.parse(String(init?.body)));
       return Response.json([{ ...reel(2), likesCount: -1 }]);
@@ -170,11 +172,11 @@ describe('Trend-Suche', () => {
       'https://www.instagram.com/reel/CODE1x/',
       'https://www.instagram.com/reel/CODE2x/',
     ]);
-    // 17 Likes sind kein Trend; das Reel ohne Details bleibt mit Link und Likes erhalten
+    // 4.800 Likes beweisen noch kein Format; das Reel ohne Details bleibt mit Link und Likes erhalten
     expect(log.saved.map((r) => r.creator_handle).sort()).toEqual(['creator1', 'creator2']);
     expect(log.saved.find((r) => r.creator_handle === 'creator2')).toMatchObject({
       url: 'https://www.instagram.com/p/CODE2x/',
-      view_count: 30_000,
+      view_count: 300_000,
       like_count: 31_000,
       video_url: expect.stringContaining('.mp4'),
       thumbnail_url: expect.stringContaining('.jpg'),
@@ -197,7 +199,7 @@ describe('Trend-Suche', () => {
   it('behält die Treffer, wenn die Details scheitern', async () => {
     const { repo, log } = fakeRepo();
     const fetchImpl = async (url: string) =>
-      url.includes('hashtag-scraper')
+      url.includes('search-scraper')
         ? Response.json([{ ...reel(4), videoUrl: undefined }])
         : url.includes('apify.com')
           ? new Response('', { status: 500 })
@@ -205,7 +207,21 @@ describe('Trend-Suche', () => {
     const r = await researchTrends({ token: 't', repo, media, fetchImpl }, input);
     expect(r.status).toBe('done');
     expect(log.saved[0]).toMatchObject({ video_url: null, thumbnail_url: expect.any(String) });
-    expect(log.finished[0]).toMatchObject({ items: 2, costUsd: 0.0052 });
+    expect(log.finished[0]).toMatchObject({ items: 2, costUsd: 0.0054 });
+  });
+
+  it('zeigt Neues zuerst und wiederholt frühere Hits nur, wenn sonst Vorlagen fehlen', async () => {
+    const all = [1, 2, 3, 4, 5].map(reel);
+    const run = async (known: number[]) => {
+      const { repo, log } = fakeRepo(
+        'claimed',
+        known.map((n) => reel(n).url),
+      );
+      await researchTrends({ token: 't', repo, media, fetchImpl: web(all) }, input);
+      return log.saved.map((r) => r.creator_handle);
+    };
+    expect(await run([5, 4])).toEqual(['creator3', 'creator2', 'creator1']);
+    expect(await run([5, 4, 3, 2])).toEqual(['creator5', 'creator4', 'creator1']);
   });
 
   it('nennt Originalton nicht als Sound', () => {
@@ -215,10 +231,17 @@ describe('Trend-Suche', () => {
 
 describe('trendTags', () => {
   it('nimmt eigene Begriffe, sonst passende zum zuerst genannten Thema', () => {
-    expect(trendTags({ trend_tags: ['#KI Tools', 'ki tools', ''], niche: 'x' })).toEqual(['kitools']);
-    expect(trendTags({ niche: 'AI für Devs und Founder', language: 'en' })).toContain('buildinpublic');
-    expect(trendTags({ niche: 'Fitness für Berufstätige', language: 'de' })).toContain('trainingstipps');
+    expect(trendTags({ trend_tags: ['#KI Tools', 'ki tools', ''], niche: 'x' })).toEqual(['ki tools']);
+    expect(trendTags({ niche: 'AI für Devs und Founder', language: 'en' })).toEqual([
+      'ai tools',
+      'vibe coding',
+      'software engineer',
+    ]);
+    expect(trendTags({ niche: 'Fitness für Berufstätige', language: 'de' })).toContain('home workout');
     expect(trendTags({ niche: 'Imkerei und Honig mit Leuten' })).toEqual(['imkerei', 'honig', 'leuten']);
     expect(trendTags({ niche: '' })).toEqual([]);
+    // Am nächsten Tag kommen andere Begriffe dran
+    const day = (d: string) => trendTags({ niche: 'AI', language: 'en' }, d);
+    expect(day('2026-12-27').some((t) => day('2026-12-28').includes(t))).toBe(false);
   });
 });

@@ -1,0 +1,57 @@
+export type Notification = { kind: string; ref: string; language: string; data: Record<string, unknown> };
+/** `url` ist ein Pfad in der App; der Service Worker setzt die Adresse der App davor. */
+export type Message = { title: string; body: string; url: string; tag: string };
+
+const PLATFORMS: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+const TEXTS = {
+  de: {
+    ideas: (n: number) => (n === 1 ? 'Deine Idee für heute ist da' : `Deine ${n} Ideen für heute sind da`),
+    planAt: (time: string) => `Um ${time} Uhr geplant`,
+    planToday: 'Heute geplant',
+    published: (platform: string) => `Dein Video ist auf ${platform} online`,
+    draft: (platform: string) => `Dein Video wartet in ${platform}`,
+    draftBody: 'Öffne den Entwurf dort und tipp auf Posten.',
+    failed: (platform: string) => `${platform} hat nicht geklappt`,
+    failedBody: 'Tipp hier, um es noch einmal zu versuchen.',
+    evening: 'Heute noch nichts gepostet',
+    eveningBody: (title: string) => `Wie wäre es damit: ${title}`,
+    test: 'Erinnerungen sind an',
+    testBody: 'So meldet sich ClipPilot ab jetzt bei dir.',
+    untitled: 'Dein Video',
+  },
+  en: {
+    ideas: (n: number) => (n === 1 ? 'Your idea for today is here' : `Your ${n} ideas for today are here`),
+    planAt: (time: string) => `Planned for ${time}`,
+    planToday: 'Planned for today',
+    published: (platform: string) => `Your video is live on ${platform}`,
+    draft: (platform: string) => `Your video is waiting in ${platform}`,
+    draftBody: 'Open the draft there and tap Post.',
+    failed: (platform: string) => `${platform} did not work`,
+    failedBody: 'Tap here to try again.',
+    evening: 'Nothing posted yet today',
+    eveningBody: (title: string) => `How about this: ${title}`,
+    test: 'Reminders are on',
+    testBody: 'This is how ClipPilot will reach you.',
+    untitled: 'Your video',
+  },
+};
+
+export function messageFor({ kind, ref, language, data }: Notification): Message {
+  const t = TEXTS[language === 'en' ? 'en' : 'de'];
+  const title = str(data.title).slice(0, 140);
+  const tag = `${kind}:${ref}`;
+  if (kind === 'ideas') return { title: t.ideas(Number(data.count) || 1), body: title, url: '', tag };
+  if (kind === 'plan')
+    return { title: str(data.time) ? t.planAt(str(data.time)) : t.planToday, body: title, url: 'plan', tag };
+  if (kind === 'post') {
+    const platform = PLATFORMS[str(data.platform)] ?? str(data.platform);
+    const body = title || t.untitled;
+    if (data.status === 'published') return { title: t.published(platform), body, url: 'publish', tag };
+    if (data.status === 'draft') return { title: t.draft(platform), body: t.draftBody, url: 'publish', tag };
+    return { title: t.failed(platform), body: str(data.error) || t.failedBody, url: 'publish', tag };
+  }
+  if (kind === 'evening') return { title: t.evening, body: t.eveningBody(title), url: '', tag };
+  return { title: t.test, body: t.testBody, url: '', tag };
+}

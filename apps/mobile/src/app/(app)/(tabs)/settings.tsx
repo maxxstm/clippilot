@@ -13,6 +13,7 @@ import { signOut } from '@/features/auth/authApi';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
+import { useDevice } from '@/features/reminders/api';
 import { useSocialAccounts } from '@/features/settings/api';
 import { lightFor } from '@/theme/colors';
 
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
   const social = useSocialAccounts();
+  const device = useDevice();
 
   const go = (href: Href) => () => router.push(href);
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
@@ -47,6 +49,14 @@ export default function SettingsScreen() {
           }
           onPress={go('/connections')}
           testID="menu-connections"
+        />
+        <ListRow
+          icon="notifications-outline"
+          iconTone={device.data === 'on' ? 'success' : 'accent'}
+          title={t('reminders.title')}
+          subtitle={t(device.data === 'on' ? 'reminders.on' : 'reminders.off')}
+          onPress={go('/reminders' as Href)}
+          testID="menu-reminders"
         />
       </List>
 

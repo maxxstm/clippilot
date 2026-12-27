@@ -1,51 +1,71 @@
 /** Suchbegriffe für die Trend-Suche (D-061): eigene der Nische, sonst passend zum Thema. */
 export const MAX_TREND_TAGS = 3;
 
+/** Pro Thema mehr Begriffe als pro Tag gebraucht werden: Sie wechseln täglich, damit neue Reels dazukommen. */
 const TOPICS: readonly (readonly [pattern: RegExp, de: readonly string[], en: readonly string[]])[] = [
   [
     /\b(ai|ki|tech|software|developer|entwickler|coding|program|app)/i,
-    ['künstlicheintelligenz', 'programmieren', 'kitools'],
-    ['aitools', 'buildinpublic', 'softwaredeveloper'],
+    ['ki tools', 'chatgpt tipps', 'programmieren lernen', 'künstliche intelligenz', 'app entwickeln', 'nebenverdienst'],
+    [
+      'ai tools',
+      'vibe coding',
+      'software engineer',
+      'claude ai',
+      'build an app',
+      'coding tips',
+      'chatgpt hacks',
+      'startup founder',
+      'side hustle',
+    ],
   ],
   [
     /business|gründe|founder|marketing|selbst(st)?ändig|unternehm|coach/i,
-    ['selbstständigkeit', 'unternehmertum', 'gründer'],
-    ['entrepreneur', 'startupfounder', 'marketingtips'],
+    ['online business', 'selbstständig machen', 'marketing tipps', 'nebenverdienst', 'gründer', 'mindset'],
+    ['online business', 'startup founder', 'marketing tips', 'side hustle', 'entrepreneur', 'sales tips'],
   ],
   [
     /fitness|sport|training|yoga|abnehm|gesund/i,
-    ['fitnessdeutschland', 'trainingstipps', 'homeworkout'],
-    ['fitnesstips', 'homeworkout', 'workoutroutine'],
+    ['fitness tipps', 'abnehmen', 'home workout', 'muskelaufbau', 'gym motivation', 'gesunde ernährung'],
+    ['fitness tips', 'home workout', 'fat loss', 'gym motivation', 'muscle building', 'mobility'],
   ],
   [
     /food|koch|rezept|ernähr|back/i,
-    ['einfacherezepte', 'schnellerezepte', 'kochenmitliebe'],
-    ['easyrecipes', 'mealprep', 'cookingreels'],
+    ['einfache rezepte', 'meal prep', 'schnelle rezepte', 'high protein rezepte', 'backen', 'airfryer rezepte'],
+    ['easy recipes', 'meal prep', 'high protein recipes', 'quick dinner', 'baking', 'air fryer recipes'],
   ],
   [
     /beauty|kosmetik|make-?up|haar|mode|fashion/i,
-    ['beautytipps', 'hautpflege', 'outfitinspiration'],
-    ['beautytips', 'skincareroutine', 'outfitinspo'],
+    ['beauty tipps', 'hautpflege', 'outfit inspiration', 'makeup tutorial', 'haarpflege', 'styling tipps'],
+    ['beauty tips', 'skincare routine', 'outfit ideas', 'makeup tutorial', 'hair care', 'styling tips'],
   ],
   [
     /finanz|geld|invest|aktie|steuer|immobil/i,
-    ['finanztipps', 'geldanlage', 'investieren'],
-    ['personalfinance', 'investingtips', 'moneytips'],
+    ['finanztipps', 'geld sparen', 'investieren', 'etf', 'steuertipps', 'passives einkommen'],
+    ['personal finance', 'investing tips', 'money tips', 'budgeting', 'passive income', 'saving money'],
   ],
-  [/reise|travel|urlaub/i, ['reisetipps', 'reiselust', 'urlaubstipps'], ['traveltips', 'travelreels', 'hiddengems']],
+  [
+    /reise|travel|urlaub/i,
+    ['reisetipps', 'günstig reisen', 'urlaub', 'geheimtipps', 'roadtrip', 'städtereise'],
+    ['travel tips', 'budget travel', 'hidden gems', 'travel hacks', 'road trip', 'solo travel'],
+  ],
 ];
 const FILLER =
   /^(und|oder|für|mit|ohne|über|beim|nicht|eine[nmrs]?|mein[enmrs]*|dein[enmrs]*|menschen|leute|content|creator|videos?|with|about|your|from|people|that|this)$/i;
 
-/** „#KI Tools" → „kitools". Leer, wenn nichts Brauchbares übrig bleibt. */
+/** „#KI  Tools!" → „ki tools". Leer, wenn nichts Brauchbares übrig bleibt. */
 export function cleanTag(value: string): string {
   return value
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}_]/gu, '')
+    .replace(/[^\p{L}\p{N}_ ]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
     .slice(0, 40);
 }
 
-export function trendTags(brand: { trend_tags?: string[] | null; niche: string; language?: string | null }): string[] {
+export function trendTags(
+  brand: { trend_tags?: string[] | null; niche: string; language?: string | null },
+  date = '1970-01-01',
+): string[] {
   const own = [...new Set((brand.trend_tags ?? []).map(cleanTag).filter((t) => t.length >= 2))];
   if (own.length) return own.slice(0, MAX_TREND_TAGS);
   // Das zuerst genannte Thema beschreibt die Nische am besten
@@ -54,7 +74,11 @@ export function trendTags(brand: { trend_tags?: string[] | null; niche: string; 
     const at = brand.niche.search(pattern);
     if (at >= 0 && (!best || at < best.at)) best = { at, tags: brand.language === 'en' ? en : de };
   }
-  if (best) return [...best.tags];
+  if (best) {
+    const { tags } = best;
+    const first = (Date.parse(date) / 86_400_000) * MAX_TREND_TAGS;
+    return Array.from({ length: MAX_TREND_TAGS }, (_, i) => tags[(first + i) % tags.length]!);
+  }
   const words = brand.niche.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !FILLER.test(w));
   return [...new Set(words.map(cleanTag))].slice(0, MAX_TREND_TAGS);
 }

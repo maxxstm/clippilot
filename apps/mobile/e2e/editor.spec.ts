@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 
 import { completeOnboarding, loginWithCode, MAILPIT } from './helpers';
 
-/** Kompletter Ablauf: Clips wählen → trimmen → Untertitel → Video im Browser rendern → Posten (Teilen) → Verlauf. */
+/** Kompletter Ablauf im Studio: Clips, Teilen, Griffe, Tempo, Text, Untertitel, Export, Posten, Verlauf. */
 test.skip(!MAILPIT, 'Lokaler Supabase-Stack (Auth, Storage) nötig');
 test.setTimeout(240_000);
 
@@ -19,38 +19,84 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
 
   await page.getByRole('tab', { name: 'Studio' }).click();
   await page.getByTestId('new-video').click();
-  await page.getByLabel('Titel', { exact: true }).fill('Mein erstes Video');
 
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('add-clips').click();
   await (await chooser).setFiles([fixture('landscape.mp4'), fixture('portrait.mp4')]);
-  await expect(page.getByTestId('clip-0')).toContainText('landscape.mp4');
-  await expect(page.getByTestId('clip-1')).toContainText('portrait.mp4');
+  await expect(page.getByTestId('clip-1')).toBeVisible();
+  const time = page.getByTestId('studio-time');
+  await expect(time).toContainText('/ 0:07.0');
 
-  // Ersten Clip vorne um 1 s kürzen, Reihenfolge tauschen
-  await page.getByTestId('clip-0').getByRole('button', { name: 'Kürzen' }).click();
-  const startPlus = page.getByTestId('clip-0').getByRole('button', { name: 'Start später' });
-  await startPlus.click();
-  await startPlus.click();
-  await expect(page.getByTestId('clip-0')).toContainText('Länge 0:03.0');
-  await page
-    .getByTestId('clip-1')
-    .getByRole('button', { name: /Nach oben/ })
-    .click();
-  await expect(page.getByTestId('clip-0')).toContainText('portrait.mp4');
-  await expect(page.getByText('Gesamt 0:06.0')).toBeVisible();
+  // Titel und Caption
+  await page.getByTestId('studio-title').click();
+  await page.getByLabel('Titel', { exact: true }).fill('Mein erstes Video');
+  await page.getByLabel('Caption', { exact: true }).fill('Mein erstes Reel #test');
+  await page.getByTestId('details-done').click();
 
-  await page.getByRole('button', { name: /Zeile hinzufügen/ }).click();
-  await page.getByLabel('Text der Zeile 1').fill('Hallo aus ClipPilot');
-  await page.getByLabel('Caption').fill('Mein erstes Reel #test');
+  // Abspielen läuft wirklich
+  await page.getByTestId('play').click();
+  await expect(time).toContainText(/^0:01\./, { timeout: 15_000 });
+  await page.getByTestId('play').click();
 
-  await page.getByTestId('render').click();
+  // Teilen unter dem Abspielkopf, vordere Hälfte löschen, rückgängig, wiederholen
+  await page.getByTestId('tool-split').click();
+  await expect(page.getByTestId('clip-2')).toBeVisible();
+  await page.getByTestId('clip-1').click({ position: { x: 20, y: 20 } });
+  await page.getByTestId('tool-delete').click();
+  await expect(page.getByTestId('clip-2')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByTestId('clip-2')).toBeVisible();
+  await expect(time).toContainText('/ 0:07.0');
+
+  // Letzten Clip mit dem Griff kürzen und doppelt so schnell machen
+  await page.getByTestId('clip-2').click({ position: { x: 20, y: 20 } });
+  const grip = await page.getByTestId('handle-end').boundingBox();
+  if (!grip) throw new Error('Griff fehlt');
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 44, grip.y + grip.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(time).toContainText('/ 0:06.0');
+  await page.getByTestId('tool-speed').click();
+  await page.getByRole('radio', { name: '2×' }).click();
+  await expect(time).toContainText('/ 0:05.0');
+  await page.getByTestId('panel-done').click();
+  await page.getByTestId('tool-back').click();
+
+  // Text und Untertitel
+  await page.getByTestId('tool-text').click();
+  await page.getByLabel('Text im Bild').fill('Hallo aus ClipPilot');
+  await page.getByRole('radio', { name: 'Magenta' }).click();
+  await page.getByTestId('panel-done').click();
+  await expect(page.getByTestId('track-text')).toContainText('Hallo aus ClipPilot');
+  await page.getByTestId('tool-back').click();
+  await page.getByTestId('tool-captions').click();
+  await page.getByTestId('add-caption').click();
+  await page.getByLabel('Text der Zeile 1').fill('Erste Zeile');
+  await page.getByTestId('panel-done').click();
+  await expect(page.getByTestId('track-caption')).toContainText('Erste Zeile');
+
+  // Neu geladen ist alles noch da, auch die Dateien
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.getByTestId('clip-2')).toBeVisible();
+  await expect(page.getByTestId('track-text')).toContainText('Hallo aus ClipPilot');
+  await expect(page.getByText('Einige Dateien liegen nicht mehr')).toHaveCount(0);
+
+  await page.getByTestId('export').click();
   await expect(page.getByText('Fertig! Dein Video ist bereit.')).toBeVisible({ timeout: 180_000 });
 
   // Fertiges Video prüfen (Format, Dauer, Spuren)
-  const src = await page.locator('video[controls]').getAttribute('src');
-  expect(src).toBeTruthy();
-  const bytes = await (await request.get(src as string)).body();
+  const video = page.locator('video[controls]');
+  const base64 = await video.evaluate(async (el: HTMLVideoElement) => {
+    const blob = await (await fetch(el.src)).blob();
+    return new Promise<string>((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done(String(reader.result).split(',')[1] ?? '');
+      reader.readAsDataURL(blob);
+    });
+  });
+  const bytes = Buffer.from(base64, 'base64');
   const out = test.info().outputPath('render.mp4');
   writeFileSync(out, bytes);
   try {
@@ -64,8 +110,8 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
     const audio = probe.streams.find((s) => s.codec_type === 'audio');
     expect(video).toMatchObject({ codec_name: 'h264', width: 1080, height: 1920 });
     expect(audio?.codec_name).toBe('aac');
-    expect(Number(probe.format.duration)).toBeGreaterThan(5.5);
-    expect(Number(probe.format.duration)).toBeLessThan(6.6);
+    expect(Number(probe.format.duration)).toBeGreaterThan(4.7);
+    expect(Number(probe.format.duration)).toBeLessThan(5.4);
   } catch (err) {
     if ((err as { code?: string }).code !== 'ENOENT') throw err; // ohne ffprobe nur Download prüfen
     expect(bytes.length).toBeGreaterThan(10_000);

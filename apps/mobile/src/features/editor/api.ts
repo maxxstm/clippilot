@@ -7,6 +7,7 @@ import { useActiveBrandId } from '@/features/profile/api';
 import type { Json } from '@/lib/database.types';
 import { requireSupabase } from '@/lib/supabase';
 
+import { forgetFiles } from './fileStore';
 import { BrowserRenderEngine, RenderError, speechTrack, type RenderProgress } from './renderEngine';
 import { normalizeLocal } from './subtitles';
 import { totalDuration, type Subtitle, type Timeline } from './timeline';
@@ -23,7 +24,7 @@ export function useProjects() {
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('projects')
-        .select('id, title, status, output_path, rendered_at, created_at, caption')
+        .select('id, title, status, output_path, rendered_at, created_at, caption, cover:timeline_json->>cover')
         .eq('brand_id', brandId as string)
         .neq('status', 'archived')
         .order('created_at', { ascending: false });
@@ -33,20 +34,14 @@ export function useProjects() {
   });
 }
 
+async function loadProject(id: string) {
+  const { data, error } = await requireSupabase().from('projects').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export function useProject(id: string | undefined) {
-  return useQuery({
-    queryKey: ['project', id],
-    enabled: Boolean(id),
-    queryFn: async () => {
-      const { data, error } = await requireSupabase()
-        .from('projects')
-        .select('*')
-        .eq('id', id as string)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  return useQuery({ queryKey: ['project', id], enabled: Boolean(id), queryFn: () => loadProject(id as string) });
 }
 
 export function useCreateProject() {
@@ -97,6 +92,19 @@ export function useSaveProject() {
         .eq('id', p.id);
       if (error) throw error;
     },
+    // Sofort im Zwischenspeicher, damit das Studio beim erneuten Öffnen den neuesten Stand zeigt
+    onMutate: (p) => {
+      qc.setQueryData<Awaited<ReturnType<typeof loadProject>>>(
+        ['project', p.id],
+        (old) =>
+          old && {
+            ...old,
+            title: p.title,
+            caption: p.caption,
+            timeline_json: p.timeline as unknown as NonNullable<Json>,
+          },
+      );
+    },
     onSettled: (_d, _e, p) => {
       void qc.invalidateQueries({ queryKey: ['projects'] });
       void qc.invalidateQueries({ queryKey: ['project', p.id] });
@@ -110,6 +118,7 @@ export function useArchiveProject() {
     mutationFn: async (id: string) => {
       const { error } = await requireSupabase().from('projects').update({ status: 'archived' }).eq('id', id);
       if (error) throw error;
+      await forgetFiles(id);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['projects'] }),
   });
@@ -156,7 +165,7 @@ export async function renderAndUpload(
         rendered_at: new Date().toISOString(),
         title: args.title,
         caption: args.caption,
-        timeline_json: args.timeline as unknown as NonNullable<Json>,
+        timeline_json: { ...args.timeline, exported: true } as unknown as NonNullable<Json>,
       })
       .eq('id', args.projectId);
     if (error) throw error;
@@ -180,11 +189,15 @@ export class TranscribeError extends Error {
 }
 
 /** Automatische Untertitel: Tonspur (16 kHz mono) → Edge Function → Abschnitte. */
-export async function transcribeTimeline(t: Timeline, files: Map<string, File>): Promise<Subtitle[]> {
+export async function transcribeTimeline(
+  t: Timeline,
+  files: Map<string, File>,
+  language: 'de' | 'en',
+): Promise<Subtitle[]> {
   const samples = await speechTrack(t, files);
   const wav = encodeWav(samples, 16000);
   const { data, error } = await requireSupabase().functions.invoke<{ segments: Subtitle[] }>('transcribe', {
-    body: { audioBase64: toBase64(wav), mimeType: 'audio/wav', duration: totalDuration(t), language: 'de' },
+    body: { audioBase64: toBase64(wav), mimeType: 'audio/wav', duration: totalDuration(t), language },
   });
   if (error) {
     if (error instanceof FunctionsHttpError && (error.context as Response).status === 412)

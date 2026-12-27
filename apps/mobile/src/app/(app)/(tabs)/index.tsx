@@ -38,6 +38,7 @@ import { CARD_RATIO, IdeaHeroCard } from '@/features/ideas/IdeaHeroCard';
 import { isDemo, type Idea } from '@/features/ideas/model';
 import { ideaProgress, latestProjectByIdea } from '@/features/ideas/progress';
 import { useActiveBrand } from '@/features/profile/brands';
+import { ReminderHint } from '@/features/reminders/ReminderHint';
 import { useSocialAccounts } from '@/features/settings/api';
 import { useDailyResearch, useTrends } from '@/features/trends/api';
 import { lightFor } from '@/theme/colors';
@@ -133,6 +134,7 @@ export default function TodayScreen() {
               />
             </Notice>
           ) : null}
+          <ReminderHint />
           <TrendsRow />
           <CustomIdeas ideas={custom} />
           <InstagramHint />
