@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     const { data: link, error: linkError } = await bucket.createSignedUrl(path, LINK_SECONDS);
     if (linkError) throw linkError;
     // Gegenprobe: Was ist wirklich zu hören? Ein Ausfall hier entwertet den Ton nicht.
-    const heard = await new GeminiTranscriber(key, 'gemini-3.8-flash-lite')
+    const heard = await new GeminiTranscriber(key, 'gemini-3.5-flash-lite')
       .transcribe({ audioBase64: base64(audio), mimeType: 'audio/wav', duration: stats.seconds, language })
       .catch((err) => {
         console.warn('Gegenprobe fehlgeschlagen', err);
