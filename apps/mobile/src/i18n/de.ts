@@ -930,6 +930,11 @@ export const de = {
   },
   connect: {
     header: 'Verbinden',
+    alert: {
+      title: 'Noch kein Konto verbunden',
+      body: 'Verbinde eins, damit du posten kannst.',
+      close: 'Hinweis ausblenden',
+    },
     title: 'Wo willst du posten?',
     titleDone: 'Du bist startklar',
     subtitle: 'Tippe eine Plattform an, wir führen dich durch.',

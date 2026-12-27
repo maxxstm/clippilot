@@ -215,3 +215,5 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6): echter Kauf über die Stores. Bis dahin merkt der Knopf das Abo nur vor (`plan_waitlist`), und die Seite sagt, dass nichts bezahlt wird und bis zum Start alles nutzbar bleibt. Die Grenzen aus dem Vergleich werden noch nicht gezählt.
   - Kein künstlicher Zeitdruck und keine erfundenen Bewertungen. Beim Jahresabo steht der volle Betrag groß, der Monatswert klein.
   - Antwortet die Warteliste nicht, startet die App ohne Abo-Seite.
+- **D-081 Dringender Hinweis ohne verbundenes Konto** (Max, 2026-12-27). Solange kein Konto verbunden ist, schwebt auf allen Hauptseiten über der Navigation ein leicht durchscheinender Hinweis in Magenta mit Ausrufezeichen. Antippen führt zu „Konten verbinden“, das X blendet ihn bis zum nächsten Öffnen der App aus.
+  - Ein abgelaufenes Konto zählt als verbunden, dafür gibt es eigene Hinweise. Konnte die Liste nicht geladen werden, bleibt der Hinweis weg, statt etwas Falsches zu behaupten.

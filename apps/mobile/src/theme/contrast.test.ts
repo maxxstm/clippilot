@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { comic, lights, palette, primaryGradient, type Palette } from './colors';
+import { alertGlass, comic, lights, palette, primaryGradient, type Palette } from './colors';
 import { contrastRatio } from './contrast';
 
 const surfaces = ['background', 'surface', 'surfaceRaised'] as const;
@@ -35,6 +35,16 @@ describe('Farbpalette (WCAG AA ≥ 4.5:1)', () => {
 
   it.each(primaryGradient)('Knopfschrift auf Verlauf %s', (stop) => {
     expect(contrastRatio(palette.onPrimary, stop)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['#000000', '#FFFFFF'])('Dringender Hinweis, durchscheinend über %s', (behind) => {
+    const mix = [1, 3, 5].map((i) => {
+      const [top, back] = [alertGlass.base, behind].map((c) => parseInt(c.slice(i, i + 2), 16)) as [number, number];
+      return Math.round(top * alertGlass.alpha + back * (1 - alertGlass.alpha))
+        .toString(16)
+        .padStart(2, '0');
+    });
+    expect(contrastRatio(palette.onPrimary, `#${mix.join('')}`)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(['paper', 'gold'] as const)('Tusche auf %s', (bg) => {

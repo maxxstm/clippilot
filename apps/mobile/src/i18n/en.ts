@@ -926,6 +926,11 @@ export const en: Translations = {
   },
   connect: {
     header: 'Connect',
+    alert: {
+      title: 'No account connected yet',
+      body: 'Connect one so you can post.',
+      close: 'Hide this notice',
+    },
     title: 'Where do you want to post?',
     titleDone: 'You’re all set',
     subtitle: 'Tap a platform and we’ll walk you through it.',
