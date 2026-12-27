@@ -13,6 +13,7 @@ export type MirroredMedia = { videoUrl: string | null; thumbnailUrl: string | nu
 /** Instagram-Videos sind meist 2–10 MB; größere werden nicht gespiegelt (Speicher im Free Tier: 1 GB) */
 export const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const IMAGE_EXT: Record<string, string> = { 'image/png': 'png', 'image/webp': 'webp' };
 
 async function download(
   fetchImpl: FetchLike,
@@ -21,12 +22,12 @@ async function download(
   kind: 'video' | 'image',
 ): Promise<{ bytes: Uint8Array; type: string } | null> {
   if (!/^https:\/\//i.test(url)) return null;
-  const res = await fetchImpl(url);
-  if (!res.ok) return null;
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const type = (res.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
-  if (!type.startsWith(`${kind}/`)) return null;
+  if (!type.startsWith(`${kind}/`)) throw new Error(`Typ ${type}`);
   const length = Number(res.headers.get('content-length') ?? 0);
-  if (length > max) return null;
+  if (length > max) throw new Error(`zu groß: ${length}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (!bytes.byteLength || bytes.byteLength > max) return null;
   return { bytes, type };
@@ -42,19 +43,21 @@ export async function mirrorReelMedia(
   key: string,
   store: MediaStore,
   fetchImpl: FetchLike = fetch,
+  log?: (msg: string) => void,
 ): Promise<MirroredMedia> {
   const out: MirroredMedia = { videoUrl: null, thumbnailUrl: null };
   try {
     const img = ref.thumbnailUrl ? await download(fetchImpl, ref.thumbnailUrl, MAX_IMAGE_BYTES, 'image') : null;
-    if (img)
-      out.thumbnailUrl = await store.save(`${key}.${img.type === 'image/png' ? 'png' : 'jpg'}`, img.bytes, img.type);
-  } catch {
+    if (img) out.thumbnailUrl = await store.save(`${key}.${IMAGE_EXT[img.type] ?? 'jpg'}`, img.bytes, img.type);
+  } catch (err) {
+    log?.(`Vorschaubild ${key}: ${String(err)}`);
     out.thumbnailUrl = null;
   }
   try {
     const vid = ref.videoUrl ? await download(fetchImpl, ref.videoUrl, MAX_VIDEO_BYTES, 'video') : null;
     if (vid) out.videoUrl = await store.save(`${key}.mp4`, vid.bytes, 'video/mp4');
-  } catch {
+  } catch (err) {
+    log?.(`Video ${key}: ${String(err)}`);
     out.videoUrl = null;
   }
   return out;

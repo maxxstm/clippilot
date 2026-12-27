@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as reelModule from './reel';
-import { instagramEmbedUrl, kpis, sourceVideo, youtubeEmbedUrl } from './reel';
+import { instagramEmbedUrl, kpis, playableRef, profileUrl, sourceVideo, youtubeEmbedUrl } from './reel';
 
 describe('Quell-Video der Idee', () => {
   it('baut Embed-URLs für Instagram und YouTube', () => {
@@ -41,6 +41,24 @@ describe('Quell-Video der Idee', () => {
       ['likes', '120.000'],
       ['comments', '950'],
     ]);
+  });
+});
+
+describe('Reel in der App ansehen', () => {
+  const ref = { url: 'https://www.instagram.com/p/DhCUE7aINcD/', platform: 'instagram' };
+  it('findet ein abspielbares Reel, auch ohne eigene Kopie', () => {
+    expect(playableRef([{ url: 'https://www.instagram.com/explore/tags/x/', platform: 'instagram' }])).toBeUndefined();
+    expect(playableRef([ref])).toBe(ref);
+    const own = { url: 'x', platform: 'tiktok', video_url: 'https://x/v.mp4' };
+    expect(playableRef([ref, own])).toBe(own);
+    expect(playableRef([{ url: 'x', platform: 'tiktok', thumbnail_url: 'https://x/v.jpg' }, ref])).toBe(ref);
+  });
+  it('verlinkt das Profil nur mit gültigem Namen', () => {
+    expect(profileUrl({ platform: 'instagram', creator_handle: '@heidii.mp4' })).toBe(
+      'https://www.instagram.com/heidii.mp4/',
+    );
+    expect(profileUrl({ platform: 'instagram', creator_handle: 'a/../b' })).toBeNull();
+    expect(profileUrl({ platform: 'instagram', creator_handle: null })).toBeNull();
   });
 });
 

@@ -7,7 +7,8 @@ export function ReelEmbed({ src, title }: { src: string; title: string }) {
       loading="lazy"
       allow="autoplay; encrypted-media; picture-in-picture"
       referrerPolicy="strict-origin-when-cross-origin"
-      sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+      allowFullScreen
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
       style={{ border: 0, width: '100%', height: '100%', background: '#000' }}
     />
   );

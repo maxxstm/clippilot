@@ -128,3 +128,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Rechte: Kopien fremder Reels sind für den Eigengebrauch gedacht. Vor dem Verkauf klären oder mit dem Function-Secret `REEL_LOOPS=off` abschalten; dann zeigen die Karten wieder lizenzierte Motive (D-060).
   - Bisher nur mit nachgebauten Apify-Antworten getestet, nicht mit einem echten Token.
 - **D-062 Eigene 3D-Loops auf der Anmeldeseite** (Max, 2026-12-27: Loops zeigen, „so dass ich keine rechtlichen Probleme bekomme“). Die Seite ist öffentlich, deshalb dort nie fremde Reels. Die drei Loops (`apps/mobile/public/loops`: schneiden, aufnehmen, posten) sind selbst in Blender modelliert und gerendert, ohne Personen, Marken, Musik oder Stockmaterial. Stumm, mit Standbild bei „Bewegung reduzieren“.
+- **D-063 Reels in der App ansehen** (Max, 2026-12-27: Kacheln blieben einfarbig, Videos nur über Instagram). Erster echter Suchlauf: Die Hashtag-Suche von Apify lieferte 18 Treffer, gespeichert waren nur Link, Likes und Text, ohne Video, Bild und Aufrufe.
+  - Zweiter Schritt: Der Reel-Actor holt Video, Bild und Aufrufe pro Link nach (höchstens 12 Ergebnisse am Tag, zusammen rund 0,08 $ pro Nische und Tag, Monatsgrenze 4,50 $ bleibt).
+  - Nur echte Reichweite: mindestens 10.000 Aufrufe oder 300 Likes. Gibt es aus 60 Tagen weniger als 6 solche Reels, dürfen sie bis zu 180, dann 365 Tage alt sein. Reels ohne Aufrufzahl werden aus den Likes geschätzt und stehen nicht mehr automatisch oben.
+  - Player (`ReelPlayer`, `ReelViewer`): eigene Kopie mit Ton, für die besten 6 Reels pro Tag; sonst Instagrams offizieller eingebetteter Player. Link zum Profil und zum Original bleibt überall.
+  - Fehler beim Kopieren stehen jetzt im Log. WebP-Vorschaubilder sind im Bucket erlaubt.
+  - Nicht prüfbar aus der Entwicklungsumgebung: echte Apify-Antworten und das Aussehen von Instagrams Player.

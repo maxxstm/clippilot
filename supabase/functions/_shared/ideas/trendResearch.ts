@@ -1,4 +1,12 @@
-import { APIFY_MAX_USD_PER_CALL, APIFY_USD_PER_ITEM, ApifyError, ApifyTrendSearch, pickViral } from './apifySource.ts';
+import {
+  APIFY_MAX_USD_PER_CALL,
+  APIFY_USD_PER_ITEM,
+  ApifyError,
+  ApifyTrendSearch,
+  isViral,
+  pickViral,
+  reelCode,
+} from './apifySource.ts';
 import type { ReferenceInsert } from './pipeline.ts';
 import { mirrorReelMedia, type MediaStore } from './reelMedia.ts';
 import type { ViralReference } from './types.ts';
@@ -7,7 +15,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** So viele Trends zeigt die App pro Tag; nur die ersten bekommen ein Video (Speicher: 1 GB im Free Tier). */
 export const TRENDS_PER_DAY = 12;
-export const LOOPS_PER_DAY = 4;
+export const LOOPS_PER_DAY = 6;
 /** Grenze pro Kalendermonat, knapp unter Apifys 5 $ Gratis-Guthaben */
 export const MONTH_BUDGET_USD = 4.5;
 
@@ -70,13 +78,15 @@ export async function researchTrends(
   const calls = ApifyTrendSearch.calls(tags, creators);
   if (!deps.token) return { status: 'not_connected', rows: [] };
   if (!calls) return { status: 'no_tags', rows: [] };
-  const reserve = calls * APIFY_MAX_USD_PER_CALL;
+  // Ein Aufruf mehr für die nachgeladenen Videos
+  const reserve = (calls + 1) * APIFY_MAX_USD_PER_CALL;
   const claim = await deps.repo.claim(reserve);
   if (claim !== 'claimed') return { status: claim, rows: [] };
 
+  const apify = new ApifyTrendSearch(deps.token, deps.fetchImpl);
   let found;
   try {
-    found = await new ApifyTrendSearch(deps.token, deps.fetchImpl).search(tags, creators);
+    found = await apify.search(tags, creators);
   } catch (err) {
     deps.log?.(`Trend-Suche fehlgeschlagen: ${String(err)}`);
     const status = err instanceof ApifyError ? err.status : 0;
@@ -89,7 +99,29 @@ export async function researchTrends(
     return { status: 'failed', rows: [] };
   }
 
-  const picked = pickViral(found.reels, TRENDS_PER_DAY);
+  let candidates = pickViral(found.reels, TRENDS_PER_DAY);
+  let items = found.items;
+  const bare = candidates.filter((r) => !r.videoUrl);
+  if (bare.length) {
+    try {
+      const more = await apify.details(bare);
+      items += more.items;
+      const full = new Map(more.reels.map((r) => [r.url, r]));
+      candidates = candidates.map((r) => full.get(r.url) ?? r);
+    } catch (err) {
+      // Ohne Details bleiben Link, Likes und Instagrams eigener Player; Kosten vorsichtshalber voll buchen
+      items += bare.length;
+      deps.log?.(`Reel-Details fehlgeschlagen: ${String(err)}`);
+    }
+  }
+  // Mit echten Aufrufzahlen noch einmal sortieren
+  // und abspielbare Reels nach vorn, damit Kacheln und Ideen Videos bekommen
+  const picked = pickViral(candidates.filter(isViral), TRENDS_PER_DAY).sort(
+    (a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl),
+  );
+  deps.log?.(
+    `Trends: ${found.items} Treffer, ${found.reels.length} viral, ohne Video ${bare.length}, nach Details ${picked.filter((r) => !r.videoUrl).length}`,
+  );
   const rows = await Promise.all(
     picked.map(async (ref, i): Promise<TrendRow> => {
       const loop = i < LOOPS_PER_DAY;
@@ -99,6 +131,7 @@ export async function researchTrends(
             `${brandId}/${date}-t${i + 1}`,
             deps.media,
             deps.fetchImpl,
+            deps.log,
           )
         : null;
       let transcript = ref.transcript ?? null;
@@ -135,8 +168,8 @@ export async function researchTrends(
   await deps.repo.finish({
     status: 'done',
     tags,
-    items: found.items,
-    costUsd: Math.ceil(found.items * APIFY_USD_PER_ITEM * 10_000) / 10_000,
+    items,
+    costUsd: Math.ceil(items * APIFY_USD_PER_ITEM * 10_000) / 10_000,
   });
   return { status: rows.length ? 'done' : 'empty', rows };
 }
@@ -162,14 +195,18 @@ export function trendReference(row: TrendRow): ViralReference {
 type IdeaRefs = { id: string; idea_references: { url: string; video_url: string | null }[] };
 
 /**
- * Bestehende Tagesideen ohne Video bekommen je einen anderen viralen Loop als Beispiel. `is_source` bleibt false:
+ * Bestehende Tagesideen ohne Video bekommen je ein anderes virales Reel als Beispiel, eigene Kopien zuerst. `is_source` bleibt false:
  * Die Idee ist nicht aus diesem Reel entstanden, und so steht es auch in der App.
  */
 export function attachTrends(userId: string, ideas: IdeaRefs[], trends: TrendRow[]): ReferenceInsert[] {
   const used = new Set(ideas.flatMap((i) => i.idea_references.map((r) => r.url)));
-  const free = trends.filter((t) => t.video_url && !used.has(t.url));
+  const trendUrls = new Set(trends.map((t) => t.url));
+  const rank = (t: TrendRow) => (t.video_url ? 0 : t.thumbnail_url ? 1 : 2);
+  const free = trends
+    .filter((t) => !used.has(t.url) && (t.video_url || t.thumbnail_url || reelCode(t.url)))
+    .sort((a, b) => rank(a) - rank(b));
   return ideas
-    .filter((i) => !i.idea_references.some((r) => r.video_url))
+    .filter((i) => !i.idea_references.some((r) => r.video_url || trendUrls.has(r.url)))
     .flatMap((idea) => {
       const t = free.shift();
       if (!t) return [];

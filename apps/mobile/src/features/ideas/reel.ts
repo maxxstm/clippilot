@@ -6,13 +6,14 @@ export function instagramEmbedUrl(url: string): string | null {
   return `https://www.instagram.com/${kind}/${m[2]}/embed/`;
 }
 
-/** YouTube-Short → Embed, das stumm und in Schleife von selbst läuft. */
-export function youtubeEmbedUrl(url: string): string | null {
+/** YouTube-Short → Embed: als Hintergrund stumm in Schleife, im Player mit Ton und Bedienleiste. */
+export function youtubeEmbedUrl(url: string, player = false): string | null {
   const m =
     url.match(/^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\/([\w-]{6,20})/i) ??
     url.match(/^https:\/\/youtu\.be\/([\w-]{6,20})/i);
   if (!m) return null;
   const id = m[1]!;
+  if (player) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&playsinline=1&rel=0`;
 }
 
@@ -30,9 +31,33 @@ export type SourceRef = {
   thumbnail_url?: string | null;
 };
 
-/** Referenz, deren Medien die Kachel zeigt: die Vorlage, sonst ein nachträglich ergänzter viraler Loop (D-061). */
+/** Offizieller Player der Plattform für Reels ohne eigene Kopie (D-063). */
+export function embedUrl(ref: Pick<SourceRef, 'url' | 'platform'>, player = false): string | null {
+  if (ref.platform === 'instagram') return instagramEmbedUrl(ref.url);
+  return ref.platform === 'youtube' ? youtubeEmbedUrl(ref.url, player) : null;
+}
+
+/** Link zum Profil des Creators. */
+export function profileUrl(ref: Pick<SourceRef, 'platform' | 'creator_handle'>): string | null {
+  const handle = ref.creator_handle?.replace(/^@/, '');
+  if (!handle || !/^[\w.-]{1,40}$/.test(handle)) return null;
+  if (ref.platform === 'instagram') return `https://www.instagram.com/${handle}/`;
+  if (ref.platform === 'tiktok') return `https://www.tiktok.com/@${handle}`;
+  return null;
+}
+
+/** Das Reel, das man zu einer Idee in der App ansehen kann. */
+export function playableRef<T extends SourceRef>(refs: readonly T[]): T | undefined {
+  const media = mediaRef(refs);
+  return media && (media.video_url || embedUrl(media)) ? media : sourceVideo(refs)?.ref;
+}
+
+/** Referenz, deren Medien die Kachel zeigt: die Vorlage, sonst ein nachträglich ergänztes virales Reel (D-061). */
 export function mediaRef<T extends SourceRef>(refs: readonly T[]): T | undefined {
-  return refs.find((r) => r.is_source && (r.video_url || r.thumbnail_url)) ?? refs.find((r) => r.video_url);
+  return (
+    refs.find((r) => r.is_source && (r.video_url || r.thumbnail_url)) ??
+    refs.find((r) => r.video_url || r.thumbnail_url)
+  );
 }
 
 /** Gespiegeltes Video + Vorschaubild der Vorlage (D-049) – läuft als Kachel-Hintergrund. */
@@ -45,12 +70,7 @@ export function sourceMedia(refs: readonly SourceRef[]): { video: string | null;
 export function sourceVideo<T extends SourceRef>(refs: readonly T[]): { ref: T; embed: string } | null {
   const ordered = [...refs.filter((r) => r.is_source), ...refs.filter((r) => !r.is_source)];
   for (const ref of ordered) {
-    const embed =
-      ref.platform === 'instagram'
-        ? instagramEmbedUrl(ref.url)
-        : ref.platform === 'youtube'
-          ? youtubeEmbedUrl(ref.url)
-          : null;
+    const embed = embedUrl(ref);
     if (embed) return { ref, embed };
   }
   return null;
