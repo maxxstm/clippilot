@@ -281,6 +281,7 @@ export function Tracks({
         onClick={onAdd}
         style={{
           position: 'absolute',
+          zIndex: 6,
           right: 10,
           top: 18 + 6 + (CLIP_H - 44) / 2,
           width: 44,
@@ -301,6 +302,7 @@ export function Tracks({
         aria-hidden
         style={{
           position: 'absolute',
+          zIndex: 5,
           left: '50%',
           top: 16,
           bottom: 4,

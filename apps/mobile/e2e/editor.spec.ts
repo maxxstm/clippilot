@@ -63,6 +63,11 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await page.getByTestId('panel-done').click();
   await page.getByTestId('tool-back').click();
 
+  // Weitere Clips sind jederzeit erreichbar, egal wo die Zeitleiste steht
+  await page.getByTestId('add-clips-inline').click();
+  await expect(page.getByTestId('add-sheet')).toBeVisible();
+  await page.getByRole('button', { name: 'Schließen' }).last().click();
+
   // Text und Untertitel
   await page.getByTestId('tool-text').click();
   await page.getByLabel('Text im Bild').fill('Hallo aus ClipPilot');
