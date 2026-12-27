@@ -36,6 +36,7 @@ describe('Bestandsaufnahme der Profile (D-071)', () => {
   it('liest TikTok aus den Videos und liefert ohne Treffer nichts', async () => {
     const video = {
       authorMeta: { name: 'anna', fans: 150, video: 9, signature: 'Bio' },
+      webVideoUrl: 'https://www.tiktok.com/@anna/video/1',
       text: 'Clip',
       playCount: 900,
       diggCount: 30,
@@ -46,6 +47,8 @@ describe('Bestandsaufnahme der Profile (D-071)', () => {
       posts: 9,
       latest: [{ views: 900, seconds: 12 }],
     });
+    const empty = await new ApifyProfiles('t', () => answer([{ authorMeta: { name: 'neu', fans: 0 } }])).tiktok('neu');
+    expect(empty).toMatchObject({ followers: 0, latest: [] });
     expect(await new ApifyProfiles('t', () => answer([])).tiktok('anna')).toBeNull();
   });
 

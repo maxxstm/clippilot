@@ -91,17 +91,20 @@ export function tiktokProfile(items: Raw[]): ProfileSnapshot | null {
     followers: num(author.fans),
     following: num(author.following),
     posts: num(author.video),
-    latest: items.map((v) => ({
-      url: str(v.webVideoUrl),
-      text: str(v.text, 300),
-      views: num(v.playCount),
-      likes: num(v.diggCount),
-      comments: num(v.commentCount),
-      shares: num(v.shareCount),
-      seconds: num(rec(v.videoMeta).duration),
-      postedAt: str(v.createTimeISO),
-      pinned: v.isPinned === true,
-    })),
+    // Ein leeres Profil liefert einen Eintrag ohne Video
+    latest: items
+      .filter((v) => str(v.webVideoUrl))
+      .map((v) => ({
+        url: str(v.webVideoUrl),
+        text: str(v.text, 300),
+        views: num(v.playCount),
+        likes: num(v.diggCount),
+        comments: num(v.commentCount),
+        shares: num(v.shareCount),
+        seconds: num(rec(v.videoMeta).duration),
+        postedAt: str(v.createTimeISO),
+        pinned: v.isPinned === true,
+      })),
   };
 }
 
