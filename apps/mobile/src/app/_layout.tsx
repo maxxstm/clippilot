@@ -2,16 +2,19 @@ import '@/i18n';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
+import { Intro } from '@/components/Intro';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { useStart } from '@/features/formats/useStart';
 import { useProfile } from '@/features/profile/api';
 import { isOnboarded } from '@/features/profile/schema';
 import { envResult } from '@/lib/env';
@@ -42,6 +45,7 @@ export default function RootLayout() {
 
 /**
  * Routen-Schutz per Stack.Protected:
+ * - erstes Öffnen ohne Session → Auswahl der Vorlage (D-072)
  * - ohne Session → Login
  * - mit Session, Onboarding offen → Onboarding
  * - sonst → App (Tabs)
@@ -50,12 +54,37 @@ function RootNavigator() {
   const { session, isLoading } = useAuth();
   const profile = useProfile();
   const { colors } = useTheme();
+  const { start, isPending: startPending, save } = useStart();
+  const pathname = usePathname();
+  // Nur beim normalen Öffnen der App, nicht bei Login-Links, Erinnerungen oder Neuladen einer Unterseite
+  const [intro, setIntro] = useState(() => ['/', '/login', '/welcome'].includes(pathname));
 
-  if (isLoading || (session && profile.isPending)) return <LoadingState />;
+  const onboarded = isOnboarded(profile.data);
+  // Die Auswahl gilt nur bis zum fertigen Setup
+  const used = Boolean(session) && onboarded && (!start.seen || start.format !== null);
+  useEffect(() => {
+    if (!startPending && used) save({ seen: true, format: null });
+  });
+
+  if (startPending) return null;
+  const loading = isLoading || (Boolean(session) && profile.isPending);
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Routes loading={loading} onboarded={onboarded} seen={start.seen} />
+      {intro ? <Intro duration={session ? 1500 : 2600} ready={!loading} onDone={() => setIntro(false)} /> : null}
+    </View>
+  );
+}
+
+function Routes({ loading, onboarded, seen }: { loading: boolean; onboarded: boolean; seen: boolean }) {
+  const { session } = useAuth();
+  const profile = useProfile();
+  const { colors } = useTheme();
+
+  if (loading) return <LoadingState />;
   if (session && profile.isError) return <ErrorState onRetry={() => void profile.refetch()} />;
 
   const signedIn = Boolean(session);
-  const onboarded = isOnboarded(profile.data);
 
   return (
     <Stack
@@ -64,7 +93,10 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!signedIn && !seen}>
+        <Stack.Screen name="welcome" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn && seen}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !onboarded}>

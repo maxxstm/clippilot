@@ -54,6 +54,35 @@ export const en: Translations = {
     stepOf: 'Question {{current}} of {{total}}',
     finishing: 'Creating your niche …',
   },
+  intro: { skip: 'Skip start animation', light: 'Lights', camera: 'Camera', action: 'Action' },
+  formats: {
+    label: 'Template',
+    title: 'What do you want to start?',
+    subtitle: 'A template fills in your setup. You can change everything.',
+    sheetBody: 'Start from a template or decide everything yourself.',
+    haveAccount: 'I already have an account',
+    change: '{{name}} selected. Change',
+    soon: 'coming later',
+    follow_the_money: {
+      name: 'Follow the Money',
+      body: 'For everyone who wonders why things cost so much. Hand-drawn videos, no face needed.',
+    },
+    second: { name: 'Second template', body: 'This template is still to come.' },
+    custom: {
+      name: 'Custom',
+      body: 'Your own topic, your audience, your style. In six short steps.',
+    },
+    preset: {
+      name: 'Follow the Money',
+      niche: 'Why things cost what they cost: hand-drawn explainers about everyday prices',
+      groups: 'Students, Employees',
+      pains: 'Everything gets more expensive|Nobody explains where the money goes|Prices feel random',
+      pillars: 'Entertainment, Prices explained',
+      tone: 'Humorous',
+      notes:
+        'Hand-drawn, no face. A little coin leads through every video. Numbers only with a source. End by asking which price to look at next.',
+    },
+  },
   setup: {
     steps: {
       goal: 'What do you want to achieve?',

@@ -71,10 +71,14 @@ type Props = {
   completeOnboarding?: boolean;
   /** Vorhandene Nische noch einmal durchgehen */
   brand?: BrandRow;
+  /** Vorausgefüllte Antworten einer Vorlage (D-072) */
+  preset?: Partial<ProfileFormValues>;
+  /** Zurück vor den ersten Schritt */
+  onBack?: () => void;
   onDone?: () => void;
 };
 
-export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
+export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const create = useCreateBrand();
@@ -82,7 +86,13 @@ export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
   const form = useProfileForm(
     brand
       ? fromBrandRow(brand)
-      : { ...emptyProfileForm, goal: 'followers', cameraStyle: 'both', platforms: ['instagram', 'tiktok', 'youtube'] },
+      : {
+          ...emptyProfileForm,
+          goal: 'followers',
+          cameraStyle: 'both',
+          platforms: ['instagram', 'tiktok', 'youtube'],
+          ...preset,
+        },
   );
   const [index, setIndex] = useState(0);
   const [importing, setImporting] = useState(false);
@@ -123,7 +133,8 @@ export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
     );
   }
 
-  const back = index > 0 ? () => setIndex((i) => i - 1) : onDone;
+  const back = index > 0 ? () => setIndex((i) => i - 1) : (onBack ?? onDone);
+  const closes = index === 0 && !onBack;
   return (
     // Neuer Schritt = neuer Bildschirm, damit er oben beginnt
     <Screen
@@ -153,8 +164,8 @@ export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
       <View style={styles.bar}>
         {back ? (
           <IconButton
-            icon={index > 0 ? 'chevron-back' : 'close'}
-            label={index > 0 ? t('common.back') : t('common.cancel')}
+            icon={closes ? 'close' : 'chevron-back'}
+            label={closes ? t('common.cancel') : t('common.back')}
             onPress={back}
           />
         ) : null}

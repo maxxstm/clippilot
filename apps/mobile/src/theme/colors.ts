@@ -60,6 +60,15 @@ export function lightFor(position: number): Light {
   return lights[(Math.max(1, position) - 1) % lights.length] as Light;
 }
 
+/** Papierwelt der Vorlage „Follow the Money“ (D-072). Nur für deren Bilder, nie für Bedienelemente. */
+export const comic = {
+  paper: '#F2EFE7',
+  ink: '#121212',
+  gold: '#FFC61A',
+  goldShade: '#C58B0A',
+  white: '#FFFFFF',
+} as const;
+
 export const glass = {
   fill: 'rgba(20, 20, 22, 0.74)',
   /** Knöpfe und Marken auf Bildern */

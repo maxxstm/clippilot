@@ -31,11 +31,11 @@ const TOPICS: readonly (readonly [pattern: RegExp, scenes: readonly string[]])[]
     ['makeup brushes', 'skincare', 'fashion portrait', 'hair styling', 'clothing store', 'perfume bottle'],
   ],
   [
-    /finanz|geld|invest|aktie|steuer|immobil/i,
+    /finanz|geld|invest|aktie|steuer|immobil|preis/i,
     ['stock chart', 'saving money', 'calculator desk', 'city skyline', 'modern house', 'laptop finance'],
   ],
   [
-    /reise|travel|urlaub/i,
+    /(?<!p)reise|travel|urlaub/i,
     ['travel mountains', 'beach ocean', 'airplane window', 'city street', 'backpacker hiking', 'road trip'],
   ],
 ];

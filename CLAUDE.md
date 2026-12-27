@@ -128,9 +128,9 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 
 ```
 apps/mobile/            Expo-App
-  src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
+  src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-072), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung

@@ -19,8 +19,17 @@ export async function latestCode(request: APIRequestContext, email: string): Pro
   return match[1];
 }
 
-export async function loginWithCode(page: Page, request: APIRequestContext, email: string) {
+/** Erstes Öffnen: Startanimation abwarten, Vorlage wählen (D-072), dann steht die Anmeldung da. */
+export async function openLogin(page: Page, format = 'Individuell') {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Was willst du starten?' })).toBeVisible();
+  await page.getByRole('radio', { name: format }).click();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
+}
+
+export async function loginWithCode(page: Page, request: APIRequestContext, email: string, format?: string) {
+  await openLogin(page, format);
   await page.getByLabel('E-Mail-Adresse').fill(email);
   await page.getByRole('button', { name: 'Login-Link senden' }).click();
   await expect(page.getByText('Schau in dein Postfach')).toBeVisible();

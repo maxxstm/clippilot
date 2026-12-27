@@ -55,6 +55,35 @@ export const de = {
     stepOf: 'Frage {{current}} von {{total}}',
     finishing: 'Deine Nische wird angelegt …',
   },
+  intro: { skip: 'Startanimation überspringen', light: 'Licht', camera: 'Kamera', action: 'Action' },
+  formats: {
+    label: 'Vorlage',
+    title: 'Was willst du starten?',
+    subtitle: 'Eine Vorlage füllt dein Setup schon aus. Ändern kannst du alles.',
+    sheetBody: 'Mit einer Vorlage starten oder alles selbst festlegen.',
+    haveAccount: 'Ich habe schon ein Konto',
+    change: '{{name}} gewählt. Ändern',
+    soon: 'folgt noch',
+    follow_the_money: {
+      name: 'Follow the Money',
+      body: 'Für alle, die wissen wollen, warum alles so viel kostet. Gezeichnete Videos ohne Gesicht.',
+    },
+    second: { name: 'Zweite Vorlage', body: 'Diese Vorlage kommt noch.' },
+    custom: {
+      name: 'Individuell',
+      body: 'Dein Thema, deine Zielgruppe, dein Stil. In sechs kurzen Schritten.',
+    },
+    preset: {
+      name: 'Follow the Money',
+      niche: 'Warum Dinge kosten, was sie kosten: gezeichnete Erklärvideos über Preise im Alltag',
+      groups: 'Studenten, Angestellte',
+      pains: 'Alles wird teurer|Keiner erklärt, wohin das Geld geht|Preise wirken willkürlich',
+      pillars: 'Unterhaltung, Preise erklärt',
+      tone: 'Humorvoll',
+      notes:
+        'Gezeichnet, ohne Gesicht. Eine kleine Münze führt durch jedes Video. Zahlen nur mit Quelle. Am Ende fragen, welcher Preis als Nächstes dran ist.',
+    },
+  },
   setup: {
     steps: {
       goal: 'Was willst du erreichen?',

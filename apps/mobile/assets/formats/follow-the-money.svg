@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 600" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id="h" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 6.5H13" stroke="#121212" stroke-width="4"/></pattern>
+  </defs>
+  <rect width="540" height="600" fill="#F2EFE7"/>
+  <!-- Ladenregal im Hintergrund -->
+  <g stroke="#121212" stroke-width="5" fill="none" opacity=".2">
+    <path d="M0 132H540M0 292H540"/>
+    <path d="M32 132V74h44v58M92 132V52h34v80M140 132V88h52v44M420 132V60h38v72M472 132V84h52v48"/>
+    <path d="M24 292v-70h52v70M92 292v-46h40v46M456 292v-84h36v84M504 292v-54h40v54"/>
+  </g>
+  <g stroke="#121212" stroke-width="9">
+    <!-- Hals und Pullover -->
+    <path d="M262 330v112h76v-112z" fill="#F2EFE7"/>
+    <path d="M130 620c0-130 34-196 122-222 26 30 70 30 96 0 88 26 124 92 124 222z" fill="#121212"/>
+    <!-- Haare hinten -->
+    <path d="M196 262c-18-130 46-186 108-184 74 2 116 62 100 184-4 40-8 72 10 96-40 12-62 4-72-14H262c-14 20-40 26-76 12 18-24 14-54 10-94z" fill="#121212"/>
+    <!-- Gesicht -->
+    <path d="M218 222c0-60 30-92 84-92s82 34 82 92c0 78-34 126-82 126s-84-48-84-126z" fill="#F2EFE7"/>
+    <!-- Pony -->
+    <path d="M214 226c-8-76 40-110 92-108 56 2 90 38 82 108-14-14-26-34-30-54-28 24-84 32-112 20-8 12-18 26-32 34z" fill="#121212"/>
+  </g>
+  <!-- Augen, Brauen, Mund -->
+  <g fill="#fff" stroke="#121212" stroke-width="6"><ellipse cx="270" cy="236" rx="18" ry="22"/><ellipse cx="336" cy="236" rx="18" ry="22"/></g>
+  <g fill="#121212"><circle cx="277" cy="244" r="9"/><circle cx="343" cy="244" r="9"/><ellipse cx="305" cy="304" rx="12" ry="15"/></g>
+  <path d="M302 262q10 8-2 14" fill="none" stroke="#121212" stroke-width="6"/>
+  <!-- Pulloverstreifen -->
+  <g stroke="#F2EFE7" stroke-width="7" fill="none"><path d="M172 520q128 44 258 0M160 566q140 44 284 0M192 474q108 40 216 0"/></g>
+  <!-- Bon -->
+  <path d="M352 356l120-16 12 214-18 14-16-10-18 14-18-10-16 14-18-10-16 12z" fill="#fff" stroke="#121212" stroke-width="8"/>
+  <g stroke="#121212" stroke-width="7" fill="none"><path d="M376 394l72-9M379 424l38-5M436 416l16-2M381 452l30-4M438 444l16-2M383 480l44-5M440 472l16-2"/></g>
+  <path d="M382 498l80-9 2 32-80 9z" fill="#FFC61A"/>
+  <path d="M394 516l24-3M438 511l14-2" stroke="#121212" stroke-width="8"/>
+  <!-- Hand am Bon -->
+  <path d="M500 610c10-60 4-130-22-176-8-14-34-12-32 6 2 12 12 16 18 24-22-2-30 10-22 22-10 6-10 20 2 26-4 14 8 24 22 22-2 26-8 50-14 76z" fill="#F2EFE7" stroke="#121212" stroke-width="8"/>
+</svg>

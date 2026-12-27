@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { latestCode, latestMail, MAILPIT } from './helpers';
+import { latestCode, latestMail, MAILPIT, openLogin } from './helpers';
 
 /**
  * Kompletter Flow gegen den lokalen Supabase-Stack (supabase start):
@@ -11,7 +11,7 @@ test.skip(!MAILPIT, 'E2E_MAILPIT_URL nicht gesetzt â€“ lokaler Supabase-Stack nÃ
 
 test('Login per Magic Link landet im Onboarding', async ({ page, request }) => {
   const email = `e2e-link-${Date.now()}@example.com`;
-  await page.goto('/');
+  await openLogin(page);
   await page.getByLabel('E-Mail-Adresse').fill(email);
   await page.getByRole('button', { name: 'Login-Link senden' }).click();
   await expect(page.getByText('Schau in dein Postfach')).toBeVisible();
@@ -24,7 +24,7 @@ test('Login per Magic Link landet im Onboarding', async ({ page, request }) => {
 
 test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   const email = `e2e-${Date.now()}@example.com`;
-  await page.goto('/');
+  await openLogin(page);
   await page.getByLabel('E-Mail-Adresse').fill(email);
   await page.getByRole('button', { name: 'Login-Link senden' }).click();
   await expect(page.getByText('Schau in dein Postfach')).toBeVisible();

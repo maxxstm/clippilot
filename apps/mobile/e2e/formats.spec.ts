@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+
+import { completeOnboarding, loginWithCode, MAILPIT, openLogin } from './helpers';
+
+test('Startanimation, Auswahl und Anmeldung; danach kommt die Auswahl nicht wieder', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('intro')).toBeVisible();
+  await expect(page.getByTestId('intro')).toBeHidden();
+  await expect(page.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /Zweite Vorlage/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+
+  // Auswahl bleibt nach dem Neuladen erhalten und lässt sich ändern
+  await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
+  await page.reload();
+  await page.getByTestId('intro').click();
+  await expect(page.getByTestId('intro')).toBeHidden();
+  await page.getByRole('button', { name: 'Follow the Money gewählt. Ändern' }).click();
+  await page.getByRole('button', { name: 'Ich habe schon ein Konto' }).click();
+  await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ändern/ })).toBeHidden();
+});
+
+test('ohne Bewegung erscheint nur kurz das Logo', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openLogin(page);
+});
+
+test('Vorlage füllt das Setup aus, „Neue Nische“ öffnet das Fenster', async ({ page, request }) => {
+  test.skip(!MAILPIT, 'E2E_MAILPIT_URL nicht gesetzt – lokaler Supabase-Stack nötig');
+  await loginWithCode(page, request, `e2e-format-${Date.now()}@example.com`, 'Follow the Money');
+  const next = () => page.getByRole('button', { name: 'Weiter', exact: true }).click();
+
+  // Vom ersten Schritt zurück zur Auswahl und wieder vor
+  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
+  await next();
+  await expect(page.getByRole('heading', { name: 'Was willst du erreichen?' })).toBeVisible();
+  await next();
+  await expect(page.getByLabel('In deinen Worten')).toHaveValue(/Warum Dinge kosten/);
+  await next();
+  await expect(page.getByRole('checkbox', { name: 'Studenten' })).toBeChecked();
+  await next();
+  await expect(page.getByRole('checkbox', { name: 'Alles wird teurer' })).toBeChecked();
+  await next();
+  await expect(page.getByRole('radio', { name: 'Ohne Gesicht' })).toBeChecked();
+  await next();
+  await expect(page.getByRole('radio', { name: 'Täglich' })).toBeChecked();
+  await page.getByRole('button', { name: 'Meine erste Idee erstellen' }).click();
+
+  await page.getByRole('tab', { name: 'Profil' }).click();
+  await expect(page.getByRole('button', { name: 'Follow the Money, Aktiv' })).toBeVisible();
+
+  // Der Gratis-Tarif erlaubt eine Nische: löschen, dann über das Fenster individuell neu anlegen
+  await page.getByRole('button', { name: 'Nische bearbeiten' }).click();
+  await page.getByTestId('delete-niche').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Nische löschen' }).click();
+  await page.getByRole('tab', { name: 'Profil' }).click();
+  await page.getByTestId('brand-add').click();
+  const sheet = page.getByTestId('format-sheet');
+  await expect(sheet.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
+  await sheet.getByRole('radio', { name: 'Individuell' }).click();
+  await sheet.getByRole('button', { name: 'Weiter' }).click();
+  await expect(sheet).toBeHidden();
+  await completeOnboarding(page, 'Kochen für Eilige');
+});

@@ -163,3 +163,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Das Schlüsselpaar entsteht beim ersten Gebrauch und liegt im Vault. Adressen sind auf die Push-Dienste von Google, Apple, Mozilla und Microsoft beschränkt.
   - Der Service Worker speichert nichts zwischen, damit neue Versionen sofort ankommen. iPhone: nur vom Startbildschirm aus.
   - Offen: Zustellung über den echten Push-Dienst, aus der Entwicklungsumgebung nicht erreichbar.
+- **D-072 Startanimation und Auswahl der Vorlage** (Max, 2026-12-27). Reihenfolge beim ersten Öffnen: Startanimation, Auswahl, Anmeldung, Setup. „Neue Nische“ öffnet dieselbe Auswahl als Fenster.
+  - Aufbau nach Max: zwei Vorlagen oben, „Individuell“ mittig darunter, jede Kachel mit einem Bild der Zielgruppe. Die Bilder sind eigene Zeichnungen (`apps/mobile/assets/formats`, Quelle als SVG).
+  - Eine Vorlage füllt die sechs Setup-Schritte aus (`features/formats/formats.ts`), alles bleibt änderbar. Sie produziert noch keine Videos.
+  - Die zweite Vorlage steht noch nicht fest: Platz sichtbar, nicht wählbar, TODO(phase-5).
+  - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
+  - Die Animation läuft bei jedem normalen Öffnen (2,6 s ohne Anmeldung, sonst 1,5 s), während die App darunter lädt. Antippen überspringt sie; bei „Bewegung reduzieren“ steht nur kurz das Logo da. Keine neue Bibliothek.
+  - Themen-Erkennung: „Preise“ zählte als „Reisen“, jetzt als Finanzen.
