@@ -31,7 +31,7 @@ export default function SettingsScreen() {
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
-    <Screen kind="tab" glow={lightFor(1).accent}>
+    <Screen kind="tab" glow={lightFor(1).scene[0]}>
       <ScreenHeader title={t('tabs.settings')} />
       <BrandSwitcher />
 

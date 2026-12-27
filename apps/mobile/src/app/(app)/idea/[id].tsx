@@ -176,7 +176,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
   };
 
   return (
-    <Screen kind="stack" glow={light.accent} footer={action[open]}>
+    <Screen kind="stack" glow={light.scene[0]} footer={action[open]}>
       <Stack.Screen
         options={{ title: idea.source === 'custom' ? t('ideas.custom') : t('ideas.position', { n: idea.position }) }}
       />

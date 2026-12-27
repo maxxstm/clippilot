@@ -29,7 +29,7 @@ export default function EditorScreen() {
     create.mutate(undefined, { onSuccess: (id) => router.push({ pathname: '/project/[id]', params: { id } }) });
 
   return (
-    <Screen kind="tab" glow={lightFor(2).accent}>
+    <Screen kind="tab" glow={lightFor(2).scene[0]}>
       <ScreenHeader title={t('tabs.editor')} subtitle={t('editor.subtitle')} />
       {projects.isPending ? (
         <ListSkeleton />

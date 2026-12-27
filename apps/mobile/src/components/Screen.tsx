@@ -59,7 +59,7 @@ export function Screen({ children, kind = 'full', scroll = true, footer, glow, r
             styles.glow,
             web({
               // Unterseiten: weich unter der Kopfzeile einblenden
-              backgroundImage: `${kind === 'stack' ? `linear-gradient(180deg, ${colors.background} 0%, transparent 28%), ` : ''}radial-gradient(90% 100% at 22% 0%, ${glow}38 0%, ${glow}12 42%, transparent 72%)`,
+              backgroundImage: `${kind === 'stack' ? `linear-gradient(180deg, ${colors.background} 0%, transparent 28%), ` : ''}radial-gradient(90% 100% at 22% 0%, ${glow}B0 0%, ${glow}38 42%, transparent 72%)`,
             }),
           ]}
         />

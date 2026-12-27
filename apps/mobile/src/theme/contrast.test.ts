@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lights, palette, primaryGradient, type Palette } from './colors';
+import { lights, palette, actionGradient, type Palette } from './colors';
 import { contrastRatio } from './contrast';
 
 const surfaces = ['background', 'surface', 'surfaceRaised'] as const;
@@ -12,6 +12,9 @@ const pairs: [keyof Palette, keyof Palette][] = [
   ['text', 'primarySoft'],
   ['textMuted', 'primarySoft'],
   ['accent', 'primarySoft'],
+  ['contrast', 'primarySoft'],
+  ['contrast', 'surfaceRaised'],
+  ['onContrast', 'contrast'],
   ['danger', 'dangerSoft'],
   ['text', 'dangerSoft'],
   ['success', 'successSoft'],
@@ -29,8 +32,8 @@ describe('Farbpalette (WCAG AA ≥ 4.5:1)', () => {
     expect(contrastRatio(palette.primary, palette[bg])).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(primaryGradient)('Knopfschrift auf Verlauf %s', (stop) => {
-    expect(contrastRatio(palette.onPrimary, stop)).toBeGreaterThanOrEqual(4.5);
+  it.each(actionGradient)('Knopfschrift auf Verlauf %s', (stop) => {
+    expect(contrastRatio(palette.onContrast, stop)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(lights.map((l, i) => [i + 1, l] as const))('Tageslicht %s: Schrift und Akzent auf der Karte', (_n, light) => {

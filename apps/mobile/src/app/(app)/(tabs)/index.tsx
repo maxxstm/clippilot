@@ -140,7 +140,7 @@ export default function TodayScreen() {
     <Screen
       kind="tab"
       wide={wide}
-      glow={lightFor(active + 1).accent}
+      glow={lightFor(active + 1).scene[0]}
       refreshControl={
         <RefreshControl
           refreshing={ideas.isRefetching}
@@ -200,8 +200,8 @@ function WeekGoal() {
           {text}
         </AppText>
         <View style={styles.streak}>
-          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'accent' : 'textMuted'} />
-          <AppText variant="caption" tone={streak > 0 ? 'accent' : 'textMuted'}>
+          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'contrast' : 'textMuted'} />
+          <AppText variant="caption" tone={streak > 0 ? 'contrast' : 'textMuted'}>
             {streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}
           </AppText>
         </View>

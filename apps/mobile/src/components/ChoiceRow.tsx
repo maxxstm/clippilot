@@ -34,12 +34,12 @@ export function ChoiceRow({
         transition,
         {
           borderRadius: radius.lg,
-          borderColor: selected ? colors.primary : 'transparent',
+          borderColor: selected ? colors.contrast : 'transparent',
           backgroundColor: selected ? colors.primarySoft : pressed ? colors.surfaceRaised : colors.surface,
         },
       ]}
     >
-      {icon ? <Icon name={icon} size={24} tone={selected ? 'accent' : 'textMuted'} /> : null}
+      {icon ? <Icon name={icon} size={24} tone={selected ? 'contrast' : 'textMuted'} /> : null}
       <View style={styles.text}>
         <AppText variant="label">{title}</AppText>
         {subtitle ? <AppText variant="muted">{subtitle}</AppText> : null}
@@ -51,12 +51,12 @@ export function ChoiceRow({
           transition,
           {
             borderRadius: multiple ? 7 : 12,
-            borderColor: selected ? colors.primary : colors.borderStrong,
-            backgroundColor: selected ? colors.primary : 'transparent',
+            borderColor: selected ? colors.contrast : colors.borderStrong,
+            backgroundColor: selected ? colors.contrast : 'transparent',
           },
         ]}
       >
-        {selected ? <Icon name="checkmark" size={16} tone="onPrimary" /> : null}
+        {selected ? <Icon name="checkmark" size={16} tone="onContrast" /> : null}
       </View>
     </Pressable>
   );

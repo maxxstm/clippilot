@@ -74,10 +74,10 @@ export function BrandSwitcher() {
               ]}
             >
               <View style={styles.brandHead}>
-                <AppText variant="title" tone={isActive ? 'accent' : 'textMuted'}>
+                <AppText variant="title" tone={isActive ? 'contrast' : 'textMuted'}>
                   {b.name.slice(0, 1).toUpperCase()}
                 </AppText>
-                {isActive ? <Icon name="checkmark-circle" size={20} tone="accent" /> : null}
+                {isActive ? <Icon name="checkmark-circle" size={20} tone="contrast" /> : null}
               </View>
               <AppText variant="label" numberOfLines={2}>
                 {b.name}

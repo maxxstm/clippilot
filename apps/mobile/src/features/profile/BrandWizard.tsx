@@ -128,7 +128,7 @@ export function BrandWizard({ completeOnboarding, brand, onDone }: Props) {
     // Neuer Schritt = neuer Bildschirm, damit er oben beginnt
     <Screen
       key={step}
-      glow={lightFor(Math.floor(index / 2) + 1).accent}
+      glow={lightFor(Math.floor(index / 2) + 1).scene[0]}
       footer={
         <>
           <Button

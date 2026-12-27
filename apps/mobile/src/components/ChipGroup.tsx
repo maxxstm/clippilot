@@ -46,8 +46,8 @@ export function ChipGroup<T extends string>({ label, options, selected, onToggle
                 },
               ]}
             >
-              {o.icon ? <Icon name={o.icon} size={17} tone={active ? 'accent' : 'textMuted'} /> : null}
-              <AppText variant="label" tone={active ? 'accent' : 'text'} style={styles.text}>
+              {o.icon ? <Icon name={o.icon} size={17} tone={active ? 'contrast' : 'textMuted'} /> : null}
+              <AppText variant="label" tone="text" style={styles.text}>
                 {o.label}
               </AppText>
             </Pressable>

@@ -23,7 +23,11 @@ export function StepProgress({ index, total, color }: { index: number; total: nu
       {Array.from({ length: total }, (_, i) => (
         <View key={i} style={[styles.track, styles.step, { backgroundColor: colors.border }]}>
           <View
-            style={[styles.fill, grow, { width: i <= index ? '100%' : '0%', backgroundColor: color ?? colors.primary }]}
+            style={[
+              styles.fill,
+              grow,
+              { width: i <= index ? '100%' : '0%', backgroundColor: color ?? colors.contrast },
+            ]}
           />
         </View>
       ))}
@@ -44,7 +48,7 @@ export function ProgressBar({ value, label, color }: { value: number; label: str
       aria-valuenow={percent}
       style={[styles.track, { backgroundColor: colors.border }]}
     >
-      <View style={[styles.fill, grow, { width: `${percent}%`, backgroundColor: color ?? colors.primary }]} />
+      <View style={[styles.fill, grow, { width: `${percent}%`, backgroundColor: color ?? colors.contrast }]} />
     </View>
   );
 }
