@@ -469,6 +469,7 @@ export const de = {
     reelText: 'Text zum Reel anzeigen',
     reelTextOn: 'Text an',
     reelTextOff: 'Text aus',
+    reelSound: 'Ton des Reels',
     previousIdea: 'Vorherige Idee',
     nextIdea: 'Nächste Idee',
     streak: '{{count}} Tage in Folge',

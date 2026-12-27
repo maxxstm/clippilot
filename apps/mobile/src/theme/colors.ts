@@ -78,5 +78,5 @@ export const glass = {
   backdrop: 'rgba(3, 3, 4, 0.7)',
 } as const;
 
-/** iPhone-Rahmen um die Reels auf Heute (D-075): schwarz mit dunkler Außenkante, ohne helle Linie und ohne Tasten. */
-export const device = { body: '#000000', rim: '#2C2C31' } as const;
+/** iPhone-Rahmen um die Reels auf Heute (D-075): schwarz, ohne Linie außen herum; nur ein weicher Schein hebt ihn ab. */
+export const device = { body: '#000000', glow: '0 0 40px 2px rgba(229, 0, 125, 0.28)' } as const;

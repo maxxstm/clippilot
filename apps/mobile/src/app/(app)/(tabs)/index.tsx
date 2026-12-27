@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
+import { phoneCorner } from '@/components/PhoneFrame';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Skeleton } from '@/components/Skeleton';
@@ -165,7 +166,7 @@ function Loading({ label }: { label: string }) {
     <>
       <Header />
       <View accessibilityRole="progressbar" accessibilityLabel={label} style={styles.loading}>
-        <Skeleton width={size.width} height={size.height} radius={Math.round(size.width * 0.2)} />
+        <Skeleton width={size.width} height={size.height} radius={phoneCorner(size.width)} />
         <AppText variant="muted" center>
           {label}
         </AppText>

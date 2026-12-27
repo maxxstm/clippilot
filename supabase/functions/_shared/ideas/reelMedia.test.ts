@@ -14,14 +14,15 @@ const store = () => {
   return { s, saved };
 };
 
-const fakeFetch = (map: Record<string, { type: string; size: number; status?: number }>) => async (url: string) => {
-  const f = map[url];
-  if (!f) return new Response('nope', { status: 404 });
-  return new Response(new Uint8Array(Math.min(f.size, 16)), {
-    status: f.status ?? 200,
-    headers: { 'content-type': f.type, 'content-length': String(f.size) },
-  });
-};
+const fakeFetch =
+  (map: Record<string, { type: string; size: number; status?: number; silent?: boolean }>) => async (url: string) => {
+    const f = map[url];
+    if (!f) return new Response('nope', { status: 404 });
+    return new Response(new TextEncoder().encode(f.silent ? '....hdlr........vide' : '....hdlr........soun'), {
+      status: f.status ?? 200,
+      headers: { 'content-type': f.type, 'content-length': String(f.size) },
+    });
+  };
 
 describe('Reel-Medien spiegeln', () => {
   it('Apify liefert Video- und Vorschaubild-Link', () => {
@@ -53,6 +54,25 @@ describe('Reel-Medien spiegeln', () => {
     );
     expect(saved).toEqual(['brand/2026-12-16-1.jpg', 'brand/2026-12-16-1.mp4']);
     expect(out.videoUrl).toBe('https://cdn.test/reel-media/brand/2026-12-16-1.mp4');
+  });
+
+  it('lässt Reels ohne Tonspur weg, Stock-Loops dürfen stumm sein', async () => {
+    const { s, saved } = store();
+    const ref = {
+      url: 'u',
+      platform: 'instagram' as const,
+      creatorHandle: null,
+      notes: null,
+      videoUrl: 'https://v/3',
+      thumbnailUrl: 'https://t/3',
+    };
+    const files = fakeFetch({
+      'https://v/3': { type: 'video/mp4', size: 1000, silent: true },
+      'https://t/3': { type: 'image/jpeg', size: 100 },
+    });
+    expect((await mirrorReelMedia(ref, 'k', s, files)).videoUrl).toBeNull();
+    expect(saved).toEqual(['k.jpg']);
+    expect((await mirrorReelMedia(ref, 'k', s, files, undefined, true)).videoUrl).not.toBeNull();
   });
 
   it('überspringt zu große, falsche oder fehlende Dateien ohne Fehler', async () => {

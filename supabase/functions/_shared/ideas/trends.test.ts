@@ -46,11 +46,13 @@ function fakeRepo(claim: Awaited<ReturnType<TrendRepository['claim']>> = 'claime
   return { repo, log };
 }
 const input = { userId: 'u', brandId: 'b', date: '2026-12-27', tags: ['ki'], creators: [] };
+/** Kleinste „MP4-Datei“, in der die Prüfung eine Tonspur findet. */
+const MP4 = new TextEncoder().encode('....hdlr........soun');
 const media = { save: async (path: string) => `https://store/${path}` };
 const web = (items: unknown[]) => async (url: string) =>
   url.startsWith('https://api.apify.com')
     ? Response.json(items)
-    : new Response(new Uint8Array(8), {
+    : new Response(MP4, {
         headers: { 'content-type': url.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg' },
       });
 
