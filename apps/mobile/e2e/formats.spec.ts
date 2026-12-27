@@ -7,7 +7,6 @@ test('Startanimation, Auswahl und Anmeldung; danach kommt die Auswahl nicht wied
   await expect(page.getByTestId('intro')).toBeVisible();
   await expect(page.getByTestId('intro')).toBeHidden();
   await expect(page.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: /Zweite Vorlage/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 
   // Auswahl bleibt nach dem Neuladen erhalten und lässt sich ändern
@@ -60,6 +59,13 @@ test('Vorlage füllt das Setup aus, „Neue Nische“ öffnet das Fenster', asyn
   await page.getByTestId('brand-add').click();
   const sheet = page.getByTestId('format-sheet');
   await expect(sheet.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
+  await sheet.getByRole('radio', { name: 'AI-Hack des Tages' }).click();
+  await sheet.getByRole('button', { name: 'Weiter' }).click();
+  await next();
+  await expect(page.getByLabel('In deinen Worten')).toHaveValue(/AI-Trick/);
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  await page.getByTestId('brand-add').click();
   await sheet.getByRole('radio', { name: 'Individuell' }).click();
   await sheet.getByRole('button', { name: 'Weiter' }).click();
   await expect(sheet).toBeHidden();

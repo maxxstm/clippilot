@@ -13,7 +13,7 @@ export default function OnboardingScreen() {
   return (
     <BrandWizard
       completeOnboarding
-      preset={presetValues(start.format, t('formats.preset', { returnObjects: true }), i18n.language)}
+      preset={presetValues(start.format, t('formats.presets', { returnObjects: true }), i18n.language)}
       onBack={() => save({ seen: true, format: null })}
     />
   );

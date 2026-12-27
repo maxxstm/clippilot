@@ -9,7 +9,7 @@ export default function NewBrandScreen() {
   const { format } = useLocalSearchParams<{ format?: string }>();
   return (
     <BrandWizard
-      preset={presetValues(parseFormat(format), t('formats.preset', { returnObjects: true }), i18n.language)}
+      preset={presetValues(parseFormat(format), t('formats.presets', { returnObjects: true }), i18n.language)}
       onDone={() => router.back()}
     />
   );

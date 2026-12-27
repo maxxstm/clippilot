@@ -1,11 +1,8 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
-import { Viewfinder } from '@/components/Viewfinder';
-import { comic, lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -17,6 +14,7 @@ const GAP = 12;
 /** Eigene Zeichnungen (Quelle: gleichnamige SVG-Dateien), frei von Rechten Dritter */
 const PICTURES = {
   follow_the_money: require('../../../assets/formats/follow-the-money.jpg'),
+  ai_hack: require('../../../assets/formats/ai-hack.jpg'),
   custom: require('../../../assets/formats/individuell.jpg'),
 } as const;
 
@@ -29,8 +27,8 @@ export function FormatPicker({ value, onChange }: { value: FormatId; onChange: (
   return (
     <View style={styles.root}>
       <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={t('formats.label')}>
-        {FORMATS.map(({ id, ready }) => (
-          <Tile key={id} id={id} ready={ready} height={height} selected={id === value} onPress={() => onChange(id)} />
+        {FORMATS.map((id) => (
+          <Tile key={id} id={id} height={height} selected={id === value} onPress={() => onChange(id)} />
         ))}
       </View>
       <AppText variant="muted" center style={styles.text} accessibilityLiveRegion="polite">
@@ -42,13 +40,11 @@ export function FormatPicker({ value, onChange }: { value: FormatId; onChange: (
 
 function Tile({
   id,
-  ready,
   height,
   selected,
   onPress,
 }: {
   id: FormatId;
-  ready: boolean;
   height: number;
   selected: boolean;
   onPress: () => void;
@@ -60,10 +56,8 @@ function Tile({
     <Pressable
       testID={`format-${id}`}
       accessibilityRole="radio"
-      accessibilityLabel={ready ? name : `${name}, ${t('formats.soon')}`}
+      accessibilityLabel={name}
       aria-checked={selected}
-      aria-disabled={!ready}
-      disabled={!ready}
       onPress={onPress}
       style={({ pressed }) => [
         styles.tile,
@@ -80,7 +74,7 @@ function Tile({
       <View aria-hidden style={[styles.picture, { borderRadius: radius.xl - 6 }]}>
         <Picture id={id} />
       </View>
-      <AppText variant="label" tone={ready ? 'text' : 'textMuted'} center numberOfLines={1} style={styles.name}>
+      <AppText variant="label" center numberOfLines={1} style={styles.name}>
         {name}
       </AppText>
       {selected ? (
@@ -93,19 +87,7 @@ function Tile({
 }
 
 function Picture({ id }: { id: FormatId }) {
-  const { t } = useTranslation();
   const time = useLoop(4200);
-  if (id === 'second') {
-    return (
-      <LinearGradient colors={lightFor(2).scene} style={[styles.fill, styles.open]}>
-        <Viewfinder color={comic.white} size={18} stroke={2.5} style={styles.finder}>
-          <AppText variant="caption" tone="textMuted" center>
-            {t('formats.soon')}
-          </AppText>
-        </Viewfinder>
-      </LinearGradient>
-    );
-  }
   return (
     <>
       <Image source={PICTURES[id]} resizeMode="cover" style={styles.image} />
@@ -134,9 +116,6 @@ const styles = StyleSheet.create({
   picture: { flex: 1, overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   name: { paddingVertical: 9 },
-  fill: { flex: 1 },
-  open: { alignItems: 'center', justifyContent: 'center' },
-  finder: { width: 84, height: 100, alignItems: 'center', justifyContent: 'center' },
   coin: { position: 'absolute', left: 4, bottom: 6 },
   check: {
     position: 'absolute',

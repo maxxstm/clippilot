@@ -9,10 +9,12 @@ import { parseFormat, presetValues } from './formats';
 
 describe('Vorlagen', () => {
   it.each([
-    ['de', de],
-    ['en', en],
-  ] as const)('Follow the Money füllt alle Pflichtfelder gültig aus (%s)', (language, texts) => {
-    const values = { ...emptyProfileForm, ...presetValues('follow_the_money', texts.formats.preset, language) };
+    ['follow_the_money', 'de', de],
+    ['follow_the_money', 'en', en],
+    ['ai_hack', 'de', de],
+    ['ai_hack', 'en', en],
+  ] as const)('%s füllt alle Pflichtfelder gültig aus (%s)', (format, language, texts) => {
+    const values = { ...emptyProfileForm, ...presetValues(format, texts.formats.presets, language) };
     expect(validateProfile(values).ok).toBe(true);
     expect(values.language).toBe(language);
     // Vorausgewähltes muss zu den Chips im Setup passen, sonst stünde es doppelt da
@@ -22,18 +24,18 @@ describe('Vorlagen', () => {
   });
 
   it('„Preise“ zählt als Finanzen, nicht als Reisen', () => {
-    expect(topicOf(de.formats.preset.niche)).toBe('finance');
+    expect(topicOf(de.formats.presets.follow_the_money.niche)).toBe('finance');
+    expect(topicOf(de.formats.presets.ai_hack.niche)).toBe('ai');
     expect(topicOf('Günstig verreisen')).toBe('travel');
     expect(topicOf('Reisen mit Kindern')).toBe('travel');
   });
 
   it('individuell füllt nichts aus', () => {
-    expect(presetValues('custom', de.formats.preset, 'de')).toEqual({});
+    expect(presetValues('custom', de.formats.presets, 'de')).toEqual({});
   });
 
-  it('nimmt nur wählbare Vorlagen an', () => {
+  it('nimmt nur bekannte Vorlagen an', () => {
     expect(parseFormat('custom')).toBe('custom');
-    expect(parseFormat('second')).toBeNull();
     expect(parseFormat('quatsch')).toBeNull();
     expect(parseFormat(undefined)).toBeNull();
   });
