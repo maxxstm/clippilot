@@ -172,7 +172,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Logik von `publish-post` liegt in `_shared/social/publishHandler.ts`, damit sie mit einer Datenbank im Speicher testbar ist. Offen: nur mit nachgebauten Antworten von Meta und Google geprüft.
 - **D-073 Startanimation und Auswahl der Vorlage** (Max, 2026-12-27). Reihenfolge beim ersten Öffnen: Startanimation, Auswahl, Anmeldung, Setup. „Neue Nische“ öffnet dieselbe Auswahl als Fenster.
   - Aufbau nach Max: zwei Vorlagen oben, „Individuell“ mittig darunter, jede Kachel mit einem Bild der Zielgruppe. Die Bilder sind eigene Zeichnungen (`apps/mobile/assets/formats`, Quelle als SVG).
-  - Eine Vorlage füllt die sechs Setup-Schritte aus (`features/formats/formats.ts`), alles bleibt änderbar. Sie produziert noch keine Videos.
+  - Eine Vorlage bringt die Antworten fürs Setup mit (`features/formats/formats.ts`, verkürzt seit D-076). Sie produziert noch keine Videos.
   - Vorlagen (Max, 2026-12-27): „Follow the Money“ und „AI-Hack des Tages“, beide ohne Gesicht und später vollautomatisch gegen Aufpreis. Mit Gesicht nur „Individuell“.
   - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
   - Die Animation läuft bei jedem normalen Öffnen (2,6 s ohne Anmeldung, sonst 1,5 s), während die App darunter lädt. Antippen überspringt sie; bei „Bewegung reduzieren“ steht nur kurz das Logo da. Keine neue Bibliothek.
@@ -183,3 +183,4 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Ein Tipp auf das Reel öffnet weiter den Player (D-064), „Zur Idee“ führt direkt zur Idee.
   - Reels ohne eigene Kopie: Der Player der Plattform wird auf den Rahmen vergrößert (`embedCover`), damit weder Profilzeile noch weiße Ränder zu sehen sind. Annahme: Instagram zeigt mindestens ein Bild im Format 4:5; mit echtem Instagram im Container nicht prüfbar.
   - `e2e/today.spec.ts` stellt Anmeldung und Datenbank nach und läuft deshalb auch in der CI.
+- **D-076 Mit Vorlage nur ein Setup-Schritt** (Max, 2026-12-27: „nur das, was man jetzt noch individuell anpassen kann“). Ziel, Thema, Zielgruppe, Probleme und Stil legt die Vorlage fest. Abgefragt werden nur Plattformen, Rhythmus und Sprache. „Individuell“ behält alle sechs Schritte. Im Profil bleibt später alles änderbar.

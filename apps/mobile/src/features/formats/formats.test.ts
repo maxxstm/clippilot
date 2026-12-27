@@ -31,7 +31,7 @@ describe('Vorlagen', () => {
   });
 
   it('individuell füllt nichts aus', () => {
-    expect(presetValues('custom', de.formats.presets, 'de')).toEqual({});
+    expect(presetValues('custom', de.formats.presets, 'de')).toBeUndefined();
   });
 
   it('nimmt nur bekannte Vorlagen an', () => {
