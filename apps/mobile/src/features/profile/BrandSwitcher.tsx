@@ -67,19 +67,19 @@ export function BrandSwitcher() {
                 transition,
                 {
                   borderRadius: radius.lg,
-                  borderColor: 'transparent',
-                  backgroundColor: isActive ? colors.selected : colors.surface,
+                  borderColor: isActive ? colors.primary : 'transparent',
+                  backgroundColor: isActive ? colors.primarySoft : colors.surface,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
               <View style={styles.brandHead}>
-                <AppText variant="title" tone={isActive ? 'selectedIcon' : 'textMuted'}>
+                <AppText variant="title" tone={isActive ? 'highlight' : 'textMuted'}>
                   {b.name.slice(0, 1).toUpperCase()}
                 </AppText>
-                {isActive ? <Icon name="checkmark-circle" size={20} tone="selectedIcon" /> : null}
+                {isActive ? <Icon name="checkmark-circle" size={20} tone="highlight" /> : null}
               </View>
-              <AppText variant="label" tone={isActive ? 'onSelected' : 'text'} numberOfLines={2}>
+              <AppText variant="label" numberOfLines={2}>
                 {b.name}
               </AppText>
             </Pressable>
@@ -103,7 +103,7 @@ export function BrandSwitcher() {
             },
           ]}
         >
-          <Icon name="add" size={26} tone="accent" />
+          <Icon name="add" size={26} tone="highlight" />
           <AppText variant="label" numberOfLines={2}>
             {t('brands.add')}
           </AppText>

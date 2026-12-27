@@ -6,15 +6,15 @@ Begründung: D-056 in `DECISIONS.md`. Quelle aller Werte: `apps/mobile/src/theme
 
 ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle Bühne, auf der Licht zeigt, worauf es ankommt.
 
-- **Schwarz, Weiß, Magenta** (D-058): Schwarz ist die Bühne, Weiß trägt die Inhalte (D-059), Magenta zeigt, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `highlight` (heller) für Schrift und Symbole auf Dunkel, `accent` (Weiß) für Textknöpfe. Hinweise sind neutral grau.
-- **Weiße Flächen** sind `Card`, `List`, `ChoiceRow`, `EmptyState`, `ConfirmDialog`, Eingabefelder und die Navigation. `Paper` schaltet darin alle Farben um; für eigene weiße Flächen `<Paper>` mit `paper.surface` benutzen.
+- **Schwarz, Weiß, Magenta** (D-058): Schwarz trägt die Flächen, Weiß die Schrift, Magenta zeigt, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `highlight` (heller) für Schrift und Symbole auf Dunkel, `primaryMuted` für zweitrangige Knöpfe, `accent` (Weiß) für Verweise. Hinweise sind neutral grau.
+- **Weiß als Fläche** gibt es nur bei Eingabefeldern (`TextField`, D-059): Weiß heißt „hier ausfüllen“.
 - **Drei Lichter** gehören zu den drei Ideen des Tages: Magenta, Graphit, Silber.
 - **Sucher-Ecken** sind das Erkennungszeichen: Logo, App-Symbol, Ideen-Karten, leere Zustände, Erfolg und Fehler.
 
 ## Regeln
 
 1. Eine Hauptaktion pro Bildschirm, bei Formularen und Abläufen fest am unteren Rand (`Screen footer`).
-2. Glas nur für schwebende Ebenen: Fußleiste, Schildchen auf Bildern.
+2. Glas nur für schwebende Ebenen: Navigation, Fußleiste, Schildchen auf Bildern.
 3. Flächen trennen sich durch Helligkeit, nicht durch Rahmen. Rahmen zeigen Eingabe oder Auswahl.
 4. Zusammengehöriges steht in einer `List`, nicht in einzelnen Karten.
 5. Lange Anleitungen zeigen nur den aktuellen Schritt (`Instructions`), Details klappen auf (`Disclosure`).
@@ -25,7 +25,7 @@ ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle B�
 
 | Bereich  | Datei       | Inhalt                                                                                                |
 | -------- | ----------- | ----------------------------------------------------------------------------------------------------- |
-| Farben   | `colors.ts` | `palette` (Bühne), `paper` (Weiß), `primaryGradient`, `lights`, `glass`                               |
+| Farben   | `colors.ts` | `palette`, `primaryGradient`, `lights` (drei Lichter), `glass`                                        |
 | Schrift  | `tokens.ts` | `type`: Funnel Display für Überschriften, Funnel Sans für Text; lokal ausgeliefert (`fonts.ts`)       |
 | Maße     | `tokens.ts` | `spacing`, `radius`, `touch` (48), `layout` (Lesespalte 640, Seitenleiste ab 900, breite Fläche 1040) |
 | Bewegung | `tokens.ts` | `motion`, `transition`; „Bewegung reduzieren“ wird global und in `useReducedMotion` beachtet          |

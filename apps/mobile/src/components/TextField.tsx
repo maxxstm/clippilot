@@ -18,6 +18,7 @@ type Props = Omit<TextInputProps, 'style'> & {
   minHeight?: number;
 };
 
+/** Eingabefeld. Als einziges Element der App weiß, damit sofort klar ist, wo man etwas ausfüllt (D-059). */
 export function TextField({
   label,
   error,
@@ -47,7 +48,7 @@ export function TextField({
         accessibilityLabelledBy={hideLabel ? undefined : id}
         accessibilityHint={error ?? hint}
         aria-invalid={!!error}
-        placeholderTextColor={colors.onControlMuted}
+        placeholderTextColor={colors.onFieldMuted}
         selectionColor={colors.primary}
         multiline={multiline}
         onFocus={(e) => {
@@ -65,9 +66,9 @@ export function TextField({
           multiline ? web({ fieldSizing: 'content', maxHeight: 360 }) : null,
           web({ outlineStyle: 'none' }),
           {
-            color: colors.onControl,
-            backgroundColor: colors.control,
-            borderColor: error || over ? colors.danger : focused ? colors.primary : colors.controlBorder,
+            color: colors.onField,
+            backgroundColor: colors.field,
+            borderColor: error || over ? colors.danger : focused ? colors.primary : colors.field,
             borderRadius: radius.md,
             minHeight: multiline ? minHeight : touch + 4,
             textAlignVertical: multiline ? 'top' : 'center',
@@ -95,5 +96,5 @@ const styles = StyleSheet.create({
   wrap: { gap: 8 },
   label: { fontSize: 15 },
   counter: { textAlign: 'right' },
-  input: { borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 13 },
+  input: { borderWidth: 2, paddingHorizontal: 16, paddingVertical: 13 },
 });

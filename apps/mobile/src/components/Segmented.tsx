@@ -30,13 +30,13 @@ export function Segmented<T extends string>({
             style={[
               styles.item,
               transition,
-              { borderRadius: radius.pill, backgroundColor: active ? colors.selected : 'transparent' },
+              { borderRadius: radius.pill, backgroundColor: active ? colors.surfaceRaised : 'transparent' },
             ]}
           >
-            <AppText variant="label" tone={active ? 'onSelected' : 'textMuted'} numberOfLines={1} style={styles.text}>
+            <AppText variant="label" tone={active ? 'text' : 'textMuted'} numberOfLines={1} style={styles.text}>
               {o.label}
             </AppText>
-            {o.alert ? <View style={[styles.dot, { backgroundColor: colors.primary }]} /> : null}
+            {o.alert ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
           </Pressable>
         );
       })}

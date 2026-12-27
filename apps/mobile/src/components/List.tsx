@@ -1,17 +1,16 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { paper, type Palette } from '@/theme/colors';
-import { Paper } from '@/theme/Paper';
+import type { Palette } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AppText } from './AppText';
 import { Icon, IconTile, type IconName } from './Icon';
 
-/** Zusammengehörige Zeilen auf einer weißen Fläche, getrennt durch Haarlinien statt durch einzelne Kästen. */
+/** Zusammengehörige Zeilen auf einer Fläche, getrennt durch Haarlinien statt durch einzelne Kästen. */
 export function List({ title, children, testID }: { title?: string; children: ReactNode; testID?: string }) {
-  const { radius } = useTheme();
+  const { colors, radius } = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
     <View style={styles.section} testID={testID}>
@@ -20,16 +19,14 @@ export function List({ title, children, testID }: { title?: string; children: Re
           {title}
         </AppText>
       ) : null}
-      <Paper>
-        <View style={[styles.list, { backgroundColor: paper.surface, borderRadius: radius.lg }]}>
-          {rows.map((row, i) => (
-            <View key={row.key ?? i}>
-              {i > 0 ? <View style={[styles.line, { backgroundColor: paper.border }]} /> : null}
-              {row}
-            </View>
-          ))}
-        </View>
-      </Paper>
+      <View style={[styles.list, { backgroundColor: colors.surface, borderRadius: radius.lg }]}>
+        {rows.map((row, i) => (
+          <View key={row.key ?? i}>
+            {i > 0 ? <View style={[styles.line, { backgroundColor: colors.border }]} /> : null}
+            {row}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -101,7 +98,7 @@ export function ListRow({
 const styles = StyleSheet.create({
   section: { gap: 10 },
   title: { paddingHorizontal: 4 },
-  list: { overflow: 'hidden' },
+  list: { overflow: 'hidden', boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)' },
   line: { height: StyleSheet.hairlineWidth, marginLeft: 18 },
   row: {
     flexDirection: 'row',

@@ -45,7 +45,7 @@ export function Toggle({
             transition,
             {
               borderRadius: radius.pill,
-              backgroundColor: colors.onPrimary,
+              backgroundColor: value ? colors.onPrimary : colors.text,
               transform: [{ translateX: value ? TRAVEL : 0 }],
             },
           ]}

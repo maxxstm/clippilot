@@ -112,6 +112,5 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Magenta `#E5007D` mit weißer Schrift für Knöpfe, Rahmen, Schalter und Fortschritt. Als Schrift auf Schwarz erreicht der Ton keine 4,5:1, dafür gibt es `highlight` `#FF5CB3`.
   - Ausgewähltes liegt auf Grau mit Magenta an Rahmen oder Symbol, Hinweise sind neutral grau. Grün und Rot bleiben für Erfolg und Fehler.
   - Die drei Ideen unterscheiden sich durch Magenta, Graphit und Silber. App-Symbol und öffentliche Seiten sind angepasst.
-- **D-059 Weiß als Fläche** (Max, 2026-12-27: „Nutze mehr Weiß in der UI und UX“; ändert D-058). Weiß war nur Schriftfarbe. Jetzt liegen Karten, Listen, Auswahlzeilen, Dialoge, leere Zustände, Eingabefelder und die Navigation auf Weiß, die Bühne dahinter bleibt schwarz und Magenta gehört der Hauptaktion.
-  - Umgesetzt über `Paper` und eine zweite Palette `paper` mit denselben Rollen: Bausteine auf weißen Flächen bekommen dunkle Schrift und passende Kontraste von selbst, Screens müssen nichts wissen.
-  - Ausgewählte Chips, Reiter und Nischen sind weiß statt grau. Hinweise und Fußleiste bleiben dunkel, damit Weiß dort steht, wo man liest oder etwas tut.
+- **D-059 Weiß heißt „hier ausfüllen“** (Max, 2026-12-27). Zwischenstand mit weißen Karten, Listen und weißer Navigation war zu unruhig. Weiß sind nur noch Eingabefelder, alles andere bleibt dunkel. Auswahl per Tippen (Chips, Zeilen, Schalter) ist kein Ausfüllen und bleibt dunkel mit Magenta.
+  - Alle Textknöpfe sind magenta: gefüllt für die Hauptaktion, dunkles Magenta für zweitrangige, helles Magenta als Schrift. Ausnahmen: Löschen (rot) und runde Symbolknöpfe (grau).

@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { paper, type Palette } from '@/theme/colors';
-import { Paper } from '@/theme/Paper';
+import type { Palette } from '@/theme/colors';
 import { useTheme } from '@/theme/useTheme';
 
 import { AppText } from './AppText';
@@ -55,7 +54,6 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
   );
 }
 
-/** Noch nichts da: weiße Karte mit einem Satz und der nächsten Handlung. */
 export function EmptyState({
   icon,
   title,
@@ -67,30 +65,24 @@ export function EmptyState({
   body: string;
   action?: { label: string; onPress: () => void; testID?: string };
 }) {
-  const { radius } = useTheme();
   return (
     <View style={styles.center}>
-      <Paper>
-        <View style={[styles.card, { backgroundColor: paper.surface, borderRadius: radius.xl }]}>
-          <StateIcon name={icon} />
-          <View style={styles.text}>
-            <AppText variant="heading" center>
-              {title}
-            </AppText>
-            <AppText variant="muted" center>
-              {body}
-            </AppText>
-          </View>
-          {action ? <Button label={action.label} onPress={action.onPress} testID={action.testID} /> : null}
-        </View>
-      </Paper>
+      <StateIcon name={icon} />
+      <View style={styles.text}>
+        <AppText variant="heading" center>
+          {title}
+        </AppText>
+        <AppText variant="muted" center>
+          {body}
+        </AppText>
+      </View>
+      {action ? <Button label={action.label} onPress={action.onPress} testID={action.testID} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 40 },
-  card: { width: '100%', alignItems: 'center', gap: 22, paddingHorizontal: 24, paddingVertical: 36 },
   text: { gap: 6, maxWidth: 300 },
   icon: { width: 78, height: 104, alignItems: 'center', justifyContent: 'center' },
 });

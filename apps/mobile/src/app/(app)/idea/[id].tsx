@@ -24,9 +24,8 @@ import {
 } from '@/features/ideas/progress';
 import { ReferenceLink } from '@/features/ideas/ReferenceLink';
 import { platformIcon } from '@/features/platformIcons';
+import { lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
-import { lightFor, paper } from '@/theme/colors';
-import { Paper } from '@/theme/Paper';
 import { useTheme } from '@/theme/useTheme';
 
 /** Idee als geführter Ablauf: Vorbereiten → Drehen → Schneiden → Posten (Plan 2026-12-16). */
@@ -44,7 +43,7 @@ export default function IdeaDetailScreen() {
 
 function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefined }) {
   const { t } = useTranslation();
-  const { radius } = useTheme();
+  const { colors, radius } = useTheme();
   const setStatus = useSetIdeaStatus();
   const createProject = useCreateProject();
   const progress = ideaProgress(idea, project);
@@ -76,7 +75,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
             <AppText>{idea.prompt}</AppText>
           </View>
         ) : null}
-        <View style={[styles.quote, { borderColor: paper.primary }]}>
+        <View style={[styles.quote, { borderColor: light.accent }]}>
           <AppText variant="caption">{t('ideas.hook')}</AppText>
           <AppText variant="quote">„{idea.hook}“</AppText>
         </View>
@@ -199,40 +198,39 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
           const done = progress.done[s];
           const enabled = available(s);
           return (
-            <Paper key={s} on={isOpen}>
-              <View
-                testID={`step-${s}`}
-                style={[
-                  styles.step,
-                  transition,
-                  { borderRadius: radius.lg, backgroundColor: isOpen ? paper.surface : 'transparent' },
-                ]}
+            <View
+              key={s}
+              testID={`step-${s}`}
+              style={[
+                styles.step,
+                transition,
+                { borderRadius: radius.lg, backgroundColor: isOpen ? colors.surface : 'transparent' },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={isOpen}
+                aria-disabled={!enabled}
+                accessibilityLabel={`${i + 1}. ${t(`ideas.steps.${s}`)}${done ? `, ${t('ideas.stepDone')}` : ''}`}
+                accessibilityHint={enabled ? undefined : t('ideas.lockedHint')}
+                disabled={!enabled}
+                onPress={() => setManual({ step: s, base: progress.current })}
+                style={styles.stepHead}
               >
-                <Pressable
-                  accessibilityRole="button"
-                  aria-expanded={isOpen}
-                  aria-disabled={!enabled}
-                  accessibilityLabel={`${i + 1}. ${t(`ideas.steps.${s}`)}${done ? `, ${t('ideas.stepDone')}` : ''}`}
-                  accessibilityHint={enabled ? undefined : t('ideas.lockedHint')}
-                  disabled={!enabled}
-                  onPress={() => setManual({ step: s, base: progress.current })}
-                  style={styles.stepHead}
-                >
-                  <StepNumber n={i + 1} state={done ? 'done' : isOpen ? 'active' : 'open'} />
-                  <AppText variant="heading" tone={enabled ? 'text' : 'textMuted'} style={styles.flex}>
-                    {t(`ideas.steps.${s}`)}
+                <StepNumber n={i + 1} state={done ? 'done' : isOpen ? 'active' : 'open'} />
+                <AppText variant="heading" tone={enabled ? 'text' : 'textMuted'} style={styles.flex}>
+                  {t(`ideas.steps.${s}`)}
+                </AppText>
+                {done ? (
+                  <AppText variant="caption" tone="success">
+                    {t('ideas.stepDone')}
                   </AppText>
-                  {done ? (
-                    <AppText variant="caption" tone="success">
-                      {t('ideas.stepDone')}
-                    </AppText>
-                  ) : enabled ? null : (
-                    <Icon name="lock-closed-outline" size={16} tone="textMuted" />
-                  )}
-                </Pressable>
-                {isOpen ? <Appear style={styles.stepBody}>{stepBody[s]}</Appear> : null}
-              </View>
-            </Paper>
+                ) : enabled ? null : (
+                  <Icon name="lock-closed-outline" size={16} tone="textMuted" />
+                )}
+              </Pressable>
+              {isOpen ? <Appear style={styles.stepBody}>{stepBody[s]}</Appear> : null}
+            </View>
           );
         })}
       </View>
