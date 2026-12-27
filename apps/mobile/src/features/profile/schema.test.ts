@@ -149,11 +149,11 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
   };
   const profile: ProfileRow = {
     user_id: 'u1',
-    demo_return_brand_id: null,
     display_name: null,
     language: 'de',
     plan: 'free',
     active_brand_id: null,
+    demo_return_brand_id: null,
     onboarding_completed_at: null,
     created_at: '',
     updated_at: '',

@@ -9,11 +9,11 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { CustomIdeaError, useCreateCustomIdea } from '@/features/ideas/api';
-import { KpiRow } from '@/features/ideas/KpiRow';
+import { KpiTiles } from '@/features/ideas/KpiRow';
 import { openReference } from '@/features/ideas/openReference';
-import { kpis } from '@/features/ideas/reel';
 import { ReelPlayer } from '@/features/ideas/ReelPlayer';
 import { CreatorLink } from '@/features/ideas/ReelViewer';
+import { PlanActions } from '@/features/plan/PlanActions';
 import { useActiveBrand } from '@/features/profile/brands';
 import { toModelUrl, useAddModelReel, useModelReels } from '@/features/profile/niche';
 import { useTrend } from '@/features/trends/api';
@@ -65,7 +65,7 @@ function Detail({ trend }: { trend: Trend }) {
       </View>
       <View style={styles.head}>
         <CreatorLink reel={trend} />
-        <KpiRow items={kpis(trend)} testID="trend-kpis" />
+        <KpiTiles reel={trend} />
         {trend.title ? <AppText>{trend.title}</AppText> : null}
         {trend.sound ? <AppText variant="muted">{t('trends.sound', { sound: trend.sound })}</AppText> : null}
       </View>
@@ -77,6 +77,12 @@ function Detail({ trend }: { trend: Trend }) {
         </Disclosure>
       ) : null}
       <View style={styles.actions}>
+        <PlanActions
+          source={{
+            title: trend.title || t('trends.reel'),
+            reel: { url: trend.url, creator: trend.creator_handle },
+          }}
+        />
         <Button
           variant="secondary"
           icon="logo-instagram"

@@ -24,41 +24,45 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 
 ## 3. Tech-Stack
 
-| Bereich         | Wahl                                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web                                             |
-| State/Data      | TanStack Query, Zod                                                                                                                                                    |
-| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                                                                     |
-| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                                                                   |
-| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                                                                |
-| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker                                                 |
-| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)                                                           |
-| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031), Instagram-Reels per Apify (`research-trends`, D-061) |
-| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055, D-057)                                           |
-| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                                                                    |
-| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                                                            |
+| Bereich         | Wahl                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web                                                                             |
+| State/Data      | TanStack Query, Zod                                                                                                                                                                                    |
+| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                                                                                                     |
+| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                                                                                                   |
+| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                                                                                                |
+| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker                                                                                 |
+| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)                                                                                           |
+| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031), Instagram-Reels per Apify (`research-trends`, D-061, nur bewiesene Reichweite D-068) |
+| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055, D-057)                                                                           |
+| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                                                                                                    |
+| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                                                                                            |
 
 ## 4. Datenmodell (Überblick)
 
 Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutzer sehen nur eigene Daten). Generierte Typen: `apps/mobile/src/lib/database.types.ts`.
 
-| Tabelle            | Zweck                                                                                                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`         | Nische, Zielgruppe (Beschreibung, Alter, Interessen, Schmerzpunkte), Tonalität, Plattformen, Frequenz, Sprache, `onboarding_completed_at`. Wird per Trigger bei Registrierung angelegt. |
-| `brands`           | Nischen des Nutzers: Zielgruppe, Ziel, Content-Säulen, Kamera-Stil, Region, Zusatzwünsche, Plattformen, Frequenz (D-039, D-054)                                                         |
-| `daily_ideas`      | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
-| `idea_references`  | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
-| `viral_references` | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
-| `trend_reels`      | virale Reels der täglichen Trend-Suche pro Nische (D-061), 14 Tage; nur service_role schreibt                                                                                           |
-| `trend_runs`       | ein Suchlauf pro Nische und Tag, zugleich Kostenbuch für Apify (`claim_trend_run`)                                                                                                      |
-| `media_assets`     | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
-| `projects`         | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
-| `render_jobs`      | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
-| `social_accounts`  | verbundene Plattformen                                                                                                                                                                  |
-| `posts`            | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent); Agent-Posts nur per service_role                                                                                           |
-| `ai_usage`         | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
-| `api_keys`         | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
-| `agent_runs`       | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
+| Tabelle                 | Zweck                                                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`              | Nische, Zielgruppe (Beschreibung, Alter, Interessen, Schmerzpunkte), Tonalität, Plattformen, Frequenz, Sprache, `onboarding_completed_at`. Wird per Trigger bei Registrierung angelegt. |
+| `brands`                | Nischen des Nutzers: Zielgruppe, Ziel, Content-Säulen, Kamera-Stil, Region, Zusatzwünsche, Plattformen, Frequenz (D-039, D-054)                                                         |
+| `daily_ideas`           | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
+| `idea_references`       | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
+| `viral_references`      | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
+| `trend_reels`           | virale Reels der täglichen Trend-Suche pro Nische (D-061), 14 Tage; nur service_role schreibt                                                                                           |
+| `trend_runs`            | ein Suchlauf pro Nische und Tag, zugleich Kostenbuch für Apify (`claim_trend_run`)                                                                                                      |
+| `content_plan`          | Gemerkte Ideen, Reels und Notizen; mit `planned_on` im Kalender (D-064)                                                                                                                 |
+| `media_assets`          | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
+| `projects`              | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
+| `render_jobs`           | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
+| `social_accounts`       | verbundene Plattformen                                                                                                                                                                  |
+| `posts`                 | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent); Agent-Posts nur per service_role                                                                                           |
+| `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
+| `api_keys`              | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
+| `notification_settings` | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
+| `push_subscriptions`    | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                          |
+| `notification_log`      | Verschickte Erinnerungen, jede genau einmal; nur service_role                                                                                                                           |
+| `agent_runs`            | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
 
 Integrität über Nutzergrenzen: zusammengesetzte Fremdschlüssel `(id, user_id)`.
 
@@ -74,8 +78,8 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
-3. **Editor** ✅ – Clips wählen (bleiben auf dem Gerät), Reihenfolge, Trimmen, Untertitel (manuell + automatisch per Gemini), Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
-4. **Veröffentlichen & Tracking** ✅ (ohne Planen) – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Post-Log; App-Schlüssel in den Einstellungen (D-035). Offen: Planen, TikTok-Audit, Freigaben für Kundenkonten.
+3. **Editor** ✅ – Studio wie CapCut (D-069): Livebild, Zeitleiste, Teilen, Tempo, Ausschnitt, Filter, Text, Untertitel (manuell + automatisch per Gemini), Musik, Sprachaufnahme, Pausen entfernen. Clips bleiben auf dem Gerät, Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
+4. **Veröffentlichen & Tracking** ✅ – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Post-Log; App-Schlüssel in den Einstellungen (D-035). Planen mit Kalender und automatischem Posten (D-064, D-065). Offen: TikTok-Audit, Freigaben für Kundenkonten.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
 
@@ -126,17 +130,17 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), connect/ (geführtes Verbinden), publish/, settings/, trends/
+  src/features/         auth/, profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
-  public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch)
+  public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten),
-                        _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
+                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
+                        _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml
 ```

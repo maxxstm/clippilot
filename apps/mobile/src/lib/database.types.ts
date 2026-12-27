@@ -328,6 +328,70 @@ export type Database = {
         };
         Relationships: [];
       };
+      content_plan: {
+        Row: {
+          brand_id: string;
+          created_at: string;
+          done_at: string | null;
+          id: string;
+          idea_id: string | null;
+          note: string;
+          planned_on: string | null;
+          planned_time: string | null;
+          reel_creator: string | null;
+          reel_url: string | null;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand_id: string;
+          created_at?: string;
+          done_at?: string | null;
+          id?: string;
+          idea_id?: string | null;
+          note?: string;
+          planned_on?: string | null;
+          planned_time?: string | null;
+          reel_creator?: string | null;
+          reel_url?: string | null;
+          title: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          brand_id?: string;
+          created_at?: string;
+          done_at?: string | null;
+          id?: string;
+          idea_id?: string | null;
+          note?: string;
+          planned_on?: string | null;
+          planned_time?: string | null;
+          reel_creator?: string | null;
+          reel_url?: string | null;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'content_plan_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'content_plan_idea_id_user_id_fkey';
+            columns: ['idea_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'daily_ideas';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
       daily_ideas: {
         Row: {
           best_time: string | null;
@@ -524,6 +588,65 @@ export type Database = {
           kind?: string;
           size_bytes?: number | null;
           storage_path?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_log: {
+        Row: {
+          kind: string;
+          ref: string;
+          sent_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          ref: string;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          kind?: string;
+          ref?: string;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      notification_settings: {
+        Row: {
+          evening: boolean;
+          evening_time: string;
+          ideas: boolean;
+          language: string;
+          morning_time: string;
+          plan: boolean;
+          posts: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          evening?: boolean;
+          evening_time?: string;
+          ideas?: boolean;
+          language?: string;
+          morning_time?: string;
+          plan?: boolean;
+          posts?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          evening?: boolean;
+          evening_time?: string;
+          ideas?: boolean;
+          language?: string;
+          morning_time?: string;
+          plan?: boolean;
+          posts?: boolean;
+          updated_at?: string;
           user_id?: string;
         };
         Relationships: [];
@@ -755,6 +878,34 @@ export type Database = {
           },
         ];
       };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       render_jobs: {
         Row: {
           created_at: string;
@@ -901,6 +1052,7 @@ export type Database = {
           platform: string;
           posted_at: string | null;
           rank: number;
+          share_count: number | null;
           sound: string | null;
           thumbnail_url: string | null;
           title: string | null;
@@ -924,6 +1076,7 @@ export type Database = {
           platform?: string;
           posted_at?: string | null;
           rank: number;
+          share_count?: number | null;
           sound?: string | null;
           thumbnail_url?: string | null;
           title?: string | null;
@@ -946,6 +1099,7 @@ export type Database = {
           platform?: string;
           posted_at?: string | null;
           rank?: number;
+          share_count?: number | null;
           sound?: string | null;
           thumbnail_url?: string | null;
           title?: string | null;
@@ -1063,18 +1217,79 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      claim_due_posts: {
+        Args: { p_limit: number };
+        Returns: {
+          agent_id: string | null;
+          brand_id: string | null;
+          caption: string;
+          container_id: string | null;
+          created_at: string;
+          error: string | null;
+          external_post_id: string | null;
+          id: string;
+          method: string;
+          permalink: string | null;
+          platform: string;
+          project_id: string | null;
+          published_at: string | null;
+          scheduled_at: string | null;
+          source: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+          video_path: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'posts';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      claim_notifications: {
+        Args: { p_limit: number };
+        Returns: {
+          data: Json;
+          kind: string;
+          language: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
       claim_trend_run: {
         Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
         Returns: string;
       };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
-      disable_demo: { Args: Record<PropertyKey, never>; Returns: string };
-      enable_demo: { Args: Record<PropertyKey, never>; Returns: string };
+      due_notifications: {
+        Args: { p_now?: string };
+        Returns: {
+          data: Json;
+          kind: string;
+          language: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
+      ensure_push_keys: {
+        Args: { p_private: string; p_public: string };
+        Returns: {
+          private_key: string;
+          public_key: string;
+        }[];
+      };
       get_app_secret: { Args: { secret_name: string }; Returns: string };
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
+      invoke_due_posts: { Args: Record<PropertyKey, never>; Returns: boolean };
+      invoke_notifications: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_trend_research: { Args: Record<PropertyKey, never>; Returns: number };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
+        Returns: undefined;
+      };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };
     };

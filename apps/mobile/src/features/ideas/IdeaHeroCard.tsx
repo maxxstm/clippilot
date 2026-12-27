@@ -1,13 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Glass } from '@/components/Glass';
 import { Icon } from '@/components/Icon';
+import { Button } from '@/components/Button';
 import { StepProgress } from '@/components/Progress';
 import { Viewfinder } from '@/components/Viewfinder';
+import { PlanActions } from '@/features/plan/PlanActions';
+import { parseTime } from '@/features/plan/model';
 import { lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -17,7 +21,7 @@ import type { Idea } from './model';
 import { ideaProgress, type IdeaProject } from './progress';
 import { embedUrl, kpis, mediaRef, playableRef, sourceMedia } from './reel';
 import { ReelBackground } from './ReelBackground';
-import { ReelPlayButton } from './ReelViewer';
+import { canPlay, ReelHint, ReelViewer } from './ReelViewer';
 
 /** Seitenverhältnis der Karten im Heute-Tab. */
 export const CARD_RATIO = 1.42;
@@ -54,6 +58,13 @@ export function IdeaHeroCard({
       : null;
   // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
   const kpiRef = idea.idea_references.find((r) => r.is_source) ?? playable;
+  // Mit Reel zeigt ein Tipp erst das Video, von dort geht es zur Idee (D-064)
+  const reel = playable && canPlay(playable) ? playable : null;
+  const [watching, setWatching] = useState(false);
+  const openIdea = () => {
+    setWatching(false);
+    router.push({ pathname: '/idea/[id]', params: { id: idea.id } });
+  };
   const status =
     progress.count === 4
       ? t('ideas.posted')
@@ -65,7 +76,8 @@ export function IdeaHeroCard({
         testID={`idea-card-${idea.position ?? 'custom'}`}
         accessibilityRole="button"
         accessibilityLabel={`${t('ideas.position', { n: index + 1 })}: ${idea.title}. ${t('today.progress', { count: progress.count })}`}
-        onPress={() => router.push({ pathname: '/idea/[id]', params: { id: idea.id } })}
+        accessibilityHint={reel ? t('ideas.watchReel') : undefined}
+        onPress={reel ? () => setWatching(true) : openIdea}
         style={({ pressed }) => [
           styles.card,
           transition,
@@ -110,18 +122,21 @@ export function IdeaHeroCard({
           style={[StyleSheet.absoluteFill, styles.finder]}
         />
         <View style={styles.content}>
-          <View style={styles.top}>
-            <AppText variant="label" style={{ color: media || embed ? colors.text : light.accent }}>
-              {t('ideas.position', { n: index + 1 })}
-            </AppText>
-            {idea.best_time ? (
-              <Glass onImage style={[styles.time, { borderRadius: radius.pill }]}>
-                <Icon name="time-outline" size={15} />
-                <AppText variant="caption" tone="text">
-                  {idea.best_time}
-                </AppText>
-              </Glass>
-            ) : null}
+          <View style={styles.head}>
+            <View style={styles.top}>
+              <AppText variant="label" style={{ color: media || embed ? colors.text : light.accent }}>
+                {t('ideas.position', { n: index + 1 })}
+              </AppText>
+              {idea.best_time ? (
+                <Glass onImage style={[styles.time, { borderRadius: radius.pill }]}>
+                  <Icon name="time-outline" size={15} />
+                  <AppText variant="caption" tone="text">
+                    {idea.best_time}
+                  </AppText>
+                </Glass>
+              ) : null}
+            </View>
+            {reel ? <ReelHint /> : null}
           </View>
           <View style={styles.bottom}>
             {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
@@ -149,7 +164,12 @@ export function IdeaHeroCard({
           </View>
         </View>
       </Pressable>
-      {playable ? <ReelPlayButton reel={playable} style={styles.play} /> : null}
+      {reel && watching ? (
+        <ReelViewer reel={reel} onClose={() => setWatching(false)}>
+          <PlanActions source={{ title: idea.title, ideaId: idea.id }} bestTime={parseTime(idea.best_time)} />
+          <Button testID="reel-idea" icon="bulb-outline" label={t('ideas.toIdea')} onPress={openIdea} />
+        </ReelViewer>
+      ) : null}
     </View>
   );
 }
@@ -158,7 +178,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', boxShadow: '0 24px 48px -24px rgba(0, 0, 0, 0.8)' },
   finder: { margin: 14 },
   content: { flex: 1, padding: 28, justifyContent: 'space-between' },
-  play: { position: 'absolute', top: 72, left: 24 },
+  head: { gap: 14 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   time: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 11, paddingVertical: 6 },
   bottom: { gap: 10 },

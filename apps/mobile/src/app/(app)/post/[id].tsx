@@ -20,11 +20,16 @@ import { LINKS, POST_PLATFORMS, type PostPlatform } from '@/features/connect/ste
 import { signedVideoUrl, useProject, useSaveProject } from '@/features/editor/api';
 import { parseTimeline } from '@/features/editor/timeline';
 import { CopyButton } from '@/features/ideas/CopyButton';
+import { localDay, localTime, toInstant } from '@/features/plan/model';
+import { PlanSheet } from '@/features/plan/PlanSheet';
+import { useWhen } from '@/features/plan/useWhen';
 import { platformIcon } from '@/features/platformIcons';
 import {
   publishToPlatform,
   shareVideo,
+  useCancelPost,
   useMarkPosted,
+  usePlanPosts,
   usePosts,
   type PublishResult,
   type SharePlatform,
@@ -46,6 +51,10 @@ export default function PostScreen() {
   const [url, setUrl] = useState<string | null>(null);
   const [choice, setChoice] = useState<Partial<Record<PostPlatform, boolean>>>({});
   const [progress, setProgress] = useState<Partial<Record<PostPlatform, Progress>>>({});
+  const [planning, setPlanning] = useState(false);
+  const planPosts = usePlanPosts();
+  const cancel = useCancelPost();
+  const when = useWhen();
   const [shareInfo, setShareInfo] = useState<Partial<Record<SharePlatform, string>>>({});
 
   const outputPath = project.data?.output_path ?? null;
@@ -73,12 +82,16 @@ export default function PostScreen() {
   const share: SharePlatform[] = [...POST_PLATFORMS.filter((x) => !isConnected(x)), 'snapchat'];
   /** Frühere Veröffentlichung oder laufender Upload dieses Videos, damit nichts doppelt gepostet wird */
   const earlier = (platform: PostPlatform) =>
-    posts.data?.find((x) => x.project_id === p.id && x.platform === platform && x.status !== 'failed');
+    posts.data?.find(
+      (x) => x.project_id === p.id && x.platform === platform && !['failed', 'planned'].includes(x.status),
+    );
+  const plannedPost = (platform: PostPlatform) =>
+    posts.data?.find((x) => x.project_id === p.id && x.platform === platform && x.status === 'planned');
   const isSettled = (platform: PostPlatform) => {
     const s = progress[platform];
     return s ? s === 'busy' || s.status !== 'failed' : !!earlier(platform);
   };
-  const isChosen = (platform: PostPlatform) => !isSettled(platform) && (choice[platform] ?? true);
+  const isChosen = (platform: PostPlatform) => !isSettled(platform) && (choice[platform] ?? !plannedPost(platform));
   const chosen = direct.filter(isChosen);
   const busy = direct.some((x) => progress[x] === 'busy');
 
@@ -127,6 +140,8 @@ export default function PostScreen() {
     const before = earlier(platform);
     if (before?.status === 'draft') return t('publish.direct.inbox');
     if (before) return t(`publish.status.${before.status as 'published'}`);
+    const at = plannedPost(platform)?.scheduled_at;
+    if (at) return t('publish.plan.at', { when: when(localDay(at), localTime(at)) });
     return t(`publish.direct.as.${platform}`);
   };
   const inInbox = (platform: PostPlatform) => {
@@ -146,20 +161,32 @@ export default function PostScreen() {
         !direct.length ? (
           <Button icon="link-outline" label={t('publish.direct.connect')} onPress={() => router.push('/connections')} />
         ) : busy || open ? (
-          <Button
-            testID="post-all"
-            icon="paper-plane"
-            label={
-              busy
-                ? t('publish.direct.busy')
-                : chosen.length
-                  ? t('publish.direct.post', { count: chosen.length })
-                  : t('publish.direct.none')
-            }
-            onPress={() => void onPost()}
-            loading={busy}
-            disabled={!busy && (!chosen.length || posts.isPending)}
-          />
+          <>
+            <Button
+              testID="post-all"
+              icon="paper-plane"
+              label={
+                busy
+                  ? t('publish.direct.busy')
+                  : chosen.length
+                    ? t('publish.direct.post', { count: chosen.length })
+                    : t('publish.direct.none')
+              }
+              onPress={() => void onPost()}
+              loading={busy}
+              disabled={!busy && (!chosen.length || posts.isPending)}
+            />
+            {busy || !chosen.length ? null : (
+              <Button
+                testID="post-later"
+                variant="ghost"
+                icon="calendar-outline"
+                label={t('publish.plan.button')}
+                disabled={posts.isPending}
+                onPress={() => setPlanning(true)}
+              />
+            )}
+          </>
         ) : null
       }
     >
@@ -193,6 +220,7 @@ export default function PostScreen() {
               const link = permalink(platform);
               const s = progress[platform];
               const done = isSettled(platform) && s !== 'busy';
+              const waiting = plannedPost(platform);
               const failed = !!s && s !== 'busy' && s.status === 'failed';
               return (
                 <ListRow
@@ -215,7 +243,7 @@ export default function PostScreen() {
                     )
                   }
                 >
-                  {link || inInbox(platform) ? (
+                  {link || inInbox(platform) || (waiting && !s) ? (
                     <View style={styles.actions}>
                       {link ? (
                         <Button
@@ -224,6 +252,17 @@ export default function PostScreen() {
                           external
                           label={t('publish.viewPost')}
                           onPress={() => void Linking.openURL(link)}
+                        />
+                      ) : null}
+                      {waiting && !s ? (
+                        <Button
+                          testID={`cancel-${platform}`}
+                          size="sm"
+                          variant="secondary"
+                          icon="close"
+                          label={t('publish.plan.cancel')}
+                          loading={cancel.isPending}
+                          onPress={() => cancel.mutate(waiting.id)}
                         />
                       ) : null}
                       {inInbox(platform) ? (
@@ -290,6 +329,30 @@ export default function PostScreen() {
         </List>
         <AppText variant="caption">{t('publish.share.body')}</AppText>
       </View>
+      {planning ? (
+        <PlanSheet
+          needsTime
+          title={t('publish.plan.title')}
+          subtitle={t('publish.plan.body', { platforms: chosen.map((x) => t(`platforms.${x}`)).join(', ') })}
+          saveLabel={t('publish.plan.save')}
+          loading={planPosts.isPending}
+          failed={planPosts.isError}
+          onClose={() => setPlanning(false)}
+          onSave={(day, time) => {
+            if (!time) return;
+            persistCaption();
+            planPosts.mutate(
+              { projectId: p.id, platforms: chosen, caption: text, at: toInstant(day, time) },
+              {
+                onSuccess: () => {
+                  setPlanning(false);
+                  setChoice({});
+                },
+              },
+            );
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }

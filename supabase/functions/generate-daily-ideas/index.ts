@@ -3,6 +3,7 @@
 // - Nutzer (Authorization: Bearer <JWT>): nur für sich selbst, z. B. direkt nach dem Onboarding
 import { createClient } from '@supabase/supabase-js';
 
+import { PROVEN_FILTER } from '../_shared/ideas/apifySource.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
@@ -106,26 +107,22 @@ Deno.serve(async (req) => {
   const completedAt = new Map((onboarded ?? []).map((p) => [p.user_id as string, p.onboarding_completed_at as string]));
   let brands: BrandQueryRow[] = [];
   if (completedAt.size > 0) {
-    const { data, error: brandError } = await admin
-      .from('brands')
-      .select(BRAND_COLUMNS)
-      .eq('is_demo', false)
-      .in('user_id', [...completedAt.keys()]);
+    // Nicht per .in() filtern: ab rund 200 Nutzern wäre die Adresse der Abfrage zu lang
+    let brandQuery = admin.from('brands').select(BRAND_COLUMNS).eq('is_demo', false);
+    if (onlyUserId) brandQuery = brandQuery.eq('user_id', onlyUserId);
+    const { data, error: brandError } = await brandQuery;
     if (brandError) return json({ error: 'brands_failed' }, 500);
-    brands = (data ?? []) as unknown as BrandQueryRow[];
+    brands = ((data ?? []) as unknown as BrandQueryRow[]).filter((b) => completedAt.has(b.user_id));
   }
   // Pro Nische das älteste aktive Format: dessen nächster Part wird Idee 1 (Plan: 1 von 3 Ideen)
   const formatByBrand = new Map<string, FormatRow>();
   if (brands.length > 0) {
-    const { data: formats, error: formatError } = await admin
+    let formatQuery = admin
       .from('brand_formats')
       .select('id, brand_id, name, intro, style, parts, next_part')
-      .eq('active', true)
-      .in(
-        'brand_id',
-        brands.map((b) => b.id),
-      )
-      .order('created_at');
+      .eq('active', true);
+    if (onlyUserId) formatQuery = formatQuery.eq('user_id', onlyUserId);
+    const { data: formats, error: formatError } = await formatQuery.order('created_at');
     if (formatError) return json({ error: 'formats_failed' }, 500);
     for (const { brand_id, ...f } of formats ?? []) if (!formatByBrand.has(brand_id)) formatByBrand.set(brand_id, f);
   }
@@ -151,12 +148,16 @@ Deno.serve(async (req) => {
       for (const b of brands) {
         const { data: today } = await admin
           .from('daily_ideas')
-          .select('id, status, generator, projects(id)')
+          .select('id, status, generator, projects(id), content_plan(id)')
           .eq('brand_id', b.id)
           .eq('source', 'daily')
           .eq('idea_date', date);
         const untouched = (today ?? []).every(
-          (i) => i.status === 'new' && i.generator.startsWith('demo') && !(i.projects as unknown[]).length,
+          (i) =>
+            i.status === 'new' &&
+            i.generator.startsWith('demo') &&
+            !(i.projects as unknown[]).length &&
+            !(i.content_plan as unknown[]).length,
         );
         if (!today?.length || !untouched) continue;
         const { error } = await admin
@@ -196,12 +197,14 @@ Deno.serve(async (req) => {
         .or(`brand_id.is.null,brand_id.eq.${row.brand_id}`);
       return [...((own ?? []) as ViralRow[]), ...viralCache];
     });
-    // Virale Reels aus der Trend-Suche von heute (research-trends, D-061): Grundlage und Video der drei Ideen
+    // Nachweislich erfolgreiche Reels aus der Trend-Suche (research-trends, D-061): Grundlage und Video der drei Ideen
     const { data: trendRows } = await admin
       .from('trend_reels')
       .select('*')
       .eq('brand_id', row.brand_id)
-      .eq('found_on', date)
+      .or(PROVEN_FILTER)
+      // Fehlt der Lauf von heute, tragen auch die Hits der letzten Tage
+      .order('found_on', { ascending: false })
       .order('rank')
       .limit(3);
     const trends = ((trendRows ?? []) as TrendRow[]).map(trendReference);

@@ -89,7 +89,7 @@ function ProfileForm({ row }: { row: BrandRow }) {
       <Appear key={tab}>
         <Component values={form.values} errors={form.errors} onChange={form.onChange} />
       </Appear>
-      {row.is_demo || tab !== 'basics' ? null : (
+      {tab !== 'basics' ? null : (
         <Button
           size="sm"
           testID="delete-niche"

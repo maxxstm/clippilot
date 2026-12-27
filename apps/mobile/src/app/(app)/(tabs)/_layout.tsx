@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/useTheme';
 
 const TABS = [
   { name: 'index', key: 'today' },
+  { name: 'plan', key: 'plan' },
   { name: 'editor', key: 'editor' },
   { name: 'publish', key: 'publish' },
   { name: 'settings', key: 'settings' },
@@ -15,6 +16,7 @@ const TABS = [
 
 const ICONS = {
   index: { icon: 'sunny-outline', active: 'sunny' },
+  plan: { icon: 'calendar-outline', active: 'calendar' },
   editor: { icon: 'film-outline', active: 'film' },
   publish: { icon: 'paper-plane-outline', active: 'paper-plane' },
   settings: { icon: 'person-outline', active: 'person' },

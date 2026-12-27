@@ -42,7 +42,7 @@ export function TrendTile({ trend, index }: { trend: Trend; index: number }) {
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.text}>
-        <KpiRow items={kpis(trend).slice(0, 1)} />
+        <KpiRow items={kpis(trend).slice(0, 2)} />
         <AppText variant="label" numberOfLines={1}>
           {creator}
         </AppText>

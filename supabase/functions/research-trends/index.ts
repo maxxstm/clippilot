@@ -8,6 +8,7 @@ import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { apifyTarget } from '../_shared/ideas/apifySource.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import {
+  addTranscripts,
   attachTrends,
   MONTH_BUDGET_USD,
   researchTrends,
@@ -23,6 +24,14 @@ import { getAppSecret } from '../_shared/secrets.ts';
 const cronBody = z.object({ brandId: z.uuid() });
 /** Größere Videos sprengen Geminis Grenze für mitgeschickte Dateien */
 const MAX_TRANSCRIBE_BYTES = 12 * 1024 * 1024;
+
+const TRANSCRIBE_TIMEOUT_MS = 25_000;
+
+/** Nach der Antwort weiterarbeiten: Die App wartet nicht auf die Spracherkennung. */
+function background(work: Promise<unknown>) {
+  const safe = work.catch((err) => console.warn('Hintergrundarbeit fehlgeschlagen', err));
+  (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(safe);
+}
 
 function toBase64(bytes: Uint8Array): string {
   let out = '';
@@ -85,13 +94,15 @@ Deno.serve(async (req) => {
       if (error) throw error;
       return data as ClaimResult;
     },
-    async finish({ status, tags, items, costUsd }) {
+    async finish({ status, tags, items, costUsd, reserveUsd }) {
+      const { data: booked } = await run().select('cost_usd').eq('brand_id', brand.id).eq('run_date', date).single();
       const { error } = await run()
         .update({
           status,
           tags,
           items,
-          ...(costUsd === null ? {} : { cost_usd: costUsd }),
+          // Reservierung durch die echten Kosten ersetzen; ein früherer Versuch von heute bleibt gebucht
+          ...(costUsd === null ? {} : { cost_usd: Math.max(0, Number(booked?.cost_usd ?? 0) - reserveUsd) + costUsd }),
           updated_at: new Date().toISOString(),
         })
         .eq('brand_id', brand.id)
@@ -118,6 +129,15 @@ Deno.serve(async (req) => {
           : await run().delete().eq('id', data.id);
       if (error) throw error;
     },
+    async known() {
+      const { data, error } = await admin
+        .from('trend_reels')
+        .select('url')
+        .eq('brand_id', brand.id)
+        .lt('found_on', date);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.url as string));
+    },
     async save(rows) {
       // Zweiter Versuch am selben Tag ersetzt den ersten
       const cleared = await admin.from('trend_reels').delete().eq('brand_id', brand.id).eq('found_on', date);
@@ -133,40 +153,19 @@ Deno.serve(async (req) => {
       getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k)),
       admin.from('viral_references').select('url').eq('brand_id', brand.id),
     ]);
-    const language = brand.language === 'en' ? 'en' : 'de';
-    const transcriber = geminiKey ? new GeminiTranscriber(geminiKey) : null;
     const { status, rows } = await researchTrends(
       {
         token: apifyToken,
         repo,
         // REEL_LOOPS=off: keine Kopien fremder Videos, z. B. bis die Rechte für den Verkauf geklärt sind (D-061)
         media: Deno.env.get('REEL_LOOPS') === 'off' ? undefined : reelStore(admin),
-        transcribe: transcriber
-          ? async (videoUrl, duration) => {
-              const res = await fetch(videoUrl, { signal: AbortSignal.timeout(10_000) });
-              const bytes = new Uint8Array(await res.arrayBuffer());
-              if (!res.ok || bytes.length > MAX_TRANSCRIBE_BYTES) return null;
-              const segments = await transcriber.transcribe({
-                audioBase64: toBase64(bytes),
-                mimeType: 'video/mp4',
-                duration,
-                language,
-              });
-              return (
-                segments
-                  .map((s) => s.text)
-                  .join(' ')
-                  .slice(0, 3000) || null
-              );
-            }
-          : undefined,
         log: console.warn,
       },
       {
         userId: brand.user_id,
         brandId: brand.id,
         date,
-        tags: trendTags(brand),
+        tags: trendTags(brand, date),
         creators: [
           ...new Set((models.data ?? []).map((m) => apifyTarget(m.url as string)).filter((t): t is string => !!t)),
         ],
@@ -176,10 +175,45 @@ Deno.serve(async (req) => {
     const keep = await pruneReelMedia(admin, brand.id, date);
     await admin.from('trend_reels').delete().eq('brand_id', brand.id).lt('found_on', keep);
     const attached = await attachToday(rows);
+    if (geminiKey && rows.length) background(transcribeAll(rows, geminiKey));
     return json({ status, trends: rows.length, attached });
   } catch (err) {
     console.error('Trend-Suche fehlgeschlagen', err);
     return json({ error: 'failed' }, 502);
+  }
+
+  async function transcribeAll(rows: TrendRow[], geminiKey: string): Promise<void> {
+    const transcriber = new GeminiTranscriber(geminiKey, undefined, (input, init) =>
+      fetch(input, { ...init, signal: AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS) }),
+    );
+    await addTranscripts(rows, {
+      async transcribe(videoUrl, duration) {
+        const res = await fetch(videoUrl, { signal: AbortSignal.timeout(10_000) });
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        if (!res.ok || bytes.length > MAX_TRANSCRIBE_BYTES) return null;
+        const segments = await transcriber.transcribe({
+          audioBase64: toBase64(bytes),
+          mimeType: 'video/mp4',
+          duration,
+          language: brand!.language === 'en' ? 'en' : 'de',
+        });
+        return (
+          segments
+            .map((s) => s.text)
+            .join(' ')
+            .slice(0, 3000) || null
+        );
+      },
+      async save(reelUrl, transcript) {
+        const { error } = await admin
+          .from('trend_reels')
+          .update({ transcript })
+          .eq('brand_id', brand!.id)
+          .eq('url', reelUrl);
+        if (error) throw error;
+      },
+      log: console.warn,
+    });
   }
 
   async function attachToday(fresh: TrendRow[]): Promise<number> {

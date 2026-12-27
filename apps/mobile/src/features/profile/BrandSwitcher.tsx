@@ -39,7 +39,7 @@ export function BrandSwitcher() {
 
   const plan = plans.data?.find((p) => p.id === profile.data?.plan);
   const maxBrands = Number((plan?.limits as Record<string, unknown> | undefined)?.brands ?? 1);
-  const used = (brands.data ?? []).filter((b) => !b.is_demo).length;
+  const used = brands.data?.length ?? 0;
   const canAdd = isAdmin.data === true || used < maxBrands;
 
   return (
@@ -54,7 +54,6 @@ export function BrandSwitcher() {
           const isActive = b.id === active?.id;
           return (
             <Pressable
-              testID={b.is_demo ? 'brand-demo' : undefined}
               key={b.id}
               accessibilityRole="button"
               aria-current={isActive}

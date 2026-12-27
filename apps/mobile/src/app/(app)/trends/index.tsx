@@ -27,7 +27,7 @@ export default function TrendsScreen() {
   const { brand, isPending } = useActiveBrand();
   const trends = useTrends();
   const admin = useIsAdmin();
-  const research = useDailyResearch(!!brand && !brand.is_demo);
+  const research = useDailyResearch(!!brand);
 
   if (isPending || trends.isPending) return <LoadingState />;
   if (!brand) return <ErrorState />;

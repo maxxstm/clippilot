@@ -105,20 +105,43 @@ export class ApifyError extends Error {
   }
 }
 
-/** Preis pro Ergebnis der offiziellen Instagram-Actors im kostenlosen Tarif (Stand Dezember 2026). */
-export const APIFY_USD_PER_ITEM = 0.0026;
+/** Höchster Preis pro Ergebnis der offiziellen Instagram-Actors im kostenlosen Tarif (Stand Dezember 2026). */
+export const APIFY_USD_PER_ITEM = 0.0027;
 /** Harte Grenze pro Actor-Aufruf, die Apify selbst durchsetzt */
-export const APIFY_MAX_USD_PER_CALL = 0.06;
-const FRESH_DAYS = 60;
-/** Gibt es zu wenig Frisches, darf es älter sein: lieber ein halbes Jahr alter Hit als ein Reel mit 17 Likes */
-const WINDOWS_DAYS = [FRESH_DAYS, 180, 365];
+export const APIFY_MAX_USD_PER_CALL = 0.11;
+const FRESH_DAYS = 90;
+/** Gibt es zu wenig Frisches, darf es älter sein: Ein großer Hit beweist sein Format auch nach einem Jahr noch */
+const WINDOWS_DAYS = [FRESH_DAYS, 365, 730];
 const ENOUGH_REELS = 6;
 
-/** Darunter ist ein Reel kein Trend, auch wenn es zum Hashtag passt */
-export const MIN_VIEWS = 10_000;
-export const MIN_LIKES = 300;
+/**
+ * Ab hier gilt ein Reel als nachweislich erfolgreich (D-068). Lieber wenige echte Hits als viele mittelmäßige:
+ * mindestens 10.000 Likes und, sofern bekannt, 100.000 Aufrufe. Versteckt Instagram die Likes, zählen 500.000 Aufrufe.
+ */
+export const MIN_VIEWS = 100_000;
+export const MIN_LIKES = 10_000;
+export const MIN_VIEWS_WITHOUT_LIKES = 500_000;
+/** Dieselbe Regel als Filter für `trend_reels`; die App nutzt ihn in features/trends/api.ts ebenfalls. */
+export const PROVEN_FILTER = `and(like_count.gte.${MIN_LIKES},or(view_count.is.null,view_count.gte.${MIN_VIEWS})),and(like_count.is.null,view_count.gte.${MIN_VIEWS_WITHOUT_LIKES})`;
 export function isViral(r: ViralReference): boolean {
-  return (r.views ?? 0) >= MIN_VIEWS || (r.likes ?? 0) >= MIN_LIKES;
+  if (r.likes == null) return (r.views ?? 0) >= MIN_VIEWS_WITHOUT_LIKES;
+  return r.likes >= MIN_LIKES && (r.views == null || r.views >= MIN_VIEWS);
+}
+
+/** Größte Reichweite zuerst, pro Creator höchstens zwei Reels. */
+export function rankByReach(refs: ViralReference[], limit: number): ViralReference[] {
+  // Ohne Aufrufzahl grob aus den Likes geschätzt
+  const reach = (r: ViralReference) => r.views ?? (r.likes ?? 0) * 20;
+  const perOwner = new Map<string, number>();
+  return [...refs]
+    .sort((a, b) => reach(b) - reach(a))
+    .filter((r) => {
+      const owner = r.creatorHandle ?? r.url;
+      const n = (perOwner.get(owner) ?? 0) + 1;
+      perOwner.set(owner, n);
+      return n <= 2;
+    })
+    .slice(0, limit);
 }
 
 /** Kennung eines Reels; `/p/X/` und `/reel/X/` sind dasselbe Video. */
@@ -129,14 +152,14 @@ export function reelCode(url: string): string | null {
 export type TrendSearch = { items: number; reels: ViralReference[]; calls: number };
 
 /**
- * Trend-Suche über die offiziellen Apify-Actors (D-061): Hashtags der Nische und, falls hinterlegt,
- * Vorbild-Creator. Bewusst ohne `includeSharesCount` (nur Bezahltarif) und ohne Transkript
+ * Trend-Suche über die offiziellen Apify-Actors (D-061, D-068): Instagrams beliebte Reels zu den Suchbegriffen
+ * der Nische und, falls hinterlegt, die Hits der Vorbild-Creator. Bewusst ohne `includeSharesCount` (nur Bezahltarif) und ohne Transkript
  * (kostet pro Minute extra); den Text liefert unsere eigene Transkription.
  */
 export class ApifyTrendSearch {
   static readonly MAX_CREATORS = 4;
-  static readonly PER_CREATOR = 3;
-  static readonly PER_TAG = 6;
+  static readonly PER_CREATOR = 5;
+  static readonly PER_TAG = 12;
 
   constructor(
     private readonly token: string,
@@ -155,8 +178,8 @@ export class ApifyTrendSearch {
     if (tags.length)
       jobs.push(
         this.run(
-          'apify~instagram-hashtag-scraper',
-          { hashtags: tags, resultsType: 'reels', resultsLimit: ApifyTrendSearch.PER_TAG },
+          'apify~instagram-search-scraper',
+          { search: tags.join(', '), searchType: 'popular', searchLimit: ApifyTrendSearch.PER_TAG },
           tags.length * ApifyTrendSearch.PER_TAG,
         ),
       );
@@ -193,8 +216,7 @@ export class ApifyTrendSearch {
   }
 
   /**
-   * Die Hashtag-Suche liefert oft nur Link, Likes und Text, aber weder Video noch Bild noch Aufrufe.
-   * Diese Angaben holt der Reel-Actor pro Link nach (ein Ergebnis pro Reel, D-063).
+   * Fehlen Video, Bild oder Aufrufe in einem Treffer, holt sie der Reel-Actor pro Link nach (ein Ergebnis pro Reel, D-063).
    */
   async details(refs: ViralReference[]): Promise<{ items: number; reels: ViralReference[] }> {
     const codes = refs.map((r) => reelCode(r.url)).filter((c): c is string => !!c);

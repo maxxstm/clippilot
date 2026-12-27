@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bar: { width: '100%', maxWidth: 440, boxShadow: '0 16px 40px -8px rgba(0, 0, 0, 0.6)' },
-  tabs: { flexDirection: 'row', paddingHorizontal: 6, paddingVertical: 7 },
+  tabs: { flexDirection: 'row', paddingHorizontal: 4, paddingVertical: 7 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52 },
   pill: { width: 52, height: 30, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, lineHeight: 16 },

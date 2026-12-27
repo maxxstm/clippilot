@@ -44,22 +44,34 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
 
   // Geführter Ablauf: Vorbereiten → Drehen
   // Reel in der App ansehen, mit Link zum Profil bzw. Original, danach zurück zur Karte
-  await page.getByTestId('reel-play').first().click();
-  await expect(page.getByTestId('reel-viewer').locator('iframe')).toHaveAttribute('src', /C9abc123\/embed/);
-  await expect(page.getByTestId('reel-viewer').getByText('Auf Instagram öffnen')).toBeVisible();
+  await page.getByTestId('idea-card-1').click();
+  const viewer = page.getByTestId('reel-viewer');
+  await expect(viewer.locator('iframe')).toHaveAttribute('src', /C9abc123\/embed/);
+  await expect(viewer.getByText('Auf Instagram öffnen')).toBeVisible();
+  // Alle vier Zahlen haben ihren Platz, auch wenn die Plattform sie nicht nennt
+  for (const name of ['Aufrufe', 'Likes', 'Kommentare', 'Shares']) await expect(viewer.getByText(name)).toBeVisible();
+  await expect(viewer.getByTestId('kpi-shares')).toContainText('k. A.');
+  await viewer.getByTestId('plan-bookmark').click();
+  await expect(viewer.getByTestId('plan-bookmark')).toContainText('Gemerkt');
   await page.getByTestId('reel-close').click();
-  await expect(page.getByTestId('reel-viewer')).toHaveCount(0);
-  await page
-    .getByTestId('idea-card-1')
-    .getByText(/von 4 Schritten/)
-    .click();
+  await expect(viewer).toHaveCount(0);
+  await page.getByTestId('idea-card-1').click();
+  await page.getByTestId('reel-idea').click();
+  await expect(page.getByTestId('plan-bookmark')).toContainText('Gemerkt');
   await expect(page.getByTestId('step-prepare')).toContainText('Skript');
   await expect(page.getByTestId('step-prepare')).toContainText('Szenen');
   await page.getByTestId('idea-references').click();
   await expect(page.getByTestId('step-prepare').getByRole('button', { name: 'Reel ansehen' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Posten/ })).toBeDisabled();
-  await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
-  await expect(page.getByTestId('create-video')).toContainText('Clips hochladen');
+  // Ein Tipp führt direkt ins Studio, dort stehen Szenen und Skript der Idee
+  await page.getByTestId('create-video').click();
+  await expect(page.getByTestId('add-clips')).toBeVisible();
+  await expect(page.getByText('Film die Szenen deiner Idee')).toBeVisible();
+  await page.getByTestId('open-script').click();
+  await expect(page.getByTestId('script-sheet')).toContainText('Skript');
+  await page.getByRole('button', { name: 'Schließen' }).last().click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByTestId('open-studio')).toContainText('Im Studio weitermachen');
   await expect(page.getByTestId('step-prepare')).toContainText('erledigt');
 
   // Caption steckt im Schritt Posten, erreichbar über Vorbereiten-Rückblick nicht nötig: Idee 1 zurück auf Heute
@@ -70,7 +82,17 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await page.getByLabel('Eigene Idee').fill('Meal Prep für die ganze Woche');
   await page.getByRole('button', { name: 'Idee ausarbeiten' }).click();
   await expect(page.getByTestId('step-prepare')).toContainText('Meal Prep für die ganze Woche');
-  await page.getByRole('button', { name: 'Bin vorbereitet' }).click();
   await page.goBack();
   await expect(page.getByText('Deine eigenen Ideen')).toBeVisible();
+
+  // Die gemerkte Idee steht im Planer und bekommt dort einen Tag
+  await page.getByRole('tab', { name: 'Planer' }).click();
+  await page.getByRole('tab', { name: /^Gemerkt/ }).click();
+  await page.getByTestId('saved-entry').click();
+  await page.getByTestId('plan-save').click();
+  await expect(page.getByText('Noch nichts gemerkt')).toBeVisible();
+  await page.getByRole('tab', { name: 'Kalender' }).click();
+  await page.getByTestId('plan-entry').click();
+  await page.getByRole('button', { name: 'Zur Idee' }).click();
+  await expect(page.getByTestId('step-prepare')).toBeVisible();
 });

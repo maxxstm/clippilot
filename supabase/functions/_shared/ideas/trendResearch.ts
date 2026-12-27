@@ -4,7 +4,7 @@ import {
   ApifyError,
   ApifyTrendSearch,
   isViral,
-  pickViral,
+  rankByReach,
   reelCode,
 } from './apifySource.ts';
 import type { ReferenceInsert } from './pipeline.ts';
@@ -16,6 +16,8 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 /** So viele Trends zeigt die App pro Tag; nur die ersten bekommen ein Video (Speicher: 1 GB im Free Tier). */
 export const TRENDS_PER_DAY = 12;
 export const LOOPS_PER_DAY = 6;
+/** So viele Vorlagen brauchen die Tagesideen mindestens; reicht Neues nicht, dürfen frühere Hits wiederkommen */
+const MIN_TRENDS = 3;
 /** Grenze pro Kalendermonat, knapp unter Apifys 5 $ Gratis-Guthaben */
 export const MONTH_BUDGET_USD = 4.5;
 
@@ -33,6 +35,7 @@ export type TrendRow = {
   view_count: number | null;
   like_count: number | null;
   comment_count: number | null;
+  share_count: number | null;
   duration_seconds: number | null;
   posted_at: string | null;
   transcript: string | null;
@@ -56,19 +59,26 @@ export type ResearchStatus =
 /** Datenzugriff der Trend-Suche (in der Edge Function per service_role umgesetzt). */
 export interface TrendRepository {
   claim(reserveUsd: number): Promise<ClaimResult>;
-  finish(run: { status: 'done' | 'failed'; tags: string[]; items: number; costUsd: number | null }): Promise<void>;
+  finish(run: {
+    status: 'done' | 'failed';
+    tags: string[];
+    items: number;
+    costUsd: number | null;
+    reserveUsd: number;
+  }): Promise<void>;
   /** Lauf ohne Kosten zurückgeben, damit er nach einer Korrektur sofort wiederholbar ist */
   release(reserveUsd: number): Promise<void>;
   save(rows: TrendRow[]): Promise<void>;
+  /** Links, die an früheren Tagen schon gefunden wurden */
+  known(): Promise<Set<string>>;
 }
 
-/** Ein Suchlauf für eine Nische: suchen, auswählen, Medien sichern, gesprochenen Text holen, speichern. */
+/** Ein Suchlauf für eine Nische: suchen, auswählen, Medien sichern, speichern. */
 export async function researchTrends(
   deps: {
     token: string | undefined;
     repo: TrendRepository;
     media?: MediaStore;
-    transcribe?: (videoUrl: string, durationSeconds: number) => Promise<string | null>;
     fetchImpl?: FetchLike;
     log?: (msg: string) => void;
   },
@@ -95,11 +105,16 @@ export async function researchTrends(
       return { status: status === 402 ? 'no_credit' : 'invalid_key', rows: [] };
     }
     // Bei Abbruch oder Zeitüberschreitung kann Apify schon abgerechnet haben: Reservierung bleibt stehen
-    await deps.repo.finish({ status: 'failed', tags, items: 0, costUsd: null });
+    await deps.repo.finish({ status: 'failed', tags, items: 0, costUsd: null, reserveUsd: reserve });
     return { status: 'failed', rows: [] };
   }
 
-  let candidates = pickViral(found.reels, TRENDS_PER_DAY);
+  // Beliebte Reels bleiben es oft wochenlang: Neues zuerst, sonst sähen die Tagesideen jeden Tag gleich aus
+  const known = await deps.repo.known();
+  const ranked = rankByReach(found.reels, Infinity);
+  const fresh = ranked.filter((r) => !known.has(r.url));
+  const repeats = ranked.filter((r) => known.has(r.url)).slice(0, Math.max(0, MIN_TRENDS - fresh.length));
+  let candidates = [...fresh, ...repeats].slice(0, TRENDS_PER_DAY);
   let items = found.items;
   const bare = candidates.filter((r) => !r.videoUrl);
   if (bare.length) {
@@ -114,9 +129,8 @@ export async function researchTrends(
       deps.log?.(`Reel-Details fehlgeschlagen: ${String(err)}`);
     }
   }
-  // Mit echten Aufrufzahlen noch einmal sortieren
-  // und abspielbare Reels nach vorn, damit Kacheln und Ideen Videos bekommen
-  const picked = pickViral(candidates.filter(isViral), TRENDS_PER_DAY).sort(
+  // Mit echten Zahlen noch einmal prüfen und sortieren, abspielbare Reels nach vorn
+  const picked = rankByReach(candidates.filter(isViral), TRENDS_PER_DAY).sort(
     (a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl),
   );
   deps.log?.(
@@ -134,14 +148,6 @@ export async function researchTrends(
             deps.log,
           )
         : null;
-      let transcript = ref.transcript ?? null;
-      if (!transcript && copy?.videoUrl && deps.transcribe) {
-        try {
-          transcript = await deps.transcribe(copy.videoUrl, ref.durationSeconds ?? 60);
-        } catch (err) {
-          deps.log?.(`Transkript fehlgeschlagen: ${String(err)}`);
-        }
-      }
       return {
         user_id: userId,
         brand_id: brandId,
@@ -156,9 +162,10 @@ export async function researchTrends(
         view_count: ref.views ?? null,
         like_count: ref.likes ?? null,
         comment_count: ref.comments ?? null,
+        share_count: ref.shares ?? null,
         duration_seconds: ref.durationSeconds ?? null,
         posted_at: ref.postedAt ?? null,
-        transcript,
+        transcript: ref.transcript ?? null,
         video_url: copy?.videoUrl ?? null,
         thumbnail_url: copy?.thumbnailUrl ?? null,
       };
@@ -170,8 +177,38 @@ export async function researchTrends(
     tags,
     items,
     costUsd: Math.ceil(items * APIFY_USD_PER_ITEM * 10_000) / 10_000,
+    reserveUsd: reserve,
   });
   return { status: rows.length ? 'done' : 'empty', rows };
+}
+
+/**
+ * Gesprochenen Text der eigenen Kopien nachtragen. Läuft erst nach dem Speichern: Die Trends sind dann schon in der App,
+ * auch wenn die Spracherkennung überlastet ist und die Function ihr Zeitlimit erreicht (D-064).
+ */
+export async function addTranscripts(
+  rows: TrendRow[],
+  deps: {
+    transcribe: (videoUrl: string, durationSeconds: number) => Promise<string | null>;
+    save: (url: string, transcript: string) => Promise<void>;
+    log?: (msg: string) => void;
+  },
+): Promise<number> {
+  let added = 0;
+  for (const row of rows) {
+    if (row.transcript || !row.video_url) continue;
+    try {
+      const text = await deps.transcribe(row.video_url, row.duration_seconds ?? 60);
+      if (!text) continue;
+      await deps.save(row.url, text);
+      added++;
+    } catch (err) {
+      // Ist der Dienst gerade überlastet, hilft auch das nächste Video nicht
+      deps.log?.(`Transkript fehlgeschlagen: ${String(err)}`);
+      break;
+    }
+  }
+  return added;
 }
 
 /** Gespeicherter Trend → Vorlage für die Ideen (Medien liegen schon bei uns). */
@@ -185,6 +222,7 @@ export function trendReference(row: TrendRow): ViralReference {
     views: row.view_count,
     likes: row.like_count,
     comments: row.comment_count,
+    shares: row.share_count,
     transcript: row.transcript,
     videoUrl: row.video_url,
     thumbnailUrl: row.thumbnail_url,
@@ -223,7 +261,7 @@ export function attachTrends(userId: string, ideas: IdeaRefs[], trends: TrendRow
           view_count: t.view_count,
           like_count: t.like_count,
           comment_count: t.comment_count,
-          share_count: null,
+          share_count: t.share_count,
           video_url: t.video_url,
           thumbnail_url: t.thumbnail_url,
         },

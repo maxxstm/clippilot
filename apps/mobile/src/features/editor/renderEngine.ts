@@ -19,10 +19,10 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 
-import { clipLength, subtitleAt, totalDuration, wrapLines, type Clip, type Timeline } from './timeline';
+import { drawFrame, OUT_H, OUT_W } from './compose';
+import { stretch } from './stretch';
+import { audioLength, clipLength, sourceOf, totalDuration, type Timeline } from './timeline';
 
-export const OUT_W = 1080;
-export const OUT_H = 1920;
 export const FPS = 30;
 const VIDEO_BITRATE = 4_000_000;
 
@@ -34,7 +34,7 @@ export interface RenderEngine {
 }
 
 export class RenderError extends Error {
-  constructor(public readonly code: 'unsupported' | 'missing_file' | 'no_video' | 'failed') {
+  constructor(public readonly code: 'unsupported' | 'missing_file' | 'no_video' | 'no_audio' | 'failed') {
     super(code);
   }
 }
@@ -65,74 +65,100 @@ export async function canRenderInBrowser(): Promise<boolean> {
 }
 
 /** Dauer einer Datei – prüft gleichzeitig, ob sie lesbar ist. */
-export async function probeDuration(file: File): Promise<number> {
+export async function probeDuration(file: File, kind: 'video' | 'audio' = 'video'): Promise<number> {
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   try {
-    const video = await input.getPrimaryVideoTrack();
-    if (!video) throw new RenderError('no_video');
+    const track = kind === 'video' ? await input.getPrimaryVideoTrack() : await input.getPrimaryAudioTrack();
+    if (!track || !(await track.canDecode())) throw new RenderError(kind === 'video' ? 'no_video' : 'no_audio');
     return await input.computeDuration();
   } finally {
     input.dispose();
   }
 }
 
-function fileFor(files: Map<string, File>, clip: Clip): File {
-  const f = files.get(clip.id);
+function fileFor(files: Map<string, File>, id: string): File {
+  const f = files.get(id);
   if (!f) throw new RenderError('missing_file');
   return f;
 }
 
-/** Mischt die Tonspuren aller Clips in Timeline-Reihenfolge (Web Audio, resampelt automatisch). */
+/** Tonspur eines Abschnitts in Originalgeschwindigkeit, null = Datei ohne (lesbaren) Ton. */
+async function decodeAudio(
+  file: File,
+  start: number,
+  end: number,
+  sampleRate: number,
+  channels: number,
+): Promise<AudioBuffer | null> {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (!track || !(await track.canDecode())) return null;
+    const ctx = new OfflineAudioContext(channels, Math.max(1, Math.ceil((end - start) * sampleRate)), sampleRate);
+    for await (const { buffer, timestamp } of new AudioBufferSink(track).buffers(start, end)) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.start(Math.max(0, timestamp - start), Math.max(0, start - timestamp));
+    }
+    return await ctx.startRendering();
+  } finally {
+    input.dispose();
+  }
+}
+
+/** Tempo ändern, Tonhöhe behalten. */
+function withSpeed(buffer: AudioBuffer, speed: number): AudioBuffer {
+  if (speed === 1) return buffer;
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+  const out = stretch(channels, speed, buffer.sampleRate);
+  const length = Math.max(1, out[0]?.length ?? 1);
+  const next = new AudioBuffer({ length, numberOfChannels: out.length, sampleRate: buffer.sampleRate });
+  out.forEach((data, i) => next.getChannelData(i).set(data));
+  return next;
+}
+
+/** Mischt den Ton: Clips in Reihenfolge, dazu Musik und Sprachaufnahmen (Web Audio, resampelt automatisch). */
 export async function mixAudio(
   t: Timeline,
   files: Map<string, File>,
   sampleRate: number,
   channels: number,
+  clipsOnly = false,
 ): Promise<AudioBuffer> {
   const total = Math.max(totalDuration(t), 0.1);
   const ctx = new OfflineAudioContext(channels, Math.ceil(total * sampleRate), sampleRate);
+  const add = (buffer: AudioBuffer, at: number, len: number, volume: number, fadeOut = 0) => {
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    src.buffer = buffer;
+    gain.gain.setValueAtTime(volume, at);
+    if (fadeOut) {
+      gain.gain.setValueAtTime(volume, at + len - fadeOut);
+      gain.gain.linearRampToValueAtTime(0, at + len);
+    }
+    src.connect(gain).connect(ctx.destination);
+    src.start(at);
+    src.stop(at + len);
+  };
   let offset = 0;
   for (const clip of t.clips) {
     const len = clipLength(clip);
-    const input = new Input({ source: new BlobSource(fileFor(files, clip)), formats: ALL_FORMATS });
-    try {
-      const track = await input.getPrimaryAudioTrack();
-      if (track && (await track.canDecode())) {
-        const sink = new AudioBufferSink(track);
-        for await (const { buffer, timestamp } of sink.buffers(clip.start, clip.end)) {
-          const src = ctx.createBufferSource();
-          src.buffer = buffer;
-          src.connect(ctx.destination);
-          const skip = Math.max(0, clip.start - timestamp);
-          const when = offset + Math.max(0, timestamp - clip.start);
-          src.start(when, skip);
-          src.stop(offset + len);
-        }
-      }
-    } finally {
-      input.dispose();
+    if (clip.volume > 0) {
+      const buffer = await decodeAudio(fileFor(files, sourceOf(clip)), clip.start, clip.end, sampleRate, channels);
+      if (buffer) add(withSpeed(buffer, clip.speed), offset, len, clip.volume);
     }
     offset += len;
   }
+  if (!clipsOnly)
+    for (const a of t.audio) {
+      const len = audioLength(t, a);
+      if (len <= 0 || a.volume === 0) continue;
+      const buffer = await decodeAudio(fileFor(files, a.id), 0, len, sampleRate, channels);
+      // Musik klingt am Ende aus, statt hart abzubrechen
+      if (buffer) add(buffer, a.at, len, a.volume, a.kind === 'music' ? Math.min(1, len / 2) : 0);
+    }
   return ctx.startRendering();
-}
-
-function drawSubtitle(ctx: CanvasRenderingContext2D, text: string) {
-  const size = 76;
-  ctx.font = `800 ${size}px Inter, "Helvetica Neue", Arial, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const lines = wrapLines(text, OUT_W - 160, (s) => ctx.measureText(s).width);
-  const lineH = size * 1.2;
-  const y0 = OUT_H * 0.7 - ((lines.length - 1) * lineH) / 2;
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 14;
-  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-  ctx.fillStyle = '#FFFFFF';
-  lines.forEach((line, i) => {
-    ctx.strokeText(line, OUT_W / 2, y0 + i * lineH);
-    ctx.fillText(line, OUT_W / 2, y0 + i * lineH);
-  });
 }
 
 export class BrowserRenderEngine implements RenderEngine {
@@ -140,7 +166,10 @@ export class BrowserRenderEngine implements RenderEngine {
 
   async render(t: Timeline, files: Map<string, File>, onProgress: (p: RenderProgress) => void): Promise<Blob> {
     if (!(await canRenderInBrowser())) throw new RenderError('unsupported');
-    for (const c of t.clips) fileFor(files, c);
+    for (const c of t.clips) fileFor(files, sourceOf(c));
+    for (const a of t.audio) fileFor(files, a.id);
+    // Schriften müssen geladen sein, bevor Text ins Bild kommt
+    await document.fonts.ready;
 
     onProgress({ phase: 'audio', ratio: 0 });
     const audio = await mixAudio(t, files, 48000, 2);
@@ -167,20 +196,21 @@ export class BrowserRenderEngine implements RenderEngine {
     );
     let frame = 0;
     for (const clip of t.clips) {
-      const input = new Input({ source: new BlobSource(fileFor(files, clip)), formats: ALL_FORMATS });
+      const input = new Input({ source: new BlobSource(fileFor(files, sourceOf(clip))), formats: ALL_FORMATS });
       try {
         const track = await input.getPrimaryVideoTrack();
         if (!track) throw new RenderError('no_video');
-        const sink = new CanvasSink(track, { width: OUT_W, height: OUT_H, fit: 'cover', poolSize: 2 });
+        const sink = new CanvasSink(track, { poolSize: 2 });
         const count = Math.round(clipLength(clip) * FPS);
-        const stamps = Array.from({ length: count }, (_, i) => clip.start + i / FPS);
+        const stamps = Array.from({ length: count }, (_, i) => clip.start + (i / FPS) * clip.speed);
         for await (const wrapped of sink.canvasesAtTimestamps(stamps)) {
-          ctx.fillStyle = '#000';
-          ctx.fillRect(0, 0, OUT_W, OUT_H);
-          if (wrapped) ctx.drawImage(wrapped.canvas, 0, 0, OUT_W, OUT_H);
           const time = frame / FPS;
-          const sub = t.subtitlesEnabled ? subtitleAt(t.subtitles, time) : undefined;
-          if (sub) drawSubtitle(ctx, sub.text);
+          const image = wrapped && {
+            image: wrapped.canvas,
+            width: wrapped.canvas.width,
+            height: wrapped.canvas.height,
+          };
+          drawFrame(ctx, image, clip, t, time);
           await videoSource.add(time, 1 / FPS);
           frame++;
           if (frame % 15 === 0) onProgress({ phase: 'video', ratio: frame / totalFrames });
@@ -199,6 +229,52 @@ export class BrowserRenderEngine implements RenderEngine {
 
 /** Mono-16-kHz-Spur des Schnitts für die automatische Untertitelung. */
 export async function speechTrack(t: Timeline, files: Map<string, File>): Promise<Float32Array> {
-  const buf = await mixAudio(t, files, 16000, 1);
+  const buf = await mixAudio(t, files, 16000, 1, true);
   return buf.getChannelData(0);
+}
+
+/** Kleine Standbilder einer Quelle für die Zeitleiste, etwa eins pro Sekunde. */
+export async function thumbnails(file: File, duration: number, max = 40): Promise<{ every: number; urls: string[] }> {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track) return { every: 1, urls: [] };
+    const every = Math.max(1, duration / max);
+    const stamps = Array.from({ length: Math.max(1, Math.ceil(duration / every)) }, (_, i) => i * every);
+    const sink = new CanvasSink(track, { width: 72, height: 96, fit: 'cover', poolSize: 1 });
+    const urls: string[] = [];
+    for await (const shot of sink.canvasesAtTimestamps(stamps)) {
+      if (shot) urls.push(await jpeg(shot.canvas));
+      else urls.push(urls.at(-1) ?? '');
+    }
+    return { every, urls };
+  } finally {
+    input.dispose();
+  }
+}
+
+/** Titelbild fürs Studio: das erste Bild des Schnitts, klein genug für die Datenbank. */
+export async function coverImage(t: Timeline, files: Map<string, File>): Promise<string | undefined> {
+  const clip = t.clips[0];
+  const file = clip && files.get(sourceOf(clip));
+  if (!clip || !file) return undefined;
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    const at = Math.min(clip.end, clip.start + 0.2);
+    const shot = track && (await new CanvasSink(track, { width: 180, height: 320, fit: 'cover' }).getCanvas(at));
+    return shot ? await jpeg(shot.canvas) : undefined;
+  } finally {
+    input.dispose();
+  }
+}
+
+async function jpeg(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<string> {
+  if ('toDataURL' in canvas) return canvas.toDataURL('image/jpeg', 0.6);
+  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.6 });
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsDataURL(blob);
+  });
 }

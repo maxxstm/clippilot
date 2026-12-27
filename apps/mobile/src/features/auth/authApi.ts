@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 
 import { webAppUrl } from '@/lib/basePath';
+import { removeDevice } from '@/features/reminders/device';
 import { requireSupabase } from '@/lib/supabase';
 
 export const emailSchema = z.email();
@@ -49,5 +50,7 @@ export async function exchangeCode(code: string): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  // Auf einem abgemeldeten Gerät sollen keine Erinnerungen mehr ankommen
+  await removeDevice().catch(() => {});
   await requireSupabase().auth.signOut();
 }

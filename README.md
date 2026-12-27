@@ -3,7 +3,7 @@
 Mobile App (iOS, Android, PWA) für Creator: täglich 3 Video-Ideen für die eigene Zielgruppe, automatischer Schnitt,
 Posting auf mehreren Plattformen, Tracking und eine API für Hermes-Agents. Details: [CLAUDE.md](CLAUDE.md).
 
-**Stand:** Phase 2 – tägliche Ideen (KI oder Demo), Beispiel-Links, Ideen-Screen; dazu Login, Onboarding, Profil, RLS, PWA, CI/CD.
+**Stand:** Phase 2 – tägliche Ideen (KI, sonst Beispiel-Ideen), Beispiel-Links, Ideen-Screen; dazu Login, Onboarding, Profil, RLS, PWA, CI/CD.
 
 ## Setup in 5 Schritten
 

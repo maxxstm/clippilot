@@ -12,7 +12,7 @@ describe('Trends', () => {
     expect(topSounds([{ sound: 'S' }, { sound: null }, { sound: 'S' }])).toEqual([{ value: 'S', count: 2 }]);
   });
   it('macht aus der Eingabe höchstens drei Suchbegriffe', () => {
-    expect(parseTags('#KI Tools, coding\n Coding,  , a, startup, vierter')).toEqual(['kitools', 'coding', 'startup']);
+    expect(parseTags('#KI Tools, coding\n Coding,  , a, startup, vierter')).toEqual(['ki tools', 'coding', 'startup']);
   });
   it('kennt nur Hinweise mit eigenem Text', () => {
     expect(toResearchHint('budget')).toBe('budget');

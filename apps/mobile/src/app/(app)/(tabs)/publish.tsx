@@ -15,7 +15,7 @@ import { platformIcon } from '@/features/platformIcons';
 import { usePosts, useSyncPosts } from '@/features/publish/api';
 import { lightFor } from '@/theme/colors';
 
-const TONES = { draft: 'info', scheduled: 'info', published: 'success', failed: 'danger' } as const;
+const TONES = { draft: 'info', planned: 'primary', scheduled: 'info', published: 'success', failed: 'danger' } as const;
 type PostStatus = keyof typeof TONES;
 
 export default function PublishScreen() {
@@ -23,6 +23,10 @@ export default function PublishScreen() {
   const projects = useProjects();
   const posts = usePosts();
   useSyncPosts(posts.data);
+  const planned = (posts.data ?? [])
+    .filter((p) => p.status === 'planned')
+    .sort((a, b) => (a.scheduled_at ?? '').localeCompare(b.scheduled_at ?? ''));
+  const log = (posts.data ?? []).filter((p) => p.status !== 'planned').slice(0, 50);
   const ready = (projects.data ?? []).filter((p) => p.output_path);
 
   return (
@@ -63,9 +67,16 @@ export default function PublishScreen() {
               }
             />
           )}
-          {posts.data.length ? (
+          {planned.length ? (
+            <List title={t('publish.planned')}>
+              {planned.map((post) => (
+                <PostRow key={post.id} post={post} />
+              ))}
+            </List>
+          ) : null}
+          {log.length ? (
             <List title={t('publish.log')}>
-              {posts.data.map((post) => (
+              {log.map((post) => (
                 <PostRow key={post.id} post={post} />
               ))}
             </List>
@@ -86,7 +97,9 @@ function PostRow({ post }: { post: Post }) {
     (post.projects as { title?: string } | null)?.title ||
     post.caption?.split('\n')[0]?.slice(0, 60) ||
     t('editor.untitled');
-  const when = new Date(post.published_at ?? post.created_at).toLocaleString(i18n.language, {
+  const when = new Date(
+    (status === 'planned' ? post.scheduled_at : post.published_at) ?? post.created_at,
+  ).toLocaleString(i18n.language, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',

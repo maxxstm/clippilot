@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { de } from '@/i18n/de';
 
-import { CONNECT_ERRORS, connectSteps, GUIDES, isConnectTarget, parseMetaLoginUrl, toConnectError } from './steps';
+import { CONNECT_ERRORS, connectSteps, GUIDES, isConnectTarget, toConnectError, tokenMistake } from './steps';
 
 const none = () => false;
 const only =
@@ -21,9 +21,8 @@ describe('connectSteps', () => {
       'accountType',
       'metaAccount',
       'metaApp',
-      'metaLogin',
-      'metaKeys',
-      'login',
+      'metaToken',
+      'instagramToken',
     ]);
     expect(connectSteps('tiktok', true, none)).toEqual(['tiktokApp', 'tiktokProducts', 'tiktokKeys', 'login']);
     expect(connectSteps('youtube', true, none)).toEqual(['googleProject', 'googleKeys', 'googleApi', 'login']);
@@ -32,9 +31,9 @@ describe('connectSteps', () => {
   it('überspringt die Einrichtung nur, wenn alle Schlüssel da sind', () => {
     expect(connectSteps('tiktok', true, only('tiktok_client_key', 'tiktok_client_secret'))).toEqual(['login']);
     expect(connectSteps('youtube', true, only('google_client_id'))).toHaveLength(4);
-    // Ohne Konfiguration (Einrichtung von vor D-057) geht es noch einmal durch die Anleitung
+    // Anmeldung per Klick braucht alle drei Angaben, sonst bleibt es beim Schlüssel aus dem Dashboard
     const old = ['instagram_app_id', 'instagram_app_secret'];
-    expect(connectSteps('instagram', true, only(...old))).toHaveLength(6);
+    expect(connectSteps('instagram', true, only(...old))).toContain('instagramToken');
     expect(connectSteps('instagram', true, only(...old, 'instagram_config_id'))).toEqual(['accountType', 'login']);
   });
 
@@ -45,25 +44,14 @@ describe('connectSteps', () => {
   });
 });
 
-describe('parseMetaLoginUrl', () => {
-  const redirect = 'https://x.supabase.co/functions/v1/social-connect';
-  const query = `client_id=123456789&redirect_uri=${encodeURIComponent(redirect)}&response_type=code&config_id=987654321`;
-
-  it('liest App-ID, Konfiguration und Adresse aus dem kopierten Link', () => {
-    const expected = { appId: '123456789', configId: '987654321', redirectUri: redirect };
-    expect(parseMetaLoginUrl(` https://www.facebook.com/v26.0/dialog/oauth?${query}\n`)).toEqual(expected);
-    expect(parseMetaLoginUrl(`https://www.facebook.com/dialog/oauth?${query}`)).toEqual(expected);
-  });
-
-  it('lehnt alles andere ab', () => {
-    for (const bad of [
-      '',
-      '123456789',
-      redirect,
-      `https://facebook.com.boese.example/dialog/oauth?${query}`,
-      'https://www.facebook.com/dialog/oauth?client_id=123456789',
-    ])
-      expect(parseMetaLoginUrl(bad), bad).toBeNull();
+describe('tokenMistake', () => {
+  it('erkennt, was statt des Schlüssels eingefügt wurde', () => {
+    expect(tokenMistake('https://developers.facebook.com/apps/')).toBe('url');
+    expect(tokenMistake('1234567890123456')).toBe('appId');
+    expect(tokenMistake('0123456789abcdef0123456789ABCDEF')).toBe('secret');
+    expect(tokenMistake('EAAabc')).toBe('short');
+    expect(tokenMistake(`EAA${'x'.repeat(150)}`)).toBeNull();
+    expect(tokenMistake(`IGAA${'x'.repeat(150)}`)).toBeNull();
   });
 });
 

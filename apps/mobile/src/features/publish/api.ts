@@ -18,11 +18,11 @@ export function usePosts() {
       const { data, error } = await requireSupabase()
         .from('posts')
         .select(
-          'id, platform, status, method, caption, permalink, published_at, created_at, error, project_id, projects(title)',
+          'id, platform, status, method, caption, permalink, published_at, scheduled_at, created_at, error, project_id, projects(title)',
         )
         .eq('brand_id', brandId as string)
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(200);
       if (error) throw error;
       return data ?? [];
     },
@@ -93,6 +93,32 @@ export async function publishToPlatform(p: {
     r = await checkPost(postId).catch((): PublishResponse => ({ status: 'processing' }));
   }
   return { status: 'timeout' };
+}
+
+/** Beitrag für später vormerken; der Server postet ihn zur gewählten Zeit (D-065). */
+export function usePlanPosts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: { projectId: string; platforms: PostPlatform[]; caption: string; at: Date }) => {
+      for (const platform of p.platforms)
+        await invokeFunction('publish-post', {
+          action: 'plan',
+          projectId: p.projectId,
+          platform,
+          caption: p.caption,
+          at: p.at.toISOString(),
+        });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['posts'] }),
+  });
+}
+
+export function useCancelPost() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (postId: string) => invokeFunction('publish-post', { action: 'cancel', postId }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['posts'] }),
+  });
 }
 
 /** Hält laufende Posts und Entwürfe im Plattform-Posteingang aktuell, auch wenn der Posten-Bildschirm geschlossen ist. */

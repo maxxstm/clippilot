@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Glass } from '@/components/Glass';
 import { Icon } from '@/components/Icon';
+import { platformIcon } from '@/features/platformIcons';
 import { touch } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { KpiRow } from './KpiRow';
+import { KpiTiles } from './KpiRow';
 import { openReference } from './openReference';
-import { embedUrl, kpis, profileUrl, type SourceRef } from './reel';
+import { embedUrl, profileUrl, type SourceRef } from './reel';
 import { ReelPlayer } from './ReelPlayer';
 
 /** Lässt sich das Reel hier ansehen? Nativ fehlt der Player noch (siehe ReelPlayer.tsx). */
@@ -47,7 +48,16 @@ export function CreatorLink({ reel }: { reel: SourceRef }) {
 }
 
 /** Reel im Vollbild, ohne die App zu verlassen; Profil und Original bleiben einen Tipp entfernt (D-063). */
-export function ReelViewer({ reel, onClose }: { reel: SourceRef; onClose: () => void }) {
+export function ReelViewer({
+  reel,
+  onClose,
+  children,
+}: {
+  reel: SourceRef;
+  onClose: () => void;
+  /** Hauptaktion und Weiteres, z. B. „Zur Idee“ */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
@@ -78,47 +88,36 @@ export function ReelViewer({ reel, onClose }: { reel: SourceRef; onClose: () => 
           <ReelPlayer reel={reel} />
         </View>
         <View style={styles.bottom}>
-          <KpiRow items={kpis(reel)} />
+          <KpiTiles reel={reel} />
           {reel.title ? (
-            <AppText variant="muted" numberOfLines={2}>
+            <AppText variant="muted" numberOfLines={children ? 1 : 2}>
               {reel.title}
             </AppText>
           ) : null}
           <Button
-            variant="ghost"
-            size="sm"
+            testID="reel-open"
+            variant="secondary"
+            icon={platformIcon(reel.platform)}
             external
             label={t('ideas.openOn', { platform })}
             onPress={() => openReference(reel.url, reel.platform)}
           />
+          {children}
         </View>
       </View>
     </Modal>
   );
 }
 
-/** Abspielknopf auf der Ideen-Karte. */
-export function ReelPlayButton({ reel, style }: { reel: SourceRef; style?: StyleProp<ViewStyle> }) {
+/** Hinweis auf der Ideen-Karte, dass ein Tipp zuerst das Reel zeigt. */
+export function ReelHint() {
   const { t } = useTranslation();
   const { radius } = useTheme();
-  const [open, setOpen] = useState(false);
-  if (!canPlay(reel)) return null;
   return (
-    <>
-      <Pressable
-        testID="reel-play"
-        accessibilityRole="button"
-        accessibilityLabel={t('ideas.watchReel')}
-        onPress={() => setOpen(true)}
-        style={style}
-      >
-        <Glass onImage style={[styles.play, { borderRadius: radius.pill }]}>
-          <Icon name="play" size={20} />
-          <AppText variant="label">{t('ideas.watchReel')}</AppText>
-        </Glass>
-      </Pressable>
-      {open ? <ReelViewer reel={reel} onClose={() => setOpen(false)} /> : null}
-    </>
+    <Glass onImage style={[styles.play, { borderRadius: radius.pill }]}>
+      <Icon name="play" size={20} />
+      <AppText variant="label">{t('ideas.watchReel')}</AppText>
+    </Glass>
   );
 }
 
@@ -130,6 +129,14 @@ const styles = StyleSheet.create({
   creator: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch, flexShrink: 1 },
   round: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   stage: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', overflow: 'hidden', backgroundColor: '#000' },
-  bottom: { gap: 8, paddingHorizontal: 8, width: '100%', maxWidth: 520, alignSelf: 'center' },
-  play: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch, paddingLeft: 14, paddingRight: 18 },
+  bottom: { gap: 10, paddingHorizontal: 8, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  play: {
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: touch,
+    paddingLeft: 14,
+    paddingRight: 18,
+  },
 });

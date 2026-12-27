@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { Notice } from '@/components/Notice';
+import { ProgressBar } from '@/components/Progress';
+import { Screen } from '@/components/Screen';
+import { VideoPreview } from '@/components/VideoPreview';
+import { useAuth } from '@/features/auth/AuthProvider';
+
+import { renderAndUpload, type RenderStep } from '../api';
+import { RenderError } from '../renderEngine';
+import type { Timeline } from '../timeline';
+
+/** Erstellt das fertige Video und führt weiter zum Posten. */
+export function ExportView({
+  projectId,
+  title,
+  caption,
+  timeline,
+  files,
+  previousPath,
+  onDone,
+  onBack,
+  onPost,
+}: {
+  projectId: string;
+  title: string;
+  caption: string;
+  timeline: Timeline;
+  files: Map<string, File>;
+  previousPath: string | null;
+  onDone: (path: string) => void;
+  onBack: () => void;
+  onPost: () => void;
+}) {
+  const { t } = useTranslation();
+  const { session } = useAuth();
+  const [step, setStep] = useState<RenderStep>({ phase: 'audio', ratio: 0 });
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current || !session) return;
+    started.current = true;
+    // Bildschirm anlassen: Im Hintergrund bremst der Browser das Erstellen aus
+    const lock = navigator.wakeLock?.request('screen').catch(() => null);
+    renderAndUpload({ userId: session.user.id, projectId, title, caption, timeline, files, previousPath }, setStep)
+      .then(({ path, blob }) => {
+        setUrl(URL.createObjectURL(blob));
+        onDone(path);
+      })
+      .catch((err: unknown) => {
+        const code = err instanceof RenderError ? err.code : null;
+        const key =
+          code === 'unsupported' ? 'renderUnsupported' : code === 'failed' ? 'tooBig' : ('renderFailed' as const);
+        setError(t(`editor.${key}`));
+      })
+      .finally(() => void lock?.then((l) => l?.release()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- startet genau einmal
+  }, [session]);
+
+  const text = t('editor.rendering', {
+    phase: t(`editor.renderPhase.${step.phase}`),
+    pct: Math.round(step.ratio * 100),
+  });
+  return (
+    <Screen
+      kind="full"
+      footer={
+        url ? (
+          <>
+            <Button testID="to-publish" icon="paper-plane-outline" label={t('editor.toPublish')} onPress={onPost} />
+            <Button variant="ghost" label={t('editor.backToCut')} onPress={onBack} testID="back-to-cut" />
+          </>
+        ) : error ? (
+          <Button label={t('editor.backToCut')} onPress={onBack} />
+        ) : undefined
+      }
+    >
+      {url ? (
+        <View style={styles.done}>
+          <View style={styles.text}>
+            <AppText variant="title" center>
+              {t('editor.renderDone')}
+            </AppText>
+          </View>
+          <VideoPreview src={url} label={t('editor.preview')} />
+        </View>
+      ) : error ? (
+        <Notice tone="danger" text={error} />
+      ) : (
+        <View style={styles.busy} testID="exporting">
+          <AppText variant="title" center>
+            {t('editor.exporting')}
+          </AppText>
+          <ProgressBar value={step.ratio} label={text} />
+          <AppText variant="muted" center>
+            {text}
+          </AppText>
+          <AppText variant="caption" center>
+            {t('editor.keepOpen')}
+          </AppText>
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  done: { gap: 24 },
+  text: { gap: 6 },
+  busy: { flex: 1, justifyContent: 'center', gap: 20 },
+});

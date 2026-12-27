@@ -16,7 +16,27 @@ export type IgConfig = { appId: string; appSecret: string; configId: string; red
 
 export type ContainerStatus = 'EXPIRED' | 'ERROR' | 'FINISHED' | 'IN_PROGRESS' | 'PUBLISHED';
 
+/**
+ * Metas Dashboard erzeugt je nach App-Art zwei Sorten Token für dieselbe Aufgabe: neue Apps über Facebooks Graph-API,
+ * ältere über graph.instagram.com. Beide kennen dieselben Endpunkte zum Posten.
+ */
+export type IgHost = 'facebook' | 'instagram';
+export const IG_PROVIDERS = { facebook: 'instagram_unified', instagram: 'instagram_token' } as const;
+export const igHost = (provider: string): IgHost | null =>
+  (Object.keys(IG_PROVIDERS) as IgHost[]).find((h) => IG_PROVIDERS[h] === provider) ?? null;
+/** Token von graph.instagram.com gelten 60 Tage und lassen sich verlängern. */
+const IG_TOKEN_DAYS = 60;
+const DAY_MS = 86_400_000;
+
 type MetaError = { message?: string; error_user_msg?: string; code?: number };
+type TokenInfo = {
+  scopes?: string[];
+  expires_at?: number;
+  granular_scopes?: { scope: string; target_ids?: string[] }[];
+};
+/** Konto-ID, für die das Posten freigegeben wurde. */
+const publishTarget = (info: TokenInfo) =>
+  info.granular_scopes?.find((g) => g.scope === PUBLISH_SCOPE)?.target_ids?.[0];
 type IgAccount = { id: string; username?: string };
 
 async function igJson<T>(res: Response, what: string): Promise<T> {
@@ -25,17 +45,23 @@ async function igJson<T>(res: Response, what: string): Promise<T> {
     const msg = `Instagram ${what}: ${body.error?.error_user_msg || body.error?.message || `HTTP ${res.status}`}`;
     // 190: Token ungültig, z. B. App aus dem Portfolio entfernt oder Konto verschoben
     if (body.error?.code === 190) throw new ConnectError('expired', msg);
+    // 10 und 200 bis 299: Erlaubnis fehlt
+    const code = body.error?.code ?? 0;
+    if (code === 10 || (code >= 200 && code < 300)) throw new ConnectError('missing_permission', msg);
     throw new ConnectError('failed', msg);
   }
   return body;
 }
 
 export class InstagramClient {
-  private readonly graph = `https://graph.facebook.com/${VERSION}`;
+  private readonly graph: string;
   constructor(
     private readonly cfg: IgConfig,
     private readonly fetchImpl: FetchLike = fetch,
-  ) {}
+    host: IgHost = 'facebook',
+  ) {
+    this.graph = `https://graph.${host}.com/${VERSION}`;
+  }
 
   authorizeUrl(state: string): string {
     const p = new URLSearchParams({
@@ -84,16 +110,13 @@ export class InstagramClient {
       },
       'Token',
     );
-    const { data: info } = await this.get<{
-      data: { scopes?: string[]; expires_at?: number; granular_scopes?: { scope: string; target_ids?: string[] }[] };
-    }>(
+    const { data: info } = await this.get<{ data: TokenInfo }>(
       '/debug_token',
       { input_token: token.access_token, access_token: `${this.cfg.appId}|${this.cfg.appSecret}` },
       'Berechtigungen',
     );
     if (info.scopes && !info.scopes.includes(PUBLISH_SCOPE)) throw new ConnectError('missing_permission');
-    const granted = info.granular_scopes?.find((g) => g.scope === PUBLISH_SCOPE)?.target_ids ?? [];
-    const account = await this.account(token.access_token, granted[0]);
+    const account = await this.account(token.access_token, publishTarget(info));
     return {
       accessToken: token.access_token,
       // 0 = läuft nicht ab (Standard der Konfiguration)
@@ -110,6 +133,69 @@ export class InstagramClient {
     if (data?.[0]) return data[0];
     if (!fallbackId) throw new ConnectError('no_instagram');
     return this.get<IgAccount>(`/${encodeURIComponent(fallbackId)}`, fields, 'Konto');
+  }
+
+  /** Konto zu einem Token aus dem Meta-Dashboard; prüft mit einem echten Aufruf, ob es posten darf. */
+  private async tokenAccount(token: string, host: IgHost): Promise<IgAccount> {
+    const account =
+      host === 'facebook'
+        ? await this.debug(token).then((info) => this.account(token, publishTarget(info)))
+        : await this.get<{ user_id: string; username?: string }>(
+            '/me',
+            { fields: 'user_id,username', access_token: token },
+            'Konto',
+          ).then((r) => ({ id: String(r.user_id), username: r.username }));
+    await this.get(`/${encodeURIComponent(account.id)}/content_publishing_limit`, { access_token: token }, 'Erlaubnis');
+    return account;
+  }
+
+  /** Eigenes Konto mit einem Token aus „Generate access tokens“ verbinden, ganz ohne Weiterleitung (D-067). */
+  static async connectToken(token: string, fetchImpl: FetchLike = fetch) {
+    const order: IgHost[] = token.startsWith('IG') ? ['instagram', 'facebook'] : ['facebook', 'instagram'];
+    let failure: unknown;
+    for (const host of order) {
+      const client = new InstagramClient({ appId: '', appSecret: '', configId: '', redirectUri: '' }, fetchImpl, host);
+      try {
+        const account = await client.tokenAccount(token, host);
+        return {
+          provider: IG_PROVIDERS[host],
+          userId: account.id,
+          username: account.username || 'Instagram',
+          expiresAt: host === 'instagram' ? new Date(Date.now() + IG_TOKEN_DAYS * DAY_MS) : await client.expiry(token),
+        };
+      } catch (err) {
+        // Die passende Schnittstelle nennt den genauen Grund, die andere kennt das Token gar nicht
+        const specific = err instanceof ConnectError && err.code !== 'expired' && err.code !== 'failed';
+        if (specific) throw err;
+        failure ??= err;
+      }
+    }
+    if (failure instanceof ConnectError && failure.code === 'expired')
+      throw new ConnectError('invalid_key', failure.message);
+    throw failure;
+  }
+
+  /** Angaben zum Token (Ablauf, Berechtigungen), soweit Meta sie ihm selbst verrät. */
+  private async debug(token: string): Promise<TokenInfo> {
+    return this.get<{ data: TokenInfo }>('/debug_token', { input_token: token, access_token: token }, 'Token')
+      .then((r) => r.data)
+      .catch(() => ({}));
+  }
+
+  private async expiry(token: string): Promise<Date | null> {
+    const { expires_at } = await this.debug(token);
+    // 0 oder keine Angabe: läuft nicht ab
+    return expires_at ? new Date(expires_at * 1000) : null;
+  }
+
+  /** Verlängert ein Token von graph.instagram.com um weitere 60 Tage (frühestens 24 Stunden nach dem Erstellen). */
+  static async refreshToken(token: string, fetchImpl: FetchLike = fetch) {
+    const q = new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token });
+    const r = await igJson<{ access_token: string; expires_in: number }>(
+      await fetchImpl(`https://graph.instagram.com/refresh_access_token?${q}`),
+      'Verlängern',
+    );
+    return { accessToken: r.access_token, expiresIn: r.expires_in };
   }
 
   async createReelContainer(igUserId: string, token: string, videoUrl: string, caption: string) {

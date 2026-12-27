@@ -13,6 +13,7 @@ import { signOut } from '@/features/auth/authApi';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
+import { useDevice, useReminderSettings } from '@/features/reminders/api';
 import { useSocialAccounts } from '@/features/settings/api';
 import { lightFor } from '@/theme/colors';
 
@@ -25,6 +26,8 @@ export default function SettingsScreen() {
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
   const social = useSocialAccounts();
+  const device = useDevice();
+  const reminders = useReminderSettings();
 
   const go = (href: Href) => () => router.push(href);
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
@@ -48,6 +51,16 @@ export default function SettingsScreen() {
           onPress={go('/connections')}
           testID="menu-connections"
         />
+        {reminders.isSuccess ? (
+          <ListRow
+            icon="notifications-outline"
+            iconTone={device.data === 'on' ? 'success' : 'accent'}
+            title={t('reminders.title')}
+            subtitle={t(device.data === 'on' ? 'reminders.on' : 'reminders.off')}
+            onPress={go('/reminders' as Href)}
+            testID="menu-reminders"
+          />
+        ) : null}
       </List>
 
       {brand ? (
@@ -60,16 +73,14 @@ export default function SettingsScreen() {
             onPress={go('/profile')}
             testID="menu-edit"
           />
-          {brand.is_demo ? null : (
-            <ListRow
-              icon="trending-up-outline"
-              title={t('trends.title')}
-              subtitle={t('trends.teaser')}
-              lines={1}
-              onPress={go('/trends' as Href)}
-              testID="menu-trends"
-            />
-          )}
+          <ListRow
+            icon="trending-up-outline"
+            title={t('trends.title')}
+            subtitle={t('trends.teaser')}
+            lines={1}
+            onPress={go('/trends' as Href)}
+            testID="menu-trends"
+          />
           <ListRow
             icon="flame-outline"
             title={t('menu.reels')}

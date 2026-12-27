@@ -10,15 +10,36 @@ export type ConnectTarget = (typeof CONNECT_TARGETS)[number];
 
 /** Werte, die Anbieter im Formular verlangen und die man nur kopieren muss. */
 export type CopyKey = 'redirect' | 'site' | 'terms' | 'privacy';
-export type GuideItem = { link?: keyof typeof LINKS; copy?: readonly CopyKey[]; appIcon?: true };
+export type GuideItem = {
+  link?: keyof typeof LINKS;
+  copy?: readonly CopyKey[];
+  appIcon?: true;
+  /** So heißt der Knopf auf der fremden Seite; wird nachgezeichnet, damit man ihn sofort wiederfindet */
+  look?: string;
+};
 
 /** Reine Anleitungen: jede Anweisung hat optional einen Direktlink oder Werte zum Kopieren. */
 export const GUIDES = {
-  metaAccount: [{ link: 'metaHome' }, {}],
-  metaApp: [{ link: 'metaCreate' }, {}, {}, {}],
-  metaLogin: [{ link: 'metaApps' }, {}, { copy: ['redirect'] }, {}, {}],
-  tiktokApp: [{ link: 'tiktokSignup' }, { link: 'tiktokApps' }, {}],
-  tiktokProducts: [{ copy: ['site', 'terms', 'privacy'], appIcon: true }, { copy: ['redirect'] }, {}, {}],
+  metaAccount: [{ link: 'metaHome' }, { look: 'Get Started' }],
+  metaApp: [
+    { link: 'metaCreate' },
+    { look: 'Manage messaging & content on Instagram' },
+    { look: 'Create a business portfolio' },
+    { look: 'Go to dashboard' },
+  ],
+  metaToken: [
+    { link: 'metaApps', look: 'Customize' },
+    { look: 'Add account' },
+    { link: 'instagramInvites', look: 'Accept' },
+    { look: 'Generate token' },
+  ],
+  tiktokApp: [{ link: 'tiktokSignup' }, { link: 'tiktokApps', look: 'Connect an app' }, { look: 'Create Sandbox' }],
+  tiktokProducts: [
+    { copy: ['site', 'terms', 'privacy'], appIcon: true },
+    { copy: ['redirect'], look: 'Login Kit' },
+    { look: 'Content Posting API' },
+    { look: 'Add account' },
+  ],
   googleProject: [{ copy: ['redirect'] }, { link: 'googleProject' }, {}],
   googleApi: [{ link: 'googleApi' }, {}],
 } as const satisfies Record<string, readonly GuideItem[]>;
@@ -26,12 +47,6 @@ export type GuideStepName = keyof typeof GUIDES;
 
 /** Schritte, in denen Schlüssel eingefügt und sofort beim Anbieter geprüft werden. */
 export const KEY_STEPS = {
-  metaKeys: {
-    service: 'instagram',
-    id: 'instagram_app_id',
-    secret: 'instagram_app_secret',
-    config: 'instagram_config_id',
-  },
   tiktokKeys: { service: 'tiktok', id: 'tiktok_client_key', secret: 'tiktok_client_secret' },
   googleKeys: { service: 'youtube', id: 'google_client_id', secret: 'google_client_secret' },
 } as const;
@@ -41,11 +56,13 @@ export const SERVICE_STEPS = {
   geminiKey: { service: 'gemini', secret: 'gemini_api_key' },
   apifyKey: { service: 'apify', secret: 'apify_token' },
 } as const;
-export type ConnectStep = GuideStepName | KeyStepName | 'accountType' | ServiceStep | 'login';
+export type ConnectStep = GuideStepName | KeyStepName | 'accountType' | 'instagramToken' | ServiceStep | 'login';
 export type ServiceStep = keyof typeof SERVICE_STEPS;
 
-const SETUP: Record<PostPlatform, { keys: KeyStepName; steps: ConnectStep[] }> = {
-  instagram: { keys: 'metaKeys', steps: ['metaAccount', 'metaApp', 'metaLogin', 'metaKeys'] },
+/** Nur mit diesen drei Angaben können sich auch andere Nutzer per Klick bei Instagram anmelden (D-057). */
+const INSTAGRAM_LOGIN_KEYS = ['instagram_app_id', 'instagram_app_secret', 'instagram_config_id'];
+
+const SETUP: Record<'tiktok' | 'youtube', { keys: KeyStepName; steps: ConnectStep[] }> = {
   tiktok: { keys: 'tiktokKeys', steps: ['tiktokApp', 'tiktokProducts', 'tiktokKeys'] },
   youtube: { keys: 'googleKeys', steps: ['googleProject', 'googleKeys', 'googleApi'] },
 };
@@ -64,14 +81,29 @@ export function isConnectTarget(value: string | undefined): value is ConnectTarg
 
 /**
  * Nur die Schritte, die noch fehlen. Den Zugang beim Anbieter richtet der Betreiber (Admin) ein einziges Mal ein;
- * alle anderen Nutzer melden sich nur noch an.
+ * alle anderen Nutzer melden sich nur noch an. Instagram verbindet der Betreiber mit einem einzigen Schlüssel aus dem
+ * Meta-Dashboard, ganz ohne Weiterleitung und Konfiguration (D-067).
  */
 export function connectSteps(target: ConnectTarget, isAdmin: boolean, has: (secret: string) => boolean): ConnectStep[] {
   if (isService(target)) return [`${target}Key`];
+  if (target === 'instagram')
+    return !isAdmin || INSTAGRAM_LOGIN_KEYS.every(has)
+      ? ['accountType', 'login']
+      : ['accountType', 'metaAccount', 'metaApp', 'metaToken', 'instagramToken'];
   const { keys, steps } = SETUP[target];
   const { service: _service, ...names } = KEY_STEPS[keys];
   const ready = !isAdmin || Object.values(names).every(has);
-  return [...(target === 'instagram' ? ['accountType' as const] : []), ...(ready ? [] : steps), 'login'];
+  return [...(ready ? [] : steps), 'login'];
+}
+
+export type TokenMistake = 'url' | 'appId' | 'secret' | 'short';
+
+/** Erkennt typische Verwechslungen schon beim Einfügen, bevor Meta überhaupt gefragt wird. */
+export function tokenMistake(value: string): TokenMistake | null {
+  if (/^https?:/i.test(value)) return 'url';
+  if (/^\d+$/.test(value)) return 'appId';
+  if (/^[0-9a-f]{32}$/i.test(value)) return 'secret';
+  return value.length < 60 ? 'short' : null;
 }
 
 /** Fehlercodes des Servers mit eigener Hilfe; alles andere bekommt die allgemeine. */
@@ -102,6 +134,7 @@ export const LINKS = {
   metaHome: 'https://developers.facebook.com/',
   metaCreate: 'https://developers.facebook.com/apps/creation/',
   metaApps: 'https://developers.facebook.com/apps/',
+  instagramInvites: 'https://www.instagram.com/accounts/manage_access/',
   tiktokSignup: 'https://developers.tiktok.com/signup',
   tiktokApps: 'https://developers.tiktok.com/apps/',
   tiktok: 'https://www.tiktok.com/',
@@ -115,23 +148,3 @@ export const ERROR_LINKS: Partial<Record<ConnectErrorCode, keyof typeof LINKS>> 
   api_disabled: 'googleApi',
   no_channel: 'youtubeChannel',
 };
-
-export type MetaLogin = { appId: string; configId: string; redirectUri: string | null };
-
-/** Liest App-ID und Konfiguration aus der „Login URL“ im Meta-Dashboard; so muss man nur einen Wert kopieren. */
-export function parseMetaLoginUrl(value: string): MetaLogin | null {
-  let url: URL;
-  try {
-    url = new URL(value.trim());
-  } catch {
-    return null;
-  }
-  if (url.protocol !== 'https:' || !/(^|\.)facebook\.com$/.test(url.hostname)) return null;
-  const appId = url.searchParams.get('client_id') ?? '';
-  const configId = url.searchParams.get('config_id') ?? '';
-  if (!/^\d{5,}$/.test(appId) || !/^\d{5,}$/.test(configId)) return null;
-  return { appId, configId, redirectUri: url.searchParams.get('redirect_uri') };
-}
-
-/** Seite im Meta-Dashboard, auf der der App-Geheimcode steht. */
-export const metaSecretUrl = (appId: string) => `https://developers.facebook.com/apps/${appId}/settings/basic/`;
