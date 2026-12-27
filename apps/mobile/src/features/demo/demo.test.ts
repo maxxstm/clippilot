@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseTimeline, totalDuration } from '@/features/editor/timeline';
 import { postingStats } from '@/features/ideas/progress';
 import { buildTiles, viewsPerDay, type InsightPost, type Video } from '@/features/insights/model';
+import { sourcesOf } from '@/features/series/model';
 import type { Database } from '@/lib/database.types';
 
 import { demoFetch, demoVideoUrl, resetDemo } from './backend';
@@ -123,9 +124,38 @@ describe('Demo-Modus', () => {
     expect(mine.data?.map((p) => p.status)).toEqual(['published']);
   });
 
+  it('zeigt den Autopiloten und nimmt Freigaben an', async () => {
+    const db = client();
+    const episodes = () =>
+      db
+        .from('episodes')
+        .select('*, episode_variants(*, projects(output_path), render_jobs(progress))')
+        .order('number');
+    const review = (await episodes()).data?.find((e) => e.status === 'review');
+    expect(review?.episode_variants[0]?.projects?.output_path).toMatch(/^demo\//);
+    expect(sourcesOf(review?.script ?? null)).toHaveLength(2);
+    await db.rpc('decide_episode', { p_episode: review?.id as string, p_action: 'approve' });
+    expect((await episodes()).data?.some((e) => e.status === 'review')).toBe(false);
+
+    await db.rpc('save_series', {
+      p_brand: DEMO_BRAND,
+      p_template: 'follow_the_money',
+      p_weekdays: [1],
+      p_time: '09:00',
+      p_mode: 'review',
+      p_channels: [{ language: 'en', voice: 'a', accounts: ['demo-account-youtube'] }],
+    });
+    const series = await db.from('series').select('*, series_channels(*, series_accounts(*))').single();
+    expect(series.data).toMatchObject({
+      weekdays: [1],
+      series_channels: [{ language: 'en', series_accounts: [{ social_account_id: 'demo-account-youtube' }] }],
+    });
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it('spielt ein selbst erstelltes Video wieder ab', async () => {
-    const before = demoVideoUrl('u/p/1.mp4');
-    expect(before).toContain('/loops/');
+    expect(demoVideoUrl('demo/tools.mp4')).toContain('/loops/');
+    expect(demoVideoUrl('u/p/1.mp4')).toBeNull();
     await client()
       .storage.from('renders')
       .upload('u/p/1.mp4', new Blob(['x']), { contentType: 'video/mp4' });

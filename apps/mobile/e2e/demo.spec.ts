@@ -40,7 +40,8 @@ async function openProfile(page: Page) {
   return calls;
 }
 const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
-const onlyDevice = (calls: string[]) => calls.filter((c) => !['notification_settings', 'user'].includes(c));
+const onlyDevice = (calls: string[]) =>
+  calls.filter((c) => !['notification_settings', 'format_templates', 'user'].includes(c));
 
 test('Demo füllt alle Bereiche und lässt den Server in Ruhe', async ({ page }) => {
   const calls = await openProfile(page);

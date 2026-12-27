@@ -16,6 +16,7 @@ type Row<T extends DemoTable> = Tables[T]['Row'];
 
 const USER = 'demo-user';
 export const DEMO_BRAND = 'demo-brand';
+const DEMO_SERIES = 'demo-series';
 const DAY = 86_400_000;
 const REELS = 'https://www.instagram.com/reels/';
 const PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
@@ -207,6 +208,17 @@ const LOOPS = ['studio', 'cut', 'post'];
 /** Fertiges Video eines Demo-Projekts. */
 export const demoVideo = (path: string) => loop(LOOPS[path.length % LOOPS.length] as string, 'mp4');
 
+/** Folgen des Autopiloten, neueste zuerst: Titel, Status, Termin in Tagen ab heute */
+const EPISODES: [title: string, status: string, days: number][] = [
+  ['Was kostet ein Netflix-Abend wirklich?', 'producing', 4],
+  ['Wer verdient an deinem Kaffee?', 'review', 3],
+  ['Wohin gehen 50 Euro an der Tankstelle?', 'scheduled', 2],
+  ['Was bleibt von deinem Sneaker-Preis?', 'scheduled', 1],
+  ['Wer verdient an einer Pizza?', 'posted', -1],
+  ['Wohin gehen 10 Euro im Kino?', 'posted', -2],
+  ['Was kostet ein T-Shirt in der Herstellung?', 'posted', -3],
+];
+
 /** Drei Tagesideen für eine Nische; auch für Nischen, die man in der Demo selbst anlegt. */
 export function demoIdeas(brandId: string, now: Date): Pick<Required<DemoDb>, 'daily_ideas' | 'idea_references'> {
   const own = brandId !== DEMO_BRAND;
@@ -323,6 +335,7 @@ export function createDemoDb(now = new Date()): DemoDb {
     caption: '',
     container_id: null,
     error: null,
+    episode_variant_id: null,
     external_post_id: null,
     permalink: null,
     published_at: null,
@@ -422,7 +435,79 @@ export function createDemoDb(now = new Date()): DemoDb {
     ...more,
   });
 
+  // Autopilot (D-082): eine Folge zum Freigeben, eine in Arbeit, geplante und veröffentlichte
+  const episodes: Row<'episodes'>[] = EPISODES.map(([title, status, days], i) => ({
+    id: `demo-episode-${EPISODES.length - i}`,
+    user_id: USER,
+    series_id: DEMO_SERIES,
+    topic_id: null,
+    number: EPISODES.length - i,
+    title,
+    status,
+    script: {
+      fassungen: { de: { caption: `${title} Folge ${EPISODES.length - i} von „Follow the Money“.` } },
+      quellen: {
+        a: { titel: 'Beispielquelle 1', url: 'https://example.com/quelle-1', hinweis: 'Nur zur Ansicht in der Demo' },
+        b: { titel: 'Beispielquelle 2', url: 'https://example.com/quelle-2', hinweis: 'Nur zur Ansicht in der Demo' },
+      },
+    },
+    direction: {},
+    scheduled_at: when(days, 18).toISOString(),
+    approved_at: ['scheduled', 'posted'].includes(status) ? when(Math.min(days - 2, -1), 10).toISOString() : null,
+    error: null,
+    ...stamps,
+  }));
+
   return {
+    series: [
+      {
+        id: DEMO_SERIES,
+        user_id: USER,
+        brand_id: DEMO_BRAND,
+        template_id: 'follow_the_money',
+        active: true,
+        mode: 'review',
+        post_time: '18:00:00',
+        timezone: 'Europe/Berlin',
+        weekdays: [1, 2, 3, 4, 5, 6, 7],
+        next_number: EPISODES.length + 1,
+        ...stamps,
+      },
+    ],
+    series_channels: [{ id: 'demo-channel-de', user_id: USER, series_id: DEMO_SERIES, language: 'de', voice_id: 'a' }],
+    series_accounts: PLATFORMS.map((platform) => ({
+      channel_id: 'demo-channel-de',
+      user_id: USER,
+      platform,
+      social_account_id: `demo-account-${platform}`,
+    })),
+    series_topics: ['Wohin gehen 100 Euro Miete?', 'Was bleibt von einem Konzertticket?', 'Wer verdient am Döner?'].map(
+      (title, i) => ({
+        id: `demo-topic-${i + 1}`,
+        user_id: USER,
+        series_id: DEMO_SERIES,
+        title,
+        facts: [],
+        status: 'verified',
+        created_at: at,
+      }),
+    ),
+    episodes,
+    episode_variants: episodes.map((e) => ({
+      id: `${e.id}-de`,
+      user_id: USER,
+      episode_id: e.id,
+      language: 'de',
+      status: e.status === 'producing' ? 'rendering' : 'ready',
+      take: 1,
+      attempts: 1,
+      audio_path: null,
+      project_id: null,
+      render_job_id: null,
+      report: null,
+      error: null,
+      updated_at: at,
+    })),
     profiles: [
       {
         user_id: USER,

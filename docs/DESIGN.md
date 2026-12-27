@@ -14,7 +14,7 @@ ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle B�
 ## Regeln
 
 1. Eine Hauptaktion pro Bildschirm, bei Formularen und Abläufen fest am unteren Rand (`Screen footer`).
-2. Glas nur für schwebende Ebenen: Navigation, Fußleiste, Schildchen auf Bildern.
+2. Glas nur für schwebende Ebenen: Navigation, Fußleiste, Schildchen auf Bildern. Einzige farbige Ausnahme ist der dringende Hinweis `ConnectAlert` (D-081).
 3. Flächen trennen sich durch Helligkeit, nicht durch Rahmen. Rahmen zeigen Eingabe oder Auswahl.
 4. Zusammengehöriges steht in einer `List`, nicht in einzelnen Karten.
 5. Lange Anleitungen zeigen nur den aktuellen Schritt (`Instructions`), Details klappen auf (`Disclosure`).

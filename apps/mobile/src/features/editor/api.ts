@@ -210,7 +210,8 @@ export async function transcribeTimeline(
 }
 
 export async function signedVideoUrl(path: string): Promise<string> {
-  if (isDemoOn()) return demoVideoUrl(path);
+  const demo = isDemoOn() ? demoVideoUrl(path) : null;
+  if (demo) return demo;
   const { data, error } = await requireSupabase()
     .storage.from('renders')
     .createSignedUrl(path, 60 * 60);

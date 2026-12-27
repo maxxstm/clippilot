@@ -17,6 +17,9 @@ const TEXTS = {
     failedBody: 'Tipp hier, um es noch einmal zu versuchen.',
     evening: 'Heute noch nichts gepostet',
     eveningBody: (title: string) => `Wie wäre es damit: ${title}`,
+    review: 'Eine neue Folge wartet auf dich',
+    missed: 'Heute fällt ein Beitrag aus',
+    missedBody: (name: string) => `Für ${name} lag keine freigegebene Folge bereit.`,
     test: 'Erinnerungen sind an',
     testBody: 'So meldet sich ClipPilot ab jetzt bei dir.',
     untitled: 'Dein Video',
@@ -32,6 +35,9 @@ const TEXTS = {
     failedBody: 'Tap here to try again.',
     evening: 'Nothing posted yet today',
     eveningBody: (title: string) => `How about this: ${title}`,
+    review: 'A new episode is waiting for you',
+    missed: 'No post today',
+    missedBody: (name: string) => `There was no approved episode for ${name}.`,
     test: 'Reminders are on',
     testBody: 'This is how ClipPilot will reach you.',
     untitled: 'Your video',
@@ -53,5 +59,9 @@ export function messageFor({ kind, ref, language, data }: Notification): Message
     return { title: t.failed(platform), body: str(data.error) || t.failedBody, url: 'insights', tag };
   }
   if (kind === 'evening') return { title: t.evening, body: t.eveningBody(title), url: '', tag };
+  if (kind === 'series') {
+    if (data.status === 'missed') return { title: t.missed, body: t.missedBody(title), url: 'series', tag };
+    return { title: t.review, body: title, url: `episode/${str(data.episode)}`, tag };
+  }
   return { title: t.test, body: t.testBody, url: '', tag };
 }

@@ -1,7 +1,8 @@
 /**
  * Datenbank des Demo-Modus (D-083). Sitzt unter dem Supabase-Client und beantwortet dessen Anfragen aus dem Speicher.
  * So laufen alle Bildschirme unverändert, und nichts davon erreicht den Server: weder Lesen noch Speichern noch Posten.
- * Nur Anmeldung und Erinnerungen bleiben echt, denn sie gehören zu Konto und Gerät.
+ * Echt bleiben nur Anmeldung und Erinnerungen, denn sie gehören zu Konto und Gerät. Dazu wird gelesen, ob der Autopilot
+ * für dieses Konto freigeschaltet ist (`format_templates` mit Hörprobe), damit die Demo nichts zeigt, was es nicht gibt.
  */
 import { createDemoDb, demoIdeas, demoSegments, demoVideo, type DemoDb, type DemoTable } from './data';
 import { isDemoOn } from './state';
@@ -22,7 +23,7 @@ const store = () => (db ??= createDemoDb());
 const rows = (table: string) => ((store() as Record<string, AnyRow[]>)[table] ??= []);
 
 const REAL =
-  /\/auth\/v1\/|\/functions\/v1\/notify$|\/rest\/v1\/(notification_settings|push_subscriptions|rpc\/save_push_subscription)$/;
+  /\/auth\/v1\/|\/functions\/v1\/notify$|\/storage\/v1\/object\/sign\/|\/rest\/v1\/(notification_settings|push_subscriptions|format_templates|rpc\/save_push_subscription)$/;
 
 export const demoFetch: typeof fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
@@ -38,8 +39,8 @@ export const demoFetch: typeof fetch = async (input, init) => {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-/** Fertige Videos: selbst erstellte aus dem Speicher, sonst ein mitgelieferter Clip. */
-export const demoVideoUrl = (path: string) => uploads.get(path) ?? demoVideo(path);
+/** Fertige Videos der Demo: selbst erstellte aus dem Speicher, sonst ein mitgelieferter Clip. null = echte Datei */
+export const demoVideoUrl = (path: string) => uploads.get(path) ?? (path.startsWith('demo/') ? demoVideo(path) : null);
 
 async function storage(req: Request, path: string) {
   if (req.method === 'POST' && path.startsWith('object/renders/')) {
@@ -121,8 +122,31 @@ function withRelations(table: string, row: AnyRow): AnyRow {
       projects: project ? { title: project.title, cover: cover(project) } : null,
     };
   }
+  if (table === 'series')
+    return {
+      ...row,
+      series_channels: rows('series_channels')
+        .filter((c) => c.series_id === row.id)
+        .map((c) => ({ ...c, series_accounts: rows('series_accounts').filter((a) => a.channel_id === c.id) })),
+    };
+  if (table === 'episodes') {
+    const versions = (row.script as { fassungen?: Record<string, { caption?: string }> }).fassungen;
+    return {
+      ...row,
+      episode_variants: variantsOf(row.id).map((v) => ({
+        ...v,
+        projects: {
+          output_path: v.status === 'ready' ? `demo/${String(row.id)}.mp4` : null,
+          caption: versions?.[String(v.language)]?.caption ?? '',
+        },
+        render_jobs: { progress: v.status === 'ready' ? 100 : 60 },
+      })),
+    };
+  }
   return row;
 }
+
+const variantsOf = (episode: unknown) => rows('episode_variants').filter((v) => v.episode_id === episode);
 
 async function rest(req: Request, url: URL, table: string): Promise<Response> {
   if (table.startsWith('rpc/')) return callRpc(table.slice(4), (await req.json().catch(() => ({}))) as AnyRow);
@@ -172,10 +196,56 @@ async function rest(req: Request, url: URL, table: string): Promise<Response> {
 }
 
 function callRpc(name: string, args: AnyRow) {
-  if (name !== 'set_account_language') return json({ code: 'demo', message: 'demo' }, 400);
-  const account = rows('social_accounts').find((a) => a.id === args.p_account);
-  if (account) account.language = args.p_language;
-  return json(null);
+  switch (name) {
+    case 'set_account_language': {
+      const account = rows('social_accounts').find((a) => a.id === args.p_account);
+      if (account) account.language = args.p_language;
+      return json(null);
+    }
+    case 'set_series_active': {
+      const series = rows('series').find((s) => s.id === args.p_series);
+      if (series) series.active = args.p_active;
+      return json(null);
+    }
+    case 'decide_episode':
+      return decideEpisode(args);
+    case 'save_series':
+      return saveSeries(args);
+  }
+  return json({ code: 'demo', message: 'demo' }, 400);
+}
+
+function decideEpisode({ p_episode: id, p_action: action }: AnyRow) {
+  const episode = rows('episodes').find((e) => e.id === id);
+  if (!episode) return json({ code: 'P0002', message: 'not_found' }, 400);
+  if (action === 'approve') Object.assign(episode, { status: 'scheduled', approved_at: new Date().toISOString() });
+  if (action === 'discard') Object.assign(episode, { status: 'discarded', approved_at: null });
+  if (action === 'regenerate') {
+    // Hier entsteht nichts wirklich, die Folge liegt also sofort wieder zur Freigabe bereit
+    for (const v of variantsOf(id)) Object.assign(v, { status: 'ready', take: Number(v.take) + 1 });
+    Object.assign(episode, { status: 'review', approved_at: null });
+  }
+  return json(episode.status);
+}
+
+function saveSeries(args: AnyRow) {
+  let series = rows('series').find((s) => s.brand_id === args.p_brand && s.template_id === args.p_template);
+  if (!series) {
+    series = { id: `demo-${crypto.randomUUID()}`, brand_id: args.p_brand, template_id: args.p_template, active: true };
+    rows('series').push(series);
+  }
+  const id = series.id;
+  Object.assign(series, { weekdays: args.p_weekdays, post_time: args.p_time, mode: args.p_mode });
+  const old = new Set(rows('series_channels').flatMap((c) => (c.series_id === id ? [c.id] : [])));
+  const tables = store() as Record<string, AnyRow[]>;
+  tables.series_channels = rows('series_channels').filter((c) => !old.has(c.id));
+  tables.series_accounts = rows('series_accounts').filter((a) => !old.has(a.channel_id));
+  for (const c of args.p_channels as { language: string; voice: string; accounts: string[] }[]) {
+    const channel = `demo-${crypto.randomUUID()}`;
+    rows('series_channels').push({ id: channel, series_id: id, language: c.language, voice_id: c.voice });
+    for (const account of c.accounts) rows('series_accounts').push({ channel_id: channel, social_account_id: account });
+  }
+  return json(id);
 }
 
 /* ---------- Edge Functions ---------- */

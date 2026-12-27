@@ -12,6 +12,7 @@ import { ListSkeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import { platformIcon } from '@/features/platformIcons';
+import { SeriesTeaser } from '@/features/series/SeriesTeaser';
 
 import {
   ACCOUNT_PLATFORMS,
@@ -107,6 +108,7 @@ export function FormatsSection({ brandId }: { brandId: string }) {
 
   return (
     <View style={styles.section} testID="niche-formats">
+      <SeriesTeaser />
       {list.length || editing ? <AppText variant="muted">{t('niche.formats.body')}</AppText> : null}
       {list.map((f) =>
         editing === f.id ? null : (
