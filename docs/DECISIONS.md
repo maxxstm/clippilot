@@ -216,4 +216,4 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Annahme: Creator hat 1 Nische, Autopilot 2, beide 3 eigene Ideen am Tag.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen, sobald der Autopilot auf main ist.
-  - Noch nicht mit echtem Stripe geprüft, nur mit nachgebauten Antworten. In den nativen Apps gibt es keinen Kauf über Stripe.
+  - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
