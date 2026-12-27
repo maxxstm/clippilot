@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lights, palette, primaryGradient, type Palette } from './colors';
+import { lights, palette, paper, primaryGradient, type Palette } from './colors';
 import { contrastRatio } from './contrast';
 
 const surfaces = ['background', 'surface', 'surfaceRaised'] as const;
@@ -9,10 +9,10 @@ const pairs: [keyof Palette, keyof Palette][] = [
     surfaces.map((bg): [keyof Palette, keyof Palette] => [fg, bg]),
   ),
   ['onPrimary', 'primary'],
-  ['text', 'primarySoft'],
-  ['textMuted', 'primarySoft'],
-  ['accent', 'primarySoft'],
-  ['highlight', 'primarySoft'],
+  ['onSelected', 'selected'],
+  ['selectedIcon', 'selected'],
+  ['onControl', 'control'],
+  ['onControlMuted', 'control'],
   ['danger', 'dangerSoft'],
   ['text', 'dangerSoft'],
   ['success', 'successSoft'],
@@ -23,6 +23,15 @@ const pairs: [keyof Palette, keyof Palette][] = [
 describe('Farbpalette (WCAG AA ≥ 4.5:1)', () => {
   it.each(pairs)('%s auf %s', (fg, bg) => {
     expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(pairs)('Weiße Flächen: %s auf %s', (fg, bg) => {
+    expect(contrastRatio(paper[fg], paper[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(surfaces)('Weiße Flächen: Rahmen auf %s', (bg) => {
+    expect(contrastRatio(paper.primary, paper[bg])).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(paper.borderStrong, paper[bg])).toBeGreaterThanOrEqual(3);
   });
 
   // Rahmen und Linien: WCAG 1.4.11 verlangt 3:1

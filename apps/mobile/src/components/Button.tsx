@@ -10,7 +10,7 @@ import { Icon, type IconName } from './Icon';
 type Props = {
   label: string;
   onPress: () => void;
-  /** primary: genau eine pro Bildschirm. secondary: Fläche. ghost: nur Text. danger: Löschen. */
+  /** primary: genau eine pro Bildschirm. secondary: weiße Fläche (auf Weiß: hellgrau). ghost: nur Text. danger: Löschen. */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   size?: 'md' | 'sm';
   icon?: IconName;
@@ -41,7 +41,7 @@ export function Button({
   const lit = variant === 'primary' && !disabled;
   const fg = disabled
     ? colors.textMuted
-    : { primary: colors.onPrimary, secondary: colors.text, ghost: colors.accent, danger: colors.danger }[variant];
+    : { primary: colors.onPrimary, secondary: colors.onControl, ghost: colors.accent, danger: colors.danger }[variant];
   const flat = variant === 'secondary' || (variant === 'primary' && !!disabled);
   const small = size === 'sm';
   return (
@@ -64,7 +64,13 @@ export function Button({
           minHeight: small ? 44 : touch + 6,
           paddingHorizontal: variant === 'ghost' || variant === 'danger' ? 14 : small ? 16 : 24,
           borderRadius: radius.pill,
-          backgroundColor: flat ? colors.surfaceRaised : pressed && !lit ? colors.surfaceRaised : 'transparent',
+          backgroundColor: flat
+            ? disabled
+              ? colors.surfaceRaised
+              : colors.control
+            : pressed && !lit
+              ? colors.surfaceRaised
+              : 'transparent',
           boxShadow: lit ? `inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 28px -14px ${colors.primary}99` : undefined,
           opacity: loading ? 0.75 : pressed ? 0.88 : 1,
           transform: [{ scale: pressed ? 0.975 : 1 }],

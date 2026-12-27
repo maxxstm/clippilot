@@ -18,8 +18,15 @@ export const palette = {
   /** Magenta: Flächen, Rahmen und Linien. Als Schrift auf Dunkel zu schwach, dafür gibt es `highlight` */
   primary: '#E5007D',
   onPrimary: '#FFFFFF',
-  /** Fläche für Ausgewähltes, immer zusammen mit Magenta an Rahmen oder Symbol */
-  primarySoft: '#2B2B30',
+  /** Ausgewähltes: Weiß mit dunkler Schrift und Magenta am Symbol */
+  selected: '#FFFFFF',
+  onSelected: '#0B0B0C',
+  selectedIcon: '#C9006E',
+  /** Felder und zweitrangige Knöpfe */
+  control: '#FFFFFF',
+  controlBorder: '#FFFFFF',
+  onControl: '#0B0B0C',
+  onControlMuted: '#5C5C66',
   /** Helles Magenta für Schrift und Symbole: gewählt oder erreicht */
   highlight: '#FF5CB3',
   /** Weiß: Textknöpfe und Verweise */
@@ -34,6 +41,34 @@ export const palette = {
 } as const;
 
 export type Palette = Record<keyof typeof palette, string>;
+
+/** Dieselben Rollen auf weißen Flächen (D-059): Karten, Listen, Navigation, Dialoge. Gesetzt über `Paper`. */
+export const paper: Palette = {
+  background: '#F2F2F5',
+  surface: '#FFFFFF',
+  surfaceRaised: '#F2F2F5',
+  border: '#E4E4E9',
+  borderStrong: '#85858F',
+  text: '#0B0B0C',
+  textMuted: '#5C5C66',
+  primary: '#E5007D',
+  onPrimary: '#FFFFFF',
+  selected: '#FDE9F3',
+  onSelected: '#0B0B0C',
+  selectedIcon: '#C9006E',
+  control: '#F2F2F5',
+  controlBorder: '#85858F',
+  onControl: '#0B0B0C',
+  onControlMuted: '#5C5C66',
+  highlight: '#C9006E',
+  accent: '#0B0B0C',
+  danger: '#B3261E',
+  dangerSoft: '#FDECEA',
+  success: '#0F6B44',
+  successSoft: '#E0F3E9',
+  info: '#5C5C66',
+  infoSoft: '#F2F2F5',
+};
 
 /** Verlauf der Hauptaktion. */
 export const primaryGradient = ['#E5007D', '#C9006E'] as const;

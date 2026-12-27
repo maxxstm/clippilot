@@ -4,7 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { glass } from '@/theme/colors';
 import { web } from '@/theme/tokens';
 
-/** Milchglas für Ebenen, die über Inhalt schweben: Navigation, Fußleisten, Marken auf Bildern. Sonst nirgends. */
+/** Milchglas für Ebenen, die über Inhalt schweben: Fußleisten, Marken auf Bildern. Sonst nirgends. */
 export function Glass({
   children,
   onImage,

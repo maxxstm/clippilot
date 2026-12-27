@@ -32,13 +32,13 @@ export function DemoToggle() {
           transition,
           {
             borderRadius: radius.pill,
-            borderColor: on ? colors.primary : colors.borderStrong,
-            backgroundColor: on ? colors.primarySoft : 'transparent',
+            borderColor: on ? colors.selected : colors.borderStrong,
+            backgroundColor: on ? colors.selected : 'transparent',
             opacity: pressed ? 0.7 : 1,
           },
         ]}
       >
-        <AppText variant="caption" tone={on ? 'accent' : 'textMuted'}>
+        <AppText variant="caption" tone={on ? 'onSelected' : 'textMuted'}>
           {on ? t('demo.on') : t('demo.off')}
         </AppText>
       </Pressable>

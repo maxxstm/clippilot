@@ -9,6 +9,8 @@ import { Button, IconButton } from '@/components/Button';
 import { StepNumber } from '@/components/StepNumber';
 import { TextField } from '@/components/TextField';
 import { CopyButton } from '@/features/ideas/CopyButton';
+import { paper } from '@/theme/colors';
+import { Paper } from '@/theme/Paper';
 import { useTheme } from '@/theme/useTheme';
 
 export type Instruction = { title: string; body?: string; content?: ReactNode };
@@ -26,7 +28,7 @@ export function Instructions({
   current: number;
   onSelect: (index: number) => void;
 }) {
-  const { colors, radius } = useTheme();
+  const { radius } = useTheme();
   const active = useRef<ComponentRef<typeof View>>(null);
   // Auf kleinen Handys läge die nächste Anweisung sonst unter dem unteren Rand
   useEffect(() => {
@@ -38,30 +40,31 @@ export function Instructions({
       {items.map((item, i) => {
         const open = i === current;
         return (
-          <View
-            key={item.title}
-            ref={open ? active : undefined}
-            style={[styles.item, { borderRadius: radius.lg, backgroundColor: open ? colors.surface : 'transparent' }]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              aria-expanded={open}
-              accessibilityLabel={`${i + 1}. ${item.title}`}
-              onPress={() => onSelect(i)}
-              style={styles.head}
+          <Paper key={item.title} on={open}>
+            <View
+              ref={open ? active : undefined}
+              style={[styles.item, { borderRadius: radius.lg, backgroundColor: open ? paper.surface : 'transparent' }]}
             >
-              <StepNumber n={i + 1} state={open ? 'active' : i < current ? 'done' : 'open'} />
-              <AppText variant="label" tone={open ? 'text' : 'textMuted'} style={styles.flex}>
-                {item.title}
-              </AppText>
-            </Pressable>
-            {open ? (
-              <Appear style={styles.body}>
-                {item.body ? <AppText variant="muted">{item.body}</AppText> : null}
-                {item.content}
-              </Appear>
-            ) : null}
-          </View>
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={open}
+                accessibilityLabel={`${i + 1}. ${item.title}`}
+                onPress={() => onSelect(i)}
+                style={styles.head}
+              >
+                <StepNumber n={i + 1} state={open ? 'active' : i < current ? 'done' : 'open'} />
+                <AppText variant="label" tone={open ? 'text' : 'textMuted'} style={styles.flex}>
+                  {item.title}
+                </AppText>
+              </Pressable>
+              {open ? (
+                <Appear style={styles.body}>
+                  {item.body ? <AppText variant="muted">{item.body}</AppText> : null}
+                  {item.content}
+                </Appear>
+              ) : null}
+            </View>
+          </Paper>
         );
       })}
     </View>

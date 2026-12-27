@@ -17,7 +17,7 @@ type Props<T extends string> = {
   error?: string;
 };
 
-/** Auswahl aus kurzen Optionen. Gewählt = warme Fläche mit Akzentrand, damit der Haupt-Knopf das stärkste Element bleibt. */
+/** Auswahl aus kurzen Optionen. Gewählt = weiße Fläche, damit Magenta dem Haupt-Knopf vorbehalten bleibt. */
 export function ChipGroup<T extends string>({ label, options, selected, onToggle, multiple = true, error }: Props<T>) {
   const { colors, radius } = useTheme();
   return (
@@ -40,14 +40,14 @@ export function ChipGroup<T extends string>({ label, options, selected, onToggle
                 transition,
                 {
                   borderRadius: radius.pill,
-                  borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primarySoft : colors.surface,
+                  borderColor: active ? colors.selected : colors.border,
+                  backgroundColor: active ? colors.selected : colors.surface,
                   transform: [{ scale: pressed ? 0.96 : 1 }],
                 },
               ]}
             >
-              {o.icon ? <Icon name={o.icon} size={17} tone={active ? 'highlight' : 'textMuted'} /> : null}
-              <AppText variant="label" tone="text" style={styles.text}>
+              {o.icon ? <Icon name={o.icon} size={17} tone={active ? 'selectedIcon' : 'textMuted'} /> : null}
+              <AppText variant="label" tone={active ? 'onSelected' : 'text'} style={styles.text}>
                 {o.label}
               </AppText>
             </Pressable>

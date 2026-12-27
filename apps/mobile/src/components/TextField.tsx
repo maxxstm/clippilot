@@ -47,7 +47,7 @@ export function TextField({
         accessibilityLabelledBy={hideLabel ? undefined : id}
         accessibilityHint={error ?? hint}
         aria-invalid={!!error}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.onControlMuted}
         selectionColor={colors.primary}
         multiline={multiline}
         onFocus={(e) => {
@@ -65,9 +65,9 @@ export function TextField({
           multiline ? web({ fieldSizing: 'content', maxHeight: 360 }) : null,
           web({ outlineStyle: 'none' }),
           {
-            color: colors.text,
-            backgroundColor: focused ? colors.surfaceRaised : colors.surface,
-            borderColor: error || over ? colors.danger : focused ? colors.primary : colors.borderStrong,
+            color: colors.onControl,
+            backgroundColor: colors.control,
+            borderColor: error || over ? colors.danger : focused ? colors.primary : colors.controlBorder,
             borderRadius: radius.md,
             minHeight: multiline ? minHeight : touch + 4,
             textAlignVertical: multiline ? 'top' : 'center',
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   wrap: { gap: 8 },
   label: { fontSize: 15 },
   counter: { textAlign: 'right' },
-  input: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 13 },
+  input: { borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 13 },
 });

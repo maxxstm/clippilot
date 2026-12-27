@@ -9,7 +9,7 @@ import { Icon, type IconName } from './Icon';
 type Tone = 'neutral' | 'primary' | 'success' | 'danger' | 'info';
 const TONES: Record<Tone, [fg: keyof Palette, bg: keyof Palette]> = {
   neutral: ['textMuted', 'surfaceRaised'],
-  primary: ['accent', 'primarySoft'],
+  primary: ['onSelected', 'selected'],
   success: ['success', 'successSoft'],
   danger: ['danger', 'dangerSoft'],
   info: ['info', 'infoSoft'],
