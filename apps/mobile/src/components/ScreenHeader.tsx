@@ -9,7 +9,7 @@ import { Badge } from './Badge';
 
 /**
  * Kopf einer Hauptseite: großer Titel, optional ein Satz darunter und eine Aktion rechts. Im Demo-Modus steht eine
- * Marke am Titel, damit niemand Beispielzahlen für echte hält (D-080).
+ * Marke am Titel, damit niemand Beispielzahlen für echte hält (D-083).
  */
 export function ScreenHeader({
   title,

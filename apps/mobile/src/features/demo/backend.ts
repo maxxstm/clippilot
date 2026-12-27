@@ -1,5 +1,5 @@
 /**
- * Datenbank des Demo-Modus (D-080). Sitzt unter dem Supabase-Client und beantwortet dessen Anfragen aus dem Speicher.
+ * Datenbank des Demo-Modus (D-083). Sitzt unter dem Supabase-Client und beantwortet dessen Anfragen aus dem Speicher.
  * So laufen alle Bildschirme unverändert, und nichts davon erreicht den Server: weder Lesen noch Speichern noch Posten.
  * Nur Anmeldung und Erinnerungen bleiben echt, denn sie gehören zu Konto und Gerät.
  */

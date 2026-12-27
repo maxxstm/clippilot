@@ -15,7 +15,7 @@ function createSupabase(): TypedSupabaseClient | null {
   if (!envResult.ok) return null;
   const isServer = typeof window === 'undefined';
   return createClient<Database>(envResult.env.supabaseUrl, envResult.env.supabaseAnonKey, {
-    // Im Demo-Modus antwortet die App selbst, ohne den Server (D-080)
+    // Im Demo-Modus antwortet die App selbst, ohne den Server (D-083)
     global: { fetch: demoFetch },
     auth: {
       // Web: localStorage (Standard). Native: AsyncStorage. Beim statischen Rendern: kein Storage.

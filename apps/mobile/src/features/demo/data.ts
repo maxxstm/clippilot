@@ -1,5 +1,5 @@
 /**
- * Beispieldaten für den Demo-Modus (D-080). Alles ist erfunden und rechnet ab „jetzt“, damit Kalender, Wochenziel und
+ * Beispieldaten für den Demo-Modus (D-083). Alles ist erfunden und rechnet ab „jetzt“, damit Kalender, Wochenziel und
  * Verlauf immer gefüllt aussehen. Creator heißen absichtlich „Demo Creator“, damit niemand Echtem Zahlen angedichtet
  * werden. Die Texte sind Inhalte wie von einem Nutzer, keine Oberfläche, und stehen deshalb nicht in i18n.
  */

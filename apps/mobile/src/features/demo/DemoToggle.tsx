@@ -4,7 +4,7 @@ import { TogglePill } from '@/components/TogglePill';
 
 import { useDemoSwitch } from './useDemo';
 
-/** Oben rechts im Profil: ganze App mit Beispieldaten ansehen (D-080). */
+/** Oben rechts im Profil: ganze App mit Beispieldaten ansehen (D-083). */
 export function DemoToggle() {
   const { t } = useTranslation();
   const { on, busy, toggle } = useDemoSwitch();

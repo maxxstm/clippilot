@@ -1,4 +1,4 @@
-/** Demo-Modus an oder aus (D-080). Das Gerät merkt sich die Wahl; ohne localStorage gilt sie bis zum Schließen. */
+/** Demo-Modus an oder aus (D-083). Das Gerät merkt sich die Wahl; ohne localStorage gilt sie bis zum Schließen. */
 const KEY = 'clippilot.demo';
 
 function read(): boolean {
