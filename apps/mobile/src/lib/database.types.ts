@@ -651,6 +651,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      plan_waitlist: {
+        Row: {
+          billing: string;
+          created_at: string;
+          plan: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          billing: string;
+          created_at?: string;
+          plan: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          billing?: string;
+          created_at?: string;
+          plan?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       plans: {
         Row: {
           id: string;
