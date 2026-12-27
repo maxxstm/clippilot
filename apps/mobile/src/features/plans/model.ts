@@ -1,0 +1,69 @@
+/**
+ * Abos (D-079). Preise und Grenzen stehen nur hier, die Texte dazu in i18n unter `plans`.
+ * TODO(phase-6): echter Kauf über die Stores; bis dahin führen die Knöpfe auf die Warteliste.
+ */
+export const PAID_PLANS = ['autopilot', 'creator'] as const;
+export type PaidPlan = (typeof PAID_PLANS)[number];
+export type PlanId = 'free' | PaidPlan;
+
+export const BILLINGS = ['yearly', 'monthly'] as const;
+export type Billing = (typeof BILLINGS)[number];
+
+/** Preise in Cent, inklusive Mehrwertsteuer */
+export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
+  creator: { monthly: 1499, yearly: 11999 },
+  autopilot: { monthly: 3999, yearly: 31999 },
+};
+
+export const EXPORTS = { creator: 30, autopilot: 60 } as const;
+export const AUTOPILOT_VIDEOS = 30;
+
+/** Wert je Spalte der Gegenüberstellung: Text aus `plans.values`, true = Häkchen, false = nicht enthalten */
+export const COMPARISON = [
+  { key: 'ideas', free: 'ideasFree', creator: 'ideasPaid', autopilot: 'ideasPaid' },
+  { key: 'viral', free: 'viralFree', creator: 'viralPaid', autopilot: 'viralPaid' },
+  { key: 'exports', free: 'exportsFree', creator: 'exportsCreator', autopilot: 'exportsAutopilot' },
+  { key: 'posting', free: 'tries', creator: true, autopilot: true },
+  { key: 'videos', free: 'tries', creator: 'withCoins', autopilot: 'videosAutopilot' },
+  { key: 'coins', free: false, creator: true, autopilot: true },
+] as const;
+
+/** Was ein Abo auf den Monat gerechnet kostet, in Cent. */
+export function perMonth(plan: PaidPlan, billing: Billing): number {
+  return billing === 'monthly' ? PRICES[plan].monthly : Math.round(PRICES[plan].yearly / 12);
+}
+
+/** Preis eines fertigen Videos im Autopilot, in Cent (aufgerundet, damit wir nie zu wenig nennen). */
+export function perVideo(billing: Billing): number {
+  return Math.ceil(perMonth('autopilot', billing) / AUTOPILOT_VIDEOS);
+}
+
+/** Ersparnis des Jahresabos in ganzen Prozent, abgerundet und für alle Abos gültig. */
+export function yearlySaving(): number {
+  return Math.floor(Math.min(...PAID_PLANS.map((p) => 1 - PRICES[p].yearly / (PRICES[p].monthly * 12))) * 100);
+}
+
+export function formatPrice(cents: number, language: string): string {
+  return new Intl.NumberFormat(language, { style: 'currency', currency: 'EUR' }).format(cents / 100);
+}
+
+/** Kalendertag auf dem Gerät als JJJJ-MM-TT */
+export function localDay(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** Beim Öffnen höchstens einmal am Tag, nie für Zahlende oder wenn die Person schon auf der Liste steht. */
+export function isPaywallDue({
+  lastShown,
+  today,
+  plan,
+  joined,
+}: {
+  lastShown: string | null;
+  today: string;
+  plan: string | undefined;
+  joined: boolean;
+}): boolean {
+  return plan === 'free' && !joined && (lastShown === null || lastShown < today);
+}
