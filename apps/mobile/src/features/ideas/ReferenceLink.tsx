@@ -46,7 +46,7 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
       <IconTile name={platformIcon(platform)} size={36} />
       <View style={styles.text}>
         {reference.is_source ? (
-          <AppText variant="caption" tone="primary">
+          <AppText variant="caption" tone="accent">
             {t('ideas.sourceVideo')}
           </AppText>
         ) : null}
@@ -59,7 +59,7 @@ export function ReferenceLink({ reference }: { reference: IdeaReference }) {
         <KpiRow items={kpis(reference)} />
         {reference.why_it_works ? <AppText variant="muted">{reference.why_it_works}</AppText> : null}
       </View>
-      <Icon name="open-outline" size={18} tone="primary" />
+      <Icon name="open-outline" size={18} tone="accent" />
     </Pressable>
   );
 }

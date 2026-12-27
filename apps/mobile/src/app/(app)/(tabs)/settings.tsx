@@ -38,7 +38,7 @@ export default function SettingsScreen() {
       <List title={t('menu.app')}>
         <ListRow
           icon="link-outline"
-          iconTone={connected.length ? 'success' : 'primary'}
+          iconTone={connected.length ? 'success' : 'accent'}
           title={t('menu.connections')}
           subtitle={
             connected.length

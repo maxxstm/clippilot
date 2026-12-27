@@ -39,7 +39,7 @@ export function ChoiceRow({
         },
       ]}
     >
-      {icon ? <Icon name={icon} size={24} tone={selected ? 'primary' : 'textMuted'} /> : null}
+      {icon ? <Icon name={icon} size={24} tone={selected ? 'accent' : 'textMuted'} /> : null}
       <View style={styles.text}>
         <AppText variant="label">{title}</AppText>
         {subtitle ? <AppText variant="muted">{subtitle}</AppText> : null}

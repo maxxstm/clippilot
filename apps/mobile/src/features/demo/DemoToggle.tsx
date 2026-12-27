@@ -38,7 +38,7 @@ export function DemoToggle() {
           },
         ]}
       >
-        <AppText variant="caption" tone={on ? 'primary' : 'textMuted'}>
+        <AppText variant="caption" tone={on ? 'accent' : 'textMuted'}>
           {on ? t('demo.on') : t('demo.off')}
         </AppText>
       </Pressable>

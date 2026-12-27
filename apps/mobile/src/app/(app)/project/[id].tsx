@@ -272,8 +272,8 @@ function Editor({ project }: { project: ProjectRow }) {
             },
           ]}
         >
-          <Icon name="add-circle-outline" size={timeline.clips.length ? 24 : 34} tone="primary" />
-          <AppText variant="label" tone="primary">
+          <Icon name="add-circle-outline" size={timeline.clips.length ? 24 : 34} tone="accent" />
+          <AppText variant="label" tone="accent">
             {t('editor.addClips')}
           </AppText>
           {timeline.clips.length ? null : (

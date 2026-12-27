@@ -200,8 +200,8 @@ function WeekGoal() {
           {text}
         </AppText>
         <View style={styles.streak}>
-          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'primary' : 'textMuted'} />
-          <AppText variant="caption" tone={streak > 0 ? 'primary' : 'textMuted'}>
+          <Icon name={streak > 0 ? 'flame' : 'flame-outline'} size={16} tone={streak > 0 ? 'accent' : 'textMuted'} />
+          <AppText variant="caption" tone={streak > 0 ? 'accent' : 'textMuted'}>
             {streak > 0 ? t('today.streak', { count: streak }) : t('today.streakZero')}
           </AppText>
         </View>

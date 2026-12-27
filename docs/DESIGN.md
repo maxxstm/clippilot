@@ -6,8 +6,8 @@ Begründung: D-056 in `DECISIONS.md`. Quelle aller Werte: `apps/mobile/src/theme
 
 ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle Bühne, auf der Licht zeigt, worauf es ankommt.
 
-- **Goldene Stunde** (Apricot) ist die einzige Aktionsfarbe. Sie steht nur auf dem, was man tun kann oder gewählt hat.
-- **Drei Tageslichter** gehören zu den drei Ideen des Tages: Morgen (Bernstein), Mittag (Rosé), Blaue Stunde.
+- **Königsblau** ist die einzige Aktionsfarbe (D-058). Es steht nur auf dem, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `accent` (heller) für Schrift und Symbole auf Dunkel. Hinweise sind neutral grau.
+- **Drei Tageslichter** gehören zu den drei Ideen des Tages: Königsblau, Abendrot (Rosé), Eislicht (Türkis).
 - **Sucher-Ecken** sind das Erkennungszeichen: Logo, App-Symbol, Ideen-Karten, leere Zustände, Erfolg und Fehler.
 
 ## Regeln

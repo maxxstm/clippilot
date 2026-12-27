@@ -12,7 +12,7 @@ export function Logo() {
   return (
     <View style={styles.row}>
       <Viewfinder color={colors.primary} size={9} stroke={2.5} round={5} style={styles.mark}>
-        <Icon name="play" size={13} tone="primary" />
+        <Icon name="play" size={13} tone="accent" />
       </Viewfinder>
       <AppText variant="heading">ClipPilot</AppText>
     </View>

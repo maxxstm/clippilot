@@ -45,7 +45,7 @@ export default function PublishScreen() {
                 <ListRow
                   key={p.id}
                   icon="play"
-                  iconTone="primary"
+                  iconTone="accent"
                   title={p.title || t('editor.untitled')}
                   subtitle={p.caption?.split('\n')[0] || undefined}
                   lines={1}

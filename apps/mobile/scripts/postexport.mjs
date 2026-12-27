@@ -12,15 +12,15 @@ if (!existsSync(file)) {
 
 // Globale Regeln, die es nur im Browser gibt (Farben wie in src/theme/colors.ts)
 const css = [
-  'html,body{background:#0E0C11;color-scheme:dark}',
+  'html,body{background:#0D0D13;color-scheme:dark}',
   'body{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}',
-  '::selection{background:#FFB37D;color:#26130A}',
+  '::selection{background:#4169E1;color:#FFFFFF}',
   // Tastatur-Fokus überall sichtbar; Felder zeigen ihn über ihren Rahmen
   ':focus:not(:focus-visible){outline:none}',
-  ':focus-visible{outline:2px solid #FFB37D;outline-offset:2px}',
+  ':focus-visible{outline:2px solid #8FA9FF;outline-offset:2px}',
   'input:focus-visible,textarea:focus-visible{outline:none}',
-  'input:-webkit-autofill{-webkit-text-fill-color:#F8F4EF;box-shadow:inset 0 0 0 1000px #231F29}',
-  '*{scrollbar-width:thin;scrollbar-color:#4B4455 transparent}',
+  'input:-webkit-autofill{-webkit-text-fill-color:#F4F5FA;box-shadow:inset 0 0 0 1000px #21212D}',
+  '*{scrollbar-width:thin;scrollbar-color:#484A5C transparent}',
   '@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}',
 ].join('');
 

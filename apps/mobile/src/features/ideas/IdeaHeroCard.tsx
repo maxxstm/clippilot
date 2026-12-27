@@ -84,7 +84,7 @@ export function IdeaHeroCard({
         <>
           <ReelBackground video={media.video} poster={media.poster} />
           <LinearGradient
-            colors={['rgba(14,12,17,0.78)', 'rgba(14,12,17,0.12)', 'rgba(14,12,17,0.8)', 'rgba(14,12,17,0.95)']}
+            colors={['rgba(13,13,19,0.78)', 'rgba(13,13,19,0.12)', 'rgba(13,13,19,0.8)', 'rgba(13,13,19,0.95)']}
             locations={[0, 0.27, 0.48, 1]}
             style={StyleSheet.absoluteFill}
           />

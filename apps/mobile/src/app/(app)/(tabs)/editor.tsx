@@ -58,7 +58,7 @@ export default function EditorScreen() {
                 <ListRow
                   key={p.id}
                   icon={status === 'ready' ? 'play' : 'film-outline'}
-                  iconTone={status === 'ready' ? 'primary' : 'textMuted'}
+                  iconTone={status === 'ready' ? 'accent' : 'textMuted'}
                   title={p.title || t('editor.untitled')}
                   subtitle={new Date(p.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' })}
                   onPress={() => router.push({ pathname: '/project/[id]', params: { id: p.id } })}
