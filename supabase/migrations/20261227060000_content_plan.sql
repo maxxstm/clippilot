@@ -113,19 +113,3 @@ select cron.schedule('clippilot-due-posts', '* * * * *', 'select public.invoke_d
 -- Shares der Trend-Reels (Apify liefert sie nur im Bezahltarif)
 -- ---------------------------------------------------------------------------
 alter table public.trend_reels add column share_count bigint;
-
--- ---------------------------------------------------------------------------
--- Demo-Modus entfernt (Max, 2026-12-27): wer noch darin steckt, landet in seiner eigenen Nische.
--- `brands.is_demo` bleibt vorerst (immer false), weil Policy, Tarif-Limit und Cron die Spalte noch prüfen (D-066).
--- ---------------------------------------------------------------------------
-update public.profiles p set active_brand_id = coalesce(
-    (select b.id from public.brands b where b.id = p.demo_return_brand_id and not b.is_demo),
-    (select b.id from public.brands b where b.user_id = p.user_id and not b.is_demo order by b.created_at limit 1))
-  where p.active_brand_id in (select id from public.brands where is_demo);
-delete from public.posts where brand_id in (select id from public.brands where is_demo);
-delete from public.projects where brand_id in (select id from public.brands where is_demo);
-delete from public.viral_references where brand_id in (select id from public.brands where is_demo);
-delete from public.brands where is_demo;
-drop function public.enable_demo();
-drop function public.disable_demo();
-alter table public.profiles drop column demo_return_brand_id;

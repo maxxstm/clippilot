@@ -117,11 +117,12 @@ const ENOUGH_REELS = 6;
 /**
  * Ab hier gilt ein Reel als nachweislich erfolgreich (D-068). Lieber wenige echte Hits als viele mittelmäßige:
  * mindestens 10.000 Likes und, sofern bekannt, 100.000 Aufrufe. Versteckt Instagram die Likes, zählen 500.000 Aufrufe.
- * Dieselben Werte stehen in der Migration `studio_push_trends`.
  */
 export const MIN_VIEWS = 100_000;
 export const MIN_LIKES = 10_000;
 export const MIN_VIEWS_WITHOUT_LIKES = 500_000;
+/** Dieselbe Regel als Filter für `trend_reels`; die App nutzt ihn in features/trends/api.ts ebenfalls. */
+export const PROVEN_FILTER = `and(like_count.gte.${MIN_LIKES},or(view_count.is.null,view_count.gte.${MIN_VIEWS})),and(like_count.is.null,view_count.gte.${MIN_VIEWS_WITHOUT_LIKES})`;
 export function isViral(r: ViralReference): boolean {
   if (r.likes == null) return (r.views ?? 0) >= MIN_VIEWS_WITHOUT_LIKES;
   return r.likes >= MIN_LIKES && (r.views == null || r.views >= MIN_VIEWS);

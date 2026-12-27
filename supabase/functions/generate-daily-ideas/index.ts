@@ -3,6 +3,7 @@
 // - Nutzer (Authorization: Bearer <JWT>): nur für sich selbst, z. B. direkt nach dem Onboarding
 import { createClient } from '@supabase/supabase-js';
 
+import { PROVEN_FILTER } from '../_shared/ideas/apifySource.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
@@ -201,6 +202,7 @@ Deno.serve(async (req) => {
       .from('trend_reels')
       .select('*')
       .eq('brand_id', row.brand_id)
+      .or(PROVEN_FILTER)
       // Fehlt der Lauf von heute, tragen auch die Hits der letzten Tage
       .order('found_on', { ascending: false })
       .order('rank')

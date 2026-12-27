@@ -8,6 +8,10 @@ import { requireSupabase } from '@/lib/supabase';
 
 import type { Trend } from './model';
 
+/** Nur bewiesene Reichweite (D-068), gleiche Grenzen wie PROVEN_FILTER in supabase/functions/_shared/ideas/apifySource.ts. */
+const PROVEN_FILTER =
+  'and(like_count.gte.10000,or(view_count.is.null,view_count.gte.100000)),and(like_count.is.null,view_count.gte.500000)';
+
 /** Die zuletzt gefundenen Trends der aktiven Nische (neueste zuerst, frühere Hits danach). */
 export function useTrends() {
   const brandId = useActiveBrandId();
@@ -19,6 +23,7 @@ export function useTrends() {
         .from('trend_reels')
         .select('*')
         .eq('brand_id', brandId as string)
+        .or(PROVEN_FILTER)
         .order('found_on', { ascending: false })
         .order('rank')
         .limit(24);

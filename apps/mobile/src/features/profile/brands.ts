@@ -26,6 +26,8 @@ export function useBrands() {
         .from('brands')
         .select('*')
         .eq('user_id', userId as string)
+        // Alte Demo-Nischen gibt es in der App nicht mehr (D-066)
+        .eq('is_demo', false)
         .order('created_at');
       if (error) throw error;
       return data;
@@ -146,6 +148,7 @@ export function useDeleteBrand() {
         .from('brands')
         .select('id')
         .eq('user_id', userId)
+        .eq('is_demo', false)
         .order('created_at')
         .limit(1);
       if (restErr) throw restErr;

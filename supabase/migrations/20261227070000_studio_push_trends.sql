@@ -1,4 +1,4 @@
--- Erinnerungen aufs Handy (Web Push, D-070) und Trends nur noch mit bewiesenen Zahlen (D-068)
+-- Erinnerungen aufs Handy (Web Push, D-070)
 
 -- ---------------------------------------------------------------------------
 -- Welche Erinnerungen ein Nutzer möchte
@@ -251,12 +251,3 @@ end;
 $$;
 revoke all on function public.invoke_notifications() from public, anon, authenticated;
 select cron.schedule('clippilot-notifications', '*/5 * * * *', 'select public.invoke_notifications()');
-
--- ---------------------------------------------------------------------------
--- Trends: alte Treffer ohne beweisbare Reichweite entfernen (Grenzen wie in apifySource.ts)
--- ---------------------------------------------------------------------------
-delete from public.trend_reels
-  where not (
-    case when like_count is null then coalesce(view_count, 0) >= 500000
-         else like_count >= 10000 and (view_count is null or view_count >= 100000) end
-  );

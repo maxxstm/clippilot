@@ -766,6 +766,7 @@ export type Database = {
         Row: {
           active_brand_id: string | null;
           created_at: string;
+          demo_return_brand_id: string | null;
           display_name: string | null;
           language: string;
           onboarding_completed_at: string | null;
@@ -777,6 +778,7 @@ export type Database = {
         Insert: {
           active_brand_id?: string | null;
           created_at?: string;
+          demo_return_brand_id?: string | null;
           display_name?: string | null;
           language?: string;
           onboarding_completed_at?: string | null;
@@ -787,6 +789,7 @@ export type Database = {
         Update: {
           active_brand_id?: string | null;
           created_at?: string;
+          demo_return_brand_id?: string | null;
           display_name?: string | null;
           language?: string;
           onboarding_completed_at?: string | null;
