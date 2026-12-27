@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(111);
+select plan(113);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -258,6 +258,16 @@ select is((select status from public.posts where id = '40000000-0000-0000-0000-0
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok($$select * from public.claim_due_posts(5)$$, '42501', null, 'Clients können keine Beiträge auslösen');
+reset role;
+
+-- Vertonte Dialoge (D-074): nur eigene sichtbar, Schreiben nur der Server
+insert into storage.objects (bucket_id, name) values
+  ('voice-takes', '00000000-0000-0000-0000-00000000000a/t.wav'), ('voice-takes', '00000000-0000-0000-0000-00000000000b/t.wav');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select results_eq($$select name from storage.objects where bucket_id = 'voice-takes'$$,
+  $$values ('00000000-0000-0000-0000-00000000000a/t.wav')$$, 'A hört nur eigene Aufnahmen');
+select throws_ok($$insert into storage.objects (bucket_id, name) values ('voice-takes', '00000000-0000-0000-0000-00000000000a/x.wav')$$, '42501', null, 'Aufnahmen schreibt nur der Server');
 reset role;
 
 -- Kontosprache (D-072): jedes Konto kennt seine Sprache, Beiträge behalten ihr Konto

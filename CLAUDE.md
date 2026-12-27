@@ -139,7 +139,7 @@ apps/mobile/            Expo-App
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
+                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
                         _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml

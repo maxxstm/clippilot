@@ -177,3 +177,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
   - Die Animation läuft bei jedem normalen Öffnen (2,6 s ohne Anmeldung, sonst 1,5 s), während die App darunter lädt. Antippen überspringt sie; bei „Bewegung reduzieren“ steht nur kurz das Logo da. Keine neue Bibliothek.
   - Themen-Erkennung: „Preise“ zählte als „Reisen“, jetzt als Finanzen.
+- **D-074 Dialogstimmen** (2026-12-27). Adapter `DialogueVoice` (`_shared/voice/dialogue.ts`), erste Umsetzung `gemini-3.8-flash-tts`: Dialog mit zwei Stimmen in einem Aufruf, im Gratis-Kontingent enthalten, Schlüssel ist schon hinterlegt.
+  - Die Function `dialogue-voice` läuft nur mit Cron-Secret. Ton liegt privat in `voice-takes`, benannt nach Stimmen und Text; derselbe Dialog wird nie zweimal erzeugt.
+  - Jede Aufnahme wird mit einer Transkription gegengeprüft. Gemini liefert keine Zeitmarken, die Lippenbewegung braucht später einen eigenen Abgleich.
+  - Vor der Veröffentlichung für andere Nutzer in der EU verlangen Googles Bedingungen den bezahlten Zugang. ElevenLabs bleibt als Ausweg, wenn die Stimmen durchfallen.

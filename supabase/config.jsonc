@@ -525,6 +525,9 @@
     "research-trends": {
       "verify_jwt": false
     },
+    "dialogue-voice": {
+      "verify_jwt": false
+    },
     "notify": {
       "verify_jwt": false
     }
