@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(128);
+select plan(133);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -370,6 +370,16 @@ update public.notification_settings set ideas = false, plan = false, evening = f
 select is((select count(*)::int from public.claim_notifications(100) where kind = 'post' and data ->> 'error' = 'Limit'), 1, 'fehlgeschlagener Beitrag wird gemeldet');
 select is((select count(*)::int from public.claim_notifications(100)), 0, 'jede Erinnerung kommt genau einmal');
 select is((select count(*)::int from public.ensure_push_keys(null, null)), (select count(*)::int from vault.secrets where name = 'clippilot_push_private'), 'ohne Schlüssel kommt nichts zurück');
+
+-- Beispiel-Ideen nachholen (D-080)
+insert into public.daily_ideas (user_id, brand_id, source, idea_date, position, title, hook, script, generator, created_at)
+values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'daily', '2031-01-10', 1, 'T', 'H', 'S', 'demo-fallback', '2031-01-10 10:00+00');
+select is(array[public.idea_retry_due('2031-01-10 10:01+00'), public.idea_retry_due('2031-01-10 10:20+00')], array[false, true], 'erst nach dem Lauf, dann alle 5 Minuten');
+select is(array[public.idea_retry_due('2031-01-10 11:20+00'), public.idea_retry_due('2031-01-10 11:30+00')], array[false, true], 'nach einer halben Stunde alle 15 Minuten');
+select is(array[public.idea_retry_due('2031-01-10 15:30+00'), public.idea_retry_due('2031-01-10 16:00+00'), public.idea_retry_due('2031-01-11 10:00+00')], array[false, true, false], 'später stündlich, am nächsten Tag nicht mehr');
+update public.daily_ideas set status = 'accepted' where idea_date = '2031-01-10';
+select is(public.idea_retry_due('2031-01-10 10:20+00'), false, 'angenommene Idee wird nicht ersetzt');
+select ok(not has_function_privilege('authenticated', 'public.idea_retry_due(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.invoke_idea_retry()', 'execute'), 'Clients können das Nachholen nicht auslösen');
 
 select * from finish();
 rollback;

@@ -12,7 +12,7 @@ import { Viewfinder } from '@/components/Viewfinder';
 import { lightFor } from '@/theme/colors';
 import { useTheme } from '@/theme/useTheme';
 
-import { isDemo, parseShotList, type Idea } from './model';
+import { isAiBusy, isDemo, parseShotList, type Idea } from './model';
 
 /** Direkt nach dem Setup: die erste fertige Idee groß, bevor der normale Heute-Tab erscheint (D-054). */
 export function FirstIdea({ idea, total, onDone }: { idea: Idea; total: number; onDone: () => void }) {
@@ -60,7 +60,9 @@ export function FirstIdea({ idea, total, onDone }: { idea: Idea; total: number; 
           ))}
         </List>
       </Appear>
-      {isDemo([idea]) ? <AppText variant="muted">{t('today.demoHint')}</AppText> : null}
+      {isDemo([idea]) ? (
+        <AppText variant="muted">{t(isAiBusy([idea]) ? 'today.busyHint' : 'today.demoHint')}</AppText>
+      ) : null}
       <View style={styles.actions}>
         <Button
           label={t('firstIdea.open')}

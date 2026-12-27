@@ -91,6 +91,6 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await expect(page.getByText('Noch nichts gemerkt')).toBeVisible();
   await page.getByRole('tab', { name: 'Kalender' }).click();
   await page.getByTestId('plan-entry').click();
-  await page.getByRole('button', { name: 'Zur Idee' }).click();
+  await page.getByTestId('plan-sheet').getByRole('button', { name: 'Zur Idee' }).click();
   await expect(page.getByTestId('step-prepare')).toBeVisible();
 });

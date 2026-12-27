@@ -1,3 +1,4 @@
+import { askGemini, GEMINI_MODEL, GeminiBusyError, type GeminiOptions } from '../gemini.ts';
 import { buildIdeaPrompt } from './prompt.ts';
 import { ideaBatchSchema, PLATFORMS, type GeneratedIdea, type IdeaGenerator } from './types.ts';
 
@@ -57,14 +58,18 @@ export const ideaJsonSchema = {
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 export class GeminiIdeaGenerator implements IdeaGenerator {
-  readonly id: string;
+  /** Nach `generate` das Modell, das wirklich geantwortet hat */
+  id: string;
+  /** Waren alle Modelle überlastet, warten die übrigen Nischen dieses Laufs nicht noch einmal (D-080) */
+  private down: GeminiBusyError | null = null;
 
   constructor(
     private readonly apiKey: string,
-    private readonly model = 'gemini-3.8-flash',
+    private readonly model = GEMINI_MODEL,
     private readonly fetchImpl: FetchLike = fetch,
+    private readonly options: Pick<GeminiOptions<unknown>, 'sleep' | 'fallbacks' | 'budgetMs'> = {},
   ) {
-    this.id = `gemini:${model}`.slice(0, 40);
+    this.id = generatorId(model);
   }
 
   async generate({
@@ -74,24 +79,30 @@ export class GeminiIdeaGenerator implements IdeaGenerator {
     topic,
     format,
   }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
-    const res = await this.fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
-        body: JSON.stringify({
+    if (this.down) throw this.down;
+    try {
+      const { value, model } = await askGemini({
+        ...this.options,
+        apiKey: this.apiKey,
+        model: this.model,
+        fetchImpl: this.fetchImpl,
+        request: {
           contents: [{ role: 'user', parts: [{ text: buildIdeaPrompt(profile, date, references, topic, format) }] }],
           generationConfig: {
             temperature: 0.9,
             responseMimeType: 'application/json',
             responseJsonSchema: ideaJsonSchema,
           },
-        }),
-      },
-    );
-    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-    const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    return ideaBatchSchema.parse(JSON.parse(text)).ideas;
+        },
+        parse: (json) => ideaBatchSchema.parse(json).ideas,
+      });
+      this.id = generatorId(model);
+      return value;
+    } catch (err) {
+      if (err instanceof GeminiBusyError) this.down = err;
+      throw err;
+    }
   }
 }
+
+const generatorId = (model: string) => `gemini:${model}`.slice(0, 40);

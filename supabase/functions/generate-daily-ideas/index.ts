@@ -1,5 +1,6 @@
 // Edge Function: erzeugt die 3 täglichen Ideen.
 // - Cron (pg_cron → Header x-cron-secret): für alle Nutzer mit abgeschlossenem Onboarding
+// - Nachholen (pg_cron, body mode=retry): nur Nischen, deren Ideen heute an der überlasteten KI gescheitert sind
 // - Nutzer (Authorization: Bearer <JWT>): nur für sich selbst, z. B. direkt nach dem Onboarding
 import { createClient } from '@supabase/supabase-js';
 
@@ -42,6 +43,9 @@ type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_
   id: string;
   name: string;
 };
+
+/** Danach fängt ein Nachhol-Lauf keine weitere Nische an: Eine dauert bis zu 2 Minuten, die Function lebt 150 Sekunden */
+const RETRY_BUDGET_MS = 20_000;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -93,7 +97,43 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('brand_formats').update({ next_part: nextPart }).eq('id', formatId);
       if (error) throw error;
     },
+    samples: {
+      async find(brandId, d) {
+        const { data, error } = await admin
+          .from('daily_ideas')
+          .select('id, position, format_id, format_part, status, generator, projects(id), content_plan(id)')
+          .eq('brand_id', brandId)
+          .eq('source', 'daily')
+          .eq('idea_date', d);
+        if (error) throw error;
+        // Echte Ideen lassen sich so nicht beliebig oft neu würfeln
+        const untouched = (data ?? []).every(
+          (i) => i.status === 'new' && i.generator.startsWith('demo') && !i.projects.length && !i.content_plan.length,
+        );
+        return data?.length && untouched ? data : null;
+      },
+      async replace(rows) {
+        // Ein Befehl für alle drei: entweder ganz ersetzt oder gar nicht
+        const { error } = await admin.from('daily_ideas').upsert(rows, { onConflict: 'id' });
+        if (error) throw error;
+        const { error: refError } = await admin
+          .from('idea_references')
+          .delete()
+          .in(
+            'idea_id',
+            rows.map((row) => row.id),
+          );
+        if (refError) throw refError;
+      },
+      async markBusy(ids) {
+        const { error } = await admin.from('daily_ideas').update({ generator: 'demo-fallback' }).in('id', ids);
+        if (error) throw error;
+      },
+    },
   };
+  const body = (await req.json().catch(() => null)) as { mode?: unknown; replaceDemo?: unknown } | null;
+  // Nachholen (Cron, D-080): nur Nischen, deren Ideen heute an der überlasteten KI gescheitert sind
+  const retry = !onlyUserId && body?.mode === 'retry';
 
   // Jede Marke bekommt eigene Tagesideen (D-039); Kontodaten über den FK brands.user_id → profiles
   // brands.user_id zeigt auf auth.users, daher Onboarding-Status separat laden und im Code verbinden
@@ -113,6 +153,19 @@ Deno.serve(async (req) => {
     const { data, error: brandError } = await brandQuery;
     if (brandError) return json({ error: 'brands_failed' }, 500);
     brands = ((data ?? []) as unknown as BrandQueryRow[]).filter((b) => completedAt.has(b.user_id));
+  }
+  if (retry) {
+    const { data: waiting, error } = await admin
+      .from('daily_ideas')
+      .select('brand_id')
+      .eq('source', 'daily')
+      .eq('idea_date', date)
+      .eq('generator', 'demo-fallback')
+      .eq('status', 'new');
+    if (error) return json({ error: 'retry_failed' }, 500);
+    const ids = new Set((waiting ?? []).map((i) => i.brand_id as string));
+    // Zufällige Reihenfolge, damit eine einzelne Nische die anderen nicht dauerhaft aufhält
+    brands = brands.filter((b) => ids.has(b.id)).sort(() => Math.random() - 0.5);
   }
   // Pro Nische das älteste aktive Format: dessen nächster Part wird Idee 1 (Plan: 1 von 3 Ideen)
   const formatByBrand = new Map<string, FormatRow>();
@@ -139,38 +192,10 @@ Deno.serve(async (req) => {
   const geminiKey = await getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k));
   const generator = createIdeaGenerator((k) => (k === 'GEMINI_API_KEY' ? geminiKey : Deno.env.get(k)));
   const results: RunResult[] = [];
-
-  // „Neu erstellen“: Beispiel-Ideen von heute durch echte ersetzen, sobald die KI verbunden ist (D-054).
-  // Nur unberührte Ideen des Demo-Generators; echte Ideen lassen sich so nicht beliebig oft neu würfeln.
-  if (onlyUserId && generator.id !== 'demo' && brands.length > 0) {
-    const body = (await req.json().catch(() => null)) as { replaceDemo?: unknown } | null;
-    if (body?.replaceDemo === true) {
-      for (const b of brands) {
-        const { data: today } = await admin
-          .from('daily_ideas')
-          .select('id, status, generator, projects(id), content_plan(id)')
-          .eq('brand_id', b.id)
-          .eq('source', 'daily')
-          .eq('idea_date', date);
-        const untouched = (today ?? []).every(
-          (i) =>
-            i.status === 'new' &&
-            i.generator.startsWith('demo') &&
-            !(i.projects as unknown[]).length &&
-            !(i.content_plan as unknown[]).length,
-        );
-        if (!today?.length || !untouched) continue;
-        const { error } = await admin
-          .from('daily_ideas')
-          .delete()
-          .in(
-            'id',
-            today.map((i) => i.id),
-          );
-        if (error) return json({ error: 'replace_failed' }, 500);
-      }
-    }
-  }
+  // „Neu erstellen“ (D-054) und Nachholen: Beispiel-Ideen ersetzen, sobald die KI antwortet
+  const replaceSamples = generator.id !== 'demo' && (retry || (!!onlyUserId && body?.replaceDemo === true));
+  if (retry && !replaceSamples) return json({ date, generator: generator.id, users: 0, created: 0, covers: 0 });
+  const started = Date.now();
 
   const youtubeKey = await getAppSecret(admin, 'youtube_api_key', (k) => Deno.env.get(k));
   // Ersatz-Bild/-Video ohne Vorlagen-Video: Pexels (wenn Schlüssel), sonst Openverse (D-050)
@@ -181,6 +206,8 @@ Deno.serve(async (req) => {
   );
 
   for (const row of profiles) {
+    // Beim Nachholen vor dem Zeitlimit der Function aufhören, der nächste Lauf macht weiter
+    if (retry && (Date.now() - started > RETRY_BUDGET_MS || results.at(-1)?.status === 'busy')) break;
     const table = new TableViralSource(async () => {
       if (!viralCache) {
         const { data, error } = await admin
@@ -228,7 +255,9 @@ Deno.serve(async (req) => {
         : table;
     try {
       await pruneReelMedia(admin, row.brand_id, date);
-      results.push(await generateForUser({ repo, generator, viral, log: console.warn, media, visuals }, row, date));
+      results.push(
+        await generateForUser({ repo, generator, viral, log: console.warn, media, visuals, replaceSamples }, row, date),
+      );
     } catch (err) {
       console.error(`Ideen für Marke ${row.brand_id} fehlgeschlagen`, err);
       results.push({ userId: row.user_id, status: 'skipped' });
