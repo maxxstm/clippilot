@@ -61,6 +61,11 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `social_video_days`     | Aufrufe je Video und Tag für den Verlauf; nur service_role schreibt                                                                                                                     |
 | `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
 | `plan_waitlist`         | Vormerkung für ein Abo (Plan, Zeitraum) pro Nutzer (D-079)                                                                                                                              |
+| `billing_settings`      | Schalter für Limits, Verkauf und echtes Geld, Testbudget, Münzpreise (D-081); nur service_role                                                                                          |
+| `contracts`             | Jeder Kauf (Abo oder Münzen), id = Vertragsnummer; schreibt nur die Function `billing`                                                                                                  |
+| `contract_notices`      | Eingegangene Kündigungen und Widerrufe, auch ohne Anmeldung                                                                                                                             |
+| `coin_ledger`           | Münzbuchungen, Stand = Summe; nur service_role schreibt                                                                                                                                 |
+| `usage_events`          | Verbrauch je Nutzer (`consume_usage`, `refund_usage`); nur service_role                                                                                                                 |
 | `api_keys`              | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
 | `notification_settings` | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
 | `push_subscriptions`    | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                          |
@@ -131,9 +136,9 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 
 ```
 apps/mobile/            Expo-App
-  src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
+  src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile, contract (Kündigen und Widerrufen, ohne Anmeldung)
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079; Kauf, Limits, D-081), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
@@ -142,8 +147,8 @@ apps/mobile/            Expo-App
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070),
-                        _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
+                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-081),
+                        _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml
 ```

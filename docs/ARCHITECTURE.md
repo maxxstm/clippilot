@@ -85,3 +85,15 @@ Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functio
 
 - `ci.yml` (PR + main): Typecheck, Lint, Prettier, Vitest · Supabase-DB starten + pgTAP · Web-Build + Playwright-Smoke.
 - `deploy.yml` (nach grüner CI auf main): `supabase db push` → Web-Build → `wrangler pages deploy`. Fehlende Secrets → Schritt wird mit Warnung übersprungen.
+
+## Abos und Münzen (D-081)
+
+```
+App → billing {action:'checkout'} → contracts (pending) → Kasse von Stripe → zurück auf /subscription?done=<Vertrag>
+Stripe → billing (Signatur geprüft) → Stand frisch von Stripe laden → apply_subscription / apply_coin_purchase → profiles.plan, coin_ledger
+App → billing {action:'portal'|'cancel'|'resume'|'withdraw'} → Stripe → derselbe Weg zurück
+Export: App → start_export → consume_usage; der Trigger projects_enforce_export prüft beim Speichern noch einmal
+Posten: publish-post → consume_usage, bei Absage refund_usage
+```
+
+Schalter in `billing_settings`: `limits_enforced` (Grenzen gelten), `sales_open` (alle dürfen kaufen), `live_allowed` (echtes Geld).

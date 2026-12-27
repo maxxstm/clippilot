@@ -1,6 +1,8 @@
 /**
- * Abos (D-079). Preise und Grenzen stehen nur hier, die Texte dazu in i18n unter `plans`.
- * TODO(phase-6): echter Kauf über die Stores; bis dahin führen die Knöpfe auf die Warteliste.
+ * Abos (D-079). Preise und Grenzen für die Anzeige, die Texte dazu in i18n unter `plans`. Der Server rechnet mit
+ * `_shared/billing/catalog.ts` und der Spalte `plans.quotas`; Tests halten beides gleich.
+ * Solange der Verkauf nicht offen ist, führen die Knöpfe auf die Warteliste (D-081).
+ * TODO(phase-6): Kauf über die Stores in den nativen Apps.
  */
 export const PAID_PLANS = ['autopilot', 'creator'] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
@@ -14,6 +16,13 @@ export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
   creator: { monthly: 1499, yearly: 11999 },
   autopilot: { monthly: 3999, yearly: 31999 },
 };
+
+/** Münzpakete, inklusive Mehrwertsteuer; die Kasse rechnet mit `_shared/billing/catalog.ts` */
+export const COINS = [
+  { coins: 50, cents: 499 },
+  { coins: 150, cents: 1299 },
+  { coins: 400, cents: 2999 },
+] as const;
 
 export const EXPORTS = { creator: 30, autopilot: 60 } as const;
 export const AUTOPILOT_VIDEOS = 30;
@@ -66,4 +75,10 @@ export function isPaywallDue({
   joined: boolean;
 }): boolean {
   return plan === 'free' && !joined && (lastShown === null || lastShown < today);
+}
+
+/** 14 Tage ab dem Tag nach dem Kauf; der Server lässt den letzten Tag ganz gelten. */
+export function canWithdraw(paidAt: string | null, status: string, now: Date = new Date()): boolean {
+  if (!paidAt || !['paid', 'ended'].includes(status)) return false;
+  return now.getTime() <= new Date(paidAt).getTime() + 15 * 86_400_000;
 }

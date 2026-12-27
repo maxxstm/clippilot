@@ -33,6 +33,8 @@ const project = (id: string, brand_id: string) => ({
 
 type Table = Record<string, unknown>[];
 let tables: { brands: Table; social_accounts: Table; social_tokens: Table; projects: Table; posts: Table };
+let limitReached = false;
+let refunded: unknown[] = [];
 /** Aufrufe bei Instagram: Konto, Schlüssel, Inhalt */
 let calls: { path: string; token: string; body: Record<string, unknown> }[];
 
@@ -41,6 +43,8 @@ const send = async (body: object, headers: Record<string, string> = { Authorizat
     userId: USER,
     rpc: {
       verify_cron_secret: () => true,
+      consume_usage: () => ({ allowed: !limitReached }),
+      refund_usage: (args) => refunded.push(args.p_ref),
       claim_due_posts: () =>
         tables.posts
           .filter((p) => p.status === 'planned' && String(p.scheduled_at) <= new Date().toISOString())
@@ -87,6 +91,8 @@ const uploads = () => calls.filter((c) => c.path.endsWith('/media'));
 describe('Posten mit zwei Instagram-Konten', () => {
   beforeEach(() => {
     calls = [];
+    limitReached = false;
+    refunded = [];
     tables = {
       brands: [
         { id: DE, user_id: USER, language: 'de' },
@@ -101,6 +107,24 @@ describe('Posten mit zwei Instagram-Konten', () => {
       projects: [project(PROJECT_DE, DE), project(PROJECT_EN, EN)],
       posts: [],
     };
+  });
+
+  it('ist das Kontingent leer, geht weder Posten noch Planen', async () => {
+    limitReached = true;
+    for (const res of [await create(PROJECT_DE), await plan(PROJECT_DE)])
+      expect([res.status, res.body]).toEqual([402, { error: 'plan_limit' }]);
+    expect(tables.posts).toHaveLength(0);
+    expect(uploads()).toHaveLength(0);
+  });
+
+  it('ein abgesagter Beitrag zählt nur, wenn das Video schon woanders raus ist', async () => {
+    await plan(PROJECT_DE);
+    await send({ action: 'cancel', postId: tables.posts[0]!.id });
+    expect(refunded).toEqual([PROJECT_DE]);
+    await create(PROJECT_DE);
+    await plan(PROJECT_DE);
+    await send({ action: 'cancel', postId: tables.posts.find((p) => p.status === 'planned')!.id });
+    expect(refunded).toEqual([PROJECT_DE]);
   });
 
   it.each([

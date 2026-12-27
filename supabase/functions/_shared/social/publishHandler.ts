@@ -268,13 +268,28 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
   const body = parsed.data;
 
   if (body.action === 'cancel') {
-    const { error } = await admin
+    const { data: gone, error } = await admin
       .from('posts')
       .delete()
       .eq('id', body.postId)
       .eq('user_id', userId)
-      .eq('status', 'planned');
-    return error ? json({ error: 'not_saved' }, 500) : json({ ok: true });
+      .eq('status', 'planned')
+      .select('project_id')
+      .maybeSingle();
+    if (error) return json({ error: 'not_saved' }, 500);
+    if (gone?.project_id) {
+      // Doch nicht gepostet: zählt nicht, außer das Video ging schon woanders raus
+      const { data: rest } = await admin
+        .from('posts')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('project_id', gone.project_id)
+        .eq('method', 'api')
+        .limit(1)
+        .maybeSingle();
+      if (!rest) await admin.rpc('refund_usage', { uid: userId, p_kind: 'post', p_ref: gone.project_id });
+    }
+    return json({ ok: true });
   }
 
   if (body.action === 'create' || body.action === 'plan') {
@@ -313,9 +328,17 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     };
     const { data: planned } = await posts().eq('status', 'planned').maybeSingle();
 
+    // Ein Video zählt einmal, egal auf wie vielen Plattformen (D-081)
+    const withinLimit = async () => {
+      const { data, error } = await admin.rpc('consume_usage', { uid: userId, p_kind: 'post', p_ref: project.id });
+      if (error) throw error;
+      return (data as { allowed: boolean }).allowed;
+    };
+
     if (body.action === 'plan') {
       const at = new Date(body.at).getTime();
       if (at < Date.now() || at > Date.now() + MAX_PLAN_MS) return json({ error: 'invalid_time' }, 400);
+      if (!(await withinLimit())) return json({ error: 'plan_limit' }, 402);
       const next = { ...values, status: 'planned', scheduled_at: new Date(at).toISOString() };
       // Schon geplant: denselben Eintrag verschieben
       const { data, error } = await (
@@ -335,6 +358,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       .limit(1)
       .maybeSingle();
     if (running) return json({ postId: running.id, status: 'processing' });
+    if (!(await withinLimit())) return json({ error: 'plan_limit' }, 402);
     // Doch sofort posten: der geplante Termin entfällt, sonst ginge das Video doppelt raus
     if (planned) {
       const { error } = await admin.from('posts').delete().eq('id', planned.id).eq('status', 'planned');

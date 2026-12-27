@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { signOut } from '@/features/auth/authApi';
+import { useBilling } from '@/features/plans/billing';
 import { useProfile } from '@/features/profile/api';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { useActiveBrand } from '@/features/profile/brands';
@@ -28,11 +29,13 @@ export default function SettingsScreen() {
   const reels = useModelReels(brand?.id);
   const social = useSocialAccounts();
   const profile = useProfile();
+  const billing = useBilling();
   const device = useDevice();
   const reminders = useReminderSettings();
 
   const go = (href: Href) => () => router.push(href);
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
+  const hasAccount = Boolean(billing.data?.subscription || billing.data?.coins);
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
@@ -67,7 +70,7 @@ export default function SettingsScreen() {
           icon="diamond-outline"
           title={t('plans.menu')}
           subtitle={t(profile.data?.plan === 'free' ? 'plans.menuFree' : 'plans.menuPaid')}
-          onPress={go('/plans' as Href)}
+          onPress={go((hasAccount ? '/subscription' : '/plans') as Href)}
           testID="menu-plans"
         />
       </List>

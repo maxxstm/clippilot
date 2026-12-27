@@ -198,3 +198,17 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6): echter Kauf über die Stores. Bis dahin merkt der Knopf das Abo nur vor (`plan_waitlist`), und die Seite sagt, dass nichts bezahlt wird und bis zum Start alles nutzbar bleibt. Die Grenzen aus dem Vergleich werden noch nicht gezählt.
   - Kein künstlicher Zeitdruck und keine erfundenen Bewertungen. Beim Jahresabo steht der volle Betrag groß, der Monatswert klein.
   - Antwortet die Warteliste nicht, startet die App ohne Abo-Seite.
+- **D-081 Abos, Limits und Münzen über Stripe, vorerst im Testmodus** (Max, 2026-12-27: Verkauf zuerst im Web, mit seinem bestehenden Stripe-Konto). Ausgeliefert ist alles aus: `billing_settings.limits_enforced`, `sales_open` und `live_allowed` stehen auf false. Bis dahin sieht nur ein Admin mit hinterlegtem Testschlüssel den Kauf, alle anderen die Vormerkung.
+  - Eine Function `billing` für Kasse, Kundenportal, Kündigung, Widerruf und die Meldungen von Stripe; Logik in `_shared/billing/handler.ts`. Kein Stripe-SDK: Es sind ein Dutzend Aufrufe, und eigener Code läuft gleich in Deno und im Test.
+  - Der Server nimmt nie einen Preis vom Client. Produkte und Preise legt er beim ersten Kauf in Stripe an und findet sie über einen festen Schlüssel wieder. Ein Test hält die Preise in App und Server gleich.
+  - Aus einer Stripe-Meldung wird nur die Kennung verwendet, der Stand kommt frisch von Stripe. Doppelte oder verdrehte Meldungen schaden so nicht. Abos aus anderen Geschäften im selben Konto werden ignoriert.
+  - Echte Schlüssel lehnt die App ab, bis `live_allowed` an ist, sowohl beim Eintragen als auch in der Function.
+  - Managed Payments: Stripe verkauft im eigenen Namen und führt die Mehrwertsteuer ab. Ist es im Konto noch nicht freigeschaltet, läuft nur der Testkauf über die normale Kasse, echt nie.
+  - Gezählt wird in `consume_usage`, prüfen und buchen in einem Schritt. Monate zählen ab Abschluss des Abos, die Gratis-Woche ab Montag. Dasselbe Projekt darf 24 Stunden lang kostenlos nachgebessert werden. Ein Video zählt beim Posten einmal, egal auf wie vielen Plattformen; ein abgesagter Beitrag zählt nicht.
+  - Gratis-Tests teilen sich 20 € im Monat (`trial_budget_cents`). Münzen werden nur nach ausdrücklicher Zustimmung ausgegeben und verfallen nicht. Kaufen kann sie nur, wer ein Abo hat.
+  - Abo wechseln, Zahlungsart und Rechnungen laufen über das Kundenportal von Stripe: größer sofort gegen Aufpreis, kleiner zum Ende der bezahlten Zeit.
+  - Kündigen und Widerrufen (`/contract`) gehen in zwei Schritten und ohne Anmeldung. Angemeldet passiert es sofort, sonst wird es vermerkt (`contract_notices`). Ein Widerruf zahlt das ganze Abo zurück, bei Münzen die unbenutzten.
+  - Annahme: Creator hat 1 Nische, Autopilot 2, beide 3 eigene Ideen am Tag.
+  - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
+  - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen, sobald der Autopilot auf main ist.
+  - Noch nicht mit echtem Stripe geprüft, nur mit nachgebauten Antworten. In den nativen Apps gibt es keinen Kauf über Stripe.

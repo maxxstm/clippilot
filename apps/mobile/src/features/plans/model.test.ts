@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPrice, isPaywallDue, localDay, perMonth, perVideo, yearlySaving } from './model';
+import { canWithdraw, formatPrice, isPaywallDue, localDay, perMonth, perVideo, yearlySaving } from './model';
 
 describe('Preise', () => {
   it('rechnet das Jahresabo auf den Monat um', () => {
@@ -33,5 +33,19 @@ describe('Paywall beim Öffnen', () => {
   });
   it('zählt den Kalendertag auf dem Gerät', () => {
     expect(localDay(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05');
+  });
+});
+
+describe('Widerruf', () => {
+  const paid = '2026-12-01T10:00:00Z';
+  it('geht 14 volle Tage nach dem Kauf', () => {
+    expect(canWithdraw(paid, 'paid', new Date('2026-12-15T22:00:00Z'))).toBe(true);
+    expect(canWithdraw(paid, 'paid', new Date('2026-12-16T11:00:00Z'))).toBe(false);
+  });
+  it('auch nach einer Kündigung, aber nur einmal und nie ohne Zahlung', () => {
+    const now = new Date('2026-12-02T10:00:00Z');
+    expect(canWithdraw(paid, 'ended', now)).toBe(true);
+    expect(canWithdraw(paid, 'withdrawn', now)).toBe(false);
+    expect(canWithdraw(null, 'pending', now)).toBe(false);
   });
 });

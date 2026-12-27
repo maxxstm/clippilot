@@ -536,5 +536,8 @@
     "sync-insights": {
       "verify_jwt": false,
     },
+    "billing": {
+      "verify_jwt": false,
+    },
   },
 }

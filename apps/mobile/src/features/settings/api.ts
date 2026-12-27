@@ -16,6 +16,7 @@ export const APP_SECRET_NAMES = [
   'instagram_app_id',
   'instagram_app_secret',
   'instagram_config_id',
+  'stripe_secret_key',
 ] as const;
 export type AppSecretName = (typeof APP_SECRET_NAMES)[number];
 

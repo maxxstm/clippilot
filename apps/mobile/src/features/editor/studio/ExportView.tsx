@@ -9,6 +9,8 @@ import { ProgressBar } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { VideoPreview } from '@/components/VideoPreview';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { startExport, type LimitInfo } from '@/features/plans/billing';
+import { LimitReached } from '@/features/plans/LimitReached';
 
 import { renderAndUpload, type RenderStep } from '../api';
 import { RenderError } from '../renderEngine';
@@ -41,11 +43,15 @@ export function ExportView({
   const [step, setStep] = useState<RenderStep>({ phase: 'audio', ratio: 0 });
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<LimitInfo | null>(null);
   const started = useRef(false);
 
-  useEffect(() => {
-    if (started.current || !session) return;
-    started.current = true;
+  const run = async (coins: boolean) => {
+    if (!session) return;
+    setLimit(null);
+    // Erst buchen, dann rendern: sonst wartet jemand minutenlang auf ein Video, das er nicht speichern darf (D-081)
+    const reached = await startExport(projectId, coins).catch(() => null);
+    if (reached) return setLimit(reached);
     // Bildschirm anlassen: Im Hintergrund bremst der Browser das Erstellen aus
     const lock = navigator.wakeLock?.request('screen').catch(() => null);
     renderAndUpload({ userId: session.user.id, projectId, title, caption, timeline, files, previousPath }, setStep)
@@ -60,6 +66,12 @@ export function ExportView({
         setError(t(`editor.${key}`));
       })
       .finally(() => void lock?.then((l) => l?.release()));
+  };
+
+  useEffect(() => {
+    if (started.current || !session) return;
+    started.current = true;
+    void run(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- startet genau einmal
   }, [session]);
 
@@ -76,6 +88,8 @@ export function ExportView({
             <Button testID="to-publish" icon="paper-plane-outline" label={t('editor.toPublish')} onPress={onPost} />
             <Button variant="ghost" label={t('editor.backToCut')} onPress={onBack} testID="back-to-cut" />
           </>
+        ) : limit ? (
+          <LimitReached.Actions info={limit} onCoins={() => void run(true)} onBack={onBack} />
         ) : error ? (
           <Button label={t('editor.backToCut')} onPress={onBack} />
         ) : undefined
@@ -90,6 +104,8 @@ export function ExportView({
           </View>
           <VideoPreview src={url} label={t('editor.preview')} />
         </View>
+      ) : limit ? (
+        <LimitReached info={limit} />
       ) : error ? (
         <Notice tone="danger" text={error} />
       ) : (

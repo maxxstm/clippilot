@@ -24,6 +24,7 @@ export default function AppLayout() {
       <Stack.Screen name="trends/[id]" options={{ title: t('trends.reel') }} />
       <Stack.Screen name="brand-new" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="plans" options={{ headerShown: false, presentation: 'modal' }} />
+      <Stack.Screen name="subscription" options={{ title: t('billing.title') }} />
       <Stack.Screen name="setup" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="project/[id]" options={{ title: t('tabs.editor') }} />
       <Stack.Screen name="post/[id]" options={{ title: t('publish.title') }} />
