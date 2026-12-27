@@ -153,6 +153,15 @@ describe('Demo-Modus', () => {
     expect(network).not.toHaveBeenCalled();
   });
 
+  it('zeigt ein Abo, verkauft aber nichts', async () => {
+    const db = client();
+    expect((await db.rpc('billing_overview')).data).toMatchObject({ plan: 'autopilot', canBuy: false });
+    expect((await db.rpc('start_export', { p_project: 'x' })).data).toEqual({ allowed: true });
+    expect((await db.from('contracts').select('id').not('paid_at', 'is', null)).data).toEqual([]);
+    expect((await db.functions.invoke('billing', { body: { action: 'checkout' } })).error).not.toBeNull();
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it('spielt ein selbst erstelltes Video wieder ab', async () => {
     expect(demoVideoUrl('demo/tools.mp4')).toContain('/loops/');
     expect(demoVideoUrl('u/p/1.mp4')).toBeNull();

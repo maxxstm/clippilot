@@ -31,7 +31,8 @@ export function PlanSheet({
   needsTime?: boolean;
   saveLabel: string;
   loading?: boolean;
-  failed?: boolean;
+  /** Text statt true: eigener Grund */
+  failed?: boolean | string;
   onSave: (day: string, time: string | null) => void;
   onClose: () => void;
   /** Weitere Aktionen unter der Auswahl */
@@ -83,7 +84,7 @@ export function PlanSheet({
         }}
       />
       {late ? <Notice tone="danger" text={t('plan.late')} /> : null}
-      {failed ? <Notice tone="danger" text={t('common.errorGeneric')} /> : null}
+      {failed ? <Notice tone="danger" text={typeof failed === 'string' ? failed : t('common.errorGeneric')} /> : null}
       {children}
     </Sheet>
   );

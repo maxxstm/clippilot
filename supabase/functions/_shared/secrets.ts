@@ -15,6 +15,8 @@ export const APP_SECRET_ENV: Record<string, string> = {
   google_client_secret: 'GOOGLE_CLIENT_SECRET',
   tiktok_client_key: 'TIKTOK_CLIENT_KEY',
   tiktok_client_secret: 'TIKTOK_CLIENT_SECRET',
+  stripe_secret_key: 'STRIPE_SECRET_KEY',
+  stripe_webhook_secret: 'STRIPE_WEBHOOK_SECRET',
 };
 
 /**

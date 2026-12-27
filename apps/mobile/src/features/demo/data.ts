@@ -6,6 +6,8 @@
 import { DEMO_CLIPS, DEMO_MUSIC } from '@/features/demo/files';
 import { berlinDate } from '@/features/ideas/date';
 import { timelineSchema } from '@/features/editor/timeline';
+import type { Overview } from '@/features/plans/billing';
+import { AUTOPILOT_VIDEOS, EXPORTS, PRICES } from '@/features/plans/model';
 import { webAppUrl } from '@/lib/basePath';
 import type { Database, Json } from '@/lib/database.types';
 
@@ -207,6 +209,31 @@ const LOOPS = ['studio', 'cut', 'post'];
 
 /** Fertiges Video eines Demo-Projekts. */
 export const demoVideo = (path: string) => loop(LOOPS[path.length % LOOPS.length] as string, 'mp4');
+
+/** Abo-Seite: aktives Abo mit Verbrauch und Münzen. Kaufen geht in der Demo nicht. */
+export function demoBilling(now: Date): Overview {
+  const resetsAt = new Date(now.getTime() + 18 * DAY).toISOString();
+  return {
+    plan: 'autopilot',
+    enforced: true,
+    canBuy: false,
+    test: false,
+    coins: 120,
+    usage: {
+      export: { used: 24, limit: EXPORTS.autopilot, period: 'month', resetsAt },
+      post: { used: 27, limit: null, period: null, resetsAt: null },
+      preset_video: { used: 11, limit: AUTOPILOT_VIDEOS, period: 'month', resetsAt },
+    },
+    subscription: {
+      id: 'demo-contract',
+      plan: 'autopilot',
+      billing: 'yearly',
+      amount: PRICES.autopilot.yearly,
+      periodEnd: new Date(now.getTime() + 260 * DAY).toISOString(),
+      cancels: false,
+    },
+  };
+}
 
 /** Folgen des Autopiloten, neueste zuerst: Titel, Status, Termin in Tagen ab heute */
 const EPISODES: [title: string, status: string, days: number][] = [
@@ -517,11 +544,11 @@ export function createDemoDb(now = new Date()): DemoDb {
         language: 'de',
         onboarding_completed_at: at,
         // Mit Abo, damit die Abo-Seite die Demo nicht unterbricht
-        plan: 'pro',
+        plan: 'autopilot',
         ...stamps,
       },
     ],
-    plans: [{ id: 'pro', name: 'Pro', limits: { brands: 3 }, sort: 1 }],
+    plans: [{ id: 'autopilot', name: 'Autopilot', limits: { brands: 2 }, quotas: {}, sort: 4 }],
     brands: [
       {
         id: DEMO_BRAND,

@@ -162,6 +162,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      billing_settings: {
+        Row: {
+          coin_prices: NonNullable<Json>;
+          id: boolean;
+          limits_enforced: boolean;
+          live_allowed: boolean;
+          managed_payments: boolean;
+          sales_open: boolean;
+          trial_budget_cents: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          coin_prices?: NonNullable<Json>;
+          id?: boolean;
+          limits_enforced?: boolean;
+          live_allowed?: boolean;
+          managed_payments?: boolean;
+          sales_open?: boolean;
+          trial_budget_cents?: number;
+          updated_at?: string;
+        };
+        Update: {
+          coin_prices?: NonNullable<Json>;
+          id?: boolean;
+          limits_enforced?: boolean;
+          live_allowed?: boolean;
+          managed_payments?: boolean;
+          sales_open?: boolean;
+          trial_budget_cents?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       brand_accounts: {
         Row: {
           brand_id: string;
@@ -334,6 +368,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      coin_ledger: {
+        Row: {
+          created_at: string;
+          delta: number;
+          id: number;
+          reason: string;
+          ref: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          delta: number;
+          id?: never;
+          reason: string;
+          ref: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          delta?: number;
+          id?: never;
+          reason?: string;
+          ref?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       content_plan: {
         Row: {
           brand_id: string;
@@ -397,6 +459,121 @@ export type Database = {
             referencedColumns: ['id', 'user_id'];
           },
         ];
+      };
+      contract_notices: {
+        Row: {
+          contract_id: string | null;
+          contract_ref: string;
+          created_at: string;
+          email: string;
+          emailed_at: string | null;
+          handled_at: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          reason: string | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          contract_id?: string | null;
+          contract_ref: string;
+          created_at?: string;
+          email: string;
+          emailed_at?: string | null;
+          handled_at?: string | null;
+          id?: string;
+          kind: string;
+          name: string;
+          reason?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          contract_id?: string | null;
+          contract_ref?: string;
+          created_at?: string;
+          email?: string;
+          emailed_at?: string | null;
+          handled_at?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          reason?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'contract_notices_contract_id_fkey';
+            columns: ['contract_id'];
+            isOneToOne: false;
+            referencedRelation: 'contracts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      contracts: {
+        Row: {
+          amount_cents: number;
+          billing: string | null;
+          cancel_at_period_end: boolean;
+          coins: number | null;
+          created_at: string;
+          current_period_end: string | null;
+          id: string;
+          kind: string;
+          livemode: boolean;
+          paid_at: string | null;
+          plan: string | null;
+          status: string;
+          stripe_customer_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_session_id: string | null;
+          stripe_subscription_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          billing?: string | null;
+          cancel_at_period_end?: boolean;
+          coins?: number | null;
+          created_at?: string;
+          current_period_end?: string | null;
+          id?: string;
+          kind: string;
+          livemode?: boolean;
+          paid_at?: string | null;
+          plan?: string | null;
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_session_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          billing?: string | null;
+          cancel_at_period_end?: boolean;
+          coins?: number | null;
+          created_at?: string;
+          current_period_end?: string | null;
+          id?: string;
+          kind?: string;
+          livemode?: boolean;
+          paid_at?: string | null;
+          plan?: string | null;
+          status?: string;
+          stripe_customer_id?: string | null;
+          stripe_payment_intent_id?: string | null;
+          stripe_session_id?: string | null;
+          stripe_subscription_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
       };
       daily_ideas: {
         Row: {
@@ -853,6 +1030,7 @@ export type Database = {
           id: string;
           limits: NonNullable<Json>;
           name: string;
+          quotas: NonNullable<Json>;
           sort: number;
         };
         ComputedFields: never;
@@ -860,12 +1038,14 @@ export type Database = {
           id: string;
           limits?: NonNullable<Json>;
           name: string;
+          quotas?: NonNullable<Json>;
           sort?: number;
         };
         Update: {
           id?: string;
           limits?: NonNullable<Json>;
           name?: string;
+          quotas?: NonNullable<Json>;
           sort?: number;
         };
         Relationships: [];
@@ -1705,6 +1885,43 @@ export type Database = {
           },
         ];
       };
+      usage_events: {
+        Row: {
+          cost_cents: number;
+          created_at: string;
+          id: string;
+          kind: string;
+          ref: string;
+          refunded_at: string | null;
+          source: string;
+          trial: boolean;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_cents?: number;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          ref: string;
+          refunded_at?: string | null;
+          source: string;
+          trial?: boolean;
+          user_id: string;
+        };
+        Update: {
+          cost_cents?: number;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          ref?: string;
+          refunded_at?: string | null;
+          source?: string;
+          trial?: boolean;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       viral_references: {
         Row: {
           added_at: string;
@@ -1755,6 +1972,26 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      apply_coin_purchase: {
+        Args: { p_contract: string; p_customer: string; p_livemode: boolean; p_payment_intent: string };
+        Returns: undefined;
+      };
+      apply_subscription: {
+        Args: {
+          p_active: boolean;
+          p_amount: number;
+          p_billing: string;
+          p_cancel: boolean;
+          p_contract: string;
+          p_customer: string;
+          p_livemode: boolean;
+          p_period_end: string;
+          p_plan: string;
+          p_subscription: string;
+        };
+        Returns: undefined;
+      };
+      billing_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       advance_series: { Args: Record<PropertyKey, never>; Returns: undefined };
       claim_due_posts: {
         Args: { p_limit: number };
@@ -1866,8 +2103,50 @@ export type Database = {
         Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
         Returns: string;
       };
-      clear_series_files: { Args: { p_variant: string }; Returns: undefined };
+      close_contract: { Args: { p_contract: string; p_status: string }; Returns: number };
+      coin_balance: { Args: { uid: string }; Returns: number };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
+      consume_usage: {
+        Args: {
+          p_coins?: boolean;
+          p_cost_cents?: number;
+          p_free_again?: string;
+          p_kind: string;
+          p_ref: string;
+          uid: string;
+        };
+        Returns: Json;
+      };
+      current_subscription: {
+        Args: { uid: string };
+        Returns: {
+          amount_cents: number;
+          billing: string | null;
+          cancel_at_period_end: boolean;
+          coins: number | null;
+          created_at: string;
+          current_period_end: string | null;
+          id: string;
+          kind: string;
+          livemode: boolean;
+          paid_at: string | null;
+          plan: string | null;
+          status: string;
+          stripe_customer_id: string | null;
+          stripe_payment_intent_id: string | null;
+          stripe_session_id: string | null;
+          stripe_subscription_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'contracts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      clear_series_files: { Args: { p_variant: string }; Returns: undefined };
       create_episode: {
         Args: { p_direction: Json; p_script: Json; p_series: string; p_title: string; p_topic: string };
         Returns: string;
@@ -1938,6 +2217,7 @@ export type Database = {
       invoke_trend_research: { Args: Record<PropertyKey, never>; Returns: number };
       next_series_slot: { Args: { p_after: string; p_series: string }; Returns: string };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
+      refund_usage: { Args: { p_kind: string; p_ref: string; uid: string }; Returns: boolean };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
         Returns: undefined;
@@ -1956,6 +2236,10 @@ export type Database = {
       save_series_voice: { Args: { p_audio: string; p_heard: Json; p_variant: string }; Returns: string };
       set_account_language: { Args: { p_account: string; p_language: string }; Returns: undefined };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
+      start_export: { Args: { p_coins?: boolean; p_project: string }; Returns: Json };
+      sync_plan: { Args: { uid: string }; Returns: string };
+      usage_count: { Args: { p_kind: string; since: string; uid: string }; Returns: number };
+      usage_window: { Args: { period: string; uid: string }; Returns: Record<string, unknown> };
       set_series_active: { Args: { p_active: boolean; p_series: string }; Returns: undefined };
       touch_render_job: {
         Args: { p_job: string; p_lease_seconds?: number; p_progress: number; p_token: string; p_user: string };

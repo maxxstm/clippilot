@@ -4,7 +4,7 @@
  * Echt bleiben nur Anmeldung und Erinnerungen, denn sie gehören zu Konto und Gerät. Dazu wird gelesen, ob der Autopilot
  * für dieses Konto freigeschaltet ist (`format_templates` mit Hörprobe), damit die Demo nichts zeigt, was es nicht gibt.
  */
-import { createDemoDb, demoIdeas, demoSegments, demoVideo, type DemoDb, type DemoTable } from './data';
+import { createDemoDb, demoBilling, demoIdeas, demoSegments, demoVideo, type DemoDb, type DemoTable } from './data';
 import { isDemoOn } from './state';
 
 type AnyRow = Record<string, unknown>;
@@ -70,6 +70,8 @@ function matches(row: AnyRow, column: string, filter: string): boolean {
   const [, op = '', raw = ''] = /^(\w+)\.(.*)$/s.exec(filter) ?? [];
   const value = row[column];
   switch (op) {
+    case 'not':
+      return !matches(row, column, raw);
     case 'eq':
       return String(value) === raw;
     case 'neq':
@@ -202,6 +204,10 @@ function callRpc(name: string, args: AnyRow) {
       if (account) account.language = args.p_language;
       return json(null);
     }
+    case 'billing_overview':
+      return json(demoBilling(new Date()));
+    case 'start_export':
+      return json({ allowed: true });
     case 'set_series_active': {
       const series = rows('series').find((s) => s.id === args.p_series);
       if (series) series.active = args.p_active;
@@ -284,6 +290,9 @@ function callFunction(name: string, body: AnyRow) {
       return json({ status: 'done', trends: 0, attached: 0 });
     case 'transcribe':
       return json({ segments: demoSegments() });
+    case 'billing':
+      // Kein Kauf, kein Kundenportal
+      return json({ error: 'sales_closed' }, 409);
     case 'social-connect':
       if (body.action !== 'disconnect') break;
       (store() as Record<string, AnyRow[]>).social_accounts = rows('social_accounts').filter(
