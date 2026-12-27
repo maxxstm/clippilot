@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(113);
+select plan(136);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -331,6 +331,53 @@ update public.notification_settings set ideas = false, plan = false, evening = f
 select is((select count(*)::int from public.claim_notifications(100) where kind = 'post' and data ->> 'error' = 'Limit'), 1, 'fehlgeschlagener Beitrag wird gemeldet');
 select is((select count(*)::int from public.claim_notifications(100)), 0, 'jede Erinnerung kommt genau einmal');
 select is((select count(*)::int from public.ensure_push_keys(null, null)), (select count(*)::int from vault.secrets where name = 'clippilot_push_private'), 'ohne Schlüssel kommt nichts zurück');
+
+-- ---------------------------------------------------------------------------
+-- Render-Dienst (D-075)
+-- ---------------------------------------------------------------------------
+reset role;
+insert into public.api_keys (user_id, name, key_prefix, key_hash, scopes)
+  values ('00000000-0000-0000-0000-00000000000b', 'Laptop', 'cp_work', repeat('b', 64), '{renders:work}');
+insert into public.projects (id, user_id) values
+  ('30000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b'),
+  ('30000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b');
+insert into public.render_jobs (id, user_id, project_id, engine, input, created_at) values
+  ('40000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-0000000000b1', 'server', '{}', now() - interval '2 min'),
+  ('40000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-0000000000b2', 'server', '{}', now() - interval '1 min');
+
+select is((select allowed from public.use_api_key(repeat('b', 64), 'renders:work', 1)), true, 'Schlüssel mit passendem Scope gilt');
+select is((select allowed from public.use_api_key(repeat('b', 64), 'renders:work', 1)), false, 'zu viele Aufrufe werden gebremst');
+select is((select count(*)::int from public.use_api_key(repeat('a', 64), 'renders:work')), 0, 'Schlüssel ohne Scope gilt nicht');
+update public.api_keys set revoked_at = now() where key_hash = repeat('b', 64);
+select is((select count(*)::int from public.use_api_key(repeat('b', 64), 'renders:work')), 0, 'widerrufener Schlüssel gilt nicht');
+
+select is((select count(*)::int from public.claim_render_job('00000000-0000-0000-0000-00000000000a', 'fremd')), 0, 'fremde Aufträge bleiben unsichtbar');
+select is((select id from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc1')), '40000000-0000-0000-0000-0000000000b1'::uuid, 'ältester Auftrag zuerst');
+select is((select status from public.projects where id = '30000000-0000-0000-0000-0000000000b1'), 'rendering', 'Projekt zeigt den Render-Status');
+select is((select id from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc2')), '40000000-0000-0000-0000-0000000000b2'::uuid, 'zweiter Rechner bekommt den nächsten Auftrag');
+create temp table alt as select lease_token from public.render_jobs where id = '40000000-0000-0000-0000-0000000000b1';
+select is((select attempts::int from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc1')), 2, 'nach einem Neustart bekommt der Rechner seinen Auftrag sofort zurück');
+select is(public.touch_render_job('00000000-0000-0000-0000-00000000000b', '40000000-0000-0000-0000-0000000000b1', (select lease_token from alt), 50), false, 'die alte Leihe gilt nicht mehr');
+select is(public.finish_render_job('00000000-0000-0000-0000-00000000000b', '40000000-0000-0000-0000-0000000000b1', (select lease_token from alt), 'alt.mp4', '{}'), false, 'ein alter Prozess kann nichts fertig melden');
+update public.render_jobs set lease_until = now() - interval '1 second' where id = '40000000-0000-0000-0000-0000000000b2';
+select is((select worker from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc3')), 'pc3', 'abgelaufene Leihe geht an einen anderen Rechner');
+select is(public.finish_render_job('00000000-0000-0000-0000-00000000000b', id, lease_token, 'neu.mp4', '{}'), true, 'fertig melden') from public.render_jobs where id = '40000000-0000-0000-0000-0000000000b2';
+select is(public.finish_render_job('00000000-0000-0000-0000-00000000000b', id, lease_token, 'neu.mp4', '{}'), true, 'doppelte Meldung schadet nicht') from public.render_jobs where id = '40000000-0000-0000-0000-0000000000b2';
+select results_eq($$select status, output_path from public.projects where id = '30000000-0000-0000-0000-0000000000b2'$$, $$values ('ready'::text, 'neu.mp4'::text)$$, 'das Video hängt am Projekt');
+select is(public.fail_render_job('00000000-0000-0000-0000-00000000000b', id, lease_token, 'Absturz', true), 'queued', 'Fehler im zweiten Versuch: noch einmal') from public.render_jobs where id = '40000000-0000-0000-0000-0000000000b1';
+select is((select count(*)::int from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc1')), 0, 'die Wiederholung wartet');
+update public.render_jobs set not_before = null where id = '40000000-0000-0000-0000-0000000000b1';
+select is((select attempts::int from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc1')), 3, 'dritter Versuch');
+select is((select count(*)::int from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'pc1')), 0, 'kein vierter Versuch');
+select results_eq($$select j.status, p.status from public.render_jobs j join public.projects p on p.id = j.project_id where j.id = '40000000-0000-0000-0000-0000000000b1'$$, $$values ('failed'::text, 'failed'::text)$$, 'danach ist der Auftrag gescheitert');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok($$select * from public.claim_render_job('00000000-0000-0000-0000-00000000000b', 'x')$$, '42501', null, 'Clients können keine Aufträge übernehmen');
+select throws_ok($$select * from public.use_api_key(repeat('b', 64), 'renders:work')$$, '42501', null, 'Clients können keine Schlüssel prüfen');
+update public.render_jobs set status = 'done' where id = '40000000-0000-0000-0000-0000000000b1';
+select is((select status from public.render_jobs where id = '40000000-0000-0000-0000-0000000000b1'), 'failed', 'Clients ändern keine Server-Aufträge');
+reset role;
 
 select * from finish();
 rollback;

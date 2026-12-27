@@ -530,6 +530,9 @@
     },
     "notify": {
       "verify_jwt": false
+    },
+    "agent": {
+      "verify_jwt": false
     }
   }
 }

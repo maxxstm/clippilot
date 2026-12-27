@@ -181,3 +181,8 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Function `dialogue-voice` läuft nur mit Cron-Secret. Ton liegt privat in `voice-takes`, benannt nach Stimmen und Text; derselbe Dialog wird nie zweimal erzeugt.
   - Jede Aufnahme wird mit einer Transkription gegengeprüft. Gemini liefert keine Zeitmarken, die Lippenbewegung braucht später einen eigenen Abgleich.
   - Vor der Veröffentlichung für andere Nutzer in der EU verlangen Googles Bedingungen den bezahlten Zugang. ElevenLabs bleibt als Ausweg, wenn die Stimmen durchfallen.
+- **D-075 Render-Dienst auf dem eigenen Rechner** (2026-12-27). Die Serien entstehen ohne offenen Browser und ohne Serverkosten: Ein Hintergrunddienst auf dem Laptop holt Aufträge, rendert, prüft und lädt hoch. Engine und Dienst liegen im privaten Repo `clippilot-engine`, hier nur Datenbank und Schnittstelle. Der Dienst ist austauschbar und kann später auf einem Server laufen.
+  - Schnittstelle: Function `agent` unter `/agent/v1/render-jobs/…` (`claim`, `heartbeat`, `upload`, `complete`, `fail`). Anmeldung mit API-Schlüssel und eigenem Scope `renders:work`, höchstens 120 Aufrufe pro Minute, Einträge in `agent_runs`. Der `service_role`-Schlüssel verlässt den Server nie.
+  - Der Schlüssel entsteht auf dem Laptop, in die Datenbank kommt nur seine Prüfsumme.
+  - Aufträge sind `render_jobs` mit `engine = 'server'` und `input`. Übernahme mit `for update skip locked` und drei Minuten Leihfrist. Jede Übernahme bekommt ein neues Token, ein alter Prozess kann danach nichts mehr melden. Startet derselbe Rechner neu, bekommt er seinen Auftrag sofort zurück. Höchstens drei Versuche.
+  - Fertig ist ein Auftrag erst, wenn die Datei in `renders` genau so groß ist wie gemeldet.

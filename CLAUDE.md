@@ -54,7 +54,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `content_plan`          | Gemerkte Ideen, Reels und Notizen; mit `planned_on` im Kalender (D-064)                                                                                                                 |
 | `media_assets`          | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
 | `projects`              | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
-| `render_jobs`           | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
+| `render_jobs`           | Queue; `engine = server` holt der Render-Dienst (D-075), Clients dürfen nur `queued` einreihen                                                                                          |
 | `social_accounts`       | verbundene Plattformen mit der Sprache, in der sie posten (`set_account_language`, D-072)                                                                                               |
 | `posts`                 | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent), festes Zielkonto und KI-Kennzeichnung (D-072); Agent-Posts nur per service_role                                            |
 | `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
@@ -139,7 +139,7 @@ apps/mobile/            Expo-App
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
+                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), agent/ (Schnittstelle für den Render-Dienst, D-075), social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
                         _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml

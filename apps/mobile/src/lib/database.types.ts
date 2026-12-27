@@ -92,6 +92,8 @@ export type Database = {
           revoked_at: string | null;
           scopes: string[];
           user_id: string;
+          window_calls: number;
+          window_started_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -104,6 +106,8 @@ export type Database = {
           revoked_at?: string | null;
           scopes?: string[];
           user_id: string;
+          window_calls?: number;
+          window_started_at?: string | null;
         };
         Update: {
           created_at?: string;
@@ -115,6 +119,8 @@ export type Database = {
           revoked_at?: string | null;
           scopes?: string[];
           user_id?: string;
+          window_calls?: number;
+          window_started_at?: string | null;
         };
         Relationships: [];
       };
@@ -766,6 +772,13 @@ export type Database = {
             referencedRelation: 'projects';
             referencedColumns: ['id', 'user_id'];
           },
+          {
+            foreignKeyName: 'posts_social_account_fk';
+            columns: ['social_account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'social_accounts';
+            referencedColumns: ['id', 'user_id'];
+          },
         ];
       };
       profiles: {
@@ -914,41 +927,62 @@ export type Database = {
       };
       render_jobs: {
         Row: {
+          attempts: number;
           created_at: string;
           engine: string;
           error: string | null;
           id: string;
+          input: Json | null;
+          lease_token: string | null;
+          lease_until: string | null;
+          not_before: string | null;
           output_path: string | null;
           progress: number;
           project_id: string;
+          report: Json | null;
           status: string;
           updated_at: string;
           user_id: string;
+          worker: string | null;
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
           created_at?: string;
           engine?: string;
           error?: string | null;
           id?: string;
+          input?: Json | null;
+          lease_token?: string | null;
+          lease_until?: string | null;
+          not_before?: string | null;
           output_path?: string | null;
           progress?: number;
           project_id: string;
+          report?: Json | null;
           status?: string;
           updated_at?: string;
           user_id: string;
+          worker?: string | null;
         };
         Update: {
+          attempts?: number;
           created_at?: string;
           engine?: string;
           error?: string | null;
           id?: string;
+          input?: Json | null;
+          lease_token?: string | null;
+          lease_until?: string | null;
+          not_before?: string | null;
           output_path?: string | null;
           progress?: number;
           project_id?: string;
+          report?: Json | null;
           status?: string;
           updated_at?: string;
           user_id?: string;
+          worker?: string | null;
         };
         Relationships: [
           {
@@ -1268,12 +1302,41 @@ export type Database = {
           user_id: string;
         }[];
       };
+      claim_render_job: {
+        Args: { p_lease_seconds?: number; p_user: string; p_worker: string };
+        Returns: {
+          attempts: number;
+          created_at: string;
+          engine: string;
+          error: string | null;
+          id: string;
+          input: Json | null;
+          lease_token: string | null;
+          lease_until: string | null;
+          not_before: string | null;
+          output_path: string | null;
+          progress: number;
+          project_id: string;
+          report: Json | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+          worker: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'render_jobs';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       claim_trend_run: {
         Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
         Returns: string;
       };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
+      disable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       due_notifications: {
         Args: { p_now?: string };
         Returns: {
@@ -1284,12 +1347,21 @@ export type Database = {
           user_id: string;
         }[];
       };
+      enable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_push_keys: {
         Args: { p_private: string; p_public: string };
         Returns: {
           private_key: string;
           public_key: string;
         }[];
+      };
+      fail_render_job: {
+        Args: { p_error: string; p_job: string; p_retry: boolean; p_token: string; p_user: string };
+        Returns: string;
+      };
+      finish_render_job: {
+        Args: { p_job: string; p_path: string; p_report: Json; p_token: string; p_user: string };
+        Returns: boolean;
       };
       get_app_secret: { Args: { secret_name: string }; Returns: string };
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
@@ -1303,6 +1375,18 @@ export type Database = {
       };
       set_account_language: { Args: { p_account: string; p_language: string }; Returns: undefined };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
+      touch_render_job: {
+        Args: { p_job: string; p_lease_seconds?: number; p_progress: number; p_token: string; p_user: string };
+        Returns: boolean;
+      };
+      use_api_key: {
+        Args: { p_hash: string; p_per_minute?: number; p_scope: string };
+        Returns: {
+          allowed: boolean;
+          key_id: string;
+          owner_id: string;
+        }[];
+      };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };
     };
     Enums: {
