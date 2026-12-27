@@ -328,7 +328,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     };
     const { data: planned } = await posts().eq('status', 'planned').maybeSingle();
 
-    // Ein Video zählt einmal, egal auf wie vielen Plattformen (D-082)
+    // Ein Video zählt einmal, egal auf wie vielen Plattformen (D-084)
     const withinLimit = async () => {
       const { data, error } = await admin.rpc('consume_usage', { uid: userId, p_kind: 'post', p_ref: project.id });
       if (error) throw error;

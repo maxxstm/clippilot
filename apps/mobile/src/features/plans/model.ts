@@ -1,7 +1,7 @@
 /**
  * Abos (D-079). Preise und Grenzen für die Anzeige, die Texte dazu in i18n unter `plans`. Der Server rechnet mit
  * `_shared/billing/catalog.ts` und der Spalte `plans.quotas`; Tests halten beides gleich.
- * Solange der Verkauf nicht offen ist, führen die Knöpfe auf die Warteliste (D-082).
+ * Solange der Verkauf nicht offen ist, führen die Knöpfe auf die Warteliste (D-084).
  * TODO(phase-6): Kauf über die Stores in den nativen Apps.
  */
 export const PAID_PLANS = ['autopilot', 'creator'] as const;

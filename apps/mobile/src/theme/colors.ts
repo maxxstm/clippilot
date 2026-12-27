@@ -78,5 +78,13 @@ export const glass = {
   backdrop: 'rgba(3, 3, 4, 0.7)',
 } as const;
 
+/** Dringender Hinweis (D-081): Magenta, leicht durchscheinend. Weiße Schrift bleibt auch über weißen Feldern lesbar. */
+export const alertGlass = {
+  base: '#C9006E',
+  alpha: 0.88,
+  fill: 'rgba(201, 0, 110, 0.88)',
+  edge: 'rgba(255, 255, 255, 0.28)',
+} as const;
+
 /** iPhone-Rahmen um die Reels auf Heute (D-075): schwarz mit dunkler Außenkante, ohne helle Linie und ohne Tasten. */
 export const device = { body: '#000000', rim: '#2C2C31' } as const;

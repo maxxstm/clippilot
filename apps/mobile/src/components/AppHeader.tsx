@@ -22,7 +22,7 @@ export function AppHeader({ options, navigation }: NativeStackHeaderProps) {
         <AppText variant="label" numberOfLines={1} accessibilityRole="header" aria-level={1} style={styles.title}>
           {options.title ?? ''}
         </AppText>
-        <View style={styles.side} />
+        <View style={styles.side}>{options.headerRight?.({ canGoBack: true })}</View>
       </View>
     </View>
   );

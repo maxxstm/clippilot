@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { layout, web } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { useFloatingSpace } from './FloatingSpace';
 import { Glass } from './Glass';
 
 type Props = {
@@ -31,6 +32,7 @@ export function Screen({ children, kind = 'full', scroll = true, footer, glow, r
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const floating = useFloatingSpace();
   const gutter = width < 360 ? spacing.md : 20;
   const floatingNav = kind === 'tab' && width < layout.wide;
   const inner = (
@@ -42,7 +44,11 @@ export function Screen({ children, kind = 'full', scroll = true, footer, glow, r
         {
           paddingHorizontal: gutter,
           paddingTop: (kind === 'stack' ? 0 : insets.top) + (kind === 'stack' ? spacing.md : spacing.lg),
-          paddingBottom: spacing.lg + (footer ? 0 : insets.bottom) + (floatingNav ? TAB_BAR_SPACE : 0),
+          paddingBottom:
+            spacing.lg +
+            (footer ? 0 : insets.bottom) +
+            (floatingNav ? TAB_BAR_SPACE : 0) +
+            (kind === 'tab' ? floating : 0),
         },
       ]}
     >
