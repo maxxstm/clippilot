@@ -106,6 +106,10 @@ test('Pfeile bewegen nur das Reel, der Rahmen steht still', async ({ page }) => 
   const reel = await box(page, 'idea-card-2');
   expect(Math.round(reel.width)).toBe(Math.round(frame.width - 18));
   expect(Math.round(reel.height)).toBe(Math.round(frame.height - 18));
+  // 9:16 und nicht beschnitten; das Nachbar-Reel liegt mit Abstand daneben
+  expect(reel.width / reel.height).toBeCloseTo(9 / 16, 3);
+  await expect(page.getByTestId('idea-card-2').getByTestId('idea-video')).toHaveCSS('object-fit', 'contain');
+  await expect.poll(async () => (await box(page, 'idea-card-3')).x - reel.x - reel.width).toBeGreaterThan(10);
 
   await page.getByRole('button', { name: 'Nächste Idee' }).click();
   await expect(island).toHaveText('Idee 3');
@@ -132,6 +136,35 @@ test('Wischen blättert, Tippen öffnet das Reel, „Zur Idee“ die Idee', asyn
   await page.getByTestId('reel-close').click();
   await page.getByTestId('open-idea').click();
   await expect(page).toHaveURL(/\/idea\/33333333-3333-4333-8333-333333333331/);
+});
+
+test('Ton: nur das Reel im Bild ist zu hören, der Knopf schaltet ihn aus', async ({ page }) => {
+  await openToday(page);
+  /** Nummern der Reels, die gerade mit Ton laufen */
+  const loud = () =>
+    page
+      .getByTestId('idea-video')
+      .evaluateAll((all) => (all as HTMLVideoElement[]).flatMap((v, i) => (v.paused || v.muted ? [] : [i + 1])));
+  const button = page.getByRole('switch', { name: 'Ton des Reels' });
+  // Ohne Klick sperren Browser den Ton; schon der erste Klick gibt ihn frei
+  if (!(await button.isChecked())) await button.click();
+  await expect(button).toBeChecked();
+  await expect.poll(loud).toEqual([1]);
+  await page.getByTestId('idea-next').click();
+  await expect.poll(loud).toEqual([2]);
+
+  await page.getByTestId('idea-card-2').click();
+  await expect(page.getByTestId('reel-viewer')).toBeVisible();
+  await expect.poll(loud).toEqual([]);
+  await page.getByTestId('reel-close').click();
+  await expect.poll(loud).toEqual([2]);
+
+  await page.getByRole('tab', { name: 'Planer' }).click();
+  await expect.poll(loud).toEqual([]);
+  await page.getByRole('tab', { name: 'Heute' }).click();
+  await button.click();
+  await expect(button).not.toBeChecked();
+  await expect.poll(loud).toEqual([]);
 });
 
 test('Text ausblenden macht das iPhone größer und bleibt gemerkt', async ({ page }) => {

@@ -366,6 +366,8 @@ export async function findCover(
           key,
           deps.media,
           deps.fetchImpl,
+          undefined,
+          true,
         );
         if (copy.videoUrl || copy.thumbnailUrl)
           return { videoUrl: copy.videoUrl, imageUrl: copy.thumbnailUrl, credit: hit.credit };

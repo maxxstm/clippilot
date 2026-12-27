@@ -5,9 +5,10 @@ import { device } from '@/theme/colors';
 import { motion, web } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { BEZEL } from '@/features/ideas/carousel';
+
 import { AppText } from './AppText';
 
-const BEZEL = 9;
 const resize = web({
   transitionProperty: 'width, height',
   transitionDuration: `${motion.base}ms`,
@@ -18,6 +19,9 @@ const resize = web({
 export function phoneScreen(frame: { width: number; height: number }) {
   return { width: frame.width - 2 * BEZEL, height: frame.height - 2 * BEZEL };
 }
+
+/** Rundung außen; klein genug, dass die Ecken kaum etwas vom Reel verdecken. */
+export const phoneCorner = (width: number) => Math.round(width * 0.14);
 
 /** Feststehender schwarzer iPhone-Rahmen; `island` steht dort, wo beim iPhone die Dynamic Island sitzt. */
 export function PhoneFrame({
@@ -32,7 +36,7 @@ export function PhoneFrame({
   children: ReactNode;
 }) {
   const { colors, radius } = useTheme();
-  const corner = Math.round(width * 0.2);
+  const corner = phoneCorner(width);
   return (
     <View testID="phone-frame" style={[styles.frame, resize, { width, height, borderRadius: corner }]}>
       <View style={[styles.screen, { borderRadius: corner - BEZEL }]}>
@@ -57,11 +61,11 @@ const styles = StyleSheet.create({
   frame: {
     padding: BEZEL,
     backgroundColor: device.body,
-    boxShadow: `0 0 0 2px ${device.rim}, 0 14px 30px -14px rgba(0, 0, 0, 0.9)`,
+    boxShadow: device.glow,
   },
   // Schwarz wie der Rahmen, damit an den runden Ecken nichts Helles durchscheint
   screen: { flex: 1, overflow: 'hidden', backgroundColor: device.body },
-  islandRow: { position: 'absolute', top: 11, left: 0, right: 0, alignItems: 'center' },
-  island: { height: 30, minWidth: 88, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  islandRow: { position: 'absolute', top: 8, left: 0, right: 0, alignItems: 'center' },
+  island: { height: 22, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   islandText: { fontSize: 14, lineHeight: 18 },
 });

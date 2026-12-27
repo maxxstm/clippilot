@@ -585,6 +585,7 @@ export const en: Translations = {
     reelText: 'Show text about the reel',
     reelTextOn: 'Text on',
     reelTextOff: 'Text off',
+    reelSound: 'Reel sound',
     previousIdea: 'Previous idea',
     nextIdea: 'Next idea',
     streak: '{{count}} days in a row',
