@@ -528,6 +528,9 @@
     "dialogue-voice": {
       "verify_jwt": false
     },
+    "series": {
+      "verify_jwt": false
+    },
     "notify": {
       "verify_jwt": false
     },

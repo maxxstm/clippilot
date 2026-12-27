@@ -7,8 +7,10 @@ create table public.format_templates (
   -- Vorerst nur für den Betreiber (Max, 2026-12-27)
   admin_only boolean not null default true,
   languages text[] not null default '{de,en}',
-  -- Auswahl der Stimmen, die erste ist voreingestellt: [{id, roles: {Rolle im Skript: Stimme beim Anbieter}}]
-  voices jsonb not null default '[]'::jsonb check (jsonb_typeof(voices) = 'array')
+  -- Auswahl der Stimmen, die erste ist voreingestellt: [{id, roles: {Rolle im Skript: {voice, style?}}}]
+  voices jsonb not null default '[]'::jsonb check (jsonb_typeof(voices) = 'array'),
+  -- Musterfolge je Sprache: Pfad im Bucket renders
+  samples jsonb not null default '{}'::jsonb check (jsonb_typeof(samples) = 'object')
 );
 alter table public.format_templates enable row level security;
 revoke all on public.format_templates from anon, authenticated;
@@ -18,7 +20,7 @@ create policy "format_templates_select" on public.format_templates for select to
   using (not admin_only or exists (select 1 from public.app_admins a where a.user_id = (select auth.uid())));
 insert into public.format_templates (id, voices) values (
   'follow_the_money',
-  '[{"id": "a", "roles": {"erzaehler": "Zubenelgenubi", "muenze": "Leda"}}]'
+  '[{"id": "a", "roles": {"erzaehler": {"voice": "Zubenelgenubi"}, "muenze": {"voice": "Leda"}}}]'
 );
 
 create table public.series (

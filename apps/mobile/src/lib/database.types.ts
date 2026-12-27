@@ -644,6 +644,7 @@ export type Database = {
           admin_only: boolean;
           id: string;
           languages: string[];
+          samples: NonNullable<Json>;
           version: number;
           voices: NonNullable<Json>;
         };
@@ -652,6 +653,7 @@ export type Database = {
           admin_only?: boolean;
           id: string;
           languages?: string[];
+          samples?: NonNullable<Json>;
           version?: number;
           voices?: NonNullable<Json>;
         };
@@ -659,6 +661,7 @@ export type Database = {
           admin_only?: boolean;
           id?: string;
           languages?: string[];
+          samples?: NonNullable<Json>;
           version?: number;
           voices?: NonNullable<Json>;
         };

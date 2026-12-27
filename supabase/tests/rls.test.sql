@@ -435,7 +435,7 @@ select is((select extract(isodow from public.next_series_slot(id, '2030-07-15 06
 update public.series set weekdays = '{1,2,3,4,5,6,7}';
 
 create temp table ton as select * from public.claim_series_voice(1);
-select results_eq($$select language, voices #>> '{roles,muenze}', take::int from ton$$, $$select v.language, 'Leda'::text, 1 from public.episode_variants v join ton on ton.variant_id = v.id$$, 'Vertonung bekommt Text und Stimmen');
+select results_eq($$select language, voices #>> '{roles,muenze,voice}', take::int from ton$$, $$select v.language, 'Leda'::text, 1 from public.episode_variants v join ton on ton.variant_id = v.id$$, 'Vertonung bekommt Text und Stimmen');
 select is((select count(*)::int from public.claim_series_voice(10)), 3, 'jede Fassung wird nur einmal übernommen');
 select isnt((select public.save_series_voice(variant_id, 'a.wav', '[]') from ton), null, 'Ton speichern startet das Rendern');
 select is((select public.save_series_voice(variant_id, 'a.wav', '[]') from ton), null, 'doppelte Meldung rendert nicht noch einmal');

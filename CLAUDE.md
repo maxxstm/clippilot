@@ -42,27 +42,29 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 
 Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutzer sehen nur eigene Daten). Generierte Typen: `apps/mobile/src/lib/database.types.ts`.
 
-| Tabelle                 | Zweck                                                                                                                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `profiles`              | Nische, Zielgruppe (Beschreibung, Alter, Interessen, Schmerzpunkte), Tonalität, Plattformen, Frequenz, Sprache, `onboarding_completed_at`. Wird per Trigger bei Registrierung angelegt. |
-| `brands`                | Nischen des Nutzers: Zielgruppe, Ziel, Content-Säulen, Kamera-Stil, Region, Zusatzwünsche, Plattformen, Frequenz (D-039, D-054)                                                         |
-| `daily_ideas`           | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
-| `idea_references`       | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
-| `viral_references`      | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
-| `trend_reels`           | virale Reels der täglichen Trend-Suche pro Nische (D-061), 14 Tage; nur service_role schreibt                                                                                           |
-| `trend_runs`            | ein Suchlauf pro Nische und Tag, zugleich Kostenbuch für Apify (`claim_trend_run`)                                                                                                      |
-| `content_plan`          | Gemerkte Ideen, Reels und Notizen; mit `planned_on` im Kalender (D-064)                                                                                                                 |
-| `media_assets`          | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
-| `projects`              | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
-| `render_jobs`           | Queue; `engine = server` holt der Render-Dienst (D-077), Clients dürfen nur `queued` einreihen                                                                                          |
-| `social_accounts`       | verbundene Plattformen mit der Sprache, in der sie posten (`set_account_language`, D-072)                                                                                               |
-| `posts`                 | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent), festes Zielkonto und KI-Kennzeichnung (D-072); Agent-Posts nur per service_role                                            |
-| `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
-| `api_keys`              | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
-| `notification_settings` | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
-| `push_subscriptions`    | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                          |
-| `notification_log`      | Verschickte Erinnerungen, jede genau einmal; nur service_role                                                                                                                           |
-| `agent_runs`            | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
+| Tabelle                        | Zweck                                                                                                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profiles`                     | Nische, Zielgruppe (Beschreibung, Alter, Interessen, Schmerzpunkte), Tonalität, Plattformen, Frequenz, Sprache, `onboarding_completed_at`. Wird per Trigger bei Registrierung angelegt. |
+| `brands`                       | Nischen des Nutzers: Zielgruppe, Ziel, Content-Säulen, Kamera-Stil, Region, Zusatzwünsche, Plattformen, Frequenz (D-039, D-054)                                                         |
+| `daily_ideas`                  | 3 pro Nutzer und Tag (`position` 1–3, unique pro Tag), Status new/accepted/dismissed/produced                                                                                           |
+| `idea_references`              | 1–3 Beispiel-Links pro Idee                                                                                                                                                             |
+| `viral_references`             | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
+| `trend_reels`                  | virale Reels der täglichen Trend-Suche pro Nische (D-061), 14 Tage; nur service_role schreibt                                                                                           |
+| `trend_runs`                   | ein Suchlauf pro Nische und Tag, zugleich Kostenbuch für Apify (`claim_trend_run`)                                                                                                      |
+| `content_plan`                 | Gemerkte Ideen, Reels und Notizen; mit `planned_on` im Kalender (D-064)                                                                                                                 |
+| `media_assets`                 | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
+| `projects`                     | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
+| `render_jobs`                  | Queue; `engine = server` holt der Render-Dienst (D-077), Clients dürfen nur `queued` einreihen                                                                                          |
+| `social_accounts`              | verbundene Plattformen mit der Sprache, in der sie posten (`set_account_language`, D-072)                                                                                               |
+| `posts`                        | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent), festes Zielkonto und KI-Kennzeichnung (D-072); Agent-Posts nur per service_role                                            |
+| `ai_usage`                     | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
+| `api_keys`                     | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
+| `notification_settings`        | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
+| `push_subscriptions`           | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                          |
+| `notification_log`             | Verschickte Erinnerungen, jede genau einmal; nur service_role                                                                                                                           |
+| `series`, `series_*`           | Autopilot einer Vorlage (D-078): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen; ändern nur über `save_series`, `set_series_active`                                              |
+| `episodes`, `episode_variants` | Folgen und ihre Sprachfassungen; Ablauf in `advance_series()`, Freigabe über `decide_episode`                                                                                           |
+| `agent_runs`                   | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
 
 Integrität über Nutzergrenzen: zusammengesetzte Fremdschlüssel `(id, user_id)`.
 
@@ -130,7 +132,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-078), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
@@ -139,7 +141,7 @@ apps/mobile/            Expo-App
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
+                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-078), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
                         _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml

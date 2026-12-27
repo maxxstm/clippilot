@@ -4,18 +4,12 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { json } from '../_shared/http.ts';
-import { GeminiTranscriber } from '../_shared/media/transcribe.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
-import { dialogueSchema, GeminiDialogueVoice, takeName, wavStats } from '../_shared/voice/dialogue.ts';
+import { dialogueSchema, GeminiDialogueVoice } from '../_shared/voice/dialogue.ts';
+import { listen, recordTake } from '../_shared/voice/take.ts';
 
 const LINK_SECONDS = 14 * 24 * 3600;
 const bodySchema = z.object({ userId: z.uuid(), language: z.enum(['de', 'en']), dialogue: dialogueSchema });
-
-function base64(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 32_768) out += String.fromCharCode(...bytes.subarray(i, i + 32_768));
-  return btoa(out);
-}
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -37,25 +31,15 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: 'no_voice' }, 412);
   const voice = new GeminiDialogueVoice(key, Deno.env.get('GEMINI_TTS_MODEL') || undefined);
   const bucket = admin.storage.from('voice-takes');
-  const path = `${userId}/${await takeName(voice.id, dialogue)}.wav`;
   try {
-    const stored = await bucket.download(path);
-    const reused = !stored.error;
-    const audio = stored.data ? new Uint8Array(await stored.data.arrayBuffer()) : await voice.speak(dialogue);
-    const stats = wavStats(audio);
-    if (!reused) {
-      const { error } = await bucket.upload(path, audio, { contentType: 'audio/wav' });
-      if (error) throw error;
-    }
+    const { path, audio, stats, reused } = await recordTake(bucket, voice, userId, dialogue);
     const { data: link, error: linkError } = await bucket.createSignedUrl(path, LINK_SECONDS);
     if (linkError) throw linkError;
-    // Gegenprobe: Was ist wirklich zu hören? Ein Ausfall hier entwertet den Ton nicht.
-    const heard = await new GeminiTranscriber(key, 'gemini-3.5-flash-lite')
-      .transcribe({ audioBase64: base64(audio), mimeType: 'audio/wav', duration: stats.seconds, language })
-      .catch((err) => {
-        console.warn('Gegenprobe fehlgeschlagen', err);
-        return null;
-      });
+    // Ein Ausfall der Gegenprobe entwertet den Ton nicht
+    const heard = await listen(key, audio, stats.seconds, language).catch((err) => {
+      console.warn('Gegenprobe fehlgeschlagen', err);
+      return null;
+    });
     return json({ path, url: link.signedUrl, voice: voice.id, reused, stats, heard });
   } catch (err) {
     console.error('Vertonung fehlgeschlagen', err);
