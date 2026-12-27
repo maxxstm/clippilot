@@ -9,6 +9,7 @@ export const TONE_PRESETS = ['casual', 'professional', 'humorous', 'inspiring', 
 export type TonePreset = (typeof TONE_PRESETS)[number];
 
 export const CONTENT_LANGUAGES = ['de', 'en'] as const;
+export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
 
 export const GOALS = ['followers', 'customers', 'sales', 'authority'] as const;
 export type Goal = (typeof GOALS)[number];

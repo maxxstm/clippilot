@@ -163,7 +163,14 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Das Schlüsselpaar entsteht beim ersten Gebrauch und liegt im Vault. Adressen sind auf die Push-Dienste von Google, Apple, Mozilla und Microsoft beschränkt.
   - Der Service Worker speichert nichts zwischen, damit neue Versionen sofort ankommen. iPhone: nur vom Startbildschirm aus.
   - Offen: Zustellung über den echten Push-Dienst, aus der Entwicklungsumgebung nicht erreichbar.
-- **D-072 Startanimation und Auswahl der Vorlage** (Max, 2026-12-27). Reihenfolge beim ersten Öffnen: Startanimation, Auswahl, Anmeldung, Setup. „Neue Nische“ öffnet dieselbe Auswahl als Fenster.
+- **D-072 Jeder Beitrag hat ein festes Zielkonto; KI-Kennzeichnung** (Max, 2026-12-27). Vorher ging ein Beitrag an das zuletzt aktualisierte Konto der Plattform, bei zwei Instagram-Konten also womöglich an das falsche.
+  - `posts.social_account_id` wird beim Anlegen festgelegt. Hochladen, Planen und Statusprüfung nutzen genau dieses Konto. Ist es getrennt oder abgelaufen, scheitert der Beitrag, statt auf ein anderes Konto auszuweichen.
+  - Jedes Konto hat eine Sprache (Max, 2026-12-27, statt der Zuordnung zu einer Nische), gewählt im Dropdown unter „Verbindungen“, gespeichert über `set_account_language`. Auswahl (`_shared/social/account.ts`, gleiche Regel in der App unter `features/connect/accounts.ts`): ausdrücklich gewähltes Konto, sonst das einzige in der Sprache der Nische, sonst ein einziges Konto ohne Sprache. Ist es nicht eindeutig, wählt der Nutzer beim Posten; der Server meldet `account_not_assigned`.
+  - Geplante Beiträge behalten ihr Konto. `social_accounts.brand_id` bleibt ungenutzt.
+  - Mehrere Instagram-Konten an einem Schlüssel: Die App fragt, welches verbunden wird. Bei der Anmeldung per Klick werden alle dort freigegebenen Konten verbunden.
+  - `posts.ai_generated` geht als `is_ai_generated` an Instagram und als `containsSyntheticMedia` an YouTube. TikTok-Entwürfe kennen das nicht, die App erinnert daran.
+  - Die Logik von `publish-post` liegt in `_shared/social/publishHandler.ts`, damit sie mit einer Datenbank im Speicher testbar ist. Offen: nur mit nachgebauten Antworten von Meta und Google geprüft.
+- **D-073 Startanimation und Auswahl der Vorlage** (Max, 2026-12-27). Reihenfolge beim ersten Öffnen: Startanimation, Auswahl, Anmeldung, Setup. „Neue Nische“ öffnet dieselbe Auswahl als Fenster.
   - Aufbau nach Max: zwei Vorlagen oben, „Individuell“ mittig darunter, jede Kachel mit einem Bild der Zielgruppe. Die Bilder sind eigene Zeichnungen (`apps/mobile/assets/formats`, Quelle als SVG).
   - Eine Vorlage füllt die sechs Setup-Schritte aus (`features/formats/formats.ts`), alles bleibt änderbar. Sie produziert noch keine Videos.
   - Vorlagen (Max, 2026-12-27): „Follow the Money“ und „AI-Hack des Tages“, beide ohne Gesicht und später vollautomatisch gegen Aufpreis. Mit Gesicht nur „Individuell“.

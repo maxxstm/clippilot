@@ -1,7 +1,7 @@
 import { joinList, type ProfileFormValues } from '@/features/profile/schema';
 import type { de } from '@/i18n/de';
 
-/** Womit ein Nutzer startet (D-072): zwei Vorlagen ohne Gesicht, die das Setup vorausfüllen, oder individuell. */
+/** Womit ein Nutzer startet (D-073): zwei Vorlagen ohne Gesicht, die das Setup vorausfüllen, oder individuell. */
 export const FORMATS = ['follow_the_money', 'ai_hack', 'custom'] as const;
 export type FormatId = (typeof FORMATS)[number];
 

@@ -18,7 +18,7 @@ const PICTURES = {
   custom: require('../../../assets/formats/individuell.jpg'),
 } as const;
 
-/** Auswahl beim ersten Öffnen und bei „Neue Nische“: zwei Vorlagen oben, darunter mittig „Individuell“ (D-072). */
+/** Auswahl beim ersten Öffnen und bei „Neue Nische“: zwei Vorlagen oben, darunter mittig „Individuell“ (D-073). */
 export function FormatPicker({ value, onChange }: { value: FormatId; onChange: (id: FormatId) => void }) {
   const { t } = useTranslation();
   const window = useWindowDimensions();

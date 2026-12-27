@@ -20,7 +20,7 @@ const BAR = 216;
 const nativeDriver = Platform.OS !== 'web';
 
 /**
- * Startanimation (D-072): Der Sucher schnappt aus den Bildschirmecken zum Logo zusammen, die Zeitleiste lädt,
+ * Startanimation (D-073): Der Sucher schnappt aus den Bildschirmecken zum Logo zusammen, die Zeitleiste lädt,
  * dann fährt die Kamera durch den Sucher in die App. Liegt über der App, die darunter schon lädt.
  */
 export function Intro({ duration, ready, onDone }: { duration: number; ready: boolean; onDone: () => void }) {

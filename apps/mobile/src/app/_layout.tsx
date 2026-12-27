@@ -45,7 +45,7 @@ export default function RootLayout() {
 
 /**
  * Routen-Schutz per Stack.Protected:
- * - erstes Öffnen ohne Session → Auswahl der Vorlage (D-072)
+ * - erstes Öffnen ohne Session → Auswahl der Vorlage (D-073)
  * - ohne Session → Login
  * - mit Session, Onboarding offen → Onboarding
  * - sonst → App (Tabs)

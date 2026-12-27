@@ -71,7 +71,7 @@ type Props = {
   completeOnboarding?: boolean;
   /** Vorhandene Nische noch einmal durchgehen */
   brand?: BrandRow;
-  /** Vorausgefüllte Antworten einer Vorlage (D-072) */
+  /** Vorausgefüllte Antworten einer Vorlage (D-073) */
   preset?: Partial<ProfileFormValues>;
   /** Zurück vor den ersten Schritt */
   onBack?: () => void;

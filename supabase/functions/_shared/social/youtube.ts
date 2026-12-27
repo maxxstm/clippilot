@@ -137,6 +137,7 @@ export class YouTubeClient {
     videoUrl: string;
     title: string;
     caption: string;
+    aiGenerated: boolean;
   }): Promise<{ id: string; permalink: string }> {
     const video = new RemoteVideo(p.videoUrl, this.fetchImpl);
     const total = await video.size();
@@ -152,7 +153,7 @@ export class YouTubeClient {
         },
         body: JSON.stringify({
           snippet: { ...youtubeMeta(p.title, p.caption), categoryId: '22' },
-          status: { privacyStatus: 'public', selfDeclaredMadeForKids: false },
+          status: { privacyStatus: 'public', selfDeclaredMadeForKids: false, containsSyntheticMedia: p.aiGenerated },
         }),
       },
     );

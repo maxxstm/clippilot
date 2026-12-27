@@ -676,6 +676,7 @@ export type Database = {
       posts: {
         Row: {
           agent_id: string | null;
+          ai_generated: boolean;
           brand_id: string | null;
           caption: string;
           container_id: string | null;
@@ -689,6 +690,7 @@ export type Database = {
           project_id: string | null;
           published_at: string | null;
           scheduled_at: string | null;
+          social_account_id: string | null;
           source: string;
           status: string;
           updated_at: string;
@@ -698,6 +700,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agent_id?: string | null;
+          ai_generated?: boolean;
           brand_id?: string | null;
           caption?: string;
           container_id?: string | null;
@@ -711,6 +714,7 @@ export type Database = {
           project_id?: string | null;
           published_at?: string | null;
           scheduled_at?: string | null;
+          social_account_id?: string | null;
           source?: string;
           status?: string;
           updated_at?: string;
@@ -719,6 +723,7 @@ export type Database = {
         };
         Update: {
           agent_id?: string | null;
+          ai_generated?: boolean;
           brand_id?: string | null;
           caption?: string;
           container_id?: string | null;
@@ -732,6 +737,7 @@ export type Database = {
           project_id?: string | null;
           published_at?: string | null;
           scheduled_at?: string | null;
+          social_account_id?: string | null;
           source?: string;
           status?: string;
           updated_at?: string;
@@ -961,6 +967,7 @@ export type Database = {
           display_name: string | null;
           external_profile_id: string | null;
           id: string;
+          language: string | null;
           platform: string;
           provider: string;
           status: string;
@@ -974,6 +981,7 @@ export type Database = {
           display_name?: string | null;
           external_profile_id?: string | null;
           id?: string;
+          language?: string | null;
           platform: string;
           provider: string;
           status?: string;
@@ -986,6 +994,7 @@ export type Database = {
           display_name?: string | null;
           external_profile_id?: string | null;
           id?: string;
+          language?: string | null;
           platform?: string;
           provider?: string;
           status?: string;
@@ -1221,6 +1230,7 @@ export type Database = {
         Args: { p_limit: number };
         Returns: {
           agent_id: string | null;
+          ai_generated: boolean;
           brand_id: string | null;
           caption: string;
           container_id: string | null;
@@ -1234,6 +1244,7 @@ export type Database = {
           project_id: string | null;
           published_at: string | null;
           scheduled_at: string | null;
+          social_account_id: string | null;
           source: string;
           status: string;
           updated_at: string;
@@ -1290,6 +1301,7 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
         Returns: undefined;
       };
+      set_account_language: { Args: { p_account: string; p_language: string }; Returns: undefined };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
       verify_cron_secret: { Args: { candidate: string }; Returns: boolean };
     };

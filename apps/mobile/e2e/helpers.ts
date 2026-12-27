@@ -19,7 +19,7 @@ export async function latestCode(request: APIRequestContext, email: string): Pro
   return match[1];
 }
 
-/** Erstes Öffnen: Startanimation abwarten, Vorlage wählen (D-072), dann steht die Anmeldung da. */
+/** Erstes Öffnen: Startanimation abwarten, Vorlage wählen (D-073), dann steht die Anmeldung da. */
 export async function openLogin(page: Page, format = 'Individuell') {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Was willst du starten?' })).toBeVisible();
