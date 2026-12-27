@@ -15,6 +15,7 @@ import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { useActiveBrand } from '@/features/profile/brands';
 import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
 import { useDevice, useReminderSettings } from '@/features/reminders/api';
+import { useEpisodes, useSeries, useSeriesTemplate } from '@/features/series/api';
 import { useSocialAccounts } from '@/features/settings/api';
 import { lightFor } from '@/theme/colors';
 
@@ -30,9 +31,13 @@ export default function SettingsScreen() {
   const profile = useProfile();
   const device = useDevice();
   const reminders = useReminderSettings();
+  const template = useSeriesTemplate();
+  const series = useSeries();
+  const episodes = useEpisodes(series.data?.id);
 
   const go = (href: Href) => () => router.push(href);
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
+  const waiting = (episodes.data ?? []).filter((e) => e.status === 'review').length;
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
@@ -98,6 +103,23 @@ export default function SettingsScreen() {
             onPress={go('/niche/reels')}
             testID="menu-reels"
           />
+          {template.data ? (
+            <ListRow
+              icon="play-circle-outline"
+              iconTone={series.data?.active ? 'success' : 'accent'}
+              title={t('series.menu')}
+              subtitle={
+                waiting
+                  ? t('series.menuWaiting', { count: waiting })
+                  : series.data
+                    ? t(series.data.active ? 'series.running' : 'series.paused')
+                    : t('series.menuOff', { name: t(`series.templates.${template.data.id}.name`) })
+              }
+              lines={1}
+              onPress={go('/series' as Href)}
+              testID="menu-series"
+            />
+          ) : null}
           <ListRow
             icon="repeat-outline"
             title={t('menu.formats')}

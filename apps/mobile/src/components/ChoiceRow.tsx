@@ -13,6 +13,7 @@ export function ChoiceRow({
   icon,
   selected,
   multiple,
+  disabled,
   onPress,
 }: {
   title: string;
@@ -20,6 +21,8 @@ export function ChoiceRow({
   icon?: IconName;
   selected: boolean;
   multiple?: boolean;
+  /** Sichtbar, aber noch nicht wählbar; der Grund steht in `subtitle` */
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const { colors, radius } = useTheme();
@@ -27,6 +30,8 @@ export function ChoiceRow({
     <Pressable
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
       aria-checked={selected}
+      aria-disabled={!!disabled}
+      disabled={disabled}
       accessibilityLabel={title}
       onPress={onPress}
       style={({ pressed }) => [
@@ -41,7 +46,9 @@ export function ChoiceRow({
     >
       {icon ? <Icon name={icon} size={24} tone={selected ? 'highlight' : 'textMuted'} /> : null}
       <View style={styles.text}>
-        <AppText variant="label">{title}</AppText>
+        <AppText variant="label" tone={disabled ? 'textMuted' : undefined}>
+          {title}
+        </AppText>
         {subtitle ? <AppText variant="muted">{subtitle}</AppText> : null}
       </View>
       <View

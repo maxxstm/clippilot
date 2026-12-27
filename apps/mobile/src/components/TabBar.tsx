@@ -10,6 +10,10 @@ import { Glass } from './Glass';
 import { Icon, type IconName } from './Icon';
 import { Viewfinder } from './Viewfinder';
 
+/** Höhe der schwebenden Leiste ohne Abstand zum Rand: Tab plus Innenabstand. */
+export const DOCK_HEIGHT = 66;
+export const dockMargin = (inset: number) => Math.max(inset, 12);
+
 type TabIcon = { icon: IconName; active: IconName };
 
 /** Navigation: auf dem Handy eine schwebende Glasleiste, ab 900 px Breite eine ruhige Leiste links. */
@@ -75,7 +79,7 @@ export function TabBar({
       pointerEvents="box-none"
       style={[
         styles.dock,
-        { paddingBottom: Math.max(insets.bottom, 12) },
+        { paddingBottom: dockMargin(insets.bottom) },
         web({ backgroundImage: `linear-gradient(180deg, transparent 0%, ${colors.background} 72%)` }),
       ]}
     >
