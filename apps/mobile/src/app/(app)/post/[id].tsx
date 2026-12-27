@@ -41,6 +41,7 @@ import { useSocialAccounts } from '@/features/settings/api';
 import { FunctionError } from '@/lib/functions';
 
 type Progress = 'busy' | PublishResult;
+const isPlanLimit = (err: unknown) => err instanceof FunctionError && err.code === 'plan_limit';
 
 export default function PostScreen() {
   const { t } = useTranslation();
@@ -124,7 +125,9 @@ export default function PostScreen() {
         message:
           err instanceof FunctionError && err.code === 'account_not_assigned'
             ? t('publish.direct.notAssigned')
-            : err.message,
+            : isPlanLimit(err)
+              ? t('billing.postLimit')
+              : err.message,
       }),
     );
     setProgress((s) => ({ ...s, [platform]: result }));
@@ -394,7 +397,7 @@ export default function PostScreen() {
           subtitle={t('publish.plan.body', { platforms: chosen.map((x) => t(`platforms.${x}`)).join(', ') })}
           saveLabel={t('publish.plan.save')}
           loading={planPosts.isPending}
-          failed={planPosts.isError}
+          failed={isPlanLimit(planPosts.error) ? t('billing.postLimit') : planPosts.isError}
           onClose={() => setPlanning(false)}
           onSave={(day, time) => {
             if (!time) return;

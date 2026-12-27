@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(200);
+select plan(248);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -560,6 +560,119 @@ select is(array[public.idea_retry_due('2031-01-10 15:30+00'), public.idea_retry_
 update public.daily_ideas set status = 'accepted' where idea_date = '2031-01-10';
 select is(public.idea_retry_due('2031-01-10 10:20+00'), false, 'angenommene Idee wird nicht ersetzt');
 select ok(not has_function_privilege('authenticated', 'public.idea_retry_due(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.invoke_idea_retry()', 'execute'), 'Clients können das Nachholen nicht auslösen');
+
+-- Abos, Verbrauch und Münzen (D-084). A ist Admin, B ein normaler Nutzer.
+insert into public.projects (id, user_id, title) values ('70000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'Export 1'),
+  ('70000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b', 'Export 2'),
+  ('70000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'Projekt A');
+create function pg_temp.use(kind text, ref text, coins boolean default false, cost numeric default 0) returns jsonb language sql as
+  $$select public.consume_usage('00000000-0000-0000-0000-00000000000b', kind, ref, coins, cost)$$;
+create function pg_temp.sub(p_contract uuid, p_active boolean, p_plan text) returns void language sql as
+  $$select public.apply_subscription(p_contract, 'sub_' || right(p_contract::text, 2), 'cus_b', p_active, p_plan, 'monthly', 1499, now() + interval '30 days', false, false)$$;
+create function pg_temp.plan_b() returns text language sql as
+  $$select plan from public.profiles where user_id = '00000000-0000-0000-0000-00000000000b'$$;
+
+select is((select array[limits_enforced, sales_open, live_allowed] from public.billing_settings), array[false, false, false], 'ausgeliefert ist alles aus: keine Sperren, kein Verkauf, kein echtes Geld');
+select results_eq($$select id, quotas #>> '{export,limit}', quotas #>> '{preset_video,limit}' from public.plans where id in ('free', 'creator', 'autopilot') order by id$$,
+  $$values ('autopilot', '60', '30'), ('creator', '30', null), ('free', '1', '3')$$, 'Kontingente wie auf der Abo-Seite');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok($$select * from public.billing_settings$$, '42501', null, 'Clients sehen die Schalter nicht');
+select throws_ok($$select public.consume_usage('00000000-0000-0000-0000-00000000000b', 'export', 'x')$$, '42501', null, 'Clients buchen keinen Verbrauch');
+select throws_ok($$select public.refund_usage('00000000-0000-0000-0000-00000000000b', 'export', 'x')$$, '42501', null, 'Clients geben sich nichts zurück');
+select throws_ok($$select public.apply_coin_purchase(gen_random_uuid(), 'pi', 'cus', false)$$, '42501', null, 'Clients schreiben sich keine Münzen gut');
+select throws_ok($$insert into public.coin_ledger (user_id, delta, reason, ref) values ('00000000-0000-0000-0000-00000000000b', 100, 'purchase', gen_random_uuid())$$, '42501', null, 'auch nicht direkt');
+select throws_ok($$insert into public.contracts (user_id, kind, plan, billing, amount_cents, status) values ('00000000-0000-0000-0000-00000000000b', 'subscription', 'autopilot', 'yearly', 1, 'paid')$$, '42501', null, 'Verträge schreibt nur der Server');
+select throws_ok($$select public.start_export('70000000-0000-0000-0000-00000000000a')$$, 'P0002', null, 'kein Export für fremde Projekte');
+select is(public.start_export('70000000-0000-0000-0000-00000000000b') ->> 'source', 'open', 'vor dem Start zählt nichts gegen das Kontingent');
+select is(public.billing_overview() ->> 'canBuy', 'false', 'B kann vor dem Start nicht kaufen');
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+update public.billing_settings set limits_enforced = true;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok($$update public.projects set output_path = 'x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, 'P0001', 'plan_limit_export', 'ohne gebuchten Export kein fertiges Video');
+select is(public.start_export('70000000-0000-0000-0000-0000000000b2') ->> 'source', 'plan', 'der erste Export der Woche ist frei');
+select lives_ok($$update public.projects set output_path = 'x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, 'gebucht: Video wird gespeichert');
+select is(public.start_export('70000000-0000-0000-0000-0000000000b2') ->> 'source', 'repeat', 'Nachbessern am selben Tag zählt nicht');
+reset role;
+select set_config('request.jwt.claims', '', true);
+select is(pg_temp.use('export', 'neu') - 'resetsAt', '{"allowed": false, "reason": "limit", "used": 1, "limit": 1, "coinPrice": 1, "coins": 0}'::jsonb, 'zweiter Export der Woche ist gesperrt, mit Preis in Münzen');
+select is(public.consume_usage('00000000-0000-0000-0000-00000000000a', 'export', 'neu') ->> 'source', 'open', 'Admins haben keine Grenzen');
+update public.usage_events set created_at = now() - interval '8 days' where ref = '70000000-0000-0000-0000-0000000000b2';
+select is(pg_temp.use('export', 'nächste Woche') ->> 'source', 'plan', 'neue Woche, neuer Export');
+
+select is((select array_agg(pg_temp.use('post', n::text) ->> 'allowed' order by n) from generate_series(1, 4) n), array['true', 'true', 'true', 'false'], 'dreimal posten insgesamt');
+select ok(public.refund_usage('00000000-0000-0000-0000-00000000000b', 'post', '2') and not public.refund_usage('00000000-0000-0000-0000-00000000000b', 'post', '2'), 'zurückgeben geht genau einmal');
+select is(pg_temp.use('post', '5') ->> 'allowed', 'true', 'danach ist wieder einer frei');
+
+update public.billing_settings set trial_budget_cents = 40;
+select is((select array_agg(coalesce(r ->> 'reason', 'ok') order by n) from (select n, pg_temp.use('preset_video', 'folge' || n, false, 17) r from generate_series(1, 3) n) x), array['ok', 'ok', 'budget'], 'das Testbudget deckelt alle Gratis-Videos zusammen');
+
+insert into public.contracts (id, user_id, kind, plan, billing, amount_cents) values
+  ('80000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'subscription', 'creator', 'monthly', 1499);
+select pg_temp.sub('80000000-0000-0000-0000-000000000001', false, 'creator');
+select is(pg_temp.plan_b(), 'free', 'abgebrochener Kauf ändert nichts');
+-- Im Test steht die Uhr still: Gratis-Verbrauch vor den Kauf legen
+update public.usage_events set created_at = created_at - interval '1 minute';
+select pg_temp.sub('80000000-0000-0000-0000-000000000001', true, 'creator'), pg_temp.sub('80000000-0000-0000-0000-000000000001', true, 'creator');
+select is(pg_temp.plan_b(), 'creator', 'bezahlt: Abo gilt, auch bei doppelter Meldung');
+select is(pg_temp.use('preset_video', 'mit abo') ->> 'limit', null, 'fertige Videos gibt es bei Creator nur mit Münzen');
+select is((select array_agg(pg_temp.use('export', 'c' || n) ->> 'allowed' order by n) from generate_series(1, 31) n), array_fill('true'::text, array[30]) || 'false'::text, '30 Exporte im Monat, Gratis-Verbrauch vorher zählt nicht');
+
+insert into public.contracts (id, user_id, kind, coins, amount_cents) values
+  ('80000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', 'coins', 50, 499);
+select public.apply_coin_purchase('80000000-0000-0000-0000-000000000002', 'pi_1', 'cus_b', false), public.apply_coin_purchase('80000000-0000-0000-0000-000000000002', 'pi_1', 'cus_b', false);
+select is(public.coin_balance('00000000-0000-0000-0000-00000000000b'), 50, 'Münzen kommen genau einmal an');
+select is(pg_temp.use('preset_video', 'münze') ->> 'allowed', 'false', 'ohne Zustimmung werden keine Münzen ausgegeben');
+select is(pg_temp.use('preset_video', 'münze', true) ->> 'coins', '30', 'ein fertiges Video kostet 20 Münzen');
+select ok(public.refund_usage('00000000-0000-0000-0000-00000000000b', 'preset_video', 'münze'), 'Video gescheitert');
+select is(public.coin_balance('00000000-0000-0000-0000-00000000000b'), 50, 'Münzen sind wieder da');
+select is(pg_temp.use('export', 'mit münze', true) ->> 'source', 'coins', 'über dem Limit geht es mit Münzen weiter');
+select is(public.close_contract('80000000-0000-0000-0000-000000000002', 'withdrawn'), 49, 'Widerruf nimmt nur unbenutzte Münzen zurück');
+select is(public.close_contract('80000000-0000-0000-0000-000000000002', 'refunded'), 49, 'ein zweites Mal ändert nichts');
+select is(public.coin_balance('00000000-0000-0000-0000-00000000000b'), 0, 'danach ist das Konto leer');
+
+select pg_temp.sub('80000000-0000-0000-0000-000000000001', true, 'autopilot');
+select is(pg_temp.plan_b(), 'autopilot', 'Wechsel im Kundenportal kommt an');
+select public.close_contract('80000000-0000-0000-0000-000000000001', 'withdrawn'), pg_temp.sub('80000000-0000-0000-0000-000000000001', false, 'autopilot');
+select is(pg_temp.plan_b(), 'free', 'nach dem Widerruf wieder Gratis');
+select is((select status from public.contracts where id = '80000000-0000-0000-0000-000000000001'), 'withdrawn', 'das Ende von Stripe überschreibt den Widerruf nicht');
+
+-- Monat ab Abschluss, auch am Monatsende und über die Zeitumstellung
+insert into public.contracts (id, user_id, kind, plan, billing, amount_cents, status, paid_at) values
+  ('80000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b', 'subscription', 'creator', 'yearly', 11999, 'paid', now());
+create function pg_temp.window_ok() returns boolean language plpgsql as $$
+declare d integer; w record;
+begin
+  for d in 0..800 loop
+    update public.contracts set paid_at = now() - make_interval(days => d) where id = '80000000-0000-0000-0000-000000000003';
+    select * into w from public.usage_window('00000000-0000-0000-0000-00000000000b', 'month');
+    if w.starts > now() or w.resets <= now() or w.resets - w.starts > interval '31 days 2 hours' then return false; end if;
+  end loop;
+  return true;
+end $$;
+select ok(pg_temp.window_ok(), 'der Zählmonat umfasst immer genau jetzt');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is(public.billing_overview() #>> '{subscription,id}', '80000000-0000-0000-0000-000000000003', 'B sieht das eigene Abo');
+select throws_ok($$select stripe_customer_id from public.contracts$$, '42501', null, 'Stripe-Kennungen bleiben auf dem Server');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(id)::int from public.contracts) + (select count(*)::int from public.coin_ledger), 0, 'A sieht nichts von B');
+select throws_ok($$select public.set_app_secret('stripe_secret_key', 'sk_live_123')$$, '22023', 'stripe_test_only', 'echte Stripe-Schlüssel sind gesperrt');
+select lives_ok($$select public.set_app_secret('stripe_secret_key', 'sk_test_123')$$, 'Testschlüssel gehen');
+select is(public.billing_overview() ->> 'canBuy', 'true', 'mit Schlüssel kann der Admin testen');
+reset role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+set local role service_role;
+select lives_ok($$select public.set_app_secret('stripe_webhook_secret', 'whsec_123')$$, 'der Server legt das Webhook-Geheimnis ab');
+select throws_ok($$select public.set_app_secret('gemini_api_key', 'abcdef')$$, '42501', null, 'andere Schlüssel nicht');
+reset role;
+set local role anon;
+select throws_ok($$select public.billing_overview()$$, '42501', null, 'anon sieht keine Abrechnung');
+reset role;
 
 select * from finish();
 rollback;

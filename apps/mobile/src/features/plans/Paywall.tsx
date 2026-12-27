@@ -14,6 +14,8 @@ import { layout, transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { useSaveWaitlist, useWaitlist } from './api';
+import { useBilling } from './billing';
+import { CheckoutSheet } from './CheckoutSheet';
 import { Comparison } from './Comparison';
 import {
   AUTOPILOT_VIDEOS,
@@ -43,6 +45,8 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   const { width } = useWindowDimensions();
   const waitlist = useWaitlist();
   const save = useSaveWaitlist();
+  const billingState = useBilling();
+  const [checkout, setCheckout] = useState(false);
   const [picked, setPicked] = useState<PaidPlan | null>(null);
   const [pickedBilling, setBilling] = useState<Billing | null>(null);
 
@@ -52,6 +56,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   const onList = joined?.plan === plan && joined.billing === billing;
   const price = (cents: number) => formatPrice(cents, i18n.language);
   const name = t(`plans.${plan}.name`);
+  const canBuy = billingState.data?.canBuy && !billingState.data.subscription;
 
   return (
     <Screen
@@ -61,9 +66,22 @@ export function Paywall({ onClose }: { onClose: () => void }) {
         <View testID="paywall-footer" style={styles.footer}>
           {save.isError ? <Notice tone="danger" text={t('plans.error')} /> : null}
           <AppText variant="caption" center accessibilityLiveRegion="polite">
-            {onList ? t('plans.joined', { plan: name }) : t('plans.soon')}
+            {canBuy
+              ? t(billingState.data?.test ? 'billing.testMode' : 'billing.cancelAnytime')
+              : onList
+                ? t('plans.joined', { plan: name })
+                : t('plans.soon')}
           </AppText>
-          {onList ? (
+          {canBuy ? (
+            <>
+              <Button
+                testID="paywall-buy"
+                label={t('billing.choose', { plan: name })}
+                onPress={() => setCheckout(true)}
+              />
+              <Button variant="ghost" label={t('plans.stayFree')} onPress={onClose} testID="paywall-close" />
+            </>
+          ) : onList ? (
             <>
               <Button label={t('plans.toApp')} onPress={onClose} testID="paywall-close" />
               <Button
@@ -204,6 +222,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
           <AppText variant="muted">{t('plans.coinsBody')}</AppText>
         </View>
       </View>
+      {checkout ? <CheckoutSheet item={{ plan, billing }} onClose={() => setCheckout(false)} /> : null}
     </Screen>
   );
 }
