@@ -86,7 +86,7 @@ Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functio
 - `ci.yml` (PR + main): Typecheck, Lint, Prettier, Vitest · Supabase-DB starten + pgTAP · Web-Build + Playwright-Smoke.
 - `deploy.yml` (nach grüner CI auf main): `supabase db push` → Web-Build → `wrangler pages deploy`. Fehlende Secrets → Schritt wird mit Warnung übersprungen.
 
-## Abos und Münzen (D-081)
+## Abos und Münzen (D-082)
 
 ```
 App → billing {action:'checkout'} → contracts (pending) → Kasse von Stripe → zurück auf /subscription?done=<Vertrag>

@@ -115,7 +115,7 @@ function Routes({ loading, onboarded, seen }: { loading: boolean; onboarded: boo
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Screen name="auth/callback" />
-      {/* Kündigen und Widerrufen müssen auch ohne Anmeldung erreichbar sein (D-081) */}
+      {/* Kündigen und Widerrufen müssen auch ohne Anmeldung erreichbar sein (D-082) */}
       <Stack.Screen name="contract" />
       <Stack.Screen name="+not-found" />
     </Stack>

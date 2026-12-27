@@ -1,4 +1,4 @@
--- Abos, Verbrauch und Münzen (D-081). Gezählt wird ab sofort, gesperrt erst mit billing_settings.limits_enforced.
+-- Abos, Verbrauch und Münzen (D-082). Gezählt wird ab sofort, gesperrt erst mit billing_settings.limits_enforced.
 
 -- ---------------------------------------------------------------------------
 -- Schalter und Preise in Münzen (eine Zeile, nur service_role)

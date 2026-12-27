@@ -1,4 +1,4 @@
-// Edge Function: Abos und Münzen über Stripe (D-081). Die Logik liegt testbar in _shared/billing/handler.ts.
+// Edge Function: Abos und Münzen über Stripe (D-082). Die Logik liegt testbar in _shared/billing/handler.ts.
 // POST mit Stripe-Signature → Ereignis von Stripe
 // POST {action:'checkout'|'portal'|'resume'|'cancel'|'withdraw'} mit Nutzer-JWT
 // POST {action:'notice'} ohne Anmeldung: Kündigung oder Widerruf vermerken

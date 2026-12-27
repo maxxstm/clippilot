@@ -26,7 +26,7 @@ import { useTheme } from '@/theme/useTheme';
 
 const COIN = require('../../../assets/coins/muenze.png');
 
-/** Abo, Verbrauch, Münzen und Vertrag auf einen Blick (D-081). */
+/** Abo, Verbrauch, Münzen und Vertrag auf einen Blick (D-082). */
 export default function SubscriptionScreen() {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();

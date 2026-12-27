@@ -18,7 +18,9 @@ export async function generateWithFallback(
   onError: (err: unknown) => void = () => {},
 ) {
   try {
-    return { generator: primary.id, ideas: await primary.generate(input) };
+    // Kennung erst danach lesen: sie nennt das Modell, das geantwortet hat (D-080)
+    const ideas = await primary.generate(input);
+    return { generator: primary.id, ideas };
   } catch (err) {
     onError(err);
     if (primary.id === 'demo') throw err;

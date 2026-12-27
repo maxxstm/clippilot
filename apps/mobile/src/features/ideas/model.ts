@@ -41,6 +41,11 @@ export function captionWithHashtags(idea: Pick<Idea, 'caption' | 'hashtags'>): s
   return idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption;
 }
 
+/** Beispiel-Ideen, weil die KI überlastet war; der Server ersetzt sie von selbst (D-080). */
+export function isAiBusy(ideas: Pick<Idea, 'generator'>[]): boolean {
+  return ideas.length > 0 && ideas.every((i) => i.generator === 'demo-fallback');
+}
+
 export function isDemo(ideas: Pick<Idea, 'generator'>[]): boolean {
   return ideas.length > 0 && ideas.every((i) => i.generator.startsWith('demo'));
 }
