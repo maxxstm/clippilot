@@ -39,12 +39,12 @@ const TOPICS: readonly (readonly [pattern: RegExp, de: readonly string[], en: re
     ['beauty tips', 'skincare routine', 'outfit ideas', 'makeup tutorial', 'hair care', 'styling tips'],
   ],
   [
-    /finanz|geld|invest|aktie|steuer|immobil/i,
+    /finanz|geld|invest|aktie|steuer|immobil|preis/i,
     ['finanztipps', 'geld sparen', 'investieren', 'etf', 'steuertipps', 'passives einkommen'],
     ['personal finance', 'investing tips', 'money tips', 'budgeting', 'passive income', 'saving money'],
   ],
   [
-    /reise|travel|urlaub/i,
+    /(?<!p)reise|travel|urlaub/i,
     ['reisetipps', 'günstig reisen', 'urlaub', 'geheimtipps', 'roadtrip', 'städtereise'],
     ['travel tips', 'budget travel', 'hidden gems', 'travel hacks', 'road trip', 'solo travel'],
   ],

@@ -1,14 +1,16 @@
 import { expect, test } from '@playwright/test';
 
+import { openLogin } from './helpers';
+
 test('Login-Seite lädt auf Deutsch', async ({ page }) => {
-  await page.goto('/');
+  await openLogin(page);
   await expect(page.getByRole('heading', { name: 'Willkommen bei ClipPilot' })).toBeVisible();
   await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Login-Link senden' })).toBeVisible();
 });
 
 test('Anmeldeseite zeigt eigene Loops aus dem eigenen Ordner', async ({ page }) => {
-  await page.goto('/');
+  await openLogin(page);
   const loops = page.getByTestId('idea-video');
   await expect(loops).toHaveCount(3);
   for (const loop of await loops.all()) {
@@ -20,7 +22,7 @@ test('Anmeldeseite zeigt eigene Loops aus dem eigenen Ordner', async ({ page }) 
 });
 
 test('ungültige E-Mail zeigt Fehlermeldung', async ({ page }) => {
-  await page.goto('/');
+  await openLogin(page);
   await page.getByLabel('E-Mail-Adresse').fill('kein-mail');
   await page.getByRole('button', { name: 'Login-Link senden' }).click();
   await expect(page.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();

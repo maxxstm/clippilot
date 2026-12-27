@@ -33,6 +33,7 @@ import {
   usePostingStats,
   useTodayIdeas,
 } from '@/features/ideas/api';
+import { FormatSheet } from '@/features/formats/FormatSheet';
 import { FirstIdea } from '@/features/ideas/FirstIdea';
 import { CARD_RATIO, IdeaHeroCard } from '@/features/ideas/IdeaHeroCard';
 import { isDemo, type Idea } from '@/features/ideas/model';
@@ -68,6 +69,7 @@ export default function TodayScreen() {
   const { brand, isPending: brandPending } = useActiveBrand();
   const [showFirst, hideFirst] = useFirstIdeaIntro();
   const [active, setActive] = useState(0);
+  const [adding, setAdding] = useState(false);
 
   const daily = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'daily'), [ideas.data]);
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
@@ -96,8 +98,9 @@ export default function TodayScreen() {
             icon="sunny-outline"
             title={t('today.noNicheTitle')}
             body={t('today.noNicheBody')}
-            action={{ label: t('brands.add'), onPress: () => router.push('/brand-new') }}
+            action={{ label: t('brands.add'), onPress: () => setAdding(true) }}
           />
+          {adding ? <FormatSheet onClose={() => setAdding(false)} /> : null}
         </View>
       </>
     );

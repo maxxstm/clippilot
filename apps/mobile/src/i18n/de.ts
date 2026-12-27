@@ -55,6 +55,49 @@ export const de = {
     stepOf: 'Frage {{current}} von {{total}}',
     finishing: 'Deine Nische wird angelegt …',
   },
+  intro: { skip: 'Startanimation überspringen', light: 'Licht', camera: 'Kamera', action: 'Action' },
+  formats: {
+    label: 'Vorlage',
+    title: 'Was willst du starten?',
+    subtitle: 'Eine Vorlage füllt dein Setup schon aus. Ändern kannst du alles.',
+    sheetBody: 'Mit einer Vorlage starten oder alles selbst festlegen.',
+    haveAccount: 'Ich habe schon ein Konto',
+    change: '{{name}} gewählt. Ändern',
+    follow_the_money: {
+      name: 'Follow the Money',
+      body: 'Für alle, die wissen wollen, warum alles so viel kostet. Gezeichnete Videos ohne Gesicht.',
+    },
+    ai_hack: {
+      name: 'AI-Hack des Tages',
+      body: 'Für alle, die mit AI Zeit sparen wollen. Ein Tool, ein Trick, 20 Sekunden, ohne Gesicht.',
+    },
+    custom: {
+      name: 'Individuell',
+      body: 'Dein Thema, deine Zielgruppe, dein Stil. In sechs kurzen Schritten.',
+    },
+    presets: {
+      follow_the_money: {
+        name: 'Follow the Money',
+        niche: 'Warum Dinge kosten, was sie kosten: gezeichnete Erklärvideos über Preise im Alltag',
+        groups: 'Studenten, Angestellte',
+        pains: 'Alles wird teurer|Keiner erklärt, wohin das Geld geht|Preise wirken willkürlich',
+        pillars: 'Unterhaltung, Preise erklärt',
+        tone: 'Humorvoll',
+        notes:
+          'Gezeichnet, ohne Gesicht. Eine kleine Münze führt durch jedes Video. Zahlen nur mit Quelle. Am Ende fragen, welcher Preis als Nächstes dran ist.',
+      },
+      ai_hack: {
+        name: 'AI-Hack des Tages',
+        niche: 'Jeden Tag ein AI-Trick, der ein Alltagsproblem in Sekunden löst',
+        groups: 'Studenten, Angestellte, Selbstständige',
+        pains: 'Zu viele Tools, unklar, was sich lohnt|Angst, bei AI abgehängt zu werden|Zu wenig Zeit im Alltag',
+        pillars: 'Tipps & Hacks, Tutorials',
+        tone: 'Locker',
+        notes:
+          'Ohne Gesicht: Bildschirmaufnahme mit Stimme, etwa 20 Sekunden. Pro Video ein Tool und ein Trick, den man sofort nachmachen und weiterschicken kann. Alltagssprache statt Fachbegriffe.',
+      },
+    },
+  },
   setup: {
     steps: {
       goal: 'Was willst du erreichen?',
@@ -642,8 +685,16 @@ export const de = {
       inbox: 'Liegt in deinem TikTok-Posteingang. Tippe dort auf die Benachrichtigung, füge die Caption ein und poste.',
       openTiktok: 'TikTok öffnen',
       tiktokCaption: 'Die Caption für TikTok wird beim Posten kopiert.',
+      notAssigned: 'Wähle das Konto für dieses Video',
+      account: 'Konto für {{platform}}',
+      pick: 'Konto wählen',
       connectHint: 'Verbinde deine Konten, dann postest du mit einem Knopf überall.',
       connect: 'Konten verbinden',
+    },
+    ai: {
+      label: 'Mit KI erstellt',
+      hint: 'Instagram und YouTube zeigen dann einen Hinweis an. Nötig bei realistischen KI-Stimmen oder KI-Bildern.',
+      tiktok: 'Schalte den Hinweis in TikTok beim Posten selbst ein, unter „KI-generierter Inhalt“.',
     },
     share: {
       heading: 'Selbst teilen',
@@ -689,6 +740,14 @@ export const de = {
     geminiUse: 'Ideen und Untertitel',
     moreKeys: 'Weitere Schlüssel',
     moreKeysHint: 'Optional, für Fortgeschrittene',
+    assign: {
+      title: 'Für welche Sprache postet dieses Konto?',
+      placeholder: 'Sprache wählen',
+      missing: 'noch keine Sprache gewählt',
+      action: 'Sprache wählen',
+      hint: 'Videos in dieser Sprache gehen automatisch an dieses Konto. Schon geplante Beiträge behalten ihr Konto.',
+      another: 'Weiteres Konto bei {{platform}} verbinden',
+    },
     disconnect: 'Trennen',
     disconnectTitle: '{{platform}} trennen?',
     disconnectBody: 'ClipPilot kann dann dort nicht mehr posten. Deine bisherigen Beiträge bleiben online.',
@@ -888,6 +947,7 @@ export const de = {
     },
     nextHint: 'Gemacht',
     instagramToken: {
+      choose: 'Zu diesem Schlüssel gehören mehrere Konten. Welches willst du verbinden?',
       title: 'Schlüssel einfügen, fertig',
       body: 'Wir fragen direkt bei Meta nach, ob alles passt, und verbinden dein Konto.',
       label: 'Schlüssel von Meta',

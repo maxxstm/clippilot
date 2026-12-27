@@ -7,8 +7,8 @@ export const TOPICS = [
   ['fitness', /fitness|sport|training|yoga|abnehm|gesund/i],
   ['food', /food|koch|rezept|ernähr|back/i],
   ['beauty', /beauty|kosmetik|make-?up|haar|mode|fashion/i],
-  ['finance', /finanz|geld|invest|aktie|steuer|immobil/i],
-  ['travel', /reise|travel|urlaub/i],
+  ['finance', /finanz|geld|invest|aktie|steuer|immobil|preis/i],
+  ['travel', /(?<!p)reise|travel|urlaub/i],
 ] as const satisfies readonly (readonly [string, RegExp])[];
 export type Topic = (typeof TOPICS)[number][0];
 

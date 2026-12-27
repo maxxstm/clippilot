@@ -37,6 +37,7 @@ Kontraste (WCAG AA, 4.5:1) prüft `contrast.test.ts`.
 - **Gerüst:** `Screen` (tab, stack, full), `ScreenHeader`, `AppHeader`, `TabBar`, `PageHead`, `Glass`
 - **Inhalt:** `AppText`, `Card`, `List`/`ListRow`, `Icon`/`IconTile`, `Badge`, `Notice`, `Disclosure`, `Viewfinder`, `Logo`
 - **Eingabe:** `Button`, `IconButton`, `TextField`, `ChipGroup`, `ChoiceRow`, `Segmented`, `Toggle`, `Slider`, `TimeField`
+- **Start:** `Intro` (Startanimation), `FormatPicker`/`FormatSheet` in `features/formats` (Auswahl der Vorlage, D-073). Die Farben `comic` gehören nur zu den Bildern der Vorlage.
 - **Zustand:** `StepProgress`, `ProgressBar`, `StepNumber`, `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState`, `StateIcon`
 - **Studio:** eigener Vollbild-Aufbau (Livebild, Zeitleiste, Werkzeugleiste). Werkzeuge öffnen ein `Panel` unter dem Bild, damit die Wirkung sichtbar bleibt; nur Hinzufügen, Skript und Titel nutzen ein `Sheet`.
 

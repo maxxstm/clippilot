@@ -35,6 +35,12 @@ async function mockBackend(page: Page, b: Backend) {
     if (body.action === 'token') {
       if (body.token?.includes('falsch'))
         return r.fulfill({ status: 422, json: { error: 'invalid_key' }, headers: cors });
+      // Zwei Konten am selben Schlüssel: erst fragen, dann verbinden
+      if (body.token?.includes('zwei') && !body.accountId)
+        return r.fulfill({
+          json: { choices: ['geld.de', 'money.en'].map((username, i) => ({ id: `${i + 1}`, username })) },
+          headers: cors,
+        });
       b.accounts.push('instagram');
     }
     if (body.action === 'start') {
@@ -147,11 +153,15 @@ test('Instagram: ein einziger Schlüssel aus dem Meta-Dashboard genügt', async 
   await save.click();
   await expect(page.getByRole('alert')).toContainText('Meta erkennt diesen Schlüssel nicht');
 
-  const token = `EAA${'x'.repeat(150)}`;
+  const token = `EAAzwei${'x'.repeat(150)}`;
   await field.fill(token);
   await save.click();
+  await expect(page.getByText('Welches willst du verbinden?')).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByRole('radio', { name: 'money.en' }).click();
+  await save.click();
   await expect(page.getByRole('heading', { name: /Instagram ist verbunden/ })).toBeVisible();
-  expect(b.calls.at(-1)).toEqual({ action: 'token', platform: 'instagram', token });
+  expect(b.calls.at(-1)).toEqual({ action: 'token', platform: 'instagram', token, accountId: '2' });
   expect(b.secrets).toEqual([]);
 });
 
@@ -167,4 +177,11 @@ test('normale Nutzer melden sich nur an, ohne technische Einrichtung', async ({ 
   await page.goto('/connections');
   await expect(page.getByTestId('connect-youtube')).toContainText('@max');
   await expect(page.getByTestId('connect-gemini')).toBeHidden();
+
+  // Trennen fragt nach
+  await page.getByTestId('connect-youtube').click();
+  await page.getByRole('button', { name: 'Trennen' }).click();
+  await expect(page.getByText('@max trennen?')).toBeVisible();
+  await page.getByRole('button', { name: 'Trennen' }).click();
+  await expect.poll(() => b.calls.at(-1)).toEqual({ action: 'disconnect', accountId: 'youtube' });
 });

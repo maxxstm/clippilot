@@ -167,3 +167,17 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Ergebnis in `agent_runs` (`action = 'profile_snapshot'`), keine neue Tabelle nötig. Nur öffentliche Profildaten und Kanalzahlen, nie Tokens.
   - Höchstens 0,13 $ pro Lauf, gebucht in `trend_runs` und damit Teil der Monatsgrenze von 4,50 $.
   - Reichweite pro Follower-Typ, Speicherungen und Profilaufrufe kennt nur Instagram selbst; dafür muss das Konto verbunden sein.
+- **D-072 Jeder Beitrag hat ein festes Zielkonto; KI-Kennzeichnung** (Max, 2026-12-27). Vorher ging ein Beitrag an das zuletzt aktualisierte Konto der Plattform, bei zwei Instagram-Konten also womöglich an das falsche.
+  - `posts.social_account_id` wird beim Anlegen festgelegt. Hochladen, Planen und Statusprüfung nutzen genau dieses Konto. Ist es getrennt oder abgelaufen, scheitert der Beitrag, statt auf ein anderes Konto auszuweichen.
+  - Jedes Konto hat eine Sprache (Max, 2026-12-27, statt der Zuordnung zu einer Nische), gewählt im Dropdown unter „Verbindungen“, gespeichert über `set_account_language`. Auswahl (`_shared/social/account.ts`, gleiche Regel in der App unter `features/connect/accounts.ts`): ausdrücklich gewähltes Konto, sonst das einzige in der Sprache der Nische, sonst ein einziges Konto ohne Sprache. Ist es nicht eindeutig, wählt der Nutzer beim Posten; der Server meldet `account_not_assigned`.
+  - Geplante Beiträge behalten ihr Konto. `social_accounts.brand_id` bleibt ungenutzt.
+  - Mehrere Instagram-Konten an einem Schlüssel: Die App fragt, welches verbunden wird. Bei der Anmeldung per Klick werden alle dort freigegebenen Konten verbunden.
+  - `posts.ai_generated` geht als `is_ai_generated` an Instagram und als `containsSyntheticMedia` an YouTube. TikTok-Entwürfe kennen das nicht, die App erinnert daran.
+  - Die Logik von `publish-post` liegt in `_shared/social/publishHandler.ts`, damit sie mit einer Datenbank im Speicher testbar ist. Offen: nur mit nachgebauten Antworten von Meta und Google geprüft.
+- **D-073 Startanimation und Auswahl der Vorlage** (Max, 2026-12-27). Reihenfolge beim ersten Öffnen: Startanimation, Auswahl, Anmeldung, Setup. „Neue Nische“ öffnet dieselbe Auswahl als Fenster.
+  - Aufbau nach Max: zwei Vorlagen oben, „Individuell“ mittig darunter, jede Kachel mit einem Bild der Zielgruppe. Die Bilder sind eigene Zeichnungen (`apps/mobile/assets/formats`, Quelle als SVG).
+  - Eine Vorlage füllt die sechs Setup-Schritte aus (`features/formats/formats.ts`), alles bleibt änderbar. Sie produziert noch keine Videos.
+  - Vorlagen (Max, 2026-12-27): „Follow the Money“ und „AI-Hack des Tages“, beide ohne Gesicht und später vollautomatisch gegen Aufpreis. Mit Gesicht nur „Individuell“.
+  - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
+  - Die Animation läuft bei jedem normalen Öffnen (2,6 s ohne Anmeldung, sonst 1,5 s), während die App darunter lädt. Antippen überspringt sie; bei „Bewegung reduzieren“ steht nur kurz das Logo da. Keine neue Bibliothek.
+  - Themen-Erkennung: „Preise“ zählte als „Reisen“, jetzt als Finanzen.

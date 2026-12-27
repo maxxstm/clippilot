@@ -1,0 +1,213 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { chooseAccount } from './account.ts';
+import { fakeAdmin } from './fakeAdmin.ts';
+import { handlePublish } from './publishHandler.ts';
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const USER = uuid(1);
+const DE = uuid(10);
+const EN = uuid(11);
+const A = uuid(20);
+const B = uuid(21);
+const PROJECT_DE = uuid(30);
+const PROJECT_EN = uuid(31);
+
+const account = (id: string, language: string | null, updated_at: string, status = 'connected') => ({
+  id,
+  user_id: USER,
+  platform: 'instagram',
+  provider: 'instagram_unified',
+  external_profile_id: id === A ? 'ig-a' : 'ig-b',
+  status,
+  language,
+  updated_at,
+});
+const project = (id: string, brand_id: string) => ({
+  id,
+  user_id: USER,
+  brand_id,
+  title: 'Popcorn',
+  output_path: `${id}.mp4`,
+});
+
+type Table = Record<string, unknown>[];
+let tables: { brands: Table; social_accounts: Table; social_tokens: Table; projects: Table; posts: Table };
+/** Aufrufe bei Instagram: Konto, Schlüssel, Inhalt */
+let calls: { path: string; token: string; body: Record<string, unknown> }[];
+
+const send = async (body: object, headers: Record<string, string> = { Authorization: 'Bearer nutzer' }) => {
+  const admin = fakeAdmin(tables, {
+    userId: USER,
+    rpc: {
+      verify_cron_secret: () => true,
+      claim_due_posts: () =>
+        tables.posts
+          .filter((p) => p.status === 'planned' && String(p.scheduled_at) <= new Date().toISOString())
+          .map((p) => Object.assign(p, { status: 'scheduled' }))
+          .map((p) => ({ ...p })),
+    },
+  });
+  const res = await handlePublish(
+    new Request('https://x.test', { method: 'POST', headers, body: JSON.stringify(body) }),
+    {
+      admin,
+      env: () => undefined,
+      fetchImpl: async (raw, init) => {
+        const path = new URL(raw).pathname.replace('/v26.0/', '');
+        const token = new Headers(init?.headers).get('Authorization') ?? '';
+        calls.push({ path, token, body: init?.body ? JSON.parse(String(init.body)) : {} });
+        const answer = path.endsWith('/media')
+          ? { id: `container-${path.split('/')[0]}` }
+          : path.endsWith('/media_publish')
+            ? { id: 'media' }
+            : path.startsWith('container-')
+              ? { status_code: 'FINISHED' }
+              : { permalink: 'https://www.instagram.com/reel/1/' };
+        return new Response(JSON.stringify(answer));
+      },
+    },
+  );
+  return { status: res.status, body: (await res.json()) as Record<string, string> };
+};
+const create = (projectId: string, more: object = {}) =>
+  send({ action: 'create', platform: 'instagram', caption: 'Text', projectId, ...more });
+const plan = (projectId: string, more: object = {}) =>
+  send({
+    action: 'plan',
+    platform: 'instagram',
+    caption: 'Text',
+    projectId,
+    at: new Date(Date.now() + 60_000).toISOString(),
+    ...more,
+  });
+const cron = () => send({ action: 'due' }, { 'x-cron-secret': 'geheim' });
+const uploads = () => calls.filter((c) => c.path.endsWith('/media'));
+
+describe('Posten mit zwei Instagram-Konten', () => {
+  beforeEach(() => {
+    calls = [];
+    tables = {
+      brands: [
+        { id: DE, user_id: USER, language: 'de' },
+        { id: EN, user_id: USER, language: 'en' },
+      ],
+      // A postet auf Deutsch, B auf Englisch
+      social_accounts: [account(A, 'de', '2026-12-01T00:00:00Z'), account(B, 'en', '2026-12-27T00:00:00Z')],
+      social_tokens: [
+        { social_account_id: A, access_token: 'token-a', expires_at: null },
+        { social_account_id: B, access_token: 'token-b', expires_at: null },
+      ],
+      projects: [project(PROJECT_DE, DE), project(PROJECT_EN, EN)],
+      posts: [],
+    };
+  });
+
+  it.each([
+    ['A', A],
+    ['B', B],
+  ])('Deutsch geht auf A, Englisch auf B, auch wenn %s zuletzt verbunden wurde', async (_name, latest) => {
+    tables.social_accounts.sort((x, y) => Number(y.id === latest) - Number(x.id === latest));
+    for (const a of tables.social_accounts)
+      a.updated_at = a.id === latest ? '2026-12-27T12:00:00Z' : '2026-12-01T00:00:00Z';
+
+    const de = await create(PROJECT_DE);
+    const en = await create(PROJECT_EN);
+    expect(uploads().map((c) => [c.path, c.token, c.body.video_url])).toEqual([
+      ['ig-a/media', 'Bearer token-a', `https://files.test/${PROJECT_DE}.mp4`],
+      ['ig-b/media', 'Bearer token-b', `https://files.test/${PROJECT_EN}.mp4`],
+    ]);
+    expect(tables.posts.map((p) => p.social_account_id)).toEqual([A, B]);
+
+    // Statusprüfung und Veröffentlichen laufen über dasselbe Konto
+    calls = [];
+    expect((await send({ action: 'check', postId: de.body.postId })).body.status).toBe('published');
+    expect(calls.every((c) => c.token === 'Bearer token-a')).toBe(true);
+    expect(calls.map((c) => c.path)).toContain('ig-a/media_publish');
+    calls = [];
+    expect((await send({ action: 'check', postId: en.body.postId })).body.status).toBe('published');
+    expect(calls.every((c) => c.token === 'Bearer token-b')).toBe(true);
+    expect(calls.map((c) => c.path)).toContain('ig-b/media_publish');
+  });
+
+  it('geplante Beiträge behalten ihr Konto, auch wenn danach alles umsortiert wird', async () => {
+    await plan(PROJECT_DE);
+    await plan(PROJECT_EN);
+    for (const a of tables.social_accounts) a.language = a.id === A ? 'en' : 'de';
+    for (const p of tables.posts) p.scheduled_at = new Date(Date.now() - 1000).toISOString();
+
+    expect((await cron()).body.started).toBe(2);
+    expect(uploads().map((c) => [c.path, c.token, c.body.video_url])).toEqual([
+      ['ig-a/media', 'Bearer token-a', `https://files.test/${PROJECT_DE}.mp4`],
+      ['ig-b/media', 'Bearer token-b', `https://files.test/${PROJECT_EN}.mp4`],
+    ]);
+    calls = [];
+    expect((await cron()).body.checked).toBe(2);
+    expect(calls.filter((c) => c.path.endsWith('_publish')).map((c) => [c.path, c.token])).toEqual([
+      ['ig-a/media_publish', 'Bearer token-a'],
+      ['ig-b/media_publish', 'Bearer token-b'],
+    ]);
+    expect(tables.posts.map((p) => p.status)).toEqual(['published', 'published']);
+  });
+
+  it('postet nie ersatzweise auf dem anderen Konto', async () => {
+    // Deutsches Konto abgelaufen
+    tables.social_accounts[0]!.status = 'expired';
+    expect(await create(PROJECT_DE)).toMatchObject({ status: 412, body: { error: 'not_connected' } });
+    // Kein deutsches Konto
+    tables.social_accounts[0]!.status = 'connected';
+    tables.social_accounts[0]!.language = null;
+    expect(await create(PROJECT_DE)).toMatchObject({ status: 412, body: { error: 'account_not_assigned' } });
+    expect(await plan(PROJECT_DE)).toMatchObject({ status: 412, body: { error: 'account_not_assigned' } });
+    expect(tables.posts).toEqual([]);
+
+    // Konto nach dem Planen getrennt: der Beitrag scheitert, statt auf B zu landen
+    await plan(PROJECT_DE, { accountId: A });
+    tables.social_accounts.shift();
+    Object.assign(tables.posts[0]!, { social_account_id: null, scheduled_at: '2026-01-01T00:00:00Z' });
+    await cron();
+    expect(tables.posts[0]).toMatchObject({ status: 'failed' });
+    expect(calls).toEqual([]);
+  });
+
+  it('ein ausdrücklich gewähltes Konto gilt, ein fremdes nicht', async () => {
+    await create(PROJECT_DE, { accountId: B });
+    expect(uploads()[0]?.path).toBe('ig-b/media');
+    expect(await create(PROJECT_EN, { accountId: uuid(99) })).toMatchObject({ status: 412 });
+  });
+
+  it('gibt die KI-Kennzeichnung weiter, sofort und geplant', async () => {
+    await create(PROJECT_DE, { aiGenerated: true });
+    await create(PROJECT_EN);
+    expect(uploads().map((c) => c.body.is_ai_generated)).toEqual([true, undefined]);
+    calls = [];
+    tables.posts = [];
+    await plan(PROJECT_DE, { aiGenerated: true });
+    tables.posts[0]!.scheduled_at = '2026-01-01T00:00:00Z';
+    await cron();
+    expect(uploads()[0]?.body.is_ai_generated).toBe(true);
+  });
+});
+
+describe('Kontowahl', () => {
+  const row = (id: string, language: string | null, status = 'connected') => ({ id, language, status });
+  const none = { error: 'account_not_assigned' };
+  it('nimmt ein einzelnes Konto nur, wenn es keine andere Sprache hat', () => {
+    expect(chooseAccount([row(A, null)], { language: 'de' })).toMatchObject({ account: { id: A } });
+    expect(chooseAccount([row(A, 'en')], { language: 'de' })).toEqual(none);
+    expect(chooseAccount([row(A, 'en')], { language: null })).toEqual(none);
+    expect(chooseAccount([row(A, null), row(B, null)], { language: 'de' })).toEqual(none);
+  });
+  it('rät bei zwei Konten derselben Sprache nicht, die ausdrückliche Wahl gilt', () => {
+    const both = [row(A, 'de'), row(B, 'de')];
+    expect(chooseAccount(both, { language: 'de' })).toEqual(none);
+    expect(chooseAccount(both, { language: 'de', accountId: B })).toMatchObject({ account: { id: B } });
+  });
+  it('zählt abgelaufene Konten mit, statt still auszuweichen', () => {
+    expect(chooseAccount([row(A, 'de', 'expired'), row(B, null)], { language: 'de' })).toEqual({
+      error: 'not_connected',
+    });
+    expect(chooseAccount([row(A, null, 'expired'), row(B, null)], { language: 'de' })).toEqual(none);
+    expect(chooseAccount([], { language: 'de' })).toEqual({ error: 'not_connected' });
+  });
+});

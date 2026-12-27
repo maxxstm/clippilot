@@ -55,8 +55,8 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `media_assets`          | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
 | `projects`              | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
 | `render_jobs`           | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
-| `social_accounts`       | verbundene Plattformen                                                                                                                                                                  |
-| `posts`                 | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent); Agent-Posts nur per service_role                                                                                           |
+| `social_accounts`       | verbundene Plattformen mit der Sprache, in der sie posten (`set_account_language`, D-072)                                                                                               |
+| `posts`                 | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent), festes Zielkonto und KI-Kennzeichnung (D-072); Agent-Posts nur per service_role                                            |
 | `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
 | `api_keys`              | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
 | `notification_settings` | Welche Erinnerungen und wann (D-070)                                                                                                                                                    |
@@ -128,9 +128,9 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 
 ```
 apps/mobile/            Expo-App
-  src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
+  src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung

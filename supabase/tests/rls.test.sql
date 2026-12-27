@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(102);
+select plan(111);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -258,6 +258,29 @@ select is((select status from public.posts where id = '40000000-0000-0000-0000-0
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok($$select * from public.claim_due_posts(5)$$, '42501', null, 'Clients können keine Beiträge auslösen');
+reset role;
+
+-- Kontosprache (D-072): jedes Konto kennt seine Sprache, Beiträge behalten ihr Konto
+insert into public.social_accounts (id, user_id, platform, provider, external_profile_id) values
+  ('50000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'instagram', 'instagram_unified', 'ig-a'),
+  ('50000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a', 'instagram', 'instagram_unified', 'ig-b'),
+  ('50000000-0000-0000-0000-0000000000bb', '00000000-0000-0000-0000-00000000000b', 'instagram', 'instagram_unified', 'ig-c');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select lives_ok($$select public.set_account_language('50000000-0000-0000-0000-00000000000a', 'de')$$, 'A legt Deutsch fest');
+select lives_ok($$select public.set_account_language('50000000-0000-0000-0000-00000000000b', 'en')$$, 'A legt Englisch fest');
+select throws_ok($$select public.set_account_language('50000000-0000-0000-0000-0000000000bb', 'de')$$, 'P0002', null, 'fremdes Konto bleibt unberührt');
+select throws_ok($$select public.set_account_language('50000000-0000-0000-0000-00000000000a', 'fr')$$, '23514', null, 'nur verfügbare Sprachen');
+select throws_ok($$update public.social_accounts set language = 'en'$$, '42501', null, 'Sprache nur über die Funktion');
+select results_eq($$select id, language from public.social_accounts order by id$$,
+  $$values ('50000000-0000-0000-0000-00000000000a'::uuid, 'de'::text), ('50000000-0000-0000-0000-00000000000b', 'en')$$, 'jedes Konto behält seine Sprache');
+reset role;
+select throws_ok($$insert into public.posts (user_id, platform, social_account_id) values ('00000000-0000-0000-0000-00000000000a', 'instagram', '50000000-0000-0000-0000-0000000000bb')$$, '23503', null, 'Beitrag nicht über ein fremdes Konto');
+insert into public.posts (id, user_id, platform, social_account_id) values ('40000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-00000000000a', 'instagram', '50000000-0000-0000-0000-00000000000a');
+delete from public.social_accounts where id = '50000000-0000-0000-0000-00000000000a';
+select is((select count(*)::int from public.posts where id = '40000000-0000-0000-0000-0000000000d1' and social_account_id is null), 1, 'Beitrag bleibt im Verlauf, wenn das Konto getrennt wird');
+set local role anon;
+select throws_ok($$select public.set_account_language(null, null)$$, '42501', null, 'anon kann keine Sprache setzen');
 reset role;
 
 -- Erinnerungen (D-070)
