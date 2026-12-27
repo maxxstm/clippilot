@@ -15,7 +15,7 @@ import { Notice } from '@/components/Notice';
 import { PageHead } from '@/components/PageHead';
 import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
-import { ErrorState, LoadingState, StateIcon } from '@/components/StateViews';
+import { EmptyState, ErrorState, LoadingState, StateIcon } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
 import {
   errorCode,
@@ -48,6 +48,7 @@ import {
   tokenMistake,
 } from '@/features/connect/steps';
 import { ButtonLook, CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
+import { useDemoSwitch } from '@/features/demo/useDemo';
 import { platformIcon } from '@/features/platformIcons';
 import { webAppUrl } from '@/lib/basePath';
 import { envResult } from '@/lib/env';
@@ -73,8 +74,19 @@ export default function ConnectScreen() {
   const { target, result } = useLocalSearchParams<{ target: string; result?: string }>();
   const state = useConnectionState();
 
+  const demo = useDemoSwitch();
+
   if (!isConnectTarget(target)) return <ErrorState message={t('notFound.title')} />;
-  if (state.isPending) return <LoadingState />;
+  if (demo.on && !demo.busy)
+    return (
+      <EmptyState
+        icon="flask-outline"
+        title={t('demo.connectTitle')}
+        body={t('demo.connectBody')}
+        action={{ label: t('demo.turnOff'), onPress: demo.toggle, testID: 'demo-off' }}
+      />
+    );
+  if (state.isPending || demo.busy) return <LoadingState />;
   if (state.isError) return <ErrorState onRetry={() => void state.refetch()} />;
   if (result === 'connected') return <Success target={target} state={state} />;
   if (result) return <Problem target={target} code={toConnectError(result)} onRetry={() => toTarget(target)} />;

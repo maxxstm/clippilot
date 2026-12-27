@@ -133,12 +133,12 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), demo/ (Beispieldaten statt Server, D-080), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
-  public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
+  public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), demo/ (Titelbilder für den Demo-Modus), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),

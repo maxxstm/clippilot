@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { demoFetch } from '@/features/demo/backend';
+
 import type { Database } from './database.types';
 import { envResult } from './env';
 
@@ -13,6 +15,8 @@ function createSupabase(): TypedSupabaseClient | null {
   if (!envResult.ok) return null;
   const isServer = typeof window === 'undefined';
   return createClient<Database>(envResult.env.supabaseUrl, envResult.env.supabaseAnonKey, {
+    // Im Demo-Modus antwortet die App selbst, ohne den Server (D-080)
+    global: { fetch: demoFetch },
     auth: {
       // Web: localStorage (Standard). Native: AsyncStorage. Beim statischen Rendern: kein Storage.
       storage: Platform.OS === 'web' ? undefined : AsyncStorage,

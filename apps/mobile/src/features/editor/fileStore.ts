@@ -1,3 +1,6 @@
+import { loadDemoFiles } from '@/features/demo/files';
+import { isDemoOn } from '@/features/demo/state';
+
 /**
  * Rohdateien bleiben auf dem Gerät (D-034): im Speicher der Sitzung und zusätzlich in der Datenbank des Browsers,
  * damit ein Projekt nach dem Schließen der App sofort wieder da ist (D-069). projectId → Quelle → Datei.
@@ -57,6 +60,8 @@ export async function keepFile(projectId: string, id: string, file: File): Promi
 /** Holt die gemerkten Dateien eines Projekts zurück. */
 export async function restoreFiles(projectId: string): Promise<void> {
   const files = filesFor(projectId);
+  // Ohne die Clips fragt das Studio nach den Dateien, wie sonst auch
+  if (isDemoOn()) await loadDemoFiles(files).catch(() => undefined);
   try {
     const keys = await run('readonly', (table) => table.getAllKeys(rangeOf(projectId)));
     if (keys.every((k) => files.has(String(k).slice(projectId.length + 1)))) return;

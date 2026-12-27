@@ -455,6 +455,16 @@ export const de = {
     insights: 'Insights',
     settings: 'Profil',
   },
+  demo: {
+    label: 'App mit Beispieldaten ansehen',
+    on: 'Demo an',
+    off: 'Demo aus',
+    badge: 'Demo',
+    notice: 'Du siehst Beispieldaten. Probier alles aus, es wird nichts gespeichert und nichts wirklich gepostet.',
+    connectTitle: 'Der Demo-Modus ist an',
+    connectBody: 'Dein echtes Konto verbindest du ohne Demo. Schalte sie aus, dann geht es hier direkt weiter.',
+    turnOff: 'Demo ausschalten',
+  },
   today: {
     noNicheTitle: 'Noch keine Nische',
     noNicheBody: 'Leg deine erste Nische an, dann bekommst du jeden Morgen 3 Ideen.',
