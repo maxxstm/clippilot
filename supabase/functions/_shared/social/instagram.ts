@@ -5,6 +5,7 @@
  * Doku: developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started
  */
 import { ConnectError } from './connectError.ts';
+import { count, NO_STATS, type PlatformVideo } from './insights.ts';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -27,6 +28,10 @@ export const igHost = (provider: string): IgHost | null =>
 /** Token von graph.instagram.com gelten 60 Tage und lassen sich verlängern. */
 const IG_TOKEN_DAYS = 60;
 const DAY_MS = 86_400_000;
+/** So viele Beiträge schaut sich Insights an; je Video kommt ein weiterer Aufruf dazu */
+const MEDIA_LIMIT = 50;
+const PARALLEL = 10;
+const INSIGHT_METRICS = 'views,reach,shares,saved,ig_reels_avg_watch_time';
 
 type MetaError = { message?: string; error_user_msg?: string; code?: number };
 type TokenInfo = {
@@ -37,6 +42,17 @@ type TokenInfo = {
 /** Konto-IDs, für die das Posten freigegeben wurde; leer = Meta macht dazu keine Angabe. */
 const publishTargets = (info: TokenInfo) =>
   info.granular_scopes?.find((g) => g.scope === PUBLISH_SCOPE)?.target_ids ?? [];
+type Media = {
+  id: string;
+  caption?: string;
+  media_type?: string;
+  permalink?: string;
+  thumbnail_url?: string;
+  timestamp: string;
+  like_count?: number;
+  comments_count?: number;
+};
+type Metric = { name: string; values?: { value?: number }[] };
 export type IgAccount = { id: string; username?: string };
 
 async function igJson<T>(res: Response, what: string): Promise<T> {
@@ -258,5 +274,57 @@ export class InstagramClient {
       'Link',
     ).catch(() => ({ permalink: undefined }));
     return { mediaId: r.id, permalink: m.permalink ?? null };
+  }
+
+  /**
+   * Videos des Kontos mit Zahlen. Likes und Kommentare stehen am Beitrag selbst; Aufrufe, Reichweite, Shares und
+   * Gespeichert brauchen die Berechtigung „manage_insights“. Fehlt sie, kommen die Videos ohne diese Zahlen zurück.
+   */
+  async videos(igUserId: string, token: string): Promise<{ videos: PlatformVideo[]; incomplete: boolean }> {
+    const { data } = await this.get<{ data?: Media[] }>(
+      `/${encodeURIComponent(igUserId)}/media`,
+      {
+        fields: 'id,caption,media_type,permalink,thumbnail_url,timestamp,like_count,comments_count',
+        limit: String(MEDIA_LIMIT),
+        access_token: token,
+      },
+      'Beiträge',
+    );
+    const media = (data ?? []).filter((m) => m.media_type === 'VIDEO');
+    const videos: PlatformVideo[] = [];
+    let denied = 0;
+    for (let i = 0; i < media.length; i += PARALLEL) {
+      const batch = media.slice(i, i + PARALLEL).map(async (m): Promise<PlatformVideo> => {
+        const metrics = await this.get<{ data?: Metric[] }>(
+          `/${encodeURIComponent(m.id)}/insights`,
+          { metric: INSIGHT_METRICS, access_token: token },
+          'Insights',
+        ).catch((err): { data?: Metric[] } => {
+          if (err instanceof ConnectError && err.code === 'expired') throw err;
+          if (err instanceof ConnectError && err.code === 'missing_permission') denied++;
+          return {};
+        });
+        const value = (name: string) => count(metrics.data?.find((x) => x.name === name)?.values?.[0]?.value);
+        return {
+          externalId: m.id,
+          title: '',
+          caption: m.caption ?? '',
+          permalink: m.permalink ?? null,
+          coverUrl: m.thumbnail_url ?? null,
+          publishedAt: new Date(m.timestamp.replace(/\+0000$/, 'Z')).toISOString(),
+          ...NO_STATS,
+          views: value('views'),
+          likes: count(m.like_count),
+          comments: count(m.comments_count),
+          shares: value('shares'),
+          saves: value('saved'),
+          reach: value('reach'),
+          avgWatchMs: value('ig_reels_avg_watch_time'),
+        };
+      });
+      videos.push(...(await Promise.all(batch)));
+    }
+    // Einzelne Videos lehnt Instagram auch aus anderen Gründen ab, z. B. weil sie zu alt sind
+    return { videos, incomplete: media.length > 0 && denied === media.length };
   }
 }

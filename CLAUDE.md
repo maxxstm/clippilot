@@ -57,6 +57,8 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `render_jobs`           | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
 | `social_accounts`       | verbundene Plattformen mit der Sprache, in der sie posten (`set_account_language`, D-072)                                                                                               |
 | `posts`                 | Tracking (Plattform, Zeitpunkt, Status, Quelle human/agent), festes Zielkonto und KI-Kennzeichnung (D-072); Agent-Posts nur per service_role                                            |
+| `social_videos`         | Videos der verbundenen Konten mit Zahlen; `group_id` hält dasselbe Video auf mehreren Plattformen zusammen (D-078); nur service_role schreibt                                           |
+| `social_video_days`     | Aufrufe je Video und Tag für den Verlauf; nur service_role schreibt                                                                                                                     |
 | `ai_usage`              | Tageszähler für KI-Aufrufe pro Nutzer (Limit über `consume_ai_quota`); nur service_role                                                                                                 |
 | `plan_waitlist`         | Vormerkung für ein Abo (Plan, Zeitraum) pro Nutzer (D-079)                                                                                                                              |
 | `api_keys`              | Agent-Keys: nur SHA-256-Hash, Scopes; `key_hash` für Clients nicht lesbar                                                                                                               |
@@ -80,7 +82,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** ✅ – Studio wie CapCut (D-069): Livebild, Zeitleiste, Teilen, Tempo, Ausschnitt, Filter, Text, Untertitel (manuell + automatisch per Gemini), Musik, Sprachaufnahme, Pausen entfernen. Clips bleiben auf dem Gerät, Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
-4. **Veröffentlichen & Tracking** ✅ – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Post-Log; App-Schlüssel in den Einstellungen (D-035). Planen mit Kalender und automatischem Posten (D-064, D-065). Offen: TikTok-Audit, Freigaben für Kundenkonten.
+4. **Veröffentlichen & Tracking** ✅ – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Insights mit Zahlen je Video und Plattform (D-078); App-Schlüssel in den Einstellungen (D-035). Planen mit Kalender und automatischem Posten (D-064, D-065). Offen: TikTok-Audit, Freigaben für Kundenkonten.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
 
@@ -131,7 +133,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), connect/ (geführtes Verbinden), publish/, insights/ (Zahlen je Video, D-078), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
@@ -140,7 +142,7 @@ apps/mobile/            Expo-App
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten), notify/ (Erinnerungen, D-070),
+                        transcribe/, social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070),
                         _shared/ideas, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml

@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(118);
+select plan(128);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -303,6 +303,33 @@ delete from public.social_accounts where id = '50000000-0000-0000-0000-000000000
 select is((select count(*)::int from public.posts where id = '40000000-0000-0000-0000-0000000000d1' and social_account_id is null), 1, 'Beitrag bleibt im Verlauf, wenn das Konto getrennt wird');
 set local role anon;
 select throws_ok($$select public.set_account_language(null, null)$$, '42501', null, 'anon kann keine Sprache setzen');
+reset role;
+
+-- Insights (D-078)
+insert into public.social_accounts (id, user_id, platform, provider, external_profile_id, status) values
+  ('60000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'youtube', 'google', 'yt-a', 'connected'),
+  ('60000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-00000000000a', 'tiktok', 'tiktok_login', 'tt-a', 'expired');
+insert into public.social_videos (id, user_id, social_account_id, post_id, group_id, platform, external_id, published_at, views) values
+  ('61000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', '60000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-0000000000d1', gen_random_uuid(), 'youtube', 'v1', now(), 10);
+insert into public.social_video_days (video_id, user_id, day, views) values
+  ('61000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', current_date, 10);
+select throws_ok($$insert into public.social_videos (user_id, social_account_id, group_id, platform, external_id, published_at) values ('00000000-0000-0000-0000-00000000000b', '60000000-0000-0000-0000-00000000000a', gen_random_uuid(), 'youtube', 'v2', now())$$, '23503', null, 'kein Video auf einem fremden Konto');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.social_videos) + (select count(*)::int from public.social_video_days), 0, 'B sieht keine Zahlen von A');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.social_videos) + (select count(*)::int from public.social_video_days), 2, 'A sieht die eigenen Zahlen');
+select throws_ok($$update public.social_videos set views = 1000000$$, '42501', null, 'Zahlen schreibt nur der Server');
+select throws_ok($$select * from public.claim_insight_accounts(null, 0, 5)$$, '42501', null, 'Clients können keinen Abgleich auslösen');
+reset role;
+select results_eq($$select id from public.claim_insight_accounts('00000000-0000-0000-0000-00000000000a', 10, 20) where platform = 'youtube'$$, $$values ('60000000-0000-0000-0000-00000000000a'::uuid)$$, 'verbundene Konten werden übernommen');
+select is((select count(*)::int from public.claim_insight_accounts('00000000-0000-0000-0000-00000000000a', 10, 20)), 0, 'nicht gleich noch einmal, abgelaufene nie');
+delete from public.posts where id = '40000000-0000-0000-0000-0000000000d1';
+select is((select count(*)::int from public.social_videos where id = '61000000-0000-0000-0000-00000000000a' and post_id is null), 1, 'Zahlen bleiben, wenn der Beitrag gelöscht wird');
+delete from public.social_accounts where id = '60000000-0000-0000-0000-00000000000a';
+select is((select count(*)::int from public.social_videos where user_id = '00000000-0000-0000-0000-00000000000a') + (select count(*)::int from public.social_video_days), 0, 'Konto getrennt: geladene Zahlen sind weg');
+set local role anon;
+select throws_ok('select * from public.social_videos', '42501', null, 'anon sieht keine Zahlen');
 reset role;
 
 -- Erinnerungen (D-070)
