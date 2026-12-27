@@ -57,6 +57,8 @@ export function ReelBackground({
           src={embed}
           title=""
           tabIndex={-1}
+          // Sonst macht die Scrollleiste am PC den Player schmaler, und unten bleibt ein weißer Streifen
+          scrolling="no"
           loading="lazy"
           allow="autoplay; encrypted-media"
           referrerPolicy="strict-origin-when-cross-origin"
