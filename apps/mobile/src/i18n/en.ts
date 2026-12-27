@@ -235,15 +235,46 @@ export const en: Translations = {
     planUnlimited: 'Plan {{plan}} · unlimited (admin)',
     limitReached: 'Your plan does not allow another niche.',
   },
-  demo: {
-    label: 'Demo mode',
-    on: 'DEMO ON',
-    off: 'DEMO',
-    confirmTitle: 'Are you sure?',
-    confirmOn: 'The app is filled with sample data so you can see and test everything. Your own data stays unchanged.',
-    confirmOff: 'The sample data is deleted and you return to your own data.',
-    turnOn: 'Start demo',
-    turnOff: 'End demo',
+  plan: {
+    subtitle: 'What goes out when, and everything you saved.',
+    calendar: 'Calendar',
+    savedTab: 'Saved',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    dayCount_one: '{{count}} entry',
+    dayCount_other: '{{count}} entries',
+    emptyDay: 'Nothing planned yet.',
+    emptyPast: 'Nothing was planned for this day.',
+    add: 'Plan for this day',
+    addTitle: 'What are you planning?',
+    addSave: 'Add',
+    what: 'Title',
+    whatPlaceholder: 'e.g. edit the launch vlog',
+    fromSaved: 'Or use something you saved',
+    take: 'Use',
+    time: 'Time',
+    timeOptional: 'Time (optional)',
+    anyTime: 'No time set',
+    late: 'This time has already passed. Pick a later one.',
+    close: 'Close',
+    remember: 'Save',
+    saved: 'Saved',
+    forgetHint: 'Tap to remove it from your saved ideas',
+    schedule: 'Plan',
+    sheetTitle: 'When should it happen?',
+    confirm: 'Add to calendar',
+    move: 'Save date',
+    unschedule: 'Keep it saved, without a date',
+    noDay: 'No date yet',
+    openIdea: 'Open idea',
+    delete: 'Delete',
+    done: 'Done',
+    markDone: 'Mark {{title}} as done',
+    markOpen: 'Reopen {{title}}',
+    autoPost: 'will be posted on {{platform}}',
+    posted: 'posted on {{platform}}',
+    savedEmptyTitle: 'Nothing saved yet',
+    savedEmptyBody: 'Tap “Save” on an idea or a reel and you will find it here.',
   },
   menu: {
     niche: 'Niche · {{name}}',
@@ -311,13 +342,14 @@ export const en: Translations = {
   },
   tabs: {
     today: 'Today',
+    plan: 'Planner',
     editor: 'Studio',
     publish: 'Post',
     settings: 'Profile',
   },
   today: {
     noNicheTitle: 'No niche yet',
-    noNicheBody: 'Create your first niche and get 3 ideas every morning. Or tap DEMO to see how everything looks.',
+    noNicheBody: 'Create your first niche and get 3 ideas every morning.',
     reelTitle: 'Viral model reel',
     emptyTitle: 'No ideas yet',
     emptyBody: 'We create three new video ideas for you every morning at 6 am.',
@@ -385,6 +417,15 @@ export const en: Translations = {
     openPost: 'Post now',
     posted: 'Posted. Great!',
     lockedHint: 'Finish the previous step first.',
+    toIdea: 'Open idea',
+    kpiMissing: 'n/a',
+    kpiNames: { views: 'Views', likes: 'Likes', comments: 'Comments', shares: 'Shares' },
+    kpiUnknown: {
+      views: 'Views unknown',
+      likes: 'Likes unknown',
+      comments: 'Comments unknown',
+      shares: 'Shares unknown',
+    },
     kpis: {
       views: '{{value}} views',
       likes: '{{value}} likes',
@@ -461,6 +502,15 @@ export const en: Translations = {
     deleteBody: 'The project disappears from your studio. Posts that are already live stay online.',
   },
   publish: {
+    planned: 'Planned',
+    plan: {
+      button: 'Post automatically later',
+      title: 'When should it go live?',
+      body: 'ClipPilot posts on {{platforms}}, even while the app is closed.',
+      save: 'Plan post',
+      at: 'Planned: {{when}}',
+      cancel: 'Cancel date',
+    },
     emptyTitle: 'No finished videos yet',
     emptyBody: 'Edit your first video in the studio. Then post it here.',
     ready: 'Ready to post',
@@ -497,6 +547,7 @@ export const en: Translations = {
     },
     status: {
       draft: 'In inbox',
+      planned: 'Planned',
       scheduled: 'In progress',
       published: 'Published',
       failed: 'Failed',
@@ -562,6 +613,7 @@ export const en: Translations = {
         s2Body: 'If it says “Manage”, it is already switched on.',
       },
       metaAccount: {
+        skip: 'I’m already registered there',
         title: 'Sign in at Meta',
         body: 'Instagram belongs to Meta. Developer access is free and only needed once.',
         s1: 'Open the Meta page',
@@ -571,6 +623,11 @@ export const en: Translations = {
           'Tap “Get Started” and confirm the terms, your phone number and email. If you already see “My Apps”, this is done.',
       },
       metaApp: {
+        skip: 'I already have an app there',
+        s2Help:
+          'The list is long. Choose the filter “All” or “Content management” on the left to find the entry. If you see “Other” instead, take that, then “Business”, and add Instagram on the next page.',
+        s3Help:
+          'If Meta offers no portfolio, create one with your name at business.facebook.com. Then come back to this page and reload it.',
         title: 'Create an app at Meta',
         body: 'It connects ClipPilot to your Instagram.',
         s1: 'Create an app',
@@ -583,22 +640,27 @@ export const en: Translations = {
         s4: 'Finish',
         s4Body: 'Tap “Next” until you see “Go to dashboard”, then open it.',
       },
-      metaLogin: {
-        title: 'Set up Instagram',
-        body: 'Everything happens in the dashboard of your new Meta app.',
-        s1: 'Open the setup',
+      metaToken: {
+        title: 'Get the key for your Instagram',
+        body: 'The last part. At the end you copy exactly one key.',
+        s1: 'Open the Instagram setup',
         s1Body:
-          'Tap your app, then “Use cases”, “Customize” on the Instagram entry and “API setup with Unified login”.',
-        s2: 'Create a configuration',
-        s2Body:
-          'Under “Configure your app”, tap “Create new configuration”, then “Use this configuration”. The defaults are fine.',
-        s3: 'Enter this address',
-        s3Body: 'It goes into the “Redirect URL” field. Then “Save”.',
-        s4: 'Invite your Instagram',
+          'Tap your app, then “Use cases” on the left and “Customize” on the Instagram entry. Open “API setup” and find the section “Generate access tokens”.',
+        s1Help:
+          'On a phone, the menu is behind the three lines at the top left. If there is no Instagram entry, your app has no matching use case yet. Tap “Add use cases” and choose “Manage messaging & content on Instagram”.',
+        s2: 'Add your Instagram',
+        s2Body: 'Tap “Add account”, enter your Instagram name and send the invitation.',
+        s2Help:
+          'Meta doesn’t accept your name? Then your account is still private or not a creator or business account. You can change both in the settings of the Instagram app.',
+        s3: 'Accept the invitation on Instagram',
+        s3Body: 'The button opens the right page. Sign in with the same Instagram, choose “Tester Invites” and accept.',
+        s3Help:
+          'The invitation only shows up in the browser, not in the Instagram app. If the app opens, copy the link and paste it into your browser. The way there: Settings, Website permissions, Apps and websites, Tester Invites.',
+        s4: 'Create and copy the key',
         s4Body:
-          'Under “Generate access tokens”, tap “Add account” and invite your Instagram. Accept it on instagram.com in the browser: Settings, Website permissions, Apps and websites, Tester Invites.',
-        s5: 'Copy the “Login URL”',
-        s5Body: 'It is shown with your configuration, near the “Redirect URL”. You paste it in the next step.',
+          'Back at Meta: reload the page, your account is now in the list. Tap “Generate token” next to it, sign in, keep all boxes ticked and copy the key.',
+        s4Help:
+          'If your account isn’t in the list, the invitation hasn’t been accepted yet. Meta shows the key only once. If you lost it, just tap “Generate token” again.',
       },
       tiktokApp: {
         title: 'Create access at TikTok',
@@ -643,6 +705,7 @@ export const en: Translations = {
       note: 'A Google subscription doesn’t replace the key, the two are separate.',
     },
     accountType: {
+      need: 'After this you only need a Facebook account and about ten minutes. You can pause at any time.',
       title: 'Which account do you have?',
       body: 'Instagram only allows automatic posting with a professional account.',
       pro: 'Creator or business',
@@ -708,19 +771,30 @@ export const en: Translations = {
         'No Instagram account was shared. Sign in again and select your professional account. A regular account has to be switched first.',
     },
     nextHint: 'Done',
-    metaKeys: {
-      title: 'Paste your credentials',
-      body: 'Paste the “Login URL” first. We read the rest from it.',
-      id: 'Login URL',
-      secret: 'App secret',
-      secretHow:
-        'Now only the app secret is missing. On that page, tap “Show” next to it and copy it. Meta often asks for your Facebook password first.',
-      secretOpen: 'Open app secret',
-      urlInvalid:
-        'This is not the “Login URL”. It starts with https://www.facebook.com and is shown with your configuration.',
-      urlRedirect:
-        'A different “Redirect URL” is set at Meta. Go back one step, enter our address and copy the “Login URL” again.',
+    instagramToken: {
+      title: 'Paste the key, done',
+      body: 'We check with Meta that everything is right and connect your account.',
+      label: 'Key from Meta',
+      save: 'Check and connect',
+      looksGood: 'Looks right.',
+      note: 'The key is sent encrypted and stays on our server. Nobody can read it in the app.',
+      mistakes: {
+        url: 'This is a link, not the key. At Meta, tap “Generate token” next to your account and copy the long text.',
+        appId: 'This is the app ID. You need the long text that appears after “Generate token”.',
+        secret: 'This is the app secret. You need the long text that appears after “Generate token”.',
+        short: 'The key is incomplete. Use the copy button at Meta so nothing gets lost.',
+      },
+      errors: {
+        invalid_key: 'Meta doesn’t recognise this key. Tap “Generate token” there again and copy the new one.',
+        missing_permission:
+          'ClipPilot can’t post with this key yet. Create it again and keep all boxes ticked when you sign in.',
+        no_instagram:
+          'No Instagram account belongs to this key. Create it under “Generate access tokens”, right next to your Instagram name.',
+      },
     },
+    look: 'The button is called:',
+    lookFor: 'Look for the button {{name}}',
+    cantFind: 'I can’t find it',
     copyLink: 'Copy link',
     linkHelp: 'Error page or did the Facebook app open? Copy the link and paste it into your browser’s address bar.',
     desktopHint:

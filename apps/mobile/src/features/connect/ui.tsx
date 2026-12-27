@@ -85,6 +85,22 @@ export function LinkButton({ label, url, help }: { label: string; url: string; h
   );
 }
 
+/** Nachgezeichneter Knopf der fremden Seite, bewusst in deren neutralem Stil und nicht antippbar. */
+export function ButtonLook({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  return (
+    <View style={styles.look} accessible accessibilityLabel={t('connect.lookFor', { name })}>
+      <AppText variant="caption">{t('connect.look')}</AppText>
+      <View style={[styles.lookButton, { borderColor: colors.borderStrong, borderRadius: radius.sm }]}>
+        <AppText variant="label" style={styles.lookText}>
+          {name}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
 /** Wert zum Kopieren (z. B. Weiterleitungs-Adresse), damit niemand abtippen muss. */
 export function CopyValue({ label, value }: { label: string; value: string }) {
   const { colors, radius } = useTheme();
@@ -120,7 +136,7 @@ export function KeyField({
   const paste = async () => {
     // Manche Browser verweigern den Zugriff; dann bleibt das normale Einfügen im Feld
     const text = await Clipboard.getStringAsync().catch(() => '');
-    if (text) onChange(text.trim());
+    if (text) onChange(text.replace(/\s+/g, ''));
   };
   return (
     <View style={styles.key}>
@@ -128,7 +144,7 @@ export function KeyField({
         <TextField
           label={label}
           value={value}
-          onChangeText={(v) => onChange(v.trim())}
+          onChangeText={(v) => onChange(v.replace(/\s+/g, ''))}
           secureTextEntry={secret}
           autoCapitalize="none"
           autoCorrect={false}
@@ -152,6 +168,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60 },
   body: { gap: 14, paddingLeft: 44, paddingBottom: 18 },
   copy: { gap: 10 },
+  look: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 },
+  lookButton: { borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 7, flexShrink: 1 },
+  lookText: { fontSize: 15 },
   value: { padding: 14 },
   key: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   // Beschriftung (21) + Abstand (8) + halbe Differenz zur Feldhöhe

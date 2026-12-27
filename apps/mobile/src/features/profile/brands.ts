@@ -146,7 +146,6 @@ export function useDeleteBrand() {
         .from('brands')
         .select('id')
         .eq('user_id', userId)
-        .eq('is_demo', false)
         .order('created_at')
         .limit(1);
       if (restErr) throw restErr;

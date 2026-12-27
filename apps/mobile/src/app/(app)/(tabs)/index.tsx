@@ -23,7 +23,6 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
-import { DemoToggle } from '@/features/demo/DemoToggle';
 import {
   CustomIdeaError,
   useCreateCustomIdea,
@@ -73,24 +72,24 @@ export default function TodayScreen() {
   const custom = useMemo(() => (ideas.data ?? []).filter((i) => i.source === 'custom'), [ideas.data]);
 
   useMissingCovers(daily);
-  useDailyResearch(daily.length > 0 && !brand?.is_demo);
+  useDailyResearch(daily.length > 0);
 
   // Noch keine Tagesideen (z. B. direkt nach dem Onboarding) → einmal automatisch erzeugen.
   useEffect(() => {
-    if (ideas.isSuccess && daily.length === 0 && !triedAuto.current && !brand?.is_demo) {
+    if (ideas.isSuccess && daily.length === 0 && !triedAuto.current) {
       triedAuto.current = true;
       generate.mutate({});
     }
-  }, [ideas.isSuccess, daily.length, generate, brand?.is_demo]);
+  }, [ideas.isSuccess, daily.length, generate]);
 
   // Nur verdecken, was noch fehlt oder gerade ersetzt wird; ein Lauf für eine andere Nische stört nicht
   const generating = generate.isPending && (!daily.length || !!generate.variables?.replaceDemo);
   let content: React.ReactNode;
   if (!brandPending && !brand) {
-    // Keine Nische (z. B. alle gelöscht): leer starten, Nische anlegen oder Demo ansehen
+    // Keine Nische (z. B. alle gelöscht): leer starten, Nische anlegen
     content = (
       <>
-        <ScreenHeader title={t('tabs.today')} right={<DemoToggle />} />
+        <ScreenHeader title={t('tabs.today')} />
         <View style={styles.grow} testID="no-niche">
           <EmptyState
             icon="sunny-outline"
@@ -105,7 +104,7 @@ export default function TodayScreen() {
     content = <Loading label={generating ? t('today.generating') : t('common.loading')} />;
   } else if (ideas.isError) {
     content = <ErrorState onRetry={() => void ideas.refetch()} />;
-  } else if (showFirst && daily[0] && !brand?.is_demo) {
+  } else if (showFirst && daily[0]) {
     content = <FirstIdea idea={daily[0]} total={daily.length} onDone={hideFirst} />;
   } else {
     content = (
@@ -125,18 +124,16 @@ export default function TodayScreen() {
         <View style={styles.more}>
           {isDemo(daily) ? (
             <Notice text={t('today.demoHint')}>
-              {brand?.is_demo ? null : (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon="refresh"
-                  label={t('today.replaceDemo')}
-                  onPress={() => generate.mutate({ replaceDemo: true })}
-                />
-              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="refresh"
+                label={t('today.replaceDemo')}
+                onPress={() => generate.mutate({ replaceDemo: true })}
+              />
             </Notice>
           ) : null}
-          {brand?.is_demo ? null : <TrendsRow />}
+          <TrendsRow />
           <CustomIdeas ideas={custom} />
           <InstagramHint />
         </View>
@@ -166,9 +163,7 @@ function Header() {
   const { t, i18n } = useTranslation();
   const { brand } = useActiveBrand();
   const day = new Date().toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' });
-  return (
-    <ScreenHeader title={t('tabs.today')} subtitle={brand ? `${day} · ${brand.name}` : day} right={<DemoToggle />} />
-  );
+  return <ScreenHeader title={t('tabs.today')} subtitle={brand ? `${day} · ${brand.name}` : day} />;
 }
 
 function Loading({ label }: { label: string }) {

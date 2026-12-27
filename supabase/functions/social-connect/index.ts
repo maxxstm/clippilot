@@ -1,6 +1,7 @@
 // Edge Function: Plattformen verbinden (geführter Ablauf, D-055).
 // POST {action:'start', platform, returnTo}  → {url} zum Anmelden
 // POST {action:'verify', service, …}         → Schlüssel beim Anbieter prüfen, bevor die App ihn speichert
+// POST {action:'token', token}               → eigenes Instagram mit einem Token aus dem Meta-Dashboard verbinden (D-067)
 // POST {action:'disconnect', accountId}      → beim Anbieter abmelden und Konto entfernen
 // GET  (Rücksprung vom Anbieter)             → Konto speichern → zurück in die App
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -22,6 +23,11 @@ const bodySchema = z.union([
   z.object({ action: z.literal('start'), platform: platformSchema, returnTo: z.string().max(500) }),
   z.object({ action: z.literal('verify'), service: z.enum(['gemini', 'apify']), id: key }),
   z.object({ action: z.literal('verify'), service: platformSchema, id: key, secret: key }),
+  z.object({
+    action: z.literal('token'),
+    platform: z.literal('instagram'),
+    token: z.string().trim().min(40).max(1000),
+  }),
   z.object({ action: z.literal('disconnect'), accountId: z.uuid() }),
 ]);
 
@@ -107,6 +113,12 @@ Deno.serve(async (req) => {
 
   if (req.method === 'GET') {
     const params = new URL(req.url).searchParams;
+    // Adresse von Hand geöffnet, ohne Anmeldung: zur Übersicht statt zu einer Fehlermeldung
+    if (!params.size)
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `${appOrigins(env('APP_ORIGINS'))[0]}/connections` },
+      });
     const state = await verifyState(params.get('state') ?? '', serviceKey);
     const platform = platformSchema.safeParse(state?.platform);
     if (!state || !platform.success) return back(appOrigins(env('APP_ORIGINS'))[0] as string, 'instagram', 'expired');
@@ -184,6 +196,17 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('social_accounts').delete().eq('id', account.id);
       if (error) throw error;
       return json({ ok: true });
+    }
+
+    if (body.action === 'token') {
+      const r = await InstagramClient.connectToken(body.token);
+      await saveAccount(
+        admin,
+        userId,
+        { platform: 'instagram', provider: r.provider, externalId: r.userId, name: r.username },
+        { access: body.token, expiresAt: r.expiresAt },
+      );
+      return json({ ok: true, name: r.username });
     }
 
     if (body.action === 'verify') {

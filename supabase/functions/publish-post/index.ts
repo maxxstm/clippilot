@@ -1,31 +1,61 @@
 // Edge Function: fertiges Video auf einer verbundenen Plattform veröffentlichen (D-055).
 // {action:'create', projectId, platform, caption} → Post-Eintrag anlegen und hochladen
+// {action:'plan', projectId, platform, caption, at} → Beitrag für später vormerken (D-065)
+// {action:'cancel', postId}                       → geplanten Beitrag streichen
 // {action:'check', postId}                        → Verarbeitung prüfen und Status fortschreiben
+// Cron (x-cron-secret, {action:'due'})            → fällige Beiträge hochladen und offene Uploads abschließen
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 import { ConnectError } from '../_shared/social/connectError.ts';
-import { InstagramClient } from '../_shared/social/instagram.ts';
+import { IG_PROVIDERS, igHost, InstagramClient } from '../_shared/social/instagram.ts';
 import type { PublishState } from '../_shared/social/publishState.ts';
 import { TikTokClient } from '../_shared/social/tiktok.ts';
 import { YouTubeClient } from '../_shared/social/youtube.ts';
 
+const target = {
+  projectId: z.uuid(),
+  platform: z.enum(['instagram', 'tiktok', 'youtube']),
+  caption: z.string().max(2200),
+};
 const bodySchema = z.discriminatedUnion('action', [
-  z.object({
-    action: z.literal('create'),
-    projectId: z.uuid(),
-    platform: z.enum(['instagram', 'tiktok', 'youtube']),
-    caption: z.string().max(2200),
-  }),
+  z.object({ action: z.literal('create'), ...target }),
+  z.object({ action: z.literal('plan'), ...target, at: z.iso.datetime({ offset: true }) }),
+  z.object({ action: z.literal('cancel'), postId: z.uuid() }),
   z.object({ action: z.literal('check'), postId: z.uuid() }),
 ]);
 /** So lange gilt ein laufender Upload als aktiv: kein zweiter Post, danach gilt er als abgebrochen. */
 const UPLOAD_WINDOW_MS = 10 * 60_000;
+const MAX_PLAN_MS = 90 * 86_400_000;
+/** Instagram-Token rechtzeitig verlängern: 60 Tage gültig, bei jedem Posten ab 10 Tagen Alter erneuert */
+const IG_RENEW_BELOW_MS = 50 * 86_400_000;
+const PER_RUN = 5;
 
 type Account = { id: string; provider: string; external_profile_id: string };
+type Post = {
+  id: string;
+  user_id: string;
+  project_id: string | null;
+  platform: string;
+  status: string;
+  caption: string;
+  video_path: string | null;
+  container_id: string | null;
+  permalink: string | null;
+  error: string | null;
+  updated_at: string;
+};
+const POST_FIELDS =
+  'id, user_id, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
 type Video = { url: string; title: string; caption: string; postId: string };
+type Outcome = {
+  postId: string;
+  status: PublishState['status'] | 'planned';
+  permalink?: string | null;
+  message?: string;
+};
 type Publisher = {
   /** Startet den Upload; liefert entweder eine Kennung zum Nachfragen oder direkt das Ergebnis. */
   create(v: Video): Promise<{ containerId?: string; state: PublishState }>;
@@ -42,16 +72,7 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey) return json({ error: 'server_misconfigured' }, 500);
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const token = bearer(req);
-  if (!token) return json({ error: 'unauthorized' }, 401);
-  const { data: auth, error: authError } = await admin.auth.getUser(token);
-  if (authError || !auth.user) return json({ error: 'unauthorized' }, 401);
-  const userId = auth.user.id;
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return json({ error: 'invalid_body' }, 400);
-  const body = parsed.data;
-
-  const findAccount = async (platform: string) => {
+  const findAccount = async (userId: string, platform: string) => {
     const { data } = await admin
       .from('social_accounts')
       .select('id, provider, external_profile_id')
@@ -132,11 +153,24 @@ Deno.serve(async (req) => {
     }
 
     // Alte Instagram-Anmeldung (vor D-057): Token passt nicht zur heutigen Schnittstelle
-    if (account.provider !== 'instagram_unified') throw new ConnectError('expired');
-    const ig = new InstagramClient({ appId: '', appSecret: '', configId: '', redirectUri: '' });
+    const host = igHost(account.provider);
+    if (!host) throw new ConnectError('expired');
+    const ig = new InstagramClient({ appId: '', appSecret: '', configId: '', redirectUri: '' }, undefined, host);
     const tok = await tokens(account);
-    const access = tok.access_token as string;
-    if (tok.expires_at && new Date(tok.expires_at) < new Date()) throw new ConnectError('expired');
+    let access = tok.access_token as string;
+    const left = tok.expires_at ? new Date(tok.expires_at).getTime() - Date.now() : Infinity;
+    if (left < 0) throw new ConnectError('expired');
+    if (account.provider === IG_PROVIDERS.instagram && left < IG_RENEW_BELOW_MS) {
+      try {
+        const fresh = await InstagramClient.refreshToken(access);
+        const { error } = await saveToken(account, fresh.accessToken, fresh.expiresIn);
+        if (error) throw error;
+        access = fresh.accessToken;
+      } catch (err) {
+        // Das bisherige Token gilt noch, beim nächsten Posten wird es wieder versucht
+        console.warn('Instagram-Token nicht verlängert', err);
+      }
+    }
     return {
       create: async (v) => ({
         containerId: await ig.createReelContainer(account.external_profile_id, access, v.url, v.caption),
@@ -154,87 +188,46 @@ Deno.serve(async (req) => {
     };
   };
 
-  /** Ergebnis im Post-Log festhalten und an die App melden. */
-  const settle = async (postId: string, state: PublishState) => {
-    if (state.status === 'published') {
-      const { error } = await admin
-        .from('posts')
-        .update({
-          status: 'published',
-          published_at: new Date().toISOString(),
-          external_post_id: state.externalId,
-          permalink: state.permalink,
-          error: null,
-        })
-        .eq('id', postId);
+  /** Ergebnis im Post-Log festhalten; der Rückgabewert geht so an die App. */
+  const settle = async (postId: string, state: PublishState): Promise<Outcome> => {
+    const save = async (values: Record<string, unknown>) => {
+      const { error } = await admin.from('posts').update(values).eq('id', postId);
       if (error) throw error;
-      return json({ postId, status: 'published', permalink: state.permalink });
+    };
+    if (state.status === 'published') {
+      await save({
+        status: 'published',
+        published_at: new Date().toISOString(),
+        external_post_id: state.externalId,
+        permalink: state.permalink,
+        error: null,
+      });
+      return { postId, status: 'published', permalink: state.permalink };
     }
     if (state.status === 'failed') {
-      await admin.from('posts').update({ status: 'failed', error: state.message }).eq('id', postId);
-      return json({ postId, status: 'failed', message: state.message });
+      await save({ status: 'failed', error: state.message });
+      return { postId, status: 'failed', message: state.message };
     }
-    if (state.status === 'inbox') {
-      // Entwurf liegt in der Plattform-App; „veröffentlicht“ folgt, sobald er dort gepostet wurde
-      await admin.from('posts').update({ status: 'draft' }).eq('id', postId);
-      return json({ postId, status: 'inbox' });
-    }
-    return json({ postId, status: 'processing' });
+    // Entwurf liegt in der Plattform-App; „veröffentlicht“ folgt, sobald er dort gepostet wurde
+    if (state.status === 'inbox') await save({ status: 'draft' });
+    return { postId, status: state.status };
   };
 
-  if (body.action === 'create') {
-    const account = await findAccount(body.platform);
-    if (!account) return json({ error: 'not_connected' }, 412);
-    const { data: project } = await admin
-      .from('projects')
-      .select('id, title, output_path, brand_id')
-      .eq('id', body.projectId)
-      .eq('user_id', userId)
-      .maybeSingle();
-    if (!project?.output_path) return json({ error: 'no_video' }, 409);
-
-    const { data: running } = await admin
-      .from('posts')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('project_id', project.id)
-      .eq('platform', body.platform)
-      .eq('method', 'api')
-      .eq('status', 'scheduled')
-      .gt('created_at', new Date(Date.now() - UPLOAD_WINDOW_MS).toISOString())
-      .limit(1)
-      .maybeSingle();
-    if (running) return json({ postId: running.id, status: 'processing' });
-
-    const { data: signed } = await admin.storage.from('renders').createSignedUrl(project.output_path, 60 * 60 * 2);
-    if (!signed) return json({ error: 'sign_failed' }, 500);
-    const { data: post, error } = await admin
-      .from('posts')
-      .insert({
-        user_id: userId,
-        brand_id: project.brand_id,
-        project_id: project.id,
-        platform: body.platform,
-        status: 'scheduled',
-        method: 'api',
-        caption: body.caption,
-        video_path: project.output_path,
-      })
-      .select('id')
-      .single();
-    if (error || !post) return json({ error: 'not_saved' }, 500);
-
+  /** Video zur Plattform schicken. Der Post-Eintrag existiert schon und steht auf „scheduled“. */
+  const upload = async (post: Post, video: { path: string; title: string }, account: Account): Promise<Outcome> => {
     try {
-      const publisher = await publisherFor(body.platform, account);
+      const { data: signed } = await admin.storage.from('renders').createSignedUrl(video.path, 60 * 60 * 2);
+      if (!signed) throw new ConnectError('failed', 'Das fertige Video wurde nicht gefunden');
+      const publisher = await publisherFor(post.platform, account);
       const { containerId, state } = await publisher.create({
         url: signed.signedUrl,
-        title: project.title,
-        caption: body.caption,
+        title: video.title,
+        caption: post.caption,
         postId: post.id,
       });
       if (containerId) {
-        const { error: saveError } = await admin.from('posts').update({ container_id: containerId }).eq('id', post.id);
-        if (saveError) throw saveError;
+        const { error } = await admin.from('posts').update({ container_id: containerId }).eq('id', post.id);
+        if (error) throw error;
       }
       return await settle(post.id, state);
     } catch (err) {
@@ -243,30 +236,149 @@ Deno.serve(async (req) => {
         await admin.from('social_accounts').update({ status: 'expired' }).eq('id', account.id);
       return settle(post.id, { status: 'failed', message: String((err as Error).message ?? err) });
     }
+  };
+
+  /** Nachfragen, ob die Plattform fertig ist; null = Konto nicht mehr verbunden. */
+  const check = async (post: Post): Promise<Outcome | null> => {
+    if (post.status === 'failed') return { postId: post.id, status: 'failed', message: post.error ?? undefined };
+    if (post.status === 'published') return { postId: post.id, status: 'published', permalink: post.permalink };
+    if (post.status === 'planned') return { postId: post.id, status: 'planned' };
+    if (!post.container_id) {
+      const stale = Date.now() - new Date(post.updated_at).getTime() > UPLOAD_WINDOW_MS;
+      return settle(post.id, stale ? { status: 'failed', message: 'Upload abgebrochen' } : { status: 'processing' });
+    }
+    try {
+      const account = await findAccount(post.user_id, post.platform);
+      if (!account) return null;
+      return await settle(post.id, await (await publisherFor(post.platform, account)).check(post.container_id));
+    } catch (err) {
+      // Vorübergehender Fehler beim Nachfragen: Post nicht als fehlgeschlagen markieren
+      console.error(err);
+      return { postId: post.id, status: post.status === 'draft' ? 'inbox' : 'processing' };
+    }
+  };
+
+  const findProject = async (userId: string, projectId: string | null) => {
+    if (!projectId) return null;
+    const { data } = await admin
+      .from('projects')
+      .select('id, title, output_path, brand_id')
+      .eq('id', projectId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    return data;
+  };
+
+  const cronSecret = req.headers.get('x-cron-secret');
+  if (cronSecret) {
+    const { data: valid, error } = await admin.rpc('verify_cron_secret', { candidate: cronSecret });
+    if (error || valid !== true) return json({ error: 'unauthorized' }, 401);
+    // Erst offene Uploads abschließen, dann neue starten
+    const { data: open } = await admin
+      .from('posts')
+      .select(POST_FIELDS)
+      .eq('status', 'scheduled')
+      .eq('method', 'api')
+      .not('scheduled_at', 'is', null)
+      .order('scheduled_at')
+      .limit(PER_RUN);
+    const checked = await Promise.all(((open ?? []) as Post[]).map(check));
+    const { data: due, error: dueError } = await admin.rpc('claim_due_posts', { p_limit: PER_RUN });
+    if (dueError) throw dueError;
+    const started = await Promise.all(
+      ((due ?? []) as Post[]).map(async (post) => {
+        const project = await findProject(post.user_id, post.project_id);
+        const path = project?.output_path ?? post.video_path;
+        const account = await findAccount(post.user_id, post.platform);
+        if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
+        if (!path) return settle(post.id, { status: 'failed', message: 'Das fertige Video wurde nicht gefunden' });
+        return upload(post, { path, title: project?.title ?? '' }, account);
+      }),
+    );
+    return json({ checked: checked.length, started: started.length });
+  }
+
+  const token = bearer(req);
+  if (!token) return json({ error: 'unauthorized' }, 401);
+  const { data: auth, error: authError } = await admin.auth.getUser(token);
+  if (authError || !auth.user) return json({ error: 'unauthorized' }, 401);
+  const userId = auth.user.id;
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: 'invalid_body' }, 400);
+  const body = parsed.data;
+
+  if (body.action === 'cancel') {
+    const { error } = await admin
+      .from('posts')
+      .delete()
+      .eq('id', body.postId)
+      .eq('user_id', userId)
+      .eq('status', 'planned');
+    return error ? json({ error: 'not_saved' }, 500) : json({ ok: true });
+  }
+
+  if (body.action === 'create' || body.action === 'plan') {
+    const account = await findAccount(userId, body.platform);
+    if (!account) return json({ error: 'not_connected' }, 412);
+    const project = await findProject(userId, body.projectId);
+    if (!project?.output_path) return json({ error: 'no_video' }, 409);
+    const posts = () =>
+      admin.from('posts').select('id').eq('user_id', userId).eq('project_id', project.id).eq('platform', body.platform);
+    const values = {
+      user_id: userId,
+      brand_id: project.brand_id,
+      project_id: project.id,
+      platform: body.platform,
+      method: 'api',
+      caption: body.caption,
+      video_path: project.output_path,
+    };
+    const { data: planned } = await posts().eq('status', 'planned').maybeSingle();
+
+    if (body.action === 'plan') {
+      const at = new Date(body.at).getTime();
+      if (at < Date.now() || at > Date.now() + MAX_PLAN_MS) return json({ error: 'invalid_time' }, 400);
+      const next = { ...values, status: 'planned', scheduled_at: new Date(at).toISOString() };
+      // Schon geplant: denselben Eintrag verschieben
+      const { data, error } = await (
+        planned
+          ? admin.from('posts').update(next).eq('id', planned.id).eq('status', 'planned')
+          : admin.from('posts').insert(next)
+      )
+        .select('id')
+        .single();
+      return error || !data ? json({ error: 'not_saved' }, 500) : json({ postId: data.id, status: 'planned' });
+    }
+
+    const { data: running } = await posts()
+      .eq('method', 'api')
+      .eq('status', 'scheduled')
+      .gt('updated_at', new Date(Date.now() - UPLOAD_WINDOW_MS).toISOString())
+      .limit(1)
+      .maybeSingle();
+    if (running) return json({ postId: running.id, status: 'processing' });
+    // Doch sofort posten: der geplante Termin entfällt, sonst ginge das Video doppelt raus
+    if (planned) {
+      const { error } = await admin.from('posts').delete().eq('id', planned.id).eq('status', 'planned');
+      if (error) return json({ error: 'not_saved' }, 500);
+    }
+    const { data: post, error } = await admin
+      .from('posts')
+      .insert({ ...values, status: 'scheduled' })
+      .select(POST_FIELDS)
+      .single();
+    if (error || !post) return json({ error: 'not_saved' }, 500);
+    return json(await upload(post as Post, { path: project.output_path, title: project.title }, account));
   }
 
   const { data: post } = await admin
     .from('posts')
-    .select('id, platform, status, container_id, permalink, error, created_at')
+    .select(POST_FIELDS)
     .eq('id', body.postId)
     .eq('user_id', userId)
     .eq('method', 'api')
     .maybeSingle();
   if (!post) return json({ error: 'not_found' }, 404);
-  if (post.status === 'failed') return json({ postId: post.id, status: 'failed', message: post.error });
-  if (post.status === 'published') return json({ postId: post.id, status: 'published', permalink: post.permalink });
-  if (!post.container_id) {
-    const stale = Date.now() - new Date(post.created_at).getTime() > UPLOAD_WINDOW_MS;
-    return settle(post.id, stale ? { status: 'failed', message: 'Upload abgebrochen' } : { status: 'processing' });
-  }
-  try {
-    const account = await findAccount(post.platform);
-    if (!account) return json({ error: 'not_connected' }, 412);
-    const state = await (await publisherFor(post.platform, account)).check(post.container_id);
-    return await settle(post.id, state);
-  } catch (err) {
-    // Vorübergehender Fehler beim Nachfragen: Post nicht als fehlgeschlagen markieren
-    console.error(err);
-    return json({ postId: post.id, status: post.status === 'draft' ? 'inbox' : 'processing' });
-  }
+  const outcome = await check(post as Post);
+  return outcome ? json(outcome) : json({ error: 'not_connected' }, 412);
 });

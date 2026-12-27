@@ -33,13 +33,13 @@ export function useStartConnect() {
   });
 }
 
-type KeyInput = { step: KeyStepName | ServiceStep; id: string; secret: string; config?: string };
+type KeyInput = { step: KeyStepName | ServiceStep; id: string; secret: string };
 
 /** Prüft Schlüssel erst beim Anbieter und speichert sie nur, wenn sie funktionieren. */
 export function useVerifyAndSaveKeys() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ step, id, secret, config }: KeyInput) => {
+    mutationFn: async ({ step, id, secret }: KeyInput) => {
       const single = isServiceStep(step) ? SERVICE_STEPS[step] : null;
       await invokeFunction(
         'social-connect',
@@ -53,7 +53,6 @@ export function useVerifyAndSaveKeys() {
             [KEY_STEPS[step as KeyStepName].id, id],
             [KEY_STEPS[step as KeyStepName].secret, secret],
           ];
-      if (step === 'metaKeys' && config) values.push([KEY_STEPS.metaKeys.config, config]);
       for (const [secret_name, secret_value] of values) {
         const { error } = await requireSupabase().rpc('set_app_secret', { secret_name, secret_value });
         if (error) throw error;
@@ -64,6 +63,15 @@ export function useVerifyAndSaveKeys() {
       if (step === 'apifyKey') void qc.invalidateQueries({ queryKey: ['trend-research'] });
       return qc.invalidateQueries({ queryKey: ['app-secrets'] });
     },
+  });
+}
+
+/** Eigenes Instagram mit dem Schlüssel aus dem Meta-Dashboard verbinden; der Server prüft ihn vorher bei Meta. */
+export function useConnectToken() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => invokeFunction('social-connect', { action: 'token', platform: 'instagram', token }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
   });
 }
 

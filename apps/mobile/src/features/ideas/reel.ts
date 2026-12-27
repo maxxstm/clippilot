@@ -83,6 +83,15 @@ export function compactNumber(n: number, locale = 'de-DE'): string {
 
 export type Kpi = { key: 'views' | 'likes' | 'comments' | 'shares'; value: string };
 
+/** Alle vier Kennzahlen; null = von der Plattform nicht bekannt. */
+export function allKpis(ref: SourceRef, locale = 'de-DE'): { key: Kpi['key']; value: string | null }[] {
+  const known = kpis(ref, locale);
+  return (['views', 'likes', 'comments', 'shares'] as const).map((key) => ({
+    key,
+    value: known.find((k) => k.key === key)?.value ?? null,
+  }));
+}
+
 /** Bekannte Kennzahlen der Vorlage in fester Reihenfolge. */
 export function kpis(ref: SourceRef, locale = 'de-DE'): Kpi[] {
   const all = [

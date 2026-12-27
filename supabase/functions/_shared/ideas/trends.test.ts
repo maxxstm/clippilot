@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toReference } from './apifySource.ts';
 import {
+  addTranscripts,
   attachTrends,
   LOOPS_PER_DAY,
   researchTrends,
@@ -60,7 +61,6 @@ describe('Trend-Suche', () => {
         repo,
         media,
         fetchImpl: web(Array.from({ length: 15 }, (_, i) => reel(i))),
-        transcribe: async (url) => `Text zu ${url}`,
       },
       input,
     );
@@ -75,10 +75,29 @@ describe('Trend-Suche', () => {
       sound: 'Song · Band',
       duration_seconds: 21,
       video_url: 'https://store/b/2026-12-27-t1.mp4',
-      transcript: 'Text zu https://store/b/2026-12-27-t1.mp4',
+      transcript: null,
     });
     expect(log.reserved).toBe(0.12);
-    expect(log.finished).toEqual([{ status: 'done', tags: ['ki'], items: 15, costUsd: 0.039 }]);
+    expect(log.finished).toEqual([{ status: 'done', tags: ['ki'], items: 15, costUsd: 0.039, reserveUsd: 0.12 }]);
+  });
+
+  it('trägt gesprochenen Text erst nach dem Speichern nach und hört bei Überlastung auf', async () => {
+    const { repo, log } = fakeRepo();
+    const fetchImpl = web(Array.from({ length: 4 }, (_, i) => reel(i)));
+    const { rows } = await researchTrends({ token: 't', repo, media, fetchImpl }, input);
+    expect(log.saved).toHaveLength(4);
+    const texts: string[] = [];
+    let calls = 0;
+    const added = await addTranscripts(rows, {
+      transcribe: async () => {
+        if (++calls === 2) throw new Error('Gemini HTTP 503');
+        return 'Hallo';
+      },
+      save: async (url, text) => void texts.push(`${url} ${text}`),
+    });
+    expect(added).toBe(1);
+    expect(texts).toEqual([`${rows[0]?.url} Hallo`]);
+    expect(calls).toBe(2);
   });
 
   it('gibt ohne Token, ohne Budget oder bei schon gelaufener Suche kein Geld aus', async () => {

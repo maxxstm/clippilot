@@ -32,6 +32,11 @@ async function mockBackend(page: Page, b: Backend) {
     b.calls.push(body);
     if (body.action === 'verify' && body.secret === 'falsch')
       return r.fulfill({ status: 422, json: { error: 'invalid_key' }, headers: cors });
+    if (body.action === 'token') {
+      if (body.token?.includes('falsch'))
+        return r.fulfill({ status: 422, json: { error: 'invalid_key' }, headers: cors });
+      b.accounts.push('instagram');
+    }
     if (body.action === 'start') {
       b.accounts.push(body.platform as string);
       return r.fulfill({ json: { url: `${body.returnTo}/connect/${body.platform}?result=connected` }, headers: cors });
@@ -108,7 +113,7 @@ test('Apify: Token prüfen und speichern', async ({ page, request }) => {
   expect(b.calls).toContainEqual({ action: 'verify', service: 'apify', id: 'richtig' });
 });
 
-test('Instagram: aus der Login URL werden alle Angaben gelesen', async ({ page, request }) => {
+test('Instagram: ein einziger Schlüssel aus dem Meta-Dashboard genügt', async ({ page, request }) => {
   const b: Backend = { admin: true, secrets: [], accounts: [], calls: [] };
   await mockBackend(page, b);
   await loginWithCode(page, request, `e2e-connect-ig-${Date.now()}@example.com`);
@@ -118,29 +123,36 @@ test('Instagram: aus der Login URL werden alle Angaben gelesen', async ({ page, 
   await page.getByText('Creator oder Business').click();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await finishGuide(page); // Bei Meta anmelden
-  await finishGuide(page); // App anlegen
+  // Vom letzten Versuch gibt es schon eine App: direkt zum nächsten Teil
+  await page.getByRole('button', { name: 'Ich habe dort schon eine App' }).click();
+  await expect(page.getByRole('heading', { name: 'Schlüssel für dein Instagram holen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ich finde das nicht' }).click();
+  await expect(page.getByText(/hinter den drei Strichen/)).toBeVisible();
   await page.getByRole('button', { name: 'Gemacht' }).click();
-  await page.getByRole('button', { name: 'Gemacht' }).click();
-  const redirect = (await page.getByText(/\/functions\/v1\/social-connect$/).innerText()).trim();
-  await finishGuide(page); // Instagram einrichten
+  await expect(page.getByLabel('Suche nach dem Knopf Add account')).toBeVisible();
+  await finishGuide(page);
 
-  const loginUrl = (to: string) =>
-    `https://www.facebook.com/v26.0/dialog/oauth?client_id=123456789&redirect_uri=${encodeURIComponent(to)}&config_id=987654321`;
-  const next = page.getByRole('button', { name: 'Prüfen und weiter' });
-  await page.getByLabel('Login URL').fill('https://developers.facebook.com/apps/');
-  await expect(page.getByText(/Das ist nicht die „Login URL“/)).toBeVisible();
-  await page.getByLabel('Login URL').fill(loginUrl('https://falsch.example/'));
-  await expect(page.getByText(/noch eine andere „Redirect URL“/)).toBeVisible();
-  await page.getByLabel('Login URL').fill(loginUrl(redirect));
-  await expect(page.getByRole('button', { name: 'Geheimcode öffnen' })).toBeVisible();
-  await expect(next).toBeDisabled();
-  await page.getByLabel('App-Geheimcode').fill('richtig');
-  await next.click();
+  // Verwechslungen fallen sofort auf, ohne dass etwas verschickt wird
+  const field = page.getByLabel('Schlüssel von Meta');
+  const save = page.getByTestId('instagram-connect');
+  await field.fill('1234567890123456');
+  await expect(page.getByRole('alert')).toContainText('Das ist die App-ID');
+  await field.fill('0123456789abcdef0123456789abcdef');
+  await expect(page.getByRole('alert')).toContainText('App-Geheimcode');
+  await expect(save).toBeDisabled();
+  expect(b.calls).toEqual([]);
 
-  await expect(page.getByRole('heading', { name: 'Jetzt bei Instagram anmelden' })).toBeVisible();
-  expect(b.secrets).toEqual(['instagram_app_id', 'instagram_app_secret', 'instagram_config_id']);
-  await page.getByRole('button', { name: 'Weiter zu Instagram' }).click();
+  // Meta lehnt ab: verständlicher Grund, das Feld bleibt offen
+  await field.fill(`EAAfalsch${'x'.repeat(120)}`);
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Meta erkennt diesen Schlüssel nicht');
+
+  const token = `EAA${'x'.repeat(150)}`;
+  await field.fill(token);
+  await save.click();
   await expect(page.getByRole('heading', { name: /Instagram ist verbunden/ })).toBeVisible();
+  expect(b.calls.at(-1)).toEqual({ action: 'token', platform: 'instagram', token });
+  expect(b.secrets).toEqual([]);
 });
 
 test('normale Nutzer melden sich nur an, ohne technische Einrichtung', async ({ page, request }) => {

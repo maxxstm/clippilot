@@ -50,14 +50,15 @@ Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_rol
 
 ```
 pg_cron 03:30 UTC → public.invoke_trend_research() → pg_net POST {functions_url}/research-trends, ein Aufruf pro aktiver Nische (D-061)
-  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify (Suche, dann Videos pro Reel, D-063) → reel-media + trend_reels → fehlende Loops an die Tagesideen
+  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify (Suche, dann Videos pro Reel, D-063) → reel-media + trend_reels → fehlende Loops an die Tagesideen → danach gesprochener Text im Hintergrund
+pg_cron jede Minute → public.invoke_due_posts() → nur wenn etwas ansteht: publish-post {action:'due'} → claim_due_posts → Upload (D-065)
 pg_cron 04:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
 App nach Onboarding → supabase.functions.invoke('generate-daily-ideas') (Nutzer-JWT, nur eigene Ideen)
 Edge Function → Profile laden → ViralSource.findForNiche() → IdeaGenerator.generate() (Zod-geprüft, Fallback Demo)
              → daily_ideas (3, idempotent pro Tag) + idea_references (je bis zu 3)
 ```
 
-App: Tab „Heute" zeigt die 3 Karten (Annehmen/Verwerfen, optimistisch), `/idea/[id]` zeigt Hook, Skript, Shot-Liste,
+App: Tab „Heute" zeigt die 3 Karten, ein Tipp öffnet erst das Vorbild-Reel (D-064), `/idea/[id]` zeigt Hook, Skript, Shot-Liste,
 Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → App, sonst Web).
 
 ## Adapter

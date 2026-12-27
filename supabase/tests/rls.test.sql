@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+select plan(86);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -182,12 +182,6 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select throws_ok(
   $$insert into public.brands (user_id, name, niche, is_demo) values ('00000000-0000-0000-0000-00000000000b', 'D', 'X', true)$$,
   '42501', null, 'Demo-Nische nicht direkt anlegbar');
-select isnt(public.enable_demo(), null, 'Demo trotz Free-Limit einschaltbar');
-select is((select count(*)::int from public.daily_ideas d join public.brands b on b.id = d.brand_id where b.is_demo), 4, 'Demo hat 3 Tagesideen und 1 eigene Idee');
-select ok((select b.is_demo from public.profiles p join public.brands b on b.id = p.active_brand_id where p.user_id = '00000000-0000-0000-0000-00000000000b'), 'Demo-Nische ist aktiv');
-select is(public.disable_demo(), '30000000-0000-0000-0000-00000000000b'::uuid, 'Ausschalten führt zur vorherigen Nische zurück');
-select is((select count(*)::int from public.brands where is_demo), 0, 'Demo-Nische gelöscht');
-select is((select count(*)::int from public.posts where brand_id is null and caption like 'Demo-Post%'), 0, 'keine verwaisten Demo-Posts');
 reset role;
 
 -- App-Schlüssel: A ist erster Nutzer = Admin, B nicht
@@ -236,6 +230,34 @@ select throws_ok($$insert into public.trend_reels (user_id, brand_id, found_on, 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select is((select count(*)::int from public.trend_runs), 2, 'B sieht eigene Läufe');
 select lives_ok($$update public.brands set trend_tags = array['ki', 'coding'] where id = '30000000-0000-0000-0000-00000000000b'$$, 'B setzt eigene Suchbegriffe');
+reset role;
+
+-- Gemerkte Ideen und Kalender (D-064)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select lives_ok($$insert into public.content_plan (user_id, brand_id, title, idea_id) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Idee B', '10000000-0000-0000-0000-00000000000b')$$, 'B merkt sich eine Idee');
+select throws_ok($$insert into public.content_plan (user_id, brand_id, title, idea_id) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Idee B', '10000000-0000-0000-0000-00000000000b')$$, '23505', null, 'dieselbe Idee nur einmal');
+select throws_ok($$insert into public.content_plan (user_id, brand_id, title, planned_time) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Ohne Tag', '18:00')$$, '23514', null, 'Uhrzeit nur mit Tag');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.content_plan), 0, 'A sieht den Kalender von B nicht');
+select throws_ok($$insert into public.content_plan (user_id, brand_id, title) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'Fremd')$$, '42501', null, 'A plant nicht für B');
+select throws_ok($$insert into public.content_plan (user_id, brand_id, title) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000b', 'Fremde Nische')$$, '23503', null, 'A plant nicht in der Nische von B');
+reset role;
+delete from public.daily_ideas where id = '10000000-0000-0000-0000-00000000000b';
+select is((select title from public.content_plan where brand_id = '30000000-0000-0000-0000-00000000000b' and idea_id is null), 'Idee B', 'Eintrag bleibt, wenn die Idee gelöscht wird');
+
+-- Geplante Beiträge (D-065)
+insert into public.posts (id, user_id, platform, status, method, scheduled_at) values
+  ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b', 'youtube', 'planned', 'api', now() - interval '1 minute'),
+  ('40000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000b', 'youtube', 'planned', 'api', now() + interval '1 day'),
+  ('40000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b', 'youtube', 'planned', 'api', now() - interval '1 day');
+select throws_ok($$insert into public.posts (user_id, platform, status, method) values ('00000000-0000-0000-0000-00000000000b', 'youtube', 'planned', 'api')$$, '23514', null, 'geplant nur mit Zeitpunkt');
+select results_eq('select id from public.claim_due_posts(5)', $$values ('40000000-0000-0000-0000-000000000001'::uuid)$$, 'nur der fällige Beitrag wird übernommen');
+select is((select count(*)::int from public.claim_due_posts(5)), 0, 'kein Beitrag wird zweimal übernommen');
+select is((select status from public.posts where id = '40000000-0000-0000-0000-000000000003'), 'failed', 'viel zu späte Beiträge gehen nicht mehr raus');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select throws_ok($$select * from public.claim_due_posts(5)$$, '42501', null, 'Clients können keine Beiträge auslösen');
 reset role;
 
 select * from finish();

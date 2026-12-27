@@ -51,6 +51,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `viral_references` | kuratierte Links pro Nische; `user_id = null` = global (nur service_role schreibt)                                                                                                      |
 | `trend_reels`      | virale Reels der täglichen Trend-Suche pro Nische (D-061), 14 Tage; nur service_role schreibt                                                                                           |
 | `trend_runs`       | ein Suchlauf pro Nische und Tag, zugleich Kostenbuch für Apify (`claim_trend_run`)                                                                                                      |
+| `content_plan`     | Gemerkte Ideen, Reels und Notizen; mit `planned_on` im Kalender (D-064)                                                                                                                 |
 | `media_assets`     | Rohclips (storage_path, Dauer, Größe, Art)                                                                                                                                              |
 | `projects`         | Video-Projekt (Idee, `asset_ids`, Status, `timeline_json`)                                                                                                                              |
 | `render_jobs`      | Queue für den Worker; Clients dürfen nur `queued` einreihen                                                                                                                             |
@@ -75,7 +76,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** ✅ – Clips wählen (bleiben auf dem Gerät), Reihenfolge, Trimmen, Untertitel (manuell + automatisch per Gemini), Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
-4. **Veröffentlichen & Tracking** ✅ (ohne Planen) – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Post-Log; App-Schlüssel in den Einstellungen (D-035). Offen: Planen, TikTok-Audit, Freigaben für Kundenkonten.
+4. **Veröffentlichen & Tracking** ✅ – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Post-Log; App-Schlüssel in den Einstellungen (D-035). Planen mit Kalender und automatischem Posten (D-064, D-065). Offen: TikTok-Audit, Freigaben für Kundenkonten.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
 
@@ -126,7 +127,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), connect/ (geführtes Verbinden), publish/, settings/, trends/
+  src/features/         auth/, profile/, ideas/, editor/ (Timeline, RenderEngine), connect/ (geführtes Verbinden), publish/, plan/ (Kalender, Gemerktes), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung

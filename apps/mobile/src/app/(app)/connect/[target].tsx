@@ -9,6 +9,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ChoiceRow } from '@/components/ChoiceRow';
+import { Disclosure } from '@/components/Disclosure';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { PageHead } from '@/components/PageHead';
@@ -16,7 +17,13 @@ import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState, StateIcon } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
-import { errorCode, useConnectionState, useStartConnect, useVerifyAndSaveKeys } from '@/features/connect/api';
+import {
+  errorCode,
+  useConnectionState,
+  useConnectToken,
+  useStartConnect,
+  useVerifyAndSaveKeys,
+} from '@/features/connect/api';
 import { loadPlace, savePlace } from '@/features/connect/progress';
 import {
   connectSteps,
@@ -24,8 +31,6 @@ import {
   GUIDES,
   isConnectTarget,
   LINKS,
-  metaSecretUrl,
-  parseMetaLoginUrl,
   POST_PLATFORMS,
   toConnectError,
   type ConnectErrorCode,
@@ -40,8 +45,9 @@ import {
   isServiceStep,
   SERVICE_NAMES,
   type ServiceStep,
+  tokenMistake,
 } from '@/features/connect/steps';
-import { CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
+import { ButtonLook, CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
 import { platformIcon } from '@/features/platformIcons';
 import { webAppUrl } from '@/lib/basePath';
 import { envResult } from '@/lib/env';
@@ -120,7 +126,7 @@ function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
   };
   const frame: Frame = { index, total: steps.length, onBack: index > 0 ? () => setIndex(index - 1) : undefined };
   if (step === 'login') return <Login frame={frame} platform={target as PostPlatform} onProblem={setProblem} />;
-  if (step === 'accountType') return <AccountType frame={frame} onNext={next} />;
+  if (step === 'accountType') return <AccountType frame={frame} setup={steps.length > 2} onNext={next} />;
   if (isGuide(step))
     return (
       <Guide
@@ -133,7 +139,8 @@ function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
         onNext={next}
       />
     );
-  if (step === 'metaKeys') return <MetaKeys frame={frame} onNext={next} />;
+  if (step === 'instagramToken')
+    return <InstagramToken frame={frame} onBack={() => setPlace({ step: 'metaToken', item: 3 })} />;
   return <Keys key={step} frame={frame} step={step} onNext={next} />;
 }
 
@@ -159,16 +166,20 @@ function Guide({
   const { t, i18n } = useTranslation();
   const { width } = useWindowDimensions();
   const text = (key: string) => t(`connect.guides.${step}.${key}` as 'connect.guides.metaApp.title');
+  const has = (key: string) => i18n.exists(`connect.guides.${step}.${key}`);
   const guide: readonly GuideItem[] = GUIDES[step];
   const last = current === guide.length - 1;
   return (
     <StepScreen
       frame={{ ...frame, onBack: current > 0 ? () => onSelect(current - 1) : frame.onBack }}
       action={
-        <Button
-          label={t(last ? 'connect.doneNext' : 'connect.nextHint')}
-          onPress={() => (last ? onNext() : onSelect(current + 1))}
-        />
+        <>
+          <Button
+            label={t(last ? 'connect.doneNext' : 'connect.nextHint')}
+            onPress={() => (last ? onNext() : onSelect(current + 1))}
+          />
+          {current === 0 && has('skip') ? <Button variant="ghost" label={text('skip')} onPress={onNext} /> : null}
+        </>
       }
     >
       <PageHead title={text('title')} body={text('body')} />
@@ -178,105 +189,91 @@ function Guide({
         items={guide.map((item, i) => ({
           title: text(`s${i + 1}`),
           body: text(`s${i + 1}Body`),
-          content: item.copy ? (
+          content: (
             <>
-              {item.copy.map((key) => (
+              {item.copy?.map((key) => (
                 <CopyValue key={key} label={t(`connect.copy.${key}`)} value={copyValue(key)} />
               ))}
               {item.appIcon ? (
                 <LinkButton label={t('connect.openIcon')} url={webAppUrl('/icons/icon-1024.png')} />
               ) : null}
+              {item.link ? (
+                <LinkButton
+                  label={t('connect.openPage')}
+                  url={LINKS[item.link]}
+                  help={item.link.startsWith('meta') ? t('connect.linkHelp') : undefined}
+                />
+              ) : null}
+              {item.look ? <ButtonLook name={item.look} /> : null}
+              {has(`s${i + 1}Help`) ? (
+                <Disclosure title={t('connect.cantFind')}>
+                  <AppText variant="muted">{text(`s${i + 1}Help`)}</AppText>
+                </Disclosure>
+              ) : null}
             </>
-          ) : item.link ? (
-            <LinkButton
-              label={t('connect.openPage')}
-              url={LINKS[item.link]}
-              help={item.link.startsWith('meta') ? t('connect.linkHelp') : undefined}
-            />
-          ) : null,
+          ),
         }))}
       />
       {first && current === 0 && width < layout.wide ? (
         <Notice icon="laptop-outline" text={t('connect.desktopHint')} />
       ) : null}
-      {last && i18n.exists(`connect.guides.${step}.note`) ? <Notice text={text('note')} /> : null}
+      {last && has('note') ? <Notice text={text('note')} /> : null}
     </StepScreen>
   );
 }
 
-/** Bei Meta reicht die „Login URL“: Sie enthält App-ID und Konfiguration, dazu kommt nur noch der Geheimcode. */
-function MetaKeys({ frame, onNext }: { frame: Frame; onNext: () => void }) {
+/** Der eine Schlüssel für Instagram: einfügen, der Server prüft ihn bei Meta und verbindet das Konto (D-067). */
+function InstagramToken({ frame, onBack }: { frame: Frame; onBack: () => void }) {
   const { t } = useTranslation();
-  const save = useVerifyAndSaveKeys();
-  const [loginUrl, setLoginUrl] = useState('');
-  const [secret, setSecret] = useState('');
-  const login = parseMetaLoginUrl(loginUrl);
-  const wrongRedirect = !!login?.redirectUri && login.redirectUri !== redirectUri;
-  const urlError = !loginUrl
-    ? undefined
-    : !login
-      ? t('connect.metaKeys.urlInvalid')
-      : wrongRedirect
-        ? t('connect.metaKeys.urlRedirect')
+  const connect = useConnectToken();
+  const [token, setToken] = useState('');
+  const mistake = token ? tokenMistake(token) : null;
+  const code = connect.isError ? errorCode(connect.error) : null;
+  const own = TOKEN_ERRORS.find((c) => c === code);
+  const error = mistake
+    ? t(`connect.instagramToken.mistakes.${mistake}`)
+    : own
+      ? t(`connect.instagramToken.errors.${own}`)
+      : code
+        ? t(`connect.errors.${code}`)
         : undefined;
   return (
     <StepScreen
-      frame={frame}
+      frame={{ ...frame, onBack }}
       action={
         <Button
-          label={t('connect.checkNext')}
+          testID="instagram-connect"
+          label={t('connect.instagramToken.save')}
+          loading={connect.isPending}
+          disabled={!token || !!mistake}
           onPress={() =>
-            login &&
-            save.mutate({ step: 'metaKeys', id: login.appId, secret, config: login.configId }, { onSuccess: onNext })
+            connect.mutate(token, {
+              onSuccess: () => router.replace('/connect/instagram?result=connected' as Href),
+            })
           }
-          loading={save.isPending}
-          disabled={!login || wrongRedirect || !secret}
         />
       }
     >
-      <PageHead title={t('connect.metaKeys.title')} body={t('connect.metaKeys.body')} />
+      <PageHead title={t('connect.instagramToken.title')} body={t('connect.instagramToken.body')} />
       <Card>
         <KeyField
-          label={t('connect.metaKeys.id')}
-          value={loginUrl}
-          onChange={setLoginUrl}
-          error={urlError}
-          secret={false}
-        />
-        {login && !wrongRedirect ? (
-          <Appear style={styles.list}>
-            <AppText variant="muted">{t('connect.metaKeys.secretHow')}</AppText>
-            <LinkButton
-              label={t('connect.metaKeys.secretOpen')}
-              url={metaSecretUrl(login.appId)}
-              help={t('connect.linkHelp')}
-            />
-          </Appear>
-        ) : null}
-        <KeyField
-          label={t('connect.metaKeys.secret')}
-          value={secret}
+          label={t('connect.instagramToken.label')}
+          value={token}
           onChange={(v) => {
-            save.reset();
-            setSecret(v);
+            connect.reset();
+            setToken(v);
           }}
-          error={save.isError ? t(`connect.errors.${errorCode(save.error)}`) : undefined}
+          error={error}
         />
+        {token && !error ? <Notice tone="success" text={t('connect.instagramToken.looksGood')} /> : null}
       </Card>
-      <Notice icon="lock-closed-outline" text={t('connect.keyNote')} />
+      <Notice icon="lock-closed-outline" text={t('connect.instagramToken.note')} />
     </StepScreen>
   );
 }
+const TOKEN_ERRORS = ['invalid_key', 'missing_permission', 'no_instagram'] as const;
 
-function Keys({
-  frame,
-  step,
-  onNext,
-}: {
-  frame: Frame;
-  step: Exclude<KeyStepName, 'metaKeys'> | ServiceStep;
-  onNext: () => void;
-}) {
+function Keys({ frame, step, onNext }: { frame: Frame; step: KeyStepName | ServiceStep; onNext: () => void }) {
   const { t } = useTranslation();
   const save = useVerifyAndSaveKeys();
   const [id, setId] = useState('');
@@ -338,14 +335,9 @@ function Keys({
         />
       ) : (
         <Card>
+          <KeyField label={t(`connect.${step as KeyStepName}.id`)} value={id} onChange={change(setId)} secret={false} />
           <KeyField
-            label={t(`connect.${step as Exclude<typeof step, ServiceStep>}.id`)}
-            value={id}
-            onChange={change(setId)}
-            secret={false}
-          />
-          <KeyField
-            label={t(`connect.${step as Exclude<typeof step, ServiceStep>}.secret`)}
+            label={t(`connect.${step as KeyStepName}.secret`)}
             value={secret}
             onChange={change(setSecret)}
             error={error}
@@ -366,7 +358,7 @@ const ACCOUNT_TYPES = [
   ['unsure', 'help-circle-outline'],
 ] as const;
 
-function AccountType({ frame, onNext }: { frame: Frame; onNext: () => void }) {
+function AccountType({ frame, setup, onNext }: { frame: Frame; setup: boolean; onNext: () => void }) {
   const { t } = useTranslation();
   const [type, setType] = useState<(typeof ACCOUNT_TYPES)[number][0] | null>(null);
   const help = type === 'personal' || type === 'unsure' ? type : null;
@@ -403,6 +395,7 @@ function AccountType({ frame, onNext }: { frame: Frame; onNext: () => void }) {
           </Card>
         </Appear>
       ) : null}
+      {setup && !help ? <Notice icon="time-outline" text={t('connect.accountType.need')} /> : null}
     </StepScreen>
   );
 }

@@ -151,12 +151,16 @@ Deno.serve(async (req) => {
       for (const b of brands) {
         const { data: today } = await admin
           .from('daily_ideas')
-          .select('id, status, generator, projects(id)')
+          .select('id, status, generator, projects(id), content_plan(id)')
           .eq('brand_id', b.id)
           .eq('source', 'daily')
           .eq('idea_date', date);
         const untouched = (today ?? []).every(
-          (i) => i.status === 'new' && i.generator.startsWith('demo') && !(i.projects as unknown[]).length,
+          (i) =>
+            i.status === 'new' &&
+            i.generator.startsWith('demo') &&
+            !(i.projects as unknown[]).length &&
+            !(i.content_plan as unknown[]).length,
         );
         if (!today?.length || !untouched) continue;
         const { error } = await admin

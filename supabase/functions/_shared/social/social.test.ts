@@ -122,4 +122,58 @@ describe('InstagramClient', () => {
     await expect(failing(100)).rejects.toThrow('Instagram Status: Nope');
     await expect(failing(190)).rejects.toMatchObject({ code: 'expired' });
   });
+
+  describe('Token aus dem Meta-Dashboard', () => {
+    type Answers = Record<string, unknown>;
+    const connect = (token: string, answers: Answers) => {
+      const asked: string[] = [];
+      const run = InstagramClient.connectToken(token, async (raw) => {
+        const url = new URL(raw);
+        const key = `${url.hostname.split('.')[1]} ${url.pathname.replace('/v26.0', '')}`;
+        asked.push(key);
+        return key in answers ? reply(answers[key]) : reply({ error: { message: 'Unbekannt', code: 190 } }, 400);
+      });
+      return { run, asked };
+    };
+
+    it('verbindet neue Apps über Facebooks Schnittstelle', async () => {
+      const { run } = connect('EAAx', {
+        'facebook /debug_token': { data: { expires_at: 0 } },
+        'facebook /me/assigned_instagram_accounts': { data: [{ id: '17', username: 'max' }] },
+        'facebook /17/content_publishing_limit': { data: [{ quota_usage: 0 }] },
+      });
+      expect(await run).toEqual({ provider: 'instagram_unified', userId: '17', username: 'max', expiresAt: null });
+    });
+
+    it('verbindet ältere Apps über Instagrams Schnittstelle, egal wie das Token beginnt', async () => {
+      const answers = {
+        'instagram /me': { user_id: 17, username: 'max' },
+        'instagram /17/content_publishing_limit': { data: [] },
+      };
+      const direct = connect('IGAAx', answers);
+      expect(await direct.run).toMatchObject({ provider: 'instagram_token', userId: '17', username: 'max' });
+      expect(direct.asked.every((k) => k.startsWith('instagram'))).toBe(true);
+      expect((await connect('neu', answers).run).expiresAt?.getTime()).toBeGreaterThan(Date.now() + 59 * 86_400_000);
+    });
+
+    it('unterscheidet falsches Token, fehlende Erlaubnis und fehlendes Konto', async () => {
+      await expect(connect('EAAx', {}).run).rejects.toMatchObject({ code: 'invalid_key' });
+      const accounts = { 'facebook /me/assigned_instagram_accounts': { data: [{ id: '17' }] } };
+      const denied = { error: { message: 'Nein', code: 10 } };
+      await expect(
+        connect('EAAx', { ...accounts, 'facebook /17/content_publishing_limit': denied }).run,
+      ).rejects.toMatchObject({ code: 'missing_permission' });
+      await expect(
+        connect('EAAx', { 'facebook /me/assigned_instagram_accounts': { data: [] } }).run,
+      ).rejects.toMatchObject({ code: 'no_instagram' });
+    });
+
+    it('verlängert ein Token', async () => {
+      const r = await InstagramClient.refreshToken('IGAAx', async (raw) => {
+        expect(raw).toContain('https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token');
+        return reply({ access_token: 'neu', expires_in: 5_184_000 });
+      });
+      expect(r).toEqual({ accessToken: 'neu', expiresIn: 5_184_000 });
+    });
+  });
 });

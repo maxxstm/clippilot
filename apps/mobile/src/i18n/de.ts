@@ -236,16 +236,46 @@ export const de = {
     planUnlimited: 'Tarif {{plan}} · unbegrenzt (Admin)',
     limitReached: 'Dein Tarif erlaubt keine weitere Nische.',
   },
-  demo: {
-    label: 'Demo-Modus',
-    on: 'DEMO AN',
-    off: 'DEMO',
-    confirmTitle: 'Bist du sicher?',
-    confirmOn:
-      'Die App wird mit Beispieldaten gefüllt, damit du alles ansehen und testen kannst. Deine eigenen Daten bleiben unverändert.',
-    confirmOff: 'Die Beispieldaten werden gelöscht und du kommst zurück zu deinen eigenen Daten.',
-    turnOn: 'Demo starten',
-    turnOff: 'Demo beenden',
+  plan: {
+    subtitle: 'Was wann rausgeht und was du dir gemerkt hast.',
+    calendar: 'Kalender',
+    savedTab: 'Gemerkt',
+    prevMonth: 'Vorheriger Monat',
+    nextMonth: 'Nächster Monat',
+    dayCount_one: '{{count}} Eintrag',
+    dayCount_other: '{{count}} Einträge',
+    emptyDay: 'Noch nichts geplant.',
+    emptyPast: 'An diesem Tag war nichts eingetragen.',
+    add: 'Für diesen Tag planen',
+    addTitle: 'Was hast du vor?',
+    addSave: 'Eintragen',
+    what: 'Titel',
+    whatPlaceholder: 'z. B. Vlog vom Launch schneiden',
+    fromSaved: 'Oder etwas Gemerktes nehmen',
+    take: 'Nehmen',
+    time: 'Uhrzeit',
+    timeOptional: 'Uhrzeit (optional)',
+    anyTime: 'Ohne Uhrzeit',
+    late: 'Diese Uhrzeit ist schon vorbei. Wähle eine spätere.',
+    close: 'Schließen',
+    remember: 'Merken',
+    saved: 'Gemerkt',
+    forgetHint: 'Tippen, um die Idee nicht mehr zu merken',
+    schedule: 'Einplanen',
+    sheetTitle: 'Wann soll es so weit sein?',
+    confirm: 'In den Kalender',
+    move: 'Termin speichern',
+    unschedule: 'Nur merken, ohne Termin',
+    noDay: 'Noch ohne Termin',
+    openIdea: 'Zur Idee',
+    delete: 'Löschen',
+    done: 'Erledigt',
+    markDone: '{{title}} als erledigt markieren',
+    markOpen: '{{title}} wieder öffnen',
+    autoPost: 'wird auf {{platform}} gepostet',
+    posted: 'auf {{platform}} gepostet',
+    savedEmptyTitle: 'Noch nichts gemerkt',
+    savedEmptyBody: 'Tippe bei einer Idee oder einem Reel auf „Merken“, dann findest du es hier wieder.',
   },
   menu: {
     niche: 'Nische · {{name}}',
@@ -313,14 +343,14 @@ export const de = {
   },
   tabs: {
     today: 'Heute',
+    plan: 'Planer',
     editor: 'Studio',
     publish: 'Posten',
     settings: 'Profil',
   },
   today: {
     noNicheTitle: 'Noch keine Nische',
-    noNicheBody:
-      'Leg deine erste Nische an, dann bekommst du jeden Morgen 3 Ideen. Oder schau dir mit DEMO an, wie alles aussieht.',
+    noNicheBody: 'Leg deine erste Nische an, dann bekommst du jeden Morgen 3 Ideen.',
     reelTitle: 'Virales Vorbild-Reel',
     emptyTitle: 'Noch keine Ideen',
     emptyBody: 'Wir erstellen jeden Morgen um 6 Uhr drei neue Video-Ideen für dich.',
@@ -388,6 +418,15 @@ export const de = {
     openPost: 'Jetzt posten',
     posted: 'Gepostet. Stark!',
     lockedHint: 'Erst den Schritt davor abschließen.',
+    toIdea: 'Zur Idee',
+    kpiMissing: 'k. A.',
+    kpiNames: { views: 'Aufrufe', likes: 'Likes', comments: 'Kommentare', shares: 'Shares' },
+    kpiUnknown: {
+      views: 'Aufrufe nicht bekannt',
+      likes: 'Likes nicht bekannt',
+      comments: 'Kommentare nicht bekannt',
+      shares: 'Shares nicht bekannt',
+    },
     kpis: {
       views: '{{value}} Aufrufe',
       likes: '{{value}} Likes',
@@ -465,6 +504,15 @@ export const de = {
     deleteBody: 'Das Projekt verschwindet aus deinem Studio. Bereits gepostete Beiträge bleiben online.',
   },
   publish: {
+    planned: 'Geplant',
+    plan: {
+      button: 'Später automatisch posten',
+      title: 'Wann soll es online gehen?',
+      body: 'ClipPilot postet auf {{platforms}}, auch wenn die App zu ist.',
+      save: 'Beitrag planen',
+      at: 'Geplant: {{when}}',
+      cancel: 'Termin streichen',
+    },
     emptyTitle: 'Noch keine fertigen Videos',
     emptyBody: 'Schneide im Studio dein erstes Video. Danach postest du es hier.',
     ready: 'Bereit zum Posten',
@@ -501,6 +549,7 @@ export const de = {
     },
     status: {
       draft: 'Im Posteingang',
+      planned: 'Geplant',
       scheduled: 'In Arbeit',
       published: 'Veröffentlicht',
       failed: 'Fehlgeschlagen',
@@ -568,6 +617,7 @@ export const de = {
         s2Body: 'Steht dort „Verwalten“, ist es schon eingeschaltet.',
       },
       metaAccount: {
+        skip: 'Ich bin dort schon registriert',
         title: 'Bei Meta anmelden',
         body: 'Instagram gehört zu Meta. Der Entwickler-Zugang ist kostenlos und einmalig.',
         s1: 'Meta-Seite öffnen',
@@ -578,6 +628,11 @@ export const de = {
           'Tippe auf „Erste Schritte“ (Get Started) und bestätige Bedingungen, Handynummer und E-Mail. Steht dort schon „Meine Apps“ (My Apps), ist das erledigt.',
       },
       metaApp: {
+        skip: 'Ich habe dort schon eine App',
+        s2Help:
+          'Die Liste ist lang. Wähle links den Filter „Alle“ oder „Content-Management“, dann findest du den Eintrag. Siehst du stattdessen „Andere“ (Other), nimm das, danach „Business“ und füge Instagram auf der nächsten Seite hinzu.',
+        s3Help:
+          'Bietet Meta kein Portfolio an, lege es auf business.facebook.com mit deinem Namen an. Geh danach hier wieder auf die Seite und lade sie neu.',
         title: 'App bei Meta anlegen',
         body: 'Sie verbindet ClipPilot mit deinem Instagram.',
         s1: 'App erstellen',
@@ -591,23 +646,28 @@ export const de = {
         s4: 'Abschließen',
         s4Body: 'Tippe auf „Weiter“, bis „Zum Dashboard“ (Go to dashboard) kommt, und öffne es.',
       },
-      metaLogin: {
-        title: 'Instagram einrichten',
-        body: 'Alles passiert im Dashboard deiner neuen Meta-App. Manche Knöpfe zeigt Meta nur auf Englisch.',
-        s1: 'Einrichtung öffnen',
+      metaToken: {
+        title: 'Schlüssel für dein Instagram holen',
+        body: 'Der letzte Teil. Am Ende kopierst du genau einen Schlüssel.',
+        s1: 'Instagram-Einrichtung öffnen',
         s1Body:
-          'Tippe auf deine App, dann „Anwendungsfälle“ (Use cases), beim Instagram-Eintrag „Anpassen“ (Customize) und „API setup with Unified login“.',
-        s2: 'Konfiguration anlegen',
-        s2Body:
-          'Unter „Configure your app“ auf „Create new configuration“ tippen, dann auf „Use this configuration“. Die Vorgaben passen.',
-        s3: 'Diese Adresse eintragen',
-        s3Body: 'Sie gehört in das Feld „Redirect URL“. Danach „Save“.',
-        s4: 'Dein Instagram einladen',
+          'Tippe auf deine App, dann links auf „Anwendungsfälle“ (Use cases) und beim Instagram-Eintrag auf „Anpassen“ (Customize). Öffne dort „API setup“ und such den Abschnitt „Generate access tokens“.',
+        s1Help:
+          'Am Handy steckt das Menü oben links hinter den drei Strichen. Fehlt der Instagram-Eintrag, hat deine App noch keinen passenden Anwendungsfall. Tippe bei „Anwendungsfälle“ auf „Hinzufügen“ (Add use cases) und wähle „Manage messaging & content on Instagram“.',
+        s2: 'Dein Instagram hinzufügen',
+        s2Body: 'Tippe auf „Add account“, gib deinen Instagram-Namen ein und schick die Einladung ab.',
+        s2Help:
+          'Nimmt Meta deinen Namen nicht an? Dann ist dein Konto noch privat oder kein Creator- oder Business-Konto. Beides änderst du in der Instagram-App unter Einstellungen.',
+        s3: 'Einladung bei Instagram annehmen',
+        s3Body:
+          'Der Knopf öffnet die richtige Seite. Melde dich mit demselben Instagram an, wähle „Tester-Einladungen“ (Tester Invites) und nimm an.',
+        s3Help:
+          'Die Einladung gibt es nur im Browser, nicht in der Instagram-App. Öffnet sich die App, kopiere den Link und füge ihn oben im Browser ein. Der Weg dorthin: Einstellungen, Website-Berechtigungen, Apps und Websites, Tester-Einladungen.',
+        s4: 'Schlüssel erzeugen und kopieren',
         s4Body:
-          'Unter „Generate access tokens“ auf „Add account“ tippen und dein Instagram einladen. Annehmen kannst du auf instagram.com im Browser: Einstellungen, Website-Berechtigungen, Apps und Websites, Tester-Einladungen.',
-        s5: '„Login URL“ kopieren',
-        s5Body:
-          'Sie steht bei deiner Konfiguration, in der Nähe der „Redirect URL“. Du fügst sie im nächsten Schritt ein.',
+          'Zurück bei Meta: Lade die Seite neu, jetzt steht dein Konto in der Liste. Tippe daneben auf „Generate token“, melde dich an, lass alle Häkchen an und kopiere den Schlüssel.',
+        s4Help:
+          'Steht dein Konto nicht in der Liste, ist die Einladung noch nicht angenommen. Meta zeigt den Schlüssel nur einmal. Ist er weg, tippe einfach noch einmal auf „Generate token“.',
       },
       tiktokApp: {
         title: 'Zugang bei TikTok anlegen',
@@ -653,6 +713,7 @@ export const de = {
       note: 'Ein Google-Abo ersetzt den Schlüssel nicht, beides ist getrennt.',
     },
     accountType: {
+      need: 'Danach brauchst du nur ein Facebook-Konto und etwa zehn Minuten. Du kannst jederzeit unterbrechen.',
       title: 'Welches Konto hast du?',
       body: 'Instagram erlaubt automatisches Posten nur mit einem Profi-Konto.',
       pro: 'Creator oder Business',
@@ -720,19 +781,31 @@ export const de = {
         'Es wurde kein Instagram-Konto freigegeben. Melde dich noch einmal an und wähle dein Profi-Konto aus. Ein normales Konto musst du vorher umstellen.',
     },
     nextHint: 'Gemacht',
-    metaKeys: {
-      title: 'Zugangsdaten einfügen',
-      body: 'Füge zuerst die „Login URL“ ein. Den Rest lesen wir daraus.',
-      id: 'Login URL',
-      secret: 'App-Geheimcode',
-      secretHow:
-        'Jetzt fehlt nur noch der App-Geheimcode (App secret). Tippe auf der Seite daneben auf „Anzeigen“ (Show) und kopiere ihn. Meta fragt dafür oft nach deinem Facebook-Passwort.',
-      secretOpen: 'Geheimcode öffnen',
-      urlInvalid:
-        'Das ist nicht die „Login URL“. Sie beginnt mit https://www.facebook.com und steht bei deiner Konfiguration.',
-      urlRedirect:
-        'Bei Meta ist noch eine andere „Redirect URL“ eingetragen. Geh einen Schritt zurück, trage unsere Adresse ein und kopiere die „Login URL“ neu.',
+    instagramToken: {
+      title: 'Schlüssel einfügen, fertig',
+      body: 'Wir fragen direkt bei Meta nach, ob alles passt, und verbinden dein Konto.',
+      label: 'Schlüssel von Meta',
+      save: 'Prüfen und verbinden',
+      looksGood: 'Sieht richtig aus.',
+      note: 'Der Schlüssel wird verschlüsselt übertragen und bleibt auf unserem Server. Niemand kann ihn in der App auslesen.',
+      mistakes: {
+        url: 'Das ist ein Link, nicht der Schlüssel. Tippe bei Meta neben deinem Konto auf „Generate token“ und kopiere den langen Text.',
+        appId: 'Das ist die App-ID. Gesucht ist der lange Text, der nach „Generate token“ erscheint.',
+        secret: 'Das ist der App-Geheimcode. Gesucht ist der lange Text, der nach „Generate token“ erscheint.',
+        short: 'Der Schlüssel ist unvollständig. Nimm bei Meta den Kopieren-Knopf, dann fehlt nichts.',
+      },
+      errors: {
+        invalid_key:
+          'Meta erkennt diesen Schlüssel nicht. Tippe dort noch einmal auf „Generate token“ und kopiere den neuen.',
+        missing_permission:
+          'Mit diesem Schlüssel darf ClipPilot noch nicht posten. Erzeuge ihn neu und lass bei der Anmeldung alle Häkchen an.',
+        no_instagram:
+          'Zu diesem Schlüssel gehört kein Instagram-Konto. Erzeuge ihn bei „Generate access tokens“ direkt neben deinem Instagram-Namen.',
+      },
     },
+    look: 'So heißt der Knopf:',
+    lookFor: 'Suche nach dem Knopf {{name}}',
+    cantFind: 'Ich finde das nicht',
     copyLink: 'Link kopieren',
     linkHelp:
       'Kommt eine Fehlerseite oder öffnet sich die Facebook-App? Kopiere den Link und füge ihn oben in deinem Browser ein.',

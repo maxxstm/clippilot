@@ -23,6 +23,8 @@ import {
   type IdeaStep,
 } from '@/features/ideas/progress';
 import { ReferenceLink } from '@/features/ideas/ReferenceLink';
+import { parseTime } from '@/features/plan/model';
+import { PlanActions } from '@/features/plan/PlanActions';
 import { platformIcon } from '@/features/platformIcons';
 import { lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
@@ -208,6 +210,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
           ))}
           {idea.best_time ? <AppText variant="muted">{t('ideas.bestTime', { time: idea.best_time })}</AppText> : null}
         </View>
+        <PlanActions source={{ title: idea.title, ideaId: idea.id }} bestTime={parseTime(idea.best_time)} />
       </View>
 
       <View style={styles.steps}>
