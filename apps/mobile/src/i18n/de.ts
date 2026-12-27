@@ -532,7 +532,6 @@ export const de = {
     disconnectTitle: '{{platform}} trennen?',
     disconnectBody: 'ClipPilot kann dann dort nicht mehr posten. Deine bisherigen Beiträge bleiben online.',
     paste: 'Einfügen',
-    copied: 'Kopiert',
     pasteHere: 'Hier einfügen',
     pasteBody: 'Wir prüfen den Schlüssel sofort.',
     keyLabel: 'Dein Schlüssel',
@@ -540,79 +539,96 @@ export const de = {
     checkNext: 'Prüfen und weiter',
     checkSave: 'Prüfen und speichern',
     openPage: 'Seite öffnen',
-    copyAddress: 'Adresse kopieren',
     guides: {
-      metaApp: {
-        title: 'Zugang bei Meta anlegen',
-        body: 'Instagram gehört zu Meta. Der Entwickler-Zugang ist kostenlos und einmalig.',
-        s1: 'Meta-Seite öffnen',
-        s1Body: 'Melde dich mit deinem Facebook-Konto an und bestätige den Entwickler-Zugang.',
-        s2: 'App erstellen',
-        s2Body:
-          'Tippe auf „App erstellen“ (Create App). Wähle „Andere“ (Other), dann „Business“. Der Name ist frei wählbar.',
-        s3: 'Instagram einrichten',
-        s3Body:
-          'Tippe beim Produkt „Instagram“ auf „Einrichten“ (Set up) und öffne die API-Einrichtung mit Instagram-Login.',
-      },
-      metaLogin: {
-        title: 'Dein Instagram eintragen',
-        body: 'Du bist jetzt auf der Seite „API-Einrichtung mit Instagram-Login“.',
-        s1: 'Konto hinzufügen',
-        s1Body:
-          'Tippe auf „Add all required permissions“, dann auf „Konto hinzufügen“ (Add account), und melde dich mit dem Instagram-Konto an, auf dem du posten willst.',
-        s2: 'Diese Adresse eintragen',
-        s2Body: 'Unter „Instagram Business Login einrichten“ gehört sie in das Feld „Redirect URL“. Danach speichern.',
-        s3: 'Seite offen lassen',
-        s3Body: 'Oben stehen Instagram-App-ID und Geheimcode. Beides brauchst du im nächsten Schritt.',
-      },
-      tiktokApp: {
-        title: 'Zugang bei TikTok anlegen',
-        body: 'Auch bei TikTok ist der Entwickler-Zugang kostenlos und einmalig.',
-        s1: 'TikTok-Seite öffnen',
-        s1Body: 'Melde dich an und bestätige den Entwickler-Zugang.',
-        s2: 'App anlegen',
-        s2Body: 'Tippe auf „Connect an app“ und gib ihr einen Namen.',
-        s3: 'Auf „Sandbox“ umschalten',
-        s3Body:
-          'Der Schalter steht neben dem App-Namen. Tippe dann auf „Create Sandbox“. So kannst du ohne Prüfung durch TikTok loslegen.',
-      },
-      tiktokProducts: {
-        title: 'TikTok einrichten',
-        body: 'Alles passiert auf der Sandbox-Seite, die du gerade geöffnet hast.',
-        s1: '„Login Kit“ hinzufügen',
-        s1Body: 'Trage diese Adresse bei „Redirect URI“ für Web ein.',
-        s2: '„Content Posting API“ hinzufügen',
-        s2Body: 'Prüfe, dass bei den Berechtigungen (Scopes) „video.upload“ steht, und tippe auf „Apply changes“.',
-        s3: 'Dein Konto eintragen',
-        s3Body:
-          'Tippe in den „Sandbox settings“ unter „Target users“ auf „Add account“ und melde dich mit deinem TikTok an.',
-        note: 'TikTok braucht bis zu einer Stunde, bis dein Konto dort freigeschaltet ist.',
-      },
       googleProject: {
         title: 'Zugang bei Google anlegen',
         body: 'YouTube läuft direkt über Google und kostet nichts. Das machst du nur ein Mal.',
         s1: 'Diese Adresse kopieren',
         s1Body: 'Google fragt gleich danach.',
         s2: 'Google-Seite öffnen',
-        s2Body: 'Nimm das Google-Konto, zu dem dein YouTube-Kanal gehört.',
+        s2Body:
+          'Nimm das Google-Konto, zu dem dein YouTube-Kanal gehört. Als Projekt passt „Neues Projekt erstellen“ (Create a new project).',
         s3: '„Webanwendung“ wählen',
-        s3Body: 'Füge die Adresse bei den Weiterleitungs-URIs ein und tippe auf „Weiter“.',
+        s3Body:
+          'Füge die Adresse bei den Weiterleitungs-URIs ein, bestätige die Nutzungsbedingungen und tippe auf „Weiter“.',
         note: 'Lass das Fenster mit Client-ID und Clientschlüssel offen. Google zeigt den Schlüssel nur einmal, du brauchst beides im nächsten Schritt.',
       },
       googleApi: {
         title: 'YouTube einschalten',
         body: 'Der Knopf führt dich direkt zur richtigen Seite.',
         s1: 'YouTube-Seite bei Google öffnen',
-        s1Body: 'Achte darauf, dass oben dein neues Projekt ausgewählt ist.',
+        s1Body: 'Achte darauf, dass oben dein neues Projekt ausgewählt ist. Google nennt es meist „personal-mode-app“.',
         s2: 'Auf „Aktivieren“ tippen',
         s2Body: 'Steht dort „Verwalten“, ist es schon eingeschaltet.',
       },
-    },
-    metaKeys: {
-      title: 'Zugangsdaten einfügen',
-      body: 'Kopiere beide Werte von der Meta-Seite.',
-      id: 'Instagram-App-ID',
-      secret: 'Instagram-App-Geheimcode',
+      metaAccount: {
+        title: 'Bei Meta anmelden',
+        body: 'Instagram gehört zu Meta. Der Entwickler-Zugang ist kostenlos und einmalig.',
+        s1: 'Meta-Seite öffnen',
+        s1Body:
+          'Melde dich oben rechts mit deinem Facebook-Konto an. Auf dem Handy steckt „Anmelden“ (Log in) im Menü.',
+        s2: 'Als Entwickler registrieren',
+        s2Body:
+          'Tippe auf „Erste Schritte“ (Get Started) und bestätige Bedingungen, Handynummer und E-Mail. Steht dort schon „Meine Apps“ (My Apps), ist das erledigt.',
+      },
+      metaApp: {
+        title: 'App bei Meta anlegen',
+        body: 'Sie verbindet ClipPilot mit deinem Instagram.',
+        s1: 'App erstellen',
+        s1Body: 'Gib einen Namen und deine E-Mail ein, zum Beispiel „Mein ClipPilot“. Dann „Weiter“ (Next).',
+        s2: 'Instagram auswählen',
+        s2Body:
+          'Wähle den Anwendungsfall „Nachrichten und Inhalte auf Instagram verwalten“ (Manage messaging & content on Instagram).',
+        s3: 'Business-Portfolio verbinden',
+        s3Body:
+          'Wähle dein Portfolio oder lege eins an (Create a business portfolio). Ohne Portfolio fehlt später die Instagram-Einrichtung. Prüfen lassen musst du es nicht.',
+        s4: 'Abschließen',
+        s4Body: 'Tippe auf „Weiter“, bis „Zum Dashboard“ (Go to dashboard) kommt, und öffne es.',
+      },
+      metaLogin: {
+        title: 'Instagram einrichten',
+        body: 'Alles passiert im Dashboard deiner neuen Meta-App. Manche Knöpfe zeigt Meta nur auf Englisch.',
+        s1: 'Einrichtung öffnen',
+        s1Body:
+          'Tippe auf deine App, dann „Anwendungsfälle“ (Use cases), beim Instagram-Eintrag „Anpassen“ (Customize) und „API setup with Unified login“.',
+        s2: 'Konfiguration anlegen',
+        s2Body:
+          'Unter „Configure your app“ auf „Create new configuration“ tippen, dann auf „Use this configuration“. Die Vorgaben passen.',
+        s3: 'Diese Adresse eintragen',
+        s3Body: 'Sie gehört in das Feld „Redirect URL“. Danach „Save“.',
+        s4: 'Dein Instagram einladen',
+        s4Body:
+          'Unter „Generate access tokens“ auf „Add account“ tippen und dein Instagram einladen. Annehmen kannst du auf instagram.com im Browser: Einstellungen, Website-Berechtigungen, Apps und Websites, Tester-Einladungen.',
+        s5: '„Login URL“ kopieren',
+        s5Body:
+          'Sie steht bei deiner Konfiguration, in der Nähe der „Redirect URL“. Du fügst sie im nächsten Schritt ein.',
+      },
+      tiktokApp: {
+        title: 'Zugang bei TikTok anlegen',
+        body: 'Auch bei TikTok ist der Entwickler-Zugang kostenlos und einmalig.',
+        s1: 'Entwickler-Konto anlegen',
+        s1Body: 'Registriere dich mit deiner E-Mail. Das ist ein eigenes Konto, nicht dein normales TikTok.',
+        s2: 'App anlegen',
+        s2Body: 'Tippe auf „Connect an app“, wähle dich als Besitzer (app owner) und dann „Confirm“.',
+        s3: 'Auf „Sandbox“ umschalten',
+        s3Body:
+          'Der Schalter steht neben dem App-Namen. Tippe auf „Create Sandbox“, gib einen Namen ein und bestätige. So startest du ohne Prüfung durch TikTok.',
+      },
+      tiktokProducts: {
+        title: 'TikTok einrichten',
+        body: 'Alles passiert auf der Sandbox-Seite, die du gerade geöffnet hast.',
+        s1: '„App details“ ausfüllen',
+        s1Body:
+          'Name, Kategorie und Beschreibung sind frei. Als Bild kannst du unseres speichern. Wähle als Plattform „Web“ und füge diese Adressen ein, wo TikTok danach fragt.',
+        s2: '„Login Kit“ hinzufügen',
+        s2Body: 'Trage diese Adresse bei „Redirect URI“ für Web ein.',
+        s3: '„Content Posting API“ hinzufügen',
+        s3Body: 'Prüfe, dass bei den Berechtigungen (Scopes) „video.upload“ steht, und tippe auf „Apply changes“.',
+        s4: 'Dein Konto eintragen',
+        s4Body:
+          'Tippe in den „Sandbox settings“ unter „Target users“ auf „Add account“ und melde dich mit deinem normalen TikTok an.',
+        note: 'TikTok braucht bis zu einer Stunde, bis dein Konto dort freigeschaltet ist.',
+      },
     },
     tiktokKeys: {
       title: 'Zugangsdaten einfügen',
@@ -661,6 +677,10 @@ export const de = {
       go: 'Weiter zu {{platform}}',
       youtubeNote: 'Setze bei Google alle Häkchen, sonst darf ClipPilot keine Videos hochladen.',
       tiktokNote: 'ClipPilot legt dein Video fertig in deinen TikTok-Posteingang. Dort tippst du nur noch auf Posten.',
+      copyLink: 'Anmelde-Link kopieren',
+      linkCopied: 'Kopiert, jetzt im Browser einfügen',
+      instagramNote:
+        'Wähle „Mit Instagram anmelden“, dann dein Business-Portfolio und dein Konto. Öffnet sich stattdessen die Facebook-App, nimm den Anmelde-Link.',
     },
     success: {
       title: '{{platform}} ist verbunden',
@@ -690,8 +710,35 @@ export const de = {
       missing_permission: 'Es fehlt eine Erlaubnis. Melde dich noch einmal an und stimme allen Punkten zu.',
       expired: 'Die Anmeldung ist abgelaufen. Verbinde das Konto noch einmal.',
       failed: 'Die Verbindung hat nicht geklappt. Deine Eingaben sind gespeichert, versuch es gleich noch einmal.',
+      no_instagram:
+        'Es wurde kein Instagram-Konto freigegeben. Melde dich noch einmal an und wähle dein Profi-Konto aus. Ein normales Konto musst du vorher umstellen.',
     },
     nextHint: 'Gemacht',
+    metaKeys: {
+      title: 'Zugangsdaten einfügen',
+      body: 'Füge zuerst die „Login URL“ ein. Den Rest lesen wir daraus.',
+      id: 'Login URL',
+      secret: 'App-Geheimcode',
+      secretHow:
+        'Jetzt fehlt nur noch der App-Geheimcode (App secret). Tippe auf der Seite daneben auf „Anzeigen“ (Show) und kopiere ihn. Meta fragt dafür oft nach deinem Facebook-Passwort.',
+      secretOpen: 'Geheimcode öffnen',
+      urlInvalid:
+        'Das ist nicht die „Login URL“. Sie beginnt mit https://www.facebook.com und steht bei deiner Konfiguration.',
+      urlRedirect:
+        'Bei Meta ist noch eine andere „Redirect URL“ eingetragen. Geh einen Schritt zurück, trage unsere Adresse ein und kopiere die „Login URL“ neu.',
+    },
+    copyLink: 'Link kopieren',
+    linkHelp:
+      'Kommt eine Fehlerseite oder öffnet sich die Facebook-App? Kopiere den Link und füge ihn oben in deinem Browser ein.',
+    desktopHint:
+      'Am Computer geht die Einrichtung leichter. Melde dich dort mit derselben E-Mail bei ClipPilot an. Am Handy klappt es auch, wir merken uns deine Stelle.',
+    copy: {
+      redirect: 'Adresse kopieren',
+      site: 'Web-Adresse kopieren',
+      terms: 'Nutzungsbedingungen kopieren',
+      privacy: 'Datenschutz-Adresse kopieren',
+    },
+    openIcon: 'App-Bild öffnen',
   },
   settings: {
     signedInAs: 'Angemeldet als {{email}}',
@@ -715,8 +762,9 @@ export const de = {
         apify_token: 'Apify-API-Token',
         pexels_api_key: 'Pexels API-Key',
         youtube_api_key: 'YouTube Data API-Key',
-        instagram_app_id: 'Instagram App-ID',
-        instagram_app_secret: 'Instagram App-Secret',
+        instagram_app_id: 'Meta App-ID',
+        instagram_app_secret: 'Meta App-Geheimcode',
+        instagram_config_id: 'Meta Konfigurations-ID',
       },
       help: {
         tiktok_client_key: 'Für TikTok. Einfacher geht es über „Verbinden“.',
@@ -730,8 +778,9 @@ export const de = {
         gemini_api_key: 'Für KI-Ideen und automatische Untertitel. Kostenlos in Google AI Studio unter „Get API key“.',
         youtube_api_key:
           'Für aktuelle virale YouTube Shorts als Beispiele. Google Cloud Console → „YouTube Data API v3“ aktivieren → Anmeldedaten → API-Schlüssel.',
-        instagram_app_id: 'Meta for Developers → deine App → Instagram → „API-Einrichtung mit Instagram-Login“.',
-        instagram_app_secret: 'Steht im selben Bereich wie die App-ID („Instagram-App-Geheimcode“).',
+        instagram_app_id: 'Für Instagram. Einfacher geht es über „Verbinden“.',
+        instagram_app_secret: 'Meta-Dashboard, App-Einstellungen, Allgemeines.',
+        instagram_config_id: 'Steht als „config_id“ in der Login URL deiner Konfiguration.',
       },
     },
   },

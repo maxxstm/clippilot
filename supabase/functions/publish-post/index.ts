@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 import { ConnectError } from '../_shared/social/connectError.ts';
-import { InstagramClient, needsRefresh } from '../_shared/social/instagram.ts';
+import { InstagramClient } from '../_shared/social/instagram.ts';
 import type { PublishState } from '../_shared/social/publishState.ts';
 import { TikTokClient } from '../_shared/social/tiktok.ts';
 import { YouTubeClient } from '../_shared/social/youtube.ts';
@@ -131,22 +131,12 @@ Deno.serve(async (req) => {
       };
     }
 
-    const appId = await getAppSecret(admin, 'instagram_app_id', env);
-    const appSecret = await getAppSecret(admin, 'instagram_app_secret', env);
-    if (!appId || !appSecret) throw new ConnectError('needs_setup');
-    const ig = new InstagramClient({ appId, appSecret, redirectUri: '' });
+    // Alte Instagram-Anmeldung (vor D-057): Token passt nicht zur heutigen Schnittstelle
+    if (account.provider !== 'instagram_unified') throw new ConnectError('expired');
+    const ig = new InstagramClient({ appId: '', appSecret: '', configId: '', redirectUri: '' });
     const tok = await tokens(account);
-    let access = tok.access_token as string;
+    const access = tok.access_token as string;
     if (tok.expires_at && new Date(tok.expires_at) < new Date()) throw new ConnectError('expired');
-    if (needsRefresh(tok.expires_at ? new Date(tok.expires_at) : null, new Date(tok.updated_at))) {
-      try {
-        const r = await ig.refresh(access);
-        access = r.access_token;
-        await saveToken(account, r.access_token, r.expires_in);
-      } catch (err) {
-        console.warn('Token-Erneuerung fehlgeschlagen', err);
-      }
-    }
     return {
       create: async (v) => ({
         containerId: await ig.createReelContainer(account.external_profile_id, access, v.url, v.caption),

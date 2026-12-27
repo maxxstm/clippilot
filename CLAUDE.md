@@ -24,19 +24,19 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 
 ## 3. Tech-Stack
 
-| Bereich         | Wahl                                                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web |
-| State/Data      | TanStack Query, Zod                                                                                                        |
-| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                         |
-| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                       |
-| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                    |
-| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker     |
-| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)               |
-| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031)           |
-| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055)      |
-| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                        |
-| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                |
+| Bereich         | Wahl                                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| App             | Expo SDK 58 (React Native 0.88) + TypeScript strict, Expo Router (`apps/mobile/src/app`), ein Codebase für iOS/Android/Web   |
+| State/Data      | TanStack Query, Zod                                                                                                          |
+| i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                           |
+| Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                         |
+| Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                      |
+| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker       |
+| Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)                 |
+| Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031)             |
+| Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055, D-057) |
+| Tests           | Vitest (Logik), pgTAP (RLS), Playwright (Web-Smoke)                                                                          |
+| CI              | GitHub Actions: Typecheck, Lint, Format, Tests, DB-Tests, Web-Build, Deploy                                                  |
 
 ## 4. Datenmodell (Überblick)
 
@@ -129,7 +129,7 @@ apps/mobile/            Expo-App
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
-  public/               PWA-Manifest, Icons, Cloudflare _headers
+  public/               PWA-Manifest, Icons, Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),

@@ -59,6 +59,11 @@ test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto'
 
   await expect(page.getByRole('heading', { name: 'Zugang bei TikTok anlegen' })).toBeVisible();
   await finishGuide(page);
+  // Zurück von der fremden Seite, App neu geladen: es geht an derselben Stelle weiter
+  await page.getByRole('button', { name: 'Gemacht' }).click();
+  await expect(page.getByText('/functions/v1/social-connect')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'TikTok einrichten' })).toBeVisible();
   await expect(page.getByText('/functions/v1/social-connect')).toBeVisible();
   await finishGuide(page);
 
@@ -82,6 +87,41 @@ test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto'
   await expect(page.getByRole('alert')).toContainText('Kanal');
   await page.getByRole('button', { name: 'Nochmal versuchen' }).click();
   await expect(page.getByRole('heading', { name: 'Zugang bei Google anlegen' })).toBeVisible();
+});
+
+test('Instagram: aus der Login URL werden alle Angaben gelesen', async ({ page, request }) => {
+  const b: Backend = { admin: true, secrets: [], accounts: [], calls: [] };
+  await mockBackend(page, b);
+  await loginWithCode(page, request, `e2e-connect-ig-${Date.now()}@example.com`);
+  await completeOnboarding(page);
+
+  await page.goto('/connect/instagram');
+  await page.getByText('Creator oder Business').click();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await finishGuide(page); // Bei Meta anmelden
+  await finishGuide(page); // App anlegen
+  await page.getByRole('button', { name: 'Gemacht' }).click();
+  await page.getByRole('button', { name: 'Gemacht' }).click();
+  const redirect = (await page.getByText(/\/functions\/v1\/social-connect$/).innerText()).trim();
+  await finishGuide(page); // Instagram einrichten
+
+  const loginUrl = (to: string) =>
+    `https://www.facebook.com/v26.0/dialog/oauth?client_id=123456789&redirect_uri=${encodeURIComponent(to)}&config_id=987654321`;
+  const next = page.getByRole('button', { name: 'Prüfen und weiter' });
+  await page.getByLabel('Login URL').fill('https://developers.facebook.com/apps/');
+  await expect(page.getByText(/Das ist nicht die „Login URL“/)).toBeVisible();
+  await page.getByLabel('Login URL').fill(loginUrl('https://falsch.example/'));
+  await expect(page.getByText(/noch eine andere „Redirect URL“/)).toBeVisible();
+  await page.getByLabel('Login URL').fill(loginUrl(redirect));
+  await expect(page.getByRole('button', { name: 'Geheimcode öffnen' })).toBeVisible();
+  await expect(next).toBeDisabled();
+  await page.getByLabel('App-Geheimcode').fill('richtig');
+  await next.click();
+
+  await expect(page.getByRole('heading', { name: 'Jetzt bei Instagram anmelden' })).toBeVisible();
+  expect(b.secrets).toEqual(['instagram_app_id', 'instagram_app_secret', 'instagram_config_id']);
+  await page.getByRole('button', { name: 'Weiter zu Instagram' }).click();
+  await expect(page.getByRole('heading', { name: /Instagram ist verbunden/ })).toBeVisible();
 });
 
 test('normale Nutzer melden sich nur an, ohne technische Einrichtung', async ({ page, request }) => {

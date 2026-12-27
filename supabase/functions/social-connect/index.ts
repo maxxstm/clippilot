@@ -38,7 +38,7 @@ async function saveAccount(
   admin: SupabaseClient,
   userId: string,
   a: NewAccount,
-  tokens: { access: string; refresh?: string; expiresIn: number },
+  tokens: { access: string; refresh?: string; expiresAt: Date | null },
 ) {
   const { data, error } = await admin
     .from('social_accounts')
@@ -61,12 +61,14 @@ async function saveAccount(
     user_id: userId,
     access_token: tokens.access,
     refresh_token: tokens.refresh ?? null,
-    expires_at: new Date(Date.now() + tokens.expiresIn * 1000).toISOString(),
+    expires_at: tokens.expiresAt?.toISOString() ?? null,
   });
   if (tokenError) throw tokenError;
 }
 
-type Keys = { id: string; secret: string };
+const inSeconds = (s: number) => new Date(Date.now() + s * 1000);
+
+type Keys = { id: string; secret: string; config?: string };
 /** Welche App-Schlüssel zu welcher Plattform gehören (hinterlegt vom Betreiber). */
 const KEY_NAMES = {
   instagram: ['instagram_app_id', 'instagram_app_secret'],
@@ -76,7 +78,8 @@ const KEY_NAMES = {
 
 function clients(redirectUri: string) {
   return {
-    instagram: (k: Keys) => new InstagramClient({ appId: k.id, appSecret: k.secret, redirectUri }),
+    instagram: (k: Keys) =>
+      new InstagramClient({ appId: k.id, appSecret: k.secret, configId: k.config ?? '', redirectUri }),
     tiktok: (k: Keys) => new TikTokClient({ clientKey: k.id, clientSecret: k.secret, redirectUri }),
     youtube: (k: Keys) => new YouTubeClient({ clientId: k.id, clientSecret: k.secret, redirectUri }),
   };
@@ -96,7 +99,10 @@ Deno.serve(async (req) => {
     const id = await getAppSecret(admin, idName, env);
     const secret = await getAppSecret(admin, secretName, env);
     if (!id || !secret) throw new ConnectError('needs_setup');
-    return { id, secret };
+    if (platform !== 'instagram') return { id, secret };
+    const config = await getAppSecret(admin, 'instagram_config_id', env);
+    if (!config) throw new ConnectError('needs_setup');
+    return { id, secret, config };
   };
 
   if (req.method === 'GET') {
@@ -114,7 +120,7 @@ Deno.serve(async (req) => {
           admin,
           state.uid,
           { platform: 'youtube', provider: 'google', externalId: r.channel.id, name: r.channel.title },
-          { access: r.accessToken, refresh: r.refreshToken, expiresIn: r.expiresIn },
+          { access: r.accessToken, refresh: r.refreshToken, expiresAt: inSeconds(r.expiresIn) },
         );
       } else if (platform.data === 'tiktok') {
         const r = await client.tiktok(k).exchangeCode(code);
@@ -122,15 +128,15 @@ Deno.serve(async (req) => {
           admin,
           state.uid,
           { platform: 'tiktok', provider: 'tiktok_login', externalId: r.openId, name: r.name },
-          { access: r.accessToken, refresh: r.refreshToken, expiresIn: r.expiresIn },
+          { access: r.accessToken, refresh: r.refreshToken, expiresAt: inSeconds(r.expiresIn) },
         );
       } else {
         const r = await client.instagram(k).exchangeCode(code);
         await saveAccount(
           admin,
           state.uid,
-          { platform: 'instagram', provider: 'instagram_login', externalId: String(r.userId), name: r.username },
-          { access: r.accessToken, expiresIn: r.expiresIn },
+          { platform: 'instagram', provider: 'instagram_unified', externalId: r.userId, name: r.username },
+          { access: r.accessToken, expiresAt: r.expiresAt },
         );
       }
       return back(state.ret, platform.data);

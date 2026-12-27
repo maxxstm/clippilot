@@ -7,6 +7,7 @@ export const CONNECT_ERROR_CODES = [
   'cancelled',
   'api_disabled',
   'no_channel',
+  'no_instagram',
   'missing_permission',
   'expired',
   'failed',

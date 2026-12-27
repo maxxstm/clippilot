@@ -11,7 +11,7 @@ export function errorCode(err: unknown) {
   return toConnectError(err instanceof FunctionError ? err.code : 'failed');
 }
 
-/** Startet die Anmeldung bei der Plattform; die App wird dafür verlassen. */
+/** Holt den Anmelde-Link der Plattform (15 Minuten gültig). */
 export function useStartConnect() {
   return useMutation({
     mutationFn: async (platform: PostPlatform) => {
@@ -20,16 +20,18 @@ export function useStartConnect() {
         platform,
         returnTo: webAppUrl(),
       });
-      window.location.assign(r.url);
+      return r.url;
     },
   });
 }
+
+type KeyInput = { step: KeyStepName | 'geminiKey'; id: string; secret: string; config?: string };
 
 /** Prüft Schlüssel erst beim Anbieter und speichert sie nur, wenn sie funktionieren. */
 export function useVerifyAndSaveKeys() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ step, id, secret }: { step: KeyStepName | 'geminiKey'; id: string; secret: string }) => {
+    mutationFn: async ({ step, id, secret, config }: KeyInput) => {
       const gemini = step === 'geminiKey';
       await invokeFunction(
         'social-connect',
@@ -43,6 +45,7 @@ export function useVerifyAndSaveKeys() {
             [KEY_STEPS[step].id, id],
             [KEY_STEPS[step].secret, secret],
           ];
+      if (step === 'metaKeys' && config) values.push([KEY_STEPS.metaKeys.config, config]);
       for (const [secret_name, secret_value] of values) {
         const { error } = await requireSupabase().rpc('set_app_secret', { secret_name, secret_value });
         if (error) throw error;
