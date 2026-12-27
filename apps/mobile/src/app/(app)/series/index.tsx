@@ -5,7 +5,7 @@ import { useSeries, useSeriesTemplate } from '@/features/series/api';
 import { SeriesIntro } from '@/features/series/SeriesIntro';
 import { SeriesOverview } from '@/features/series/SeriesOverview';
 
-/** Autopilot der aktiven Nische (D-078): erst die Vorlage, nach dem Einrichten die Übersicht. */
+/** Autopilot der aktiven Nische (D-080): erst die Vorlage, nach dem Einrichten die Übersicht. */
 export default function SeriesScreen() {
   const { t } = useTranslation();
   const template = useSeriesTemplate();

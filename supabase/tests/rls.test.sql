@@ -402,7 +402,7 @@ select is((select status from public.render_jobs where id = '40000000-0000-0000-
 reset role;
 
 -- ---------------------------------------------------------------------------
--- Serien und Autopilot (D-078)
+-- Serien und Autopilot (D-080)
 -- ---------------------------------------------------------------------------
 update public.projects set output_path = null where user_id = '00000000-0000-0000-0000-00000000000a';
 insert into public.brands (id, user_id, name, niche) values

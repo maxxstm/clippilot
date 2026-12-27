@@ -1,4 +1,4 @@
--- Autopilot für Vorlagen (D-078): Serie → Folge → Fassung je Sprache → Video → geplanter Beitrag.
+-- Autopilot für Vorlagen (D-080): Serie → Folge → Fassung je Sprache → Video → geplanter Beitrag.
 -- Rein ergänzend. Der Ablauf steckt in advance_series(); jeder Schritt läuft genau einmal.
 
 create table public.format_templates (
