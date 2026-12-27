@@ -1,4 +1,4 @@
-// Edge Function: Schnittstelle für eigene Rechner und Agents unter /agent/v1 (D-075).
+// Edge Function: Schnittstelle für eigene Rechner und Agents unter /agent/v1 (D-077).
 // Anmeldung nur mit API-Schlüssel (gehasht gespeichert, mit Scope und Tempolimit).
 import { createClient } from '@supabase/supabase-js';
 

@@ -501,6 +501,169 @@ export type Database = {
           },
         ];
       };
+      episode_variants: {
+        Row: {
+          attempts: number;
+          audio_path: string | null;
+          episode_id: string;
+          error: string | null;
+          id: string;
+          language: string;
+          project_id: string | null;
+          render_job_id: string | null;
+          report: Json | null;
+          status: string;
+          take: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          audio_path?: string | null;
+          episode_id: string;
+          error?: string | null;
+          id?: string;
+          language: string;
+          project_id?: string | null;
+          render_job_id?: string | null;
+          report?: Json | null;
+          status?: string;
+          take?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          audio_path?: string | null;
+          episode_id?: string;
+          error?: string | null;
+          id?: string;
+          language?: string;
+          project_id?: string | null;
+          render_job_id?: string | null;
+          report?: Json | null;
+          status?: string;
+          take?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'episode_variants_episode_id_user_id_fkey';
+            columns: ['episode_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'episodes';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'episode_variants_project_id_user_id_fkey';
+            columns: ['project_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'episode_variants_render_job_id_fkey';
+            columns: ['render_job_id'];
+            isOneToOne: false;
+            referencedRelation: 'render_jobs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      episodes: {
+        Row: {
+          approved_at: string | null;
+          created_at: string;
+          direction: NonNullable<Json>;
+          error: string | null;
+          id: string;
+          number: number;
+          scheduled_at: string | null;
+          script: NonNullable<Json>;
+          series_id: string;
+          status: string;
+          title: string;
+          topic_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          created_at?: string;
+          direction: NonNullable<Json>;
+          error?: string | null;
+          id?: string;
+          number: number;
+          scheduled_at?: string | null;
+          script: NonNullable<Json>;
+          series_id: string;
+          status?: string;
+          title: string;
+          topic_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          created_at?: string;
+          direction?: NonNullable<Json>;
+          error?: string | null;
+          id?: string;
+          number?: number;
+          scheduled_at?: string | null;
+          script?: NonNullable<Json>;
+          series_id?: string;
+          status?: string;
+          title?: string;
+          topic_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'episodes_series_id_user_id_fkey';
+            columns: ['series_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'series';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'episodes_topic_id_user_id_fkey';
+            columns: ['topic_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'series_topics';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      format_templates: {
+        Row: {
+          admin_only: boolean;
+          id: string;
+          languages: string[];
+          version: number;
+          voices: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          admin_only?: boolean;
+          id: string;
+          languages?: string[];
+          version?: number;
+          voices?: NonNullable<Json>;
+        };
+        Update: {
+          admin_only?: boolean;
+          id?: string;
+          languages?: string[];
+          version?: number;
+          voices?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
       idea_references: {
         Row: {
           comment_count: number | null;
@@ -687,6 +850,7 @@ export type Database = {
           caption: string;
           container_id: string | null;
           created_at: string;
+          episode_variant_id: string | null;
           error: string | null;
           external_post_id: string | null;
           id: string;
@@ -711,6 +875,7 @@ export type Database = {
           caption?: string;
           container_id?: string | null;
           created_at?: string;
+          episode_variant_id?: string | null;
           error?: string | null;
           external_post_id?: string | null;
           id?: string;
@@ -734,6 +899,7 @@ export type Database = {
           caption?: string;
           container_id?: string | null;
           created_at?: string;
+          episode_variant_id?: string | null;
           error?: string | null;
           external_post_id?: string | null;
           id?: string;
@@ -764,6 +930,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'brands';
             referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'posts_episode_variant_id_fkey';
+            columns: ['episode_variant_id'];
+            isOneToOne: false;
+            referencedRelation: 'episode_variants';
+            referencedColumns: ['id'];
           },
           {
             foreignKeyName: 'posts_project_id_user_id_fkey';
@@ -990,6 +1163,176 @@ export type Database = {
             columns: ['project_id', 'user_id'];
             isOneToOne: false;
             referencedRelation: 'projects';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      series: {
+        Row: {
+          active: boolean;
+          brand_id: string;
+          created_at: string;
+          id: string;
+          mode: string;
+          next_number: number;
+          post_time: string;
+          template_id: string;
+          timezone: string;
+          updated_at: string;
+          user_id: string;
+          weekdays: number[];
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          brand_id: string;
+          created_at?: string;
+          id?: string;
+          mode?: string;
+          next_number?: number;
+          post_time?: string;
+          template_id: string;
+          timezone?: string;
+          updated_at?: string;
+          user_id: string;
+          weekdays: number[];
+        };
+        Update: {
+          active?: boolean;
+          brand_id?: string;
+          created_at?: string;
+          id?: string;
+          mode?: string;
+          next_number?: number;
+          post_time?: string;
+          template_id?: string;
+          timezone?: string;
+          updated_at?: string;
+          user_id?: string;
+          weekdays?: number[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'series_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'series_template_id_fkey';
+            columns: ['template_id'];
+            isOneToOne: false;
+            referencedRelation: 'format_templates';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      series_accounts: {
+        Row: {
+          channel_id: string;
+          platform: string;
+          social_account_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_id: string;
+          platform: string;
+          social_account_id: string;
+          user_id: string;
+        };
+        Update: {
+          channel_id?: string;
+          platform?: string;
+          social_account_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'series_accounts_channel_id_user_id_fkey';
+            columns: ['channel_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'series_channels';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'series_accounts_social_account_id_user_id_fkey';
+            columns: ['social_account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'social_accounts';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      series_channels: {
+        Row: {
+          id: string;
+          language: string;
+          series_id: string;
+          user_id: string;
+          voice_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          language: string;
+          series_id: string;
+          user_id: string;
+          voice_id: string;
+        };
+        Update: {
+          id?: string;
+          language?: string;
+          series_id?: string;
+          user_id?: string;
+          voice_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'series_channels_series_id_user_id_fkey';
+            columns: ['series_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'series';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      series_topics: {
+        Row: {
+          created_at: string;
+          facts: NonNullable<Json>;
+          id: string;
+          series_id: string;
+          status: string;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          facts?: NonNullable<Json>;
+          id?: string;
+          series_id: string;
+          status?: string;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          facts?: NonNullable<Json>;
+          id?: string;
+          series_id?: string;
+          status?: string;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'series_topics_series_id_user_id_fkey';
+            columns: ['series_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'series';
             referencedColumns: ['id', 'user_id'];
           },
         ];
@@ -1260,6 +1603,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      advance_series: { Args: Record<PropertyKey, never>; Returns: undefined };
       claim_due_posts: {
         Args: { p_limit: number };
         Returns: {
@@ -1269,6 +1613,7 @@ export type Database = {
           caption: string;
           container_id: string | null;
           created_at: string;
+          episode_variant_id: string | null;
           error: string | null;
           external_post_id: string | null;
           id: string;
@@ -1330,11 +1675,28 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_series_voice: {
+        Args: { p_limit: number };
+        Returns: {
+          language: string;
+          owner_id: string;
+          script: Json;
+          take: number;
+          variant_id: string;
+          voices: Json;
+        }[];
+      };
       claim_trend_run: {
         Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
         Returns: string;
       };
+      clear_series_files: { Args: { p_variant: string }; Returns: undefined };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
+      create_episode: {
+        Args: { p_direction: Json; p_script: Json; p_series: string; p_title: string; p_topic: string };
+        Returns: string;
+      };
+      decide_episode: { Args: { p_action: string; p_episode: string }; Returns: string };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
       disable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       due_notifications: {
@@ -1347,6 +1709,25 @@ export type Database = {
           user_id: string;
         }[];
       };
+      due_reminders: {
+        Args: { p_now?: string };
+        Returns: {
+          data: Json;
+          kind: string;
+          language: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
+      due_series_notifications: {
+        Args: { p_now?: string };
+        Returns: {
+          data: Json;
+          kind: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
       enable_demo: { Args: Record<PropertyKey, never>; Returns: string };
       ensure_push_keys: {
         Args: { p_private: string; p_public: string };
@@ -1355,10 +1736,19 @@ export type Database = {
           public_key: string;
         }[];
       };
+      expired_series_files: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          audio_path: string;
+          variant_id: string;
+          video_path: string;
+        }[];
+      };
       fail_render_job: {
         Args: { p_error: string; p_job: string; p_retry: boolean; p_token: string; p_user: string };
         Returns: string;
       };
+      fail_series_voice: { Args: { p_error: string; p_variant: string }; Returns: undefined };
       finish_render_job: {
         Args: { p_job: string; p_path: string; p_report: Json; p_token: string; p_user: string };
         Returns: boolean;
@@ -1367,14 +1757,29 @@ export type Database = {
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
       invoke_due_posts: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_notifications: { Args: Record<PropertyKey, never>; Returns: boolean };
+      invoke_series: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_trend_research: { Args: Record<PropertyKey, never>; Returns: number };
+      next_series_slot: { Args: { p_after: string; p_series: string }; Returns: string };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
         Returns: undefined;
       };
+      save_series: {
+        Args: {
+          p_brand: string;
+          p_channels: Json;
+          p_mode: string;
+          p_template: string;
+          p_time: string;
+          p_weekdays: number[];
+        };
+        Returns: string;
+      };
+      save_series_voice: { Args: { p_audio: string; p_heard: Json; p_variant: string }; Returns: string };
       set_account_language: { Args: { p_account: string; p_language: string }; Returns: undefined };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
+      set_series_active: { Args: { p_active: boolean; p_series: string }; Returns: undefined };
       touch_render_job: {
         Args: { p_job: string; p_lease_seconds?: number; p_progress: number; p_token: string; p_user: string };
         Returns: boolean;

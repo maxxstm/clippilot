@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(136);
+select plan(178);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -333,7 +333,7 @@ select is((select count(*)::int from public.claim_notifications(100)), 0, 'jede 
 select is((select count(*)::int from public.ensure_push_keys(null, null)), (select count(*)::int from vault.secrets where name = 'clippilot_push_private'), 'ohne Schlüssel kommt nichts zurück');
 
 -- ---------------------------------------------------------------------------
--- Render-Dienst (D-075)
+-- Render-Dienst (D-077)
 -- ---------------------------------------------------------------------------
 reset role;
 insert into public.api_keys (user_id, name, key_prefix, key_hash, scopes)
@@ -378,6 +378,129 @@ select throws_ok($$select * from public.use_api_key(repeat('b', 64), 'renders:wo
 update public.render_jobs set status = 'done' where id = '40000000-0000-0000-0000-0000000000b1';
 select is((select status from public.render_jobs where id = '40000000-0000-0000-0000-0000000000b1'), 'failed', 'Clients ändern keine Server-Aufträge');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Serien und Autopilot (D-078)
+-- ---------------------------------------------------------------------------
+update public.projects set output_path = null where user_id = '00000000-0000-0000-0000-00000000000a';
+insert into public.brands (id, user_id, name, niche) values
+  ('50000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'Serie', 'Geld');
+insert into public.social_accounts (id, user_id, platform, provider, external_profile_id, status) values
+  ('51000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', 'youtube', 'youtube', 'yt-serie', 'connected'),
+  ('51000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'instagram', 'instagram', 'ig-serie', 'connected');
+create temp table serie (id uuid);
+create temp table folge (n int, id uuid);
+grant all on serie, folge to authenticated;
+create function pg_temp.fertig(p_episode uuid) returns void language plpgsql as $$
+declare r record;
+begin
+  for r in select * from public.claim_series_voice(10) loop
+    perform public.save_series_voice(r.variant_id, 'a.wav', '[]');
+  end loop;
+  update public.render_jobs j set status = 'done', report = '{"dauer": 40}', output_path = 'x.mp4'
+    from public.episode_variants v where v.render_job_id = j.id and v.episode_id = p_episode;
+  update public.projects d set status = 'ready', output_path = 'x.mp4'
+    from public.episode_variants v where v.project_id = d.id and v.episode_id = p_episode;
+  perform public.advance_series();
+end $$;
+create function pg_temp.neu(p_n int) returns void language sql as $$
+  insert into folge select p_n, public.create_episode((select id from serie), null, 'Folge ' || p_n,
+    '{"fassungen": {"de": {"caption": "Text DE", "zeilen": []}, "en": {"caption": "Text EN", "zeilen": []}}}', '{}')
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.format_templates), 0, 'Vorlagen sieht vorerst nur der Betreiber');
+select throws_ok($$select public.save_series('30000000-0000-0000-0000-00000000000b', 'follow_the_money', '{1}', '18:00', 'review', '[{"language": "de", "voice": "a"}]')$$, 'P0002', null, 'andere Nutzer können die Vorlage nicht verwenden');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select throws_ok($$select public.save_series('50000000-0000-0000-0000-00000000000a', 'follow_the_money', '{1}', '18:00', 'auto', '[{"language": "de", "voice": "a"}]')$$, '22023', 'auto_needs_five', 'Vollautomatisch geht nicht sofort');
+select throws_ok($$select public.save_series('50000000-0000-0000-0000-00000000000a', 'follow_the_money', '{1}', '18:00', 'review', '[{"language": "de", "voice": "x"}]')$$, '22023', 'invalid_channel', 'unbekannte Stimme');
+insert into serie select public.save_series('50000000-0000-0000-0000-00000000000a', 'follow_the_money', '{1,2,3,4,5,6,7}', '18:00', 'review',
+  '[{"language": "de", "voice": "a", "accounts": ["51000000-0000-0000-0000-00000000000a", "51000000-0000-0000-0000-00000000000b"]}, {"language": "en", "voice": "a", "accounts": ["51000000-0000-0000-0000-00000000000a"]}]');
+select is((select count(*)::int from public.series_accounts), 2, 'fremde Konten werden nie Ziel');
+select is(public.save_series('50000000-0000-0000-0000-00000000000a', 'follow_the_money', '{1,2,3,4,5,6,7}', '18:00', 'review',
+  '[{"language": "de", "voice": "a", "accounts": ["51000000-0000-0000-0000-00000000000a"]}, {"language": "en", "voice": "a", "accounts": ["51000000-0000-0000-0000-00000000000a"]}]'), (select id from serie), 'Ändern legt keine zweite Serie an');
+select throws_ok($$update public.series set mode = 'auto'$$, '42501', null, 'Clients ändern Serien nur über die Funktionen');
+select throws_ok($$select public.advance_series()$$, '42501', null, 'Clients können den Ablauf nicht anstoßen');
+reset role;
+
+select pg_temp.neu(1);
+select ok((select scheduled_at >= now() + interval '3 days' and scheduled_at < now() + interval '5 days' from public.episodes where number = 1), 'mindestens drei Tage Vorlauf');
+select is((select to_char(scheduled_at at time zone 'Europe/Berlin', 'HH24:MI') from public.episodes where number = 1), '18:00', 'Uhrzeit in deutscher Zeit');
+select pg_temp.neu(2);
+select ok((select max(scheduled_at) - min(scheduled_at) between interval '22 hours' and interval '26 hours' from public.episodes), 'jeder Termin wird nur einmal vergeben');
+select is((select to_char(public.next_series_slot(id, '2030-10-27 00:30+00') at time zone 'UTC', 'DD HH24:MI') from serie), '27 17:00', 'Zeitumstellung verschiebt die Ortszeit nicht');
+update public.series set weekdays = '{7}';
+select is((select extract(isodow from public.next_series_slot(id, '2030-07-15 06:00+00') at time zone 'Europe/Berlin')::int from serie), 7, 'nur an gewählten Tagen');
+update public.series set weekdays = '{1,2,3,4,5,6,7}';
+
+create temp table ton as select * from public.claim_series_voice(1);
+select results_eq($$select language, voices #>> '{roles,muenze}', take::int from ton$$, $$select v.language, 'Leda'::text, 1 from public.episode_variants v join ton on ton.variant_id = v.id$$, 'Vertonung bekommt Text und Stimmen');
+select is((select count(*)::int from public.claim_series_voice(10)), 3, 'jede Fassung wird nur einmal übernommen');
+select isnt((select public.save_series_voice(variant_id, 'a.wav', '[]') from ton), null, 'Ton speichern startet das Rendern');
+select is((select public.save_series_voice(variant_id, 'a.wav', '[]') from ton), null, 'doppelte Meldung rendert nicht noch einmal');
+update public.episode_variants set status = 'queued', attempts = 0 where status = 'voicing';
+select pg_temp.fertig(id) from folge where n = 1;
+select results_eq($$select number, status from public.episodes order by number$$, $$values (1, 'review'::text), (2, 'producing')$$, 'fertige Folge wartet auf Freigabe');
+select is((select count(*)::int from public.posts where episode_variant_id is not null), 0, 'ohne Freigabe entsteht kein Beitrag');
+select is((select data ->> 'title' from public.due_series_notifications()), 'Folge 1', 'Erinnerung an die Freigabe');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.episodes) + (select count(*)::int from public.series), 0, 'B sieht die Serie von A nicht');
+select throws_ok(format('select public.decide_episode(%L, ''approve'')', id), 'P0002', null, 'B kann nichts freigeben') from folge where n = 1;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select throws_ok(format('select public.decide_episode(%L, ''approve'')', id), '22023', 'not_ready', 'unfertige Folge lässt sich nicht freigeben') from folge where n = 2;
+select is(public.decide_episode(id, 'approve'), 'scheduled', 'Freigabe plant die Beiträge') from folge where n = 1;
+select throws_ok(format('select public.decide_episode(%L, ''approve'')', id), '22023', 'not_ready', 'zweimal freigeben geht nicht') from folge where n = 1;
+reset role;
+select public.advance_series();
+select results_eq($$select p.platform, p.status, p.source, p.ai_generated, p.caption, p.scheduled_at = e.scheduled_at from public.posts p join public.episode_variants v on v.id = p.episode_variant_id join public.episodes e on e.id = v.episode_id order by p.caption$$,
+  $$values ('youtube'::text, 'planned'::text, 'agent'::text, true, 'Text DE'::text, true), ('youtube', 'planned', 'agent', true, 'Text EN', true)$$, 'ein Beitrag je Sprache, auch nach zwei Läufen');
+
+set local role authenticated;
+select public.set_series_active(id, false) from serie;
+select is((select count(*)::int from public.posts where episode_variant_id is not null), 0, 'Pause nimmt geplante Beiträge zurück');
+select public.set_series_active(id, true) from serie;
+select is((select count(*)::int from public.posts where episode_variant_id is not null), 2, 'Weiterlaufen plant sie wieder');
+reset role;
+update public.posts set status = 'published', published_at = now() - interval '15 days' where episode_variant_id is not null;
+select public.advance_series();
+select is((select status from public.episodes where number = 1), 'posted', 'gepostet');
+select is((select count(*)::int from public.expired_series_files()), 2, 'nach 14 Tagen sind die Dateien fällig');
+select public.clear_series_files(variant_id) from public.expired_series_files();
+select is((select count(*)::int from public.expired_series_files()), 0, 'und danach erledigt');
+select ok((select script is not null from public.episodes where number = 1), 'das Skript bleibt');
+
+select pg_temp.fertig(id) from folge where n = 2;
+update public.episodes set scheduled_at = now() - interval '1 minute' where number = 2;
+select public.advance_series();
+select is((select status from public.episodes where number = 2), 'skipped', 'ohne Freigabe fällt der Termin aus');
+select is((select count(*)::int from public.posts p join public.episode_variants v on v.id = p.episode_variant_id join folge f on f.id = v.episode_id where f.n = 2), 0, 'und es wird nichts gepostet');
+update public.series set created_at = now() - interval '10 days', post_time = (now() at time zone 'Europe/Berlin' - interval '1 minute')::time;
+select is((select count(*)::int from public.due_series_notifications() where data ->> 'status' = 'missed'), 1, 'der ausgefallene Termin wird gemeldet');
+set local role authenticated;
+select is(public.decide_episode(id, 'regenerate'), 'producing', 'neu erzeugen') from folge where n = 2;
+reset role;
+select is((select min(take)::int from public.claim_series_voice(10)), 2, 'neu erzeugen macht eine neue Aufnahme');
+update public.episode_variants set attempts = 3, updated_at = now() where status = 'voicing';
+select public.fail_series_voice(id, 'Limit') from public.episode_variants where status = 'voicing';
+select is((select count(*)::int from public.claim_series_voice(10)), 0, 'nach drei Versuchen ist Schluss');
+select public.advance_series();
+select results_eq($$select status, error from public.episodes where number = 2$$, $$values ('failed'::text, 'Limit'::text)$$, 'der Fehler steht an der Folge');
+set local role authenticated;
+select is(public.decide_episode(id, 'discard'), 'discarded', 'verwerfen') from folge where n = 2;
+reset role;
+
+select pg_temp.neu(n) from generate_series(3, 7) n;
+select pg_temp.fertig(id) from folge where n between 3 and 7;
+update public.episodes set approved_at = now() where number between 3 and 6;
+set local role authenticated;
+select lives_ok($$select public.save_series('50000000-0000-0000-0000-00000000000a', 'follow_the_money', '{1,2,3,4,5,6,7}', '18:00', 'auto', '[{"language": "de", "voice": "a", "accounts": ["51000000-0000-0000-0000-00000000000a"]}, {"language": "en", "voice": "a"}]')$$, 'nach fünf Freigaben geht Vollautomatisch');
+reset role;
+select pg_temp.neu(8);
+select pg_temp.fertig(id) from folge where n = 8;
+select is((select status from public.episodes where number = 8), 'scheduled', 'vollautomatisch ohne Freigabe geplant');
 
 select * from finish();
 rollback;
