@@ -11,13 +11,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { bearer, corsHeaders, json } from '../http.ts';
-import { getAppSecret } from '../secrets.ts';
+import { accessToken, instagramClient, tiktokClient, youtubeClient } from './access.ts';
 import { chooseAccount } from './account.ts';
 import { ConnectError } from './connectError.ts';
-import { IG_PROVIDERS, igHost, InstagramClient } from './instagram.ts';
 import type { PublishState } from './publishState.ts';
-import { TikTokClient } from './tiktok.ts';
-import { YouTubeClient } from './youtube.ts';
 
 const target = {
   projectId: z.uuid(),
@@ -35,8 +32,6 @@ const bodySchema = z.discriminatedUnion('action', [
 /** So lange gilt ein laufender Upload als aktiv: kein zweiter Post, danach gilt er als abgebrochen. */
 const UPLOAD_WINDOW_MS = 10 * 60_000;
 const MAX_PLAN_MS = 90 * 86_400_000;
-/** Instagram-Token rechtzeitig verlängern: 60 Tage gültig, bei jedem Posten ab 10 Tagen Alter erneuert */
-const IG_RENEW_BELOW_MS = 50 * 86_400_000;
 const PER_RUN = 5;
 
 type Account = {
@@ -84,6 +79,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
+  const deps = { admin, env, fetchImpl };
+
   /** Das am Beitrag festgelegte Konto; null = getrennt oder abgelaufen. */
   const postAccount = async (post: Post): Promise<Account | null> => {
     if (!post.social_account_id) return null;
@@ -97,41 +94,10 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     return data as Account | null;
   };
 
-  const tokens = async (account: Account) => {
-    const { data } = await admin
-      .from('social_tokens')
-      .select('access_token, refresh_token, expires_at, updated_at')
-      .eq('social_account_id', account.id)
-      .maybeSingle();
-    if (!data) throw new ConnectError('expired');
-    return data;
-  };
-  const saveToken = (account: Account, access: string, expiresIn: number, refresh?: string) =>
-    admin
-      .from('social_tokens')
-      .update({
-        access_token: access,
-        expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
-        ...(refresh ? { refresh_token: refresh } : {}),
-      })
-      .eq('social_account_id', account.id);
-
   const publisherFor = async (platform: string, account: Account): Promise<Publisher> => {
     if (account.provider === 'tiktok_login') {
-      const clientKey = await getAppSecret(admin, 'tiktok_client_key', env);
-      const clientSecret = await getAppSecret(admin, 'tiktok_client_secret', env);
-      if (!clientKey || !clientSecret) throw new ConnectError('needs_setup');
-      const tiktok = new TikTokClient({ clientKey, clientSecret, redirectUri: '' }, fetchImpl);
-      const tok = await tokens(account);
-      let access = tok.access_token as string;
-      // Zugriff gilt 24 Stunden; kurz vor Ablauf erneuern (auch das Refresh-Token kann sich dabei ändern)
-      if (!tok.expires_at || new Date(tok.expires_at).getTime() < Date.now() + UPLOAD_WINDOW_MS) {
-        if (!tok.refresh_token) throw new ConnectError('expired');
-        const fresh = await tiktok.refresh(tok.refresh_token);
-        const { error } = await saveToken(account, fresh.accessToken, fresh.expiresIn, fresh.refreshToken);
-        if (error) throw error;
-        access = fresh.accessToken;
-      }
+      const tiktok = await tiktokClient(deps);
+      const access = await accessToken(account, deps, UPLOAD_WINDOW_MS);
       return {
         create: async (v) => ({
           containerId: await tiktok.uploadToInbox(access, v.url),
@@ -142,18 +108,12 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     }
 
     if (account.provider === 'google') {
-      const clientId = await getAppSecret(admin, 'google_client_id', env);
-      const clientSecret = await getAppSecret(admin, 'google_client_secret', env);
-      if (!clientId || !clientSecret) throw new ConnectError('needs_setup');
-      const youtube = new YouTubeClient({ clientId, clientSecret, redirectUri: '' }, fetchImpl);
+      const youtube = await youtubeClient(deps);
       return {
         create: async (v) => {
-          const tok = await tokens(account);
-          if (!tok.refresh_token) throw new ConnectError('expired');
-          const fresh = await youtube.refresh(tok.refresh_token);
-          await saveToken(account, fresh.accessToken, fresh.expiresIn);
+          const token = await accessToken(account, deps, UPLOAD_WINDOW_MS);
           const r = await youtube.upload({
-            token: fresh.accessToken,
+            token,
             videoUrl: v.url,
             title: v.title,
             caption: v.caption,
@@ -165,25 +125,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       };
     }
 
-    // Alte Instagram-Anmeldung (vor D-057): Token passt nicht zur heutigen Schnittstelle
-    const host = igHost(account.provider);
-    if (!host) throw new ConnectError('expired');
-    const ig = new InstagramClient({ appId: '', appSecret: '', configId: '', redirectUri: '' }, fetchImpl, host);
-    const tok = await tokens(account);
-    let access = tok.access_token as string;
-    const left = tok.expires_at ? new Date(tok.expires_at).getTime() - Date.now() : Infinity;
-    if (left < 0) throw new ConnectError('expired');
-    if (account.provider === IG_PROVIDERS.instagram && left < IG_RENEW_BELOW_MS) {
-      try {
-        const fresh = await InstagramClient.refreshToken(access, fetchImpl);
-        const { error } = await saveToken(account, fresh.accessToken, fresh.expiresIn);
-        if (error) throw error;
-        access = fresh.accessToken;
-      } catch (err) {
-        // Das bisherige Token gilt noch, beim nächsten Posten wird es wieder versucht
-        console.warn('Instagram-Token nicht verlängert', err);
-      }
-    }
+    const ig = instagramClient(account, deps);
+    const access = await accessToken(account, deps, UPLOAD_WINDOW_MS);
     return {
       create: async (v) => ({
         containerId: await ig.createReelContainer(account.external_profile_id, access, {

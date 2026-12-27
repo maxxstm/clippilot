@@ -3,6 +3,7 @@
  * Doku: developers.google.com/youtube/v3 (videos.insert, resumable upload).
  */
 import { ConnectError } from './connectError.ts';
+import { count, NO_STATS, type PlatformVideo } from './insights.ts';
 import { RemoteVideo, type FetchLike } from './publishState.ts';
 
 export const YT_SCOPES = [
@@ -11,9 +12,24 @@ export const YT_SCOPES = [
 ];
 /** Muss ein Vielfaches von 256 KB sein. */
 const CHUNK = 8 * 1024 * 1024;
+/** Größte Seite, die YouTube liefert */
+const PAGE = 50;
 
 type GoogleError = { error?: { message?: string; errors?: { reason?: string }[]; status?: string } | string };
+type YouTubeVideo = {
+  id: string;
+  snippet?: {
+    title?: string;
+    description?: string;
+    publishedAt?: string;
+    thumbnails?: Record<string, { url?: string } | undefined>;
+  };
+  statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
+  status?: { privacyStatus?: string };
+};
 export type GoogleConfig = { clientId: string; clientSecret: string; redirectUri: string };
+
+const NO_PLAYLIST = 'playlistNotFound';
 
 function apiError(status: number, body: GoogleError): ConnectError {
   const e = typeof body.error === 'object' ? body.error : undefined;
@@ -22,6 +38,7 @@ function apiError(status: number, body: GoogleError): ConnectError {
   if (reason === 'accessNotConfigured' || /has not been used|is disabled/i.test(e?.message ?? ''))
     return new ConnectError('api_disabled', msg);
   if (reason === 'youtubeSignupRequired') return new ConnectError('no_channel', msg);
+  if (reason === NO_PLAYLIST) return new ConnectError('failed', `${msg} (${NO_PLAYLIST})`);
   if (status === 401) return new ConnectError('expired', msg);
   return new ConnectError('failed', msg);
 }
@@ -119,15 +136,75 @@ export class YouTubeClient {
     await this.fetchImpl(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' });
   }
 
-  private async channel(token: string) {
-    const res = await this.fetchImpl('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const body = (await res.json().catch(() => ({}))) as GoogleError & {
-      items?: { id: string; snippet?: { title?: string } }[];
-    };
+  private async list<T>(resource: string, params: Record<string, string>, token: string): Promise<T[]> {
+    const res = await this.fetchImpl(
+      `https://www.googleapis.com/youtube/v3/${resource}?${new URLSearchParams(params).toString()}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    const body = (await res.json().catch(() => ({}))) as GoogleError & { items?: T[] };
     if (!res.ok) throw apiError(res.status, body);
-    const item = body.items?.[0];
+    return body.items ?? [];
+  }
+
+  /**
+   * Die letzten 50 öffentlichen Uploads mit Zahlen, dazu ältere über ihre bekannten IDs. Kostet drei bis vier der
+   * 10.000 kostenlosen Einheiten am Tag. Wie oft geteilt wurde, verrät YouTube hier nicht.
+   */
+  async videos(token: string, knownIds: string[]): Promise<PlatformVideo[]> {
+    const [channel] = await this.list<{ contentDetails?: { relatedPlaylists?: { uploads?: string } } }>(
+      'channels',
+      { part: 'contentDetails', mine: 'true' },
+      token,
+    );
+    const uploads = channel?.contentDetails?.relatedPlaylists?.uploads;
+    if (!uploads) throw new ConnectError('no_channel');
+    const recent = await this.list<{ contentDetails?: { videoId?: string } }>(
+      'playlistItems',
+      { part: 'contentDetails', playlistId: uploads, maxResults: String(PAGE) },
+      token,
+    ).catch((err) => {
+      // Kanal ohne ein einziges Video: YouTube kennt die Liste noch nicht
+      if (err instanceof ConnectError && err.message.includes(NO_PLAYLIST)) return [];
+      throw err;
+    });
+    const ids = [...new Set([...recent.flatMap((r) => r.contentDetails?.videoId ?? []), ...knownIds])].slice(
+      0,
+      2 * PAGE,
+    );
+    const out: PlatformVideo[] = [];
+    for (let i = 0; i < ids.length; i += PAGE) {
+      const items = await this.list<YouTubeVideo>(
+        'videos',
+        { part: 'snippet,statistics,status', id: ids.slice(i, i + PAGE).join(','), maxResults: String(PAGE) },
+        token,
+      );
+      for (const v of items) {
+        if (v.status?.privacyStatus !== 'public' || !v.snippet?.publishedAt) continue;
+        const thumbs = v.snippet.thumbnails;
+        out.push({
+          externalId: v.id,
+          title: v.snippet.title ?? '',
+          caption: v.snippet.description ?? '',
+          permalink: `https://www.youtube.com/watch?v=${v.id}`,
+          // Nur Größen in 16:9; die anderen haben schwarze Balken
+          coverUrl: thumbs?.maxres?.url ?? thumbs?.medium?.url ?? null,
+          publishedAt: v.snippet.publishedAt,
+          ...NO_STATS,
+          views: count(v.statistics?.viewCount),
+          likes: count(v.statistics?.likeCount),
+          comments: count(v.statistics?.commentCount),
+        });
+      }
+    }
+    return out;
+  }
+
+  private async channel(token: string) {
+    const [item] = await this.list<{ id: string; snippet?: { title?: string } }>(
+      'channels',
+      { part: 'snippet', mine: 'true' },
+      token,
+    );
     if (!item) throw new ConnectError('no_channel');
     return { id: item.id, title: item.snippet?.title ?? 'YouTube' };
   }

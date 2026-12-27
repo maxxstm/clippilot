@@ -26,9 +26,9 @@ describe('TikTokClient', () => {
   const cfg = { clientKey: 'k', clientSecret: 's', redirectUri: 'https://x.supabase.co/functions/v1/social-connect' };
   const client = (handler: (c: Call) => Response) => new TikTokClient(cfg, fake(handler).fetch);
 
-  it('fragt nur Name und Upload an', () => {
+  it('fragt Name, Upload und Video-Zahlen an', () => {
     const u = new URL(new TikTokClient(cfg).authorizeUrl('st'));
-    expect(u.searchParams.get('scope')).toBe('user.info.basic,video.upload');
+    expect(u.searchParams.get('scope')).toBe('user.info.basic,video.upload,video.list');
     expect(u.searchParams.get('redirect_uri')).toBe(cfg.redirectUri);
     expect(u.searchParams.get('state')).toBe('st');
   });

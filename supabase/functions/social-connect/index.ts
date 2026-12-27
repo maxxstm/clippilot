@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 import { ConnectError, connectErrorCode, type ConnectErrorCode } from '../_shared/social/connectError.ts';
+import { coverFolder } from '../_shared/social/insightsHandler.ts';
 import { InstagramClient } from '../_shared/social/instagram.ts';
 import { appOrigins, safeReturnUrl, signState, verifyState } from '../_shared/social/state.ts';
 import { TikTokClient } from '../_shared/social/tiktok.ts';
@@ -75,6 +76,13 @@ async function saveAccount(
     expires_at: tokens.expiresAt?.toISOString() ?? null,
   });
   if (tokenError) throw tokenError;
+}
+
+/** Mit dem Konto gehen auch die kopierten Vorschaubilder aus Insights (D-078). */
+async function removeCovers(admin: SupabaseClient, accountId: string) {
+  const bucket = admin.storage.from('reel-media');
+  const { data } = await bucket.list(coverFolder(accountId), { limit: 1000 });
+  if (data?.length) await bucket.remove(data.map((f) => `${coverFolder(accountId)}/${f.name}`));
 }
 
 const inSeconds = (s: number) => new Date(Date.now() + s * 1000);
@@ -202,6 +210,7 @@ Deno.serve(async (req) => {
       }
       const { error } = await admin.from('social_accounts').delete().eq('id', account.id);
       if (error) throw error;
+      await removeCovers(admin, account.id);
       return json({ ok: true });
     }
 

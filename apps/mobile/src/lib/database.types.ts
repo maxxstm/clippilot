@@ -967,6 +967,8 @@ export type Database = {
           display_name: string | null;
           external_profile_id: string | null;
           id: string;
+          insights_error: string | null;
+          insights_synced_at: string | null;
           language: string | null;
           platform: string;
           provider: string;
@@ -981,6 +983,8 @@ export type Database = {
           display_name?: string | null;
           external_profile_id?: string | null;
           id?: string;
+          insights_error?: string | null;
+          insights_synced_at?: string | null;
           language?: string | null;
           platform: string;
           provider: string;
@@ -994,6 +998,8 @@ export type Database = {
           display_name?: string | null;
           external_profile_id?: string | null;
           id?: string;
+          insights_error?: string | null;
+          insights_synced_at?: string | null;
           language?: string | null;
           platform?: string;
           provider?: string;
@@ -1044,6 +1050,124 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: 'social_accounts';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      social_video_days: {
+        Row: {
+          day: string;
+          user_id: string;
+          video_id: string;
+          views: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          user_id: string;
+          video_id: string;
+          views: number;
+        };
+        Update: {
+          day?: string;
+          user_id?: string;
+          video_id?: string;
+          views?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'social_video_days_video_id_user_id_fkey';
+            columns: ['video_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'social_videos';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      social_videos: {
+        Row: {
+          avg_watch_ms: number | null;
+          caption: string;
+          comments: number | null;
+          cover_url: string | null;
+          created_at: string;
+          external_id: string;
+          group_id: string;
+          id: string;
+          likes: number | null;
+          permalink: string | null;
+          platform: string;
+          post_id: string | null;
+          published_at: string;
+          reach: number | null;
+          saves: number | null;
+          shares: number | null;
+          social_account_id: string;
+          synced_at: string;
+          title: string;
+          user_id: string;
+          views: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          avg_watch_ms?: number | null;
+          caption?: string;
+          comments?: number | null;
+          cover_url?: string | null;
+          created_at?: string;
+          external_id: string;
+          group_id: string;
+          id?: string;
+          likes?: number | null;
+          permalink?: string | null;
+          platform: string;
+          post_id?: string | null;
+          published_at: string;
+          reach?: number | null;
+          saves?: number | null;
+          shares?: number | null;
+          social_account_id: string;
+          synced_at?: string;
+          title?: string;
+          user_id: string;
+          views?: number | null;
+        };
+        Update: {
+          avg_watch_ms?: number | null;
+          caption?: string;
+          comments?: number | null;
+          cover_url?: string | null;
+          created_at?: string;
+          external_id?: string;
+          group_id?: string;
+          id?: string;
+          likes?: number | null;
+          permalink?: string | null;
+          platform?: string;
+          post_id?: string | null;
+          published_at?: string;
+          reach?: number | null;
+          saves?: number | null;
+          shares?: number | null;
+          social_account_id?: string;
+          synced_at?: string;
+          title?: string;
+          user_id?: string;
+          views?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'social_videos_post_id_user_id_fkey';
+            columns: ['post_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'social_videos_social_account_id_user_id_fkey';
+            columns: ['social_account_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'social_accounts';
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
