@@ -148,7 +148,7 @@ export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
 
 export type RunResult = {
   userId: string;
-  status: 'created' | 'skipped' | 'busy' | 'incomplete_profile';
+  status: 'created' | 'skipped' | 'busy' | 'incomplete_profile' | 'limit';
   generator?: string;
 };
 
@@ -166,6 +166,8 @@ export async function generateForUser(
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
     /** Unberührte Beispiel-Ideen ersetzen, falls die KI jetzt antwortet */
     replaceSamples?: boolean;
+    /** Kontingent (D-089): bucht den Tag und sagt, wie viele Ideen es gibt; refund gibt ihn nach einem Fehler zurück */
+    allowance?: { start(): Promise<number>; refund(): Promise<void> };
   },
   row: ProfileRow,
   date: string,
@@ -174,7 +176,25 @@ export async function generateForUser(
   if (!profile) return { userId: row.user_id, status: 'incomplete_profile' };
   const samples = deps.replaceSamples ? await deps.repo.samples?.find(row.brand_id, date) : null;
   if (!samples && (await deps.repo.hasIdeas(row.brand_id, date))) return { userId: row.user_id, status: 'skipped' };
+  const count = (await deps.allowance?.start()) ?? 3;
+  if (count < 1) return { userId: row.user_id, status: 'limit' };
+  try {
+    return await createIdeas(deps, row, profile, date, samples ?? null, count);
+  } catch (err) {
+    // Beispiel-Ideen sind noch da, der Tag bleibt also gebucht
+    if (!samples) await deps.allowance?.refund();
+    throw err;
+  }
+}
 
+async function createIdeas(
+  deps: Parameters<typeof generateForUser>[0],
+  row: ProfileRow,
+  profile: CreatorProfile,
+  date: string,
+  samples: SampleIdea[] | null,
+  count: number,
+): Promise<RunResult> {
   const references = await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
   // Die Beispiel-Idee hat den Part schon verbraucht: denselben noch einmal nehmen, sonst fehlt einer in der Serie
   const usedPart = samples?.find((s) => s.format_id && s.format_id === row.format?.id)?.format_part;
@@ -182,11 +202,13 @@ export async function generateForUser(
   const format: SeriesFormat | undefined = fmt
     ? { name: fmt.name, intro: fmt.intro, style: fmt.style, part: fmt.next_part, parts: fmt.parts }
     : undefined;
-  const { generator, ideas } = await generateWithFallback(
+  const { generator, ideas: all } = await generateWithFallback(
     deps.generator,
     { profile, date, references, format },
     (err) => deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen für ${row.user_id}: ${String(err)}`),
   );
+
+  const ideas = all.slice(0, count);
 
   if (samples && generator.startsWith('demo')) {
     await deps.repo.samples?.markBusy(samples.map((s) => s.id));

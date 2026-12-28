@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/Button';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
+import { LegalLinks } from '@/features/plans/LegalLinks';
 
 import { FormatPicker } from './FormatPicker';
 import { useStart } from './useStart';
@@ -25,6 +26,7 @@ export function FormatWelcome({ signedIn }: { signedIn?: boolean }) {
               onPress={() => save({ seen: true, format: null })}
             />
           )}
+          {signedIn ? null : <LegalLinks />}
         </>
       }
     >

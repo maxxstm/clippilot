@@ -30,6 +30,7 @@ import { IdeaCarousel } from '@/features/ideas/IdeaCarousel';
 import { isAiBusy, isDemo, type Idea } from '@/features/ideas/model';
 import { ReelTextToggle } from '@/features/ideas/ReelTextToggle';
 import { useReelText } from '@/features/ideas/useReelText';
+import { useBilling } from '@/features/plans/billing';
 import { useActiveBrand } from '@/features/profile/brands';
 import { ReminderHint } from '@/features/reminders/ReminderHint';
 import { useSocialAccounts } from '@/features/settings/api';
@@ -42,6 +43,10 @@ export default function TodayScreen() {
   const { colors } = useTheme();
   const ideas = useTodayIdeas();
   const generate = useGenerateIdeas();
+  const billing = useBilling();
+  const ideaUsage = billing.data?.enforced ? billing.data.usage.ideas : undefined;
+  // Wochenidee schon vergeben: „Jetzt erstellen“ würde nichts bringen
+  const usedUp = !!ideaUsage && ideaUsage.limit !== null && ideaUsage.used >= ideaUsage.limit;
   const triedAuto = useRef(false);
   const { brand, isPending: brandPending } = useActiveBrand();
   const [showFirst, hideFirst] = useFirstIdeaIntro();
@@ -94,6 +99,13 @@ export default function TodayScreen() {
         <Header right={daily.length ? <ReelTextToggle on={showText} onToggle={toggleText} /> : undefined} />
         {daily.length ? (
           <IdeaCarousel ideas={daily} active={active} onActive={setActive} showText={showText} />
+        ) : usedUp ? (
+          <EmptyState
+            icon="sunny-outline"
+            title={t('today.limitTitle')}
+            body={t('today.limitBody')}
+            action={{ label: t('billing.showPlans'), onPress: () => router.push('/subscription' as Href) }}
+          />
         ) : (
           <EmptyState
             icon="sunny-outline"
@@ -214,9 +226,15 @@ function CustomIdeas({ ideas }: { ideas: Idea[] }) {
   const { t } = useTranslation();
   const [topic, setTopic] = useState('');
   const create = useCreateCustomIdea();
-  const limited = create.error instanceof CustomIdeaError && create.error.code === 'limit_reached';
-  const error = create.isError ? t(limited ? 'today.customLimit' : 'today.customError') : undefined;
+  const limit = create.error instanceof CustomIdeaError && create.error.code === 'limit_reached' ? create.error : null;
+  const price = limit?.info?.coinPrice ?? null;
+  const canPay = price !== null && (limit?.info?.coins ?? 0) >= price;
+  const error = create.isError ? t(limit ? 'today.customLimit' : 'today.customError') : undefined;
   const open = (id: string) => router.push({ pathname: '/idea/[id]', params: { id } });
+  const done = (id: string) => {
+    setTopic('');
+    open(id);
+  };
 
   return (
     <>
@@ -234,20 +252,23 @@ function CustomIdeas({ ideas }: { ideas: Idea[] }) {
           maxLength={500}
           error={error}
         />
+        {canPay ? (
+          <Button
+            testID="custom-coins"
+            variant="secondary"
+            label={t('today.customCoins', { count: price })}
+            onPress={() => create.mutate({ topic: topic.trim(), coins: true }, { onSuccess: done })}
+          />
+        ) : price !== null ? (
+          <Button variant="ghost" label={t('billing.showPlans')} onPress={() => router.push('/subscription' as Href)} />
+        ) : null}
         <Button
           variant="secondary"
           icon="sparkles-outline"
           label={create.isPending ? t('today.customCreating') : t('today.customCreate')}
           loading={create.isPending}
           disabled={topic.trim().length < 3}
-          onPress={() =>
-            create.mutate(topic.trim(), {
-              onSuccess: (id) => {
-                setTopic('');
-                open(id);
-              },
-            })
-          }
+          onPress={() => create.mutate(topic.trim(), { onSuccess: done })}
         />
       </Card>
       {ideas.length ? (

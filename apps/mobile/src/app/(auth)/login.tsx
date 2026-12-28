@@ -23,6 +23,7 @@ import {
   verifyEmailCode,
 } from '@/features/auth/authApi';
 import { useStart } from '@/features/formats/useStart';
+import { LegalLinks } from '@/features/plans/LegalLinks';
 import { STORE_APP } from '@/lib/storeApp';
 import { lightFor } from '@/theme/colors';
 
@@ -204,6 +205,7 @@ export default function LoginScreen() {
             </View>
           </View>
         </View>
+        <LegalLinks />
       </View>
     </Screen>
   );

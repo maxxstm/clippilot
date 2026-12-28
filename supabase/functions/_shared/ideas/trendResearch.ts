@@ -43,13 +43,14 @@ export type TrendRow = {
   thumbnail_url: string | null;
 };
 
-export type ClaimResult = 'claimed' | 'done' | 'running' | 'exhausted' | 'budget';
+export type ClaimResult = 'claimed' | 'done' | 'running' | 'exhausted' | 'budget' | 'limit';
 export type ResearchStatus =
   | 'done'
   | 'empty'
   | 'running'
   | 'exhausted'
   | 'budget'
+  | 'limit'
   | 'not_connected'
   | 'no_tags'
   | 'invalid_key'
@@ -69,6 +70,8 @@ export interface TrendRepository {
   /** Lauf ohne Kosten zurückgeben, damit er nach einer Korrektur sofort wiederholbar ist */
   release(reserveUsd: number): Promise<void>;
   save(rows: TrendRow[]): Promise<void>;
+  /** Höchstzahl gezeigter Reels bei Gratis, sonst null (D-089) */
+  resultLimit?(): Promise<number | null>;
   /** Links, die an früheren Tagen schon gefunden wurden */
   known(): Promise<Set<string>>;
 }
@@ -130,7 +133,8 @@ export async function researchTrends(
     }
   }
   // Mit echten Zahlen noch einmal prüfen und sortieren, abspielbare Reels nach vorn
-  const picked = rankByReach(candidates.filter(isViral), TRENDS_PER_DAY).sort(
+  const max = (await deps.repo.resultLimit?.()) ?? TRENDS_PER_DAY;
+  const picked = rankByReach(candidates.filter(isViral), max).sort(
     (a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl),
   );
   deps.log?.(

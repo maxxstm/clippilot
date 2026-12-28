@@ -276,3 +276,9 @@ for (const coins of [130, 0])
     await expect(page.getByTestId('limit-reached')).toHaveCount(0);
     expect(s.sent).toEqual([{ export: false }, { export: true }]);
   });
+
+test('ohne Anmeldung führt ein Link zur Kündigung', async ({ page }) => {
+  await openApp(page, '/', {}, false);
+  await page.getByTestId('legal-cancel').click();
+  await expect(page).toHaveURL(/\/contract\?kind=cancel/);
+});
