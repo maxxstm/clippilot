@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 /**
- * Läuft die App als Store-Ausgabe (D-085)? Entweder als native App oder als Android-App aus dem Play Store, die die
+ * Läuft die App als Store-Ausgabe (D-086)? Entweder als native App oder als Android-App aus dem Play Store, die die
  * Web-App in Chrome anzeigt (Trusted Web Activity). Dort verbieten Google und Apple den Verkauf am Store vorbei,
  * deshalb zeigt die App dann keine Abos und Preise.
  */

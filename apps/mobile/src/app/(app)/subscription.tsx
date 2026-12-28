@@ -28,7 +28,7 @@ import { useTheme } from '@/theme/useTheme';
 const COIN = require('../../../assets/coins/muenze.png');
 
 export default function SubscriptionRoute() {
-  // Kein Verkauf in der Store-Ausgabe (D-085)
+  // Kein Verkauf in der Store-Ausgabe (D-086)
   return STORE_APP ? <Redirect href="/" /> : <SubscriptionScreen />;
 }
 

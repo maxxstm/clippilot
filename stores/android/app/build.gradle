@@ -1,4 +1,4 @@
-// Android-App für Google Play (D-085): zeigt die Web-App in Chrome (Trusted Web Activity), mit allem, was sie kann.
+// Android-App für Google Play (D-086): zeigt die Web-App in Chrome (Trusted Web Activity), mit allem, was sie kann.
 plugins {
     id 'com.android.application'
 }

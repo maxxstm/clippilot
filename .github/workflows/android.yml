@@ -1,6 +1,6 @@
 name: Android
 
-# Baut das Paket für Google Play (D-085). Ohne Schlüssel unsigniert, nur als Prüfung, dass es baut.
+# Baut das Paket für Google Play (D-086). Ohne Schlüssel unsigniert, nur als Prüfung, dass es baut.
 # Signiert wird mit den Secrets ANDROID_KEYSTORE_BASE64 und ANDROID_KEYSTORE_PASSWORD (Alias "upload").
 on:
   pull_request:

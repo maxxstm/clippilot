@@ -674,7 +674,7 @@ set local role anon;
 select throws_ok($$select public.billing_overview()$$, '42501', null, 'anon sieht keine Abrechnung');
 reset role;
 
--- Gemeldete KI-Inhalte (D-085)
+-- Gemeldete KI-Inhalte (D-086)
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 select lives_ok(
@@ -692,7 +692,7 @@ select is((select count(*)::int from public.content_reports), 0, 'B sieht die Me
 reset role;
 select set_config('request.jwt.claims', '', true);
 
--- Konto löschen (D-085): Alles, was am Konto hängt, geht mit, auch mit Daten in vielen Tabellen
+-- Konto löschen (D-086): Alles, was am Konto hängt, geht mit, auch mit Daten in vielen Tabellen
 select lives_ok(
   $$delete from auth.users where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')$$,
   'Konten mit Daten lassen sich löschen');

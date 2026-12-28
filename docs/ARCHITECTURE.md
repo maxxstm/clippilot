@@ -71,6 +71,8 @@ Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → A
 `BrowserRenderEngine` erstellt daraus das Video; beide zeichnen mit `compose.drawFrame`. Originalclips bleiben in IndexedDB (`fileStore.ts`),
 hochgeladen wird nur das fertige Video. Oberfläche: `features/editor/studio/` (`Studio`, `Preview`, `Tracks`, `Toolbar`, `ToolPanel`).
 
+Gedreht wird im Studio mit Teleprompter (`CameraRecorder`), die Aufnahme bleibt wie jeder Clip auf dem Gerät (D-085).
+
 ## Adapter
 
 Alles Externe liegt hinter einem Interface (serverseitig unter `supabase/functions/_shared/`):

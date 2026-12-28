@@ -8,7 +8,7 @@ import { Studio } from '@/features/editor/studio/Studio';
 
 export default function ProjectScreen() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, camera } = useLocalSearchParams<{ id: string; camera?: string }>();
   const project = useProject(id);
 
   if (Platform.OS !== 'web')
@@ -19,7 +19,7 @@ export default function ProjectScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <Studio key={project.data.id} project={project.data} />
+      <Studio key={project.data.id} project={project.data} startCamera={camera === '1'} />
     </>
   );
 }

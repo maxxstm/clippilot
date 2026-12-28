@@ -70,7 +70,7 @@ function RootNavigator() {
     if (!startPending && used) save({ seen: true, format: null });
   });
 
-  // In der Store-Ausgabe gibt es keine Abo-Seite (D-085)
+  // In der Store-Ausgabe gibt es keine Abo-Seite (D-086)
   const paywall = usePaywall(opened && !STORE_APP);
 
   if (startPending) return null;
@@ -123,7 +123,7 @@ function Routes({ loading, onboarded, seen }: { loading: boolean; onboarded: boo
         die erlaubte Route mit dem kürzesten Namen. Freie Routen brauchen deshalb einen längeren Namen als „onboarding“.
       */}
       <Stack.Screen name="contract/index" />
-      {/* Konto löschen geht auch ohne Anmeldung, das verlangt Google Play (D-085) */}
+      {/* Konto löschen geht auch ohne Anmeldung, das verlangt Google Play (D-086) */}
       <Stack.Screen name="delete-account/index" />
       <Stack.Screen name="+not-found" />
     </Stack>

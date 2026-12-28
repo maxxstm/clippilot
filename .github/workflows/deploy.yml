@@ -98,7 +98,7 @@ jobs:
 
   cloudflare:
     name: Cloudflare Pages
-    # Neue Heimat der Web-App (D-085): GitHub Pages erlaubt keinen Verkauf, und Android braucht eine eigene Domain.
+    # Neue Heimat der Web-App (D-086): GitHub Pages erlaubt keinen Verkauf, und Android braucht eine eigene Domain.
     # Läuft, sobald die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID hinterlegt sind.
     needs: migrate
     if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}

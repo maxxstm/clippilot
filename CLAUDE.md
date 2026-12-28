@@ -72,7 +72,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `notification_log`             | Verschickte Erinnerungen, jede genau einmal; nur service_role                                                                                                                           |
 | `series`, `series_*`           | Autopilot einer Vorlage (D-082): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen; ändern nur über `save_series`, `set_series_active`                                              |
 | `episodes`, `episode_variants` | Folgen und ihre Sprachfassungen; Ablauf in `advance_series()`, Freigabe über `decide_episode`                                                                                           |
-| `content_reports`              | Gemeldete KI-Inhalte (D-085), Bearbeitung von Hand                                                                                                                                      |
+| `content_reports`              | Gemeldete KI-Inhalte (D-086), Bearbeitung von Hand                                                                                                                                      |
 | `agent_runs`                   | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                               |
 
 Integrität über Nutzergrenzen: zusammengesetzte Fremdschlüssel `(id, user_id)`.
@@ -147,12 +147,12 @@ apps/mobile/            Expo-App
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
   public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), demo/ (Titelbilder für den Demo-Modus), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
-stores/android/         Android-App für Google Play (Trusted Web Activity, D-085), Workflow android.yml
+stores/android/         Android-App für Google Play (Trusted Web Activity, D-086), Workflow android.yml
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
+  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup), post-assistant/ (Caption je Plattform, Hooks, D-085),
                         transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
-                        _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts, delete-account/ (Konto löschen, D-085)
+                        _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts, delete-account/ (Konto löschen, D-086)
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml
 ```

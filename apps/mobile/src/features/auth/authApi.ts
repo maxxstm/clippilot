@@ -45,7 +45,7 @@ export async function verifyEmailCode(email: string, token: string): Promise<voi
   if (error) throw error;
 }
 
-/** Nur für die Prüfkonten der Stores, die keine E-Mail empfangen können (D-085). */
+/** Nur für die Prüfkonten der Stores, die keine E-Mail empfangen können (D-086). */
 export async function signInWithPassword(email: string, password: string): Promise<void> {
   const { error } = await requireSupabase().auth.signInWithPassword({ email, password });
   if (error) throw error;
