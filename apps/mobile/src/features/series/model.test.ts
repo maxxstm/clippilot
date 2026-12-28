@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountsFor, defaultWeekdays, sourcesOf, stageOf, toggleAccount } from './model';
+import { accountsFor, defaultWeekdays, sourcesOf, stageOf, toggleAccount, hackOf } from './model';
 
 const v = (status: string, attempts = 1, progress: number | null = null) => ({ status, attempts, progress });
 
@@ -46,5 +46,20 @@ describe('sourcesOf', () => {
     };
     expect(sourcesOf({ quellen }).map((s) => s.titel)).toEqual(['A']);
     expect(sourcesOf(null)).toEqual([]);
+  });
+});
+
+describe('hackOf', () => {
+  const text = { problem: 'P', prompt: 'Frag genau so', example: 'E', note: 'N' };
+  const brief = { de: text, en: { ...text, prompt: 'Ask like this' } };
+  const facts = [{ check: 'found', answer: { de: { lines: ['Kurz'] }, en: { lines: ['Short'] } } }];
+
+  it('zeigt Prompt und Antwort in der Sprache der App', () => {
+    expect(hackOf(brief, facts, '2026-12-28', 'de')).toMatchObject({ state: 'found', answer: ['Kurz'] });
+    expect(hackOf(brief, facts, '2026-12-28', 'en-GB')).toMatchObject({ prompt: 'Ask like this', answer: ['Short'] });
+  });
+  it('wartet, bis die Probe gelaufen ist, und kennt Zahlen-Themen nicht', () => {
+    expect(hackOf(brief, [], null, 'de')).toMatchObject({ state: 'pending', answer: [] });
+    expect(hackOf({ motif: 'eis' }, [], null, 'de')).toBeNull();
   });
 });

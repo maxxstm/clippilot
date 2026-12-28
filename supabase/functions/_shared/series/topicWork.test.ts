@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { topic } from './fixtures.ts';
+import { hackProof, hackTopic } from './hack/fixtures.ts';
 import { GeminiTopicSource, usableTopics } from './topicSource.ts';
 import { runTopicWork } from './topicWork.ts';
 
@@ -25,6 +26,10 @@ function setup(work: object | null, over: Partial<Parameters<typeof runTopicWork
     admin: admin as unknown as Parameters<typeof runTopicWork>[0]['admin'],
     writer: { write: async () => ({ title: 'T', script: {}, direction: {} }) },
     source: { suggest: async () => [topic] },
+    hack: {
+      source: { suggest: async () => [hackTopic] },
+      tester: { test: async () => hackProof },
+    },
     today: '2026-12-28',
     check: async (facts) => facts,
     ...over,
@@ -123,5 +128,26 @@ describe('GeminiTopicSource', () => {
   it('bricht ab, wenn die KI ohne Suche antwortet', async () => {
     const source = new GeminiTopicSource({ apiKey: 'k', fetchImpl: async () => text('Ausgedacht') });
     await expect(source.suggest({ known: [], count: 5 })).rejects.toThrow('nichts geliefert');
+  });
+});
+
+describe('runTopicWork mit der Vorlage AI-Hack', () => {
+  const template = 'ai_hack';
+  const open = { id: ID, ...hackTopic, facts: [] };
+
+  it('legt Vorschläge ohne Zahlen ab', async () => {
+    const s = setup({ kind: 'search', template });
+    expect(await s.result).toEqual({ kind: 'search', added: 1 });
+    expect(s.calls[1]![1]).toMatchObject({ p_topics: [{ title: hackTopic.title, facts: [] }] });
+  });
+  it('speichert die Probe als einzigen Eintrag', async () => {
+    const s = setup({ kind: 'check', template, topic: open });
+    expect(await s.result).toMatchObject({ found: 1, of: 1 });
+    expect(s.calls[1]).toEqual(['save_topic_check', { p_topic: ID, p_facts: [hackProof] }]);
+  });
+  it('schreibt das Skript aus Thema und Probe', async () => {
+    const s = setup({ kind: 'script', template, topic: { ...open, facts: [hackProof] } });
+    expect(await s.result).toMatchObject({ kind: 'script', episode: 1 });
+    expect(s.calls[1]![1]).toMatchObject({ p_title: hackTopic.title, p_direction: { format: 'ai_hack' } });
   });
 });

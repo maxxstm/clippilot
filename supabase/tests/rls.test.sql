@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausf체hren: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(294);
+select plan(296);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -492,7 +492,7 @@ update public.episode_variants set status = 'queued', attempts = 0 where status 
 select pg_temp.fertig(id) from folge where n = 1;
 select results_eq($$select number, status from public.episodes order by number$$, $$values (1, 'review'::text), (2, 'producing')$$, 'fertige Folge wartet auf Freigabe');
 select is((select count(*)::int from public.posts where episode_variant_id is not null), 0, 'ohne Freigabe entsteht kein Beitrag');
-select is((select data ->> 'title' from public.due_series_notifications()), 'Folge 1', 'Erinnerung an die Freigabe');
+select is((select data ->> 'title' from public.due_series_notifications() where data ->> 'status' = 'review'), 'Folge 1', 'Erinnerung an die Freigabe');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
@@ -594,6 +594,8 @@ select is(public.claim_series_topic_work() ->> 'kind', 'check', 'zuerst werden Q
 select is(public.claim_series_topic_work() ->> 'kind', 'check', 'dann das n채chste Thema');
 select is(public.claim_series_topic_work() ->> 'kind', 'search', 'dann die Suche nach neuen');
 select is(public.claim_series_topic_work(), null, 'und jede Arbeit nur einmal');
+select is((select count(*)::int from public.format_templates where id = 'ai_hack' and admin_only), 1, 'AI-Hack ist vorerst nur f체r den Betreiber');
+select is((select jsonb_object_keys(voices -> 0 -> 'roles') from public.format_templates where id = 'ai_hack' order by 1 limit 1), 'frage', 'mit zwei Rollen');
 
 select public.save_topic_check(id, '[{"id": "a", "check": "found"}, {"id": "b", "check": "missing"}]') from thema where title = 'Brot';
 select public.save_topic_check(id, '[{"id": "a", "check": "found"}, {"id": "b", "check": "unreadable"}]') from thema where title = 'Eis';
@@ -603,7 +605,7 @@ select is(public.decide_topic(id, 'approve'), 'verified', 'Freigabe nach der Pr�
 select is(public.decide_topic(id, 'reject'), 'rejected', 'Ablehnen geht immer') from thema where title = 'Brot';
 reset role;
 
-select is(public.claim_series_topic_work() ->> 'kind', 'script', 'aus dem gepr체ften Thema wird ein Skript');
+select is(public.claim_series_topic_work() ->> 'template', 'follow_the_money', 'aus dem gepr체ften Thema wird ein Skript, mit Vorlage');
 select is((select count(*)::int from public.series_topic_work() where kind = 'script'), 0, 'nie zwei Skripte gleichzeitig');
 select throws_ok(format('select public.save_series_script(%L, ''x'', ''{"nummer": 9, "fassungen": {"de": {}}}'', ''{}'')', id), '40001', 'number_taken', 'falsche Folgennummer') from thema where title = 'Eis';
 select isnt(public.save_series_script(id, 'Folge', '{"nummer": 1, "fassungen": {"de": {}}}', '{}'), null, 'Folge angelegt') from thema where title = 'Eis';

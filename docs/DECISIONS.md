@@ -283,3 +283,11 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6): Münzen auch für Trend-Suche und fertige Videos ausgeben, sobald die Vorlagen für alle offen sind.
 
 - **D-095 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.
+
+- **D-098 Zweite Vorlage „AI-Hack des Tages“** (Max, 2026-12-28: „Erledige alle 3 Optimierungsvorschläge“). Look, Stimme und Sprache sind ein Vorschlag, noch nicht von Max bestätigt.
+  - Eine Folge ist ein Alltagsproblem, ein Prompt zum Abschreiben und die Antwort darauf, unter 30 Sekunden, ohne Gesicht. Deutsch und Englisch, zwei Stimmen (`frage`, `erklaerer`), dunkler Chat mit einer Akzentfarbe. Am Ende steht der ganze Prompt zum Speichern, er steht auch in der Caption.
+  - Statt Quellen gibt es eine **Probe**: Der Prompt läuft mit einem erfundenen Beispiel wirklich durch Gemini, ein zweiter Aufruf prüft die Antwort in beiden Sprachen. Nur dann lässt sich das Thema freigeben. Das Ergebnis steht als einziger Eintrag in `series_topics.facts`, deshalb bleibt `decide_topic` unverändert.
+  - Das Skript baut der Code aus dem freigegebenen Thema (`_shared/series/hack/build.ts`), keine zweite KI. Gezeichnet wird in `clippilot-engine` (`src/hack/`), erkannt an `format: "ai_hack"`. Der Render-Dienst muss dafür aktualisiert sein, sonst scheitert der Auftrag.
+  - Keine Marken, kein Rat zu Geld, Gesundheit, Recht oder Politik, nichts zum Täuschen anderer.
+  - Vorerst nur für den Betreiber (`admin_only`). TODO(phase-6): Aufpreis für Vorlagen.
+  - Ungeprüft mit dem echten Dienst: Themenvorschläge und Probe. Die Probefolge benutzt ein von Hand geschriebenes Thema; nur die Stimmen kommen aus Gemini.
