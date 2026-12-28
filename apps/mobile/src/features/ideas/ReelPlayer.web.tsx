@@ -3,15 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
 
 import { embedUrl, type SourceRef } from './reel';
 import { ReelEmbed } from './ReelEmbed';
+import { setEmbedConsent, useEmbedConsent } from './useEmbedConsent';
 
 /** Spielt ein Reel in der App: eigene Kopie mit Ton, sonst der offizielle Player der Plattform (D-063). */
 export function ReelPlayer({ reel }: { reel: SourceRef }) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const consent = useEmbedConsent();
   const own = failed ? null : reel.video_url;
   const embed = own ? null : embedUrl(reel, true);
 
@@ -44,6 +47,16 @@ export function ReelPlayer({ reel }: { reel: SourceRef }) {
         style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }}
       />
     );
+  const platform = t(`platforms.${reel.platform as 'instagram'}`);
+  if (embed && !consent)
+    return (
+      <View testID="reel-consent" style={[styles.fill, styles.center]}>
+        <AppText variant="muted" style={styles.text}>
+          {t('ideas.embedHint', { platform })}
+        </AppText>
+        <Button testID="reel-consent-load" label={t('ideas.embedLoad')} onPress={() => setEmbedConsent(true)} />
+      </View>
+    );
   if (embed)
     return (
       <View testID="reel-embed" style={styles.fill}>
@@ -53,7 +66,7 @@ export function ReelPlayer({ reel }: { reel: SourceRef }) {
   return (
     <View style={[styles.fill, styles.center]}>
       <AppText variant="muted" style={styles.text}>
-        {t('ideas.reelFailed', { platform: t(`platforms.${reel.platform as 'instagram'}`) })}
+        {t('ideas.reelFailed', { platform })}
       </AppText>
     </View>
   );
@@ -61,6 +74,6 @@ export function ReelPlayer({ reel }: { reel: SourceRef }) {
 
 const styles = StyleSheet.create({
   fill: StyleSheet.absoluteFill,
-  center: { justifyContent: 'center', padding: 28 },
+  center: { justifyContent: 'center', gap: 16, padding: 28 },
   text: { textAlign: 'center' },
 });

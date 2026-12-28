@@ -161,6 +161,8 @@ export async function generateForUser(
     log?: (msg: string) => void;
     /** Spiegelt Video + Vorschaubild der Vorlagen in den eigenen Speicher (D-049) */
     media?: MediaStore;
+    /** Vorlagen-Videos in den eigenen Speicher kopieren; ohne das nur Link und Player der Plattform (D-097) */
+    copyReels?: boolean;
     /** Ersatz-Bild/-Video zur Nische, wenn kein Vorlagen-Video da ist (D-050) */
     visuals?: VisualSource;
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
@@ -226,7 +228,7 @@ async function createIdeas(
     const ref = sourced ? references[pos] : undefined;
     const media = ref?.mirrored
       ? { videoUrl: ref.videoUrl ?? null, thumbnailUrl: ref.thumbnailUrl ?? null }
-      : ref && deps.media && (ref.videoUrl || ref.thumbnailUrl)
+      : ref && deps.copyReels && deps.media && (ref.videoUrl || ref.thumbnailUrl)
         ? await mirrorReelMedia(ref, mediaKey(pos), deps.media, deps.fetchImpl)
         : undefined;
     sourceMedia.push(media);

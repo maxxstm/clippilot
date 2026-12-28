@@ -48,6 +48,9 @@ type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_
 /** Danach fängt ein Nachhol-Lauf keine weitere Nische an: Eine dauert bis zu 2 Minuten, die Function lebt 150 Sekunden */
 const RETRY_BUDGET_MS = 20_000;
 
+/** Kopien fremder Reels nur, wenn ausdrücklich eingeschaltet (D-097). */
+const copyReels = Deno.env.get('REEL_LOOPS') === 'on';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -72,7 +75,7 @@ Deno.serve(async (req) => {
   }
 
   const date = berlinDate();
-  // Vorlagen-Videos der Kacheln: Kopie im öffentlichen Bucket reel-media, 14 Tage aufbewahrt (D-049)
+  // Öffentlicher Bucket reel-media für Ersatzbilder (D-050); Kopien fremder Reels nur mit REEL_LOOPS=on (D-097)
   const media = reelStore(admin);
   const repo: IdeasRepository = {
     async hasIdeas(brandId, d) {
@@ -261,10 +264,20 @@ Deno.serve(async (req) => {
           )
         : table;
     try {
-      await pruneReelMedia(admin, row.brand_id, date);
+      await pruneReelMedia(admin, row.brand_id, date, copyReels);
       results.push(
         await generateForUser(
-          { repo, generator, viral, log: console.warn, media, visuals, replaceSamples, allowance: allowance(row) },
+          {
+            repo,
+            generator,
+            viral,
+            log: console.warn,
+            media,
+            copyReels,
+            visuals,
+            replaceSamples,
+            allowance: allowance(row),
+          },
           row,
           date,
         ),

@@ -283,3 +283,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6): Münzen auch für Trend-Suche und fertige Videos ausgeben, sobald die Vorlagen für alle offen sind.
 
 - **D-095 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.
+
+- **D-097 – Fremde Reels werden nicht mehr kopiert** (Max, 2026-12-28: alle Optimierungsvorschläge erledigen; ersetzt die Kopien aus D-049 und D-061, für Vorlagen auch die Anzeige aus D-075). Kopien fremder Videos und Vorschaubilder sind vor dem Start in den Stores ein Urheberrechtsrisiko. Die App zeigt stattdessen den offiziellen Player von Instagram bzw. YouTube.
+  - Server: `reel-media` bekommt keine Kopien fremder Reels mehr. Beim nächsten Lauf je Nische werden vorhandene Kopien gelöscht und ihre Verweise geleert. Lizenzierte Ersatzbilder (D-050) und die Titelbilder eigener Videos bleiben. Nur `REEL_LOOPS=on` schaltet das Kopieren wieder ein.
+  - Spracherkennung: Gemini hört das Video direkt von Instagrams Adresse, gespeichert wird nur der Text (14 Tage, Grundlage für die Ideen, § 44b UrhG). Der Text wird nicht mehr in der App angezeigt.
+  - Datenschutz: Die Player laden erst nach einer Zustimmung, widerrufbar im Profil. Bis dahin zeigt Heute das Ersatzbild zur Nische.
+  - Sichtbarer Unterschied: kein Autostart, kein Ton ohne Tipp im Player, keine Wiederholung; Instagrams Player bringt eigene Leisten mit.
+  - Offen: Die Suche selbst läuft weiter über Apify. Das widerspricht Instagrams Nutzungsbedingungen und ist mit diesem Schritt nicht gelöst.

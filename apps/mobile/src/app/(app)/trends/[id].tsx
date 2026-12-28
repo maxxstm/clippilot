@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { Disclosure } from '@/components/Disclosure';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
@@ -69,13 +68,6 @@ function Detail({ trend }: { trend: Trend }) {
         {trend.title ? <AppText>{trend.title}</AppText> : null}
         {trend.sound ? <AppText variant="muted">{t('trends.sound', { sound: trend.sound })}</AppText> : null}
       </View>
-      {trend.transcript ? (
-        <Disclosure title={t('trends.transcript')}>
-          <AppText variant="muted" selectable>
-            {trend.transcript}
-          </AppText>
-        </Disclosure>
-      ) : null}
       <View style={styles.actions}>
         <PlanActions
           source={{

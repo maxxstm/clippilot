@@ -51,7 +51,8 @@ const idea = (i: number, embedOnly: boolean) => ({
   ],
 });
 
-async function openToday(page: Page, { embedOnly = false } = {}) {
+async function openToday(page: Page, { embedOnly = false, consent = true } = {}) {
+  if (consent) await page.addInitScript(() => localStorage.setItem('clippilot.external-media', 'on'));
   await page.addInitScript(
     ({ key, user }) => {
       const session = {
@@ -221,4 +222,21 @@ test('Reel ohne eigenes Video: der Player füllt den Rahmen', async ({ page }) =
   expect(inner.y).toBeLessThan(screen.y);
   expect(inner.x + inner.width).toBeGreaterThanOrEqual(screen.x + screen.width);
   expect(inner.y + inner.height).toBeGreaterThanOrEqual(screen.y + screen.height);
+});
+
+test('Ohne Zustimmung lädt nichts von Instagram, erst nach dem Tipp', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => r.url().includes('instagram.com') && requests.push(r.url()));
+  await openToday(page, { embedOnly: true, consent: false });
+  await expect(page.locator('iframe')).toHaveCount(0);
+
+  await page.getByTestId('idea-card-1').click();
+  const viewer = page.getByTestId('reel-viewer');
+  await expect(viewer.getByTestId('reel-consent')).toBeVisible();
+  expect(requests).toEqual([]);
+
+  await viewer.getByTestId('reel-consent-load').click();
+  await expect(viewer.locator('iframe')).toHaveAttribute('src', /C9abc123\/embed/);
+  await page.getByTestId('reel-close').click();
+  await expect(page.getByTestId('idea-card-1').locator('iframe')).toBeAttached();
 });

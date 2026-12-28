@@ -22,6 +22,9 @@ export const en: Translations = {
       'Supabase credentials are not set. Copy .env.example to apps/mobile/.env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.',
   },
   legal: {
+    embeds: 'Reels from Instagram and YouTube',
+    embedsOn: 'Load in the app · tap to turn off',
+    embedsOff: 'Off · tap to turn on',
     privacy: 'Privacy policy',
     terms: 'Terms of use',
     accept: 'By signing in you agree to these. Ideas and texts are created by an AI (Google Gemini) from your input.',
@@ -799,6 +802,9 @@ export const en: Translations = {
     igBannerAction: 'Connect Instagram',
   },
   ideas: {
+    embedHint:
+      'This reel comes straight from {{platform}}. Loading it tells {{platform}} things like your IP address and lets it set cookies. Your choice applies to all reels and can be changed in your profile.',
+    embedLoad: 'Load reels',
     position: 'Idea {{n}}',
     bestTime: 'Best time {{time}}',
     hook: 'Your opening line',
@@ -1522,7 +1528,6 @@ export const en: Translations = {
     sounds: 'Sounds in these reels',
     usedBy: 'In {{count}} viral reels',
     sound: 'Sound: {{sound}}',
-    transcript: 'What is said in the video',
     makeIdea: 'Turn this into my idea',
     creating: 'Writing your idea',
     modelAdd: 'Save creator as role model',
