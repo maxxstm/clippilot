@@ -166,7 +166,7 @@ export async function generateForUser(
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
     /** Unberührte Beispiel-Ideen ersetzen, falls die KI jetzt antwortet */
     replaceSamples?: boolean;
-    /** Kontingent (D-086): bucht den Tag und sagt, wie viele Ideen es gibt; refund gibt ihn nach einem Fehler zurück */
+    /** Kontingent (D-087): bucht den Tag und sagt, wie viele Ideen es gibt; refund gibt ihn nach einem Fehler zurück */
     allowance?: { start(): Promise<number>; refund(): Promise<void> };
   },
   row: ProfileRow,

@@ -1,9 +1,13 @@
 // Edge Function: Autopilot der Serien (D-082). Nur per Cron-Secret, gerufen von invoke_series().
-// Ein Aufruf vertont höchstens eine Fassung und räumt alte Dateien weg. Alles andere macht die Datenbank.
+// Ein Aufruf vertont höchstens eine Fassung, erledigt eine Arbeit am Themenvorrat (D-086) und räumt alte Dateien weg.
+// Alles andere macht die Datenbank.
 import { createClient } from '@supabase/supabase-js';
 
 import { json } from '../_shared/http.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
+import { GeminiScriptWriter } from '../_shared/series/script.ts';
+import { GeminiTopicSource } from '../_shared/series/topicSource.ts';
+import { runTopicWork } from '../_shared/series/topicWork.ts';
 import { GeminiDialogueVoice } from '../_shared/voice/dialogue.ts';
 import { claimSchema, toDialogue } from '../_shared/voice/seriesVoice.ts';
 import { isComplete, listen, recordTake } from '../_shared/voice/take.ts';
@@ -73,15 +77,30 @@ Deno.serve(async (req) => {
     }
   };
 
+  const topics = async () => {
+    const apiKey = await getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k));
+    if (!apiKey) return null;
+    return runTopicWork({
+      admin,
+      writer: new GeminiScriptWriter({ apiKey }),
+      source: new GeminiTopicSource({ apiKey }),
+      today: new Date().toISOString().slice(0, 10),
+    });
+  };
+
   try {
-    const [voice, removed] = await Promise.all([
+    const [voice, topic, removed] = await Promise.all([
       speak(),
+      topics().catch((err) => {
+        console.error('Themenvorrat fehlgeschlagen', err);
+        return { error: 'failed' };
+      }),
       cleanUp().catch((err) => {
         console.error('Aufräumen fehlgeschlagen', err);
         return 0;
       }),
     ]);
-    return json({ voice, removed });
+    return json({ voice, topic, removed });
   } catch (err) {
     console.error(err);
     return json({ error: 'failed' }, 500);

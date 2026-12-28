@@ -250,7 +250,15 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Sicherheitszonen in der Vorschau, nur wenn ein Text verschoben wird oder verdeckt wäre. Die Maße (oben 220, unten 420, rechts 140 px) sind grobe gemeinsame Werte.
   - Function `post-assistant`: Caption je Plattform und drei andere Hooks, 30 Aufrufe pro Tag (`ai_usage`, Art `post`). Die angepassten Captions werden nicht gespeichert, nur gepostet oder geplant.
   - Neue Ideen bekommen die drei stärksten eigenen Videos aus den Insights mit (ab fünf Videos mit Zahlen, über alle Nischen, weil Konten keiner Nische gehören).
-- **D-086 Restliche Kontingente werden auf dem Server gezählt** (Max, 2026-12-28: angefangene Aufgaben beenden). Wirkt erst mit `limits_enforced`.
+
+- **D-086 Themenvorrat und Skripte für den Autopiloten** (Max, 2026-12-27: Vorlage „Follow the Money“, Phase 6). Ein Thema geht von „vorgeschlagen“ über „freigegeben“ zum Skript und zur Folge. Nichts wird ohne Freigabe des Nutzers produziert.
+  - Jede Zahl trägt Wert, Land, Jahr, Quelle, Adresse und Abrufdatum. Der Server liest die Seite nach und sucht die Zahl dort wörtlich (`_shared/series/sourceCheck.ts`, nur öffentliche https-Adressen). Ergebnis je Zahl: gefunden, nicht lesbar (PDF) oder nicht vorhanden. Eine fehlende Zahl sperrt die Freigabe.
+  - Die Themensuche nutzt Google-Suche in Gemini (kostenlos nur mit 2.5-Modellen, nicht zusammen mit festem Format, deshalb zwei Schritte). Ohne echte Suchtreffer wird abgebrochen.
+  - Das Skript schreibt ein `ScriptWriter` mit festem Schema. Zahlen stehen nur als Platzhalter darin und werden aus den geprüften Fakten eingesetzt; Regeln und eine zweite Durchsicht prüfen den Entwurf. Kein Ersatztext bei Fehlern.
+  - Die Regie (welche Zeichnung wann) baut der Code aus den Szenen, nicht die KI. Die Engine schneidet nach der fertigen Stimme.
+  - Bei weniger als sieben geprüften Themen erinnert eine Push-Nachricht, höchstens einmal je Woche.
+  - Ungeprüft mit dem echten Dienst, weil der Schlüssel nur im gehosteten Vault liegt: Suche und Skript.
+- **D-087 Restliche Kontingente werden auf dem Server gezählt** (Max, 2026-12-28: angefangene Aufgaben beenden). Wirkt erst mit `limits_enforced`.
   - Gratis: 1 Idee pro Woche, Tagesidee und eigene Idee teilen sie sich. Gilt das Kontingent nur für eine Nische, ist es die geöffnete.
   - Mit Abo: 3 Ideen am Tag, darüber hinaus 3 weitere für 2 Münzen. Trend-Suche zweimal pro Woche, frühestens alle drei Tage je Nische. Gratis: eine Suche mit 8 Beispielen.
   - Fertige Videos zählen je Sprachfassung beim Anlegen der Folge. Scheitert die Produktion, gibt es sie zurück.

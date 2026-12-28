@@ -1,5 +1,4 @@
 import { router, Stack, type Href } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,19 +9,11 @@ import { Card } from '@/components/Card';
 import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
-import { Sheet } from '@/components/Sheet';
 import { ListSkeleton } from '@/components/Skeleton';
 import { ErrorState } from '@/components/StateViews';
 import { Toggle } from '@/components/Toggle';
 
-import {
-  useDecideEpisode,
-  useEpisodes,
-  useSetSeriesActive,
-  useVerifiedTopics,
-  type Episode,
-  type useSeries,
-} from './api';
+import { useDecideEpisode, useEpisodes, useSetSeriesActive, useTopics, type Episode, type useSeries } from './api';
 import { EpisodeThumb } from './EpisodeThumb';
 import { APPROVALS_FOR_AUTO, episodeNumber, SERIES_LANGUAGES, type SeriesTemplateId } from './model';
 import { useSeriesTexts } from './useTexts';
@@ -37,10 +28,9 @@ export function SeriesOverview({ series, templateId }: { series: Series; templat
   const { t } = useTranslation();
   const texts = useSeriesTexts();
   const episodes = useEpisodes(series.id);
-  const topics = useVerifiedTopics(series.id);
+  const topics = useTopics(series.id);
   const setActive = useSetSeriesActive();
   const decide = useDecideEpisode();
-  const [showTopics, setShowTopics] = useState(false);
 
   const all = episodes.data ?? [];
   const review = all.filter((e) => e.status === 'review').sort((a, b) => a.number - b.number);
@@ -52,6 +42,8 @@ export function SeriesOverview({ series, templateId }: { series: Series; templat
   const silent = SERIES_LANGUAGES.filter((l) =>
     series.series_channels.some((c) => c.language === l && c.series_accounts.length === 0),
   );
+  const verified = topics.data?.filter((x) => x.status === 'verified').length ?? 0;
+  const proposed = topics.data?.filter((x) => x.status === 'proposed').length ?? 0;
   const edit = () => router.push('/series/setup' as Href);
 
   const row = (e: Episode) => (
@@ -147,8 +139,11 @@ export function SeriesOverview({ series, templateId }: { series: Series; templat
             )}
             <ListRow
               title={t('series.topics')}
-              subtitle={t('series.topicsCount', { count: topics.data?.length ?? 0 })}
-              onPress={topics.data?.length ? () => setShowTopics(true) : undefined}
+              subtitle={t('series.topicsCount', { count: verified })}
+              right={
+                proposed ? <Badge label={t('series.topicsOpen', { count: proposed })} tone="primary" /> : undefined
+              }
+              onPress={() => router.push('/series/topics' as Href)}
               testID="series-topics"
             />
           </List>
@@ -159,15 +154,6 @@ export function SeriesOverview({ series, templateId }: { series: Series; templat
           <AppText variant="heading">{t('series.past')}</AppText>
           <List>{past.map(row)}</List>
         </View>
-      ) : null}
-      {showTopics ? (
-        <Sheet title={t('series.topics')} closeLabel={t('common.close')} onClose={() => setShowTopics(false)}>
-          <List>
-            {(topics.data ?? []).map((topic) => (
-              <ListRow key={topic.id} title={topic.title} />
-            ))}
-          </List>
-        </Sheet>
       ) : null}
     </Screen>
   );
