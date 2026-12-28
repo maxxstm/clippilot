@@ -16,6 +16,9 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   await routeLocalFunctions(page);
   // Instagram-Embed nicht wirklich laden (Testumgebung ohne Internet)
   await page.route('https://www.instagram.com/**', (route) => route.fulfill({ status: 200, body: '<html></html>' }));
+  // Die App stößt nach dem Einrichten selbst eine Generierung an. Sie wäre fertig, bevor das Vorbild-Reel
+  // hinterlegt ist; hier soll nur der Cron-Aufruf weiter unten die Ideen erzeugen.
+  await page.route('**/functions/v1/generate-daily-ideas', (route) => route.abort());
   await loginWithCode(page, request, `e2e-ideas-${Date.now()}@example.com`);
   await completeOnboarding(page);
 
@@ -29,7 +32,6 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   // Generierung wie der tägliche Cron auslösen (idempotent), dann neu laden
   const res = await request.post(IDEAS_URL as string, { headers: { 'x-cron-secret': CRON_SECRET as string } });
   expect(res.ok()).toBe(true);
-  console.warn('Cron:', await res.text());
   await page.reload();
 
   // Heute-Tab: Wochenziel und 3 Ideen im iPhone-Rahmen
