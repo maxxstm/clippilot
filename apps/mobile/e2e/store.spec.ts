@@ -45,7 +45,9 @@ test('Konto löschen fragt nach und meldet dann ab', async ({ page }) => {
   await page.getByTestId('delete-account').click();
   expect(calls.filter((c) => c.startsWith('delete-account'))).toEqual([]);
   await page.getByRole('button', { name: 'Ja, löschen' }).click();
-  await expect(page.getByRole('heading', { name: 'Konto gelöscht' }).or(page.getByText('Konto gelöscht'))).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Konto gelöscht' }).or(page.getByText('Konto gelöscht')),
+  ).toBeVisible();
   expect(calls.filter((c) => c.startsWith('delete-account'))).toEqual(['delete-account {"confirm":true}']);
 });
 
