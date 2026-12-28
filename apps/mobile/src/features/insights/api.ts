@@ -11,7 +11,7 @@ const VIDEO_FIELDS =
 const POST_FIELDS =
   'id, project_id, social_account_id, platform, status, caption, permalink, published_at, created_at, error, brands(is_demo), projects(title, cover:timeline_json->>cover)';
 
-export type Insights = { tiles: Tile[]; accounts: Account[]; syncedAt: string | null };
+export type Insights = { tiles: Tile[]; videos: Video[]; accounts: Account[]; syncedAt: string | null };
 
 /** Alle Videos aller Nischen, denn die verbundenen Konten gehören dem Nutzer und nicht einer Nische. */
 export function useInsights() {
@@ -37,6 +37,7 @@ export function useInsights() {
       const own = (posts.data ?? []).filter((p) => !p.brands?.is_demo);
       return {
         tiles: buildTiles((videos.data ?? []) as Video[], own as InsightPost[], accounts.data ?? []),
+        videos: (videos.data ?? []) as Video[],
         accounts: accounts.data ?? [],
         syncedAt:
           (videos.data ?? [])

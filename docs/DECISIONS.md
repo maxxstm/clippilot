@@ -283,3 +283,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6): Münzen auch für Trend-Suche und fertige Videos ausgeben, sobald die Vorlagen für alle offen sind.
 
 - **D-095 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.
+
+- **D-096 Ideen lernen aus den eigenen Zahlen** (Max, 2026-12-28: Optimierungsvorschläge erledigen; baut auf D-085 auf, das nur die drei Titel mit den meisten Aufrufen weitergab).
+  - Gemessen wird je Plattform am eigenen Median: Aufrufe, durch Reaktionen (Speichern und Teilen dreifach, Kommentare doppelt) zwischen 70 % und 130 % gewichtet. Dasselbe Video auf mehreren Plattformen zählt einmal.
+  - Videos jünger als 48 Stunden zählen noch nicht. Ab fünf Videos gehen die drei stärksten in den Prompt, ab acht zusätzlich bis zu zwei mit deutlich weniger Aufrufen (unter 70 % des Üblichen). Bei Videos aus ClipPilot kommt der Hook der Idee dazu.
+  - Insights zeigt dieselbe Auswahl. Die Bewertung liegt einmal in `supabase/functions/_shared/ideas/learning.ts`; die App importiert sie (`metro.config.js`).
+  - Die Gewichte sind gesetzt, nicht an echten Zahlen geprüft.

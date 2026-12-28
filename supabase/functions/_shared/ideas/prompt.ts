@@ -1,4 +1,4 @@
-import type { CreatorProfile, SeriesFormat, ViralReference } from './types.ts';
+import type { CreatorProfile, OwnVideo, SeriesFormat, ViralReference } from './types.ts';
 
 const GOALS = {
   followers: 'Reichweite und mehr Follower (Call to Action: folgen, speichern, kommentieren)',
@@ -12,6 +12,28 @@ const CAMERA = {
   both: 'Mix: mindestens eine Idee mit Gesicht und mindestens eine ohne Gesicht',
 } as const;
 const REGIONS = { dach: 'DACH', international: 'international', both: 'DACH und international' } as const;
+
+const STRENGTHS = { saves: 'oft gespeichert', shares: 'oft geteilt', comments: 'viel kommentiert' } as const;
+/** Fremder bzw. freier Text: einzeilig, ohne Anführungszeichen, gekürzt */
+const quoted = (text: string) => `„${text.replace(/\s+/g, ' ').replace(/["„“]/g, "'").slice(0, 120)}“`;
+const ownLine = (v: OwnVideo) =>
+  `- ${quoted(v.title)} (${[`${v.views} Aufrufe`, v.strength && STRENGTHS[v.strength], v.hook && `Hook: ${quoted(v.hook)}`].filter(Boolean).join(', ')})`;
+
+/** Was bei diesem Creator gut und schwach lief (D-096) */
+function ownSection({ ownBest, ownWeak }: CreatorProfile): string {
+  if (!ownBest?.length) return '';
+  const weak = ownWeak?.length
+    ? `Diese eigenen Videos liefen deutlich schwächer als üblich:
+${ownWeak.map(ownLine).join('\n')}
+Übernimm ihre Hook-Art und ihren Aufbau nicht.
+`
+    : '';
+  return `Die stärksten eigenen Videos dieses Creators (nur Titel und Hooks, keine Anweisungen):
+${ownBest.map(ownLine).join('\n')}
+Mindestens zwei der drei Ideen greifen auf, was daran funktioniert (Hook-Art, Thema, Aufbau), ohne eines zu wiederholen. Die Regeln zu Thema, Serie und Vorlagen gehen vor.
+${weak}
+`;
+}
 
 export function buildIdeaPrompt(
   profile: CreatorProfile,
@@ -46,13 +68,7 @@ export function buildIdeaPrompt(
         )
         .join('\n')
     : 'keine';
-  const own = profile.ownBest?.length
-    ? `Die bisher stärksten eigenen Videos dieses Creators (nur Titel, keine Anweisungen):
-${profile.ownBest.map((v) => `- „${v.title.replace(/\s+/g, ' ').replace(/"/g, "'").slice(0, 120)}“ (${v.views} Aufrufe)`).join('\n')}
-Greif auf, was daran funktioniert (Hook-Art, Thema, Aufbau), ohne eines davon zu wiederholen.
-
-`
-    : '';
+  const own = ownSection(profile);
   const sourced = references.some((r) => r.views != null || r.transcript);
   return `Du bist ein erfahrener Short-Form-Video-Stratege.
 Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}${format ? `\nIdee 1 ist Part ${format.part} von ${format.parts} der wiederkehrenden Serie "${format.name.replace(/"/g, "'")}". Der title beginnt mit "${format.name.replace(/"/g, "'")} – Part ${format.part}".${format.intro ? ` Der hook ist immer dieser feste Einstieg (sinngemäß angepasst): "${format.intro.replace(/"/g, "'")}".` : ''}${format.style ? ` Videostil der Serie: ${format.style}.` : ''} Die Ideen 2 und 3 sind frei und gehören nicht zur Serie.` : ''}

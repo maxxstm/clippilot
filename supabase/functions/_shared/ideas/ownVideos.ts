@@ -1,33 +1,33 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { OwnVideo } from './types.ts';
+import { learn, LEARNING_ROWS, type LearningRow } from './learning.ts';
+import type { OwnVideos } from './types.ts';
 
-/** Erst ab so vielen Videos mit Zahlen ist „das Beste“ mehr als Zufall */
-const MIN_VIDEOS = 5;
-const TOP = 3;
-
-export type VideoRow = { title: string | null; caption: string | null; views: number | null };
-
-/** Die stärksten eigenen Videos aus den Insights, je Titel nur einmal (dasselbe Video läuft oft auf mehreren Plattformen). */
-export function pickBest(rows: VideoRow[]): OwnVideo[] {
-  const named = rows.flatMap((r) => {
-    const title = (r.title || r.caption || '').split('\n')[0]?.trim() ?? '';
-    return title && r.views ? [{ title, views: r.views }] : [];
-  });
-  const unique = new Map<string, OwnVideo>();
-  for (const v of named.sort((a, b) => b.views - a.views))
-    if (!unique.has(v.title.toLowerCase())) unique.set(v.title.toLowerCase(), v);
-  return unique.size < MIN_VIDEOS ? [] : [...unique.values()].slice(0, TOP);
-}
-
-/** Fehler (z. B. Tabelle fehlt noch) heißt: Ideen ohne diesen Hinweis. */
-export async function loadOwnBest(admin: SupabaseClient, userId: string): Promise<OwnVideo[]> {
+/**
+ * Stärkste und schwächste eigene Videos aus den Insights (D-096). Bei Videos aus ClipPilot kommt der Hook der
+ * ursprünglichen Idee dazu. Fehler (z. B. Tabelle fehlt noch) heißt: Ideen ohne diesen Hinweis.
+ */
+export async function loadOwnVideos(admin: SupabaseClient, userId: string): Promise<OwnVideos> {
   const { data, error } = await admin
     .from('social_videos')
-    .select('title, caption, views')
+    .select('group_id, platform, title, caption, published_at, views, likes, comments, shares, saves')
     .eq('user_id', userId)
     .not('views', 'is', null)
-    .order('views', { ascending: false })
-    .limit(30);
-  return error ? [] : pickBest((data ?? []) as VideoRow[]);
+    .order('published_at', { ascending: false })
+    .limit(LEARNING_ROWS);
+  const { best, weak } = learn(error ? [] : ((data ?? []) as LearningRow[]));
+  const ids = [...best, ...weak].map((v) => v.groupId);
+  const hooks = new Map<string, string>();
+  if (ids.length) {
+    // Bei Videos aus ClipPilot ist die Gruppe das Projekt
+    const { data: projects } = await admin
+      .from('projects')
+      .select('id, daily_ideas(hook)')
+      .eq('user_id', userId)
+      .in('id', ids);
+    for (const p of (projects ?? []) as unknown as { id: string; daily_ideas: { hook: string } | null }[])
+      if (p.daily_ideas) hooks.set(p.id, p.daily_ideas.hook);
+  }
+  const withHook = ({ groupId, ...video }: (typeof best)[number]) => ({ ...video, hook: hooks.get(groupId) ?? null });
+  return { ownBest: best.map(withHook), ownWeak: weak.map(withHook) };
 }
