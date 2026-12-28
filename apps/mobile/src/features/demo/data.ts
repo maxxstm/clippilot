@@ -498,6 +498,8 @@ export function createDemoDb(now = new Date()): DemoDb {
         timezone: 'Europe/Berlin',
         weekdays: [1, 2, 3, 4, 5, 6, 7],
         next_number: EPISODES.length + 1,
+        stock: 5,
+        topics_searched_at: at,
         ...stamps,
       },
     ],
@@ -508,17 +510,43 @@ export function createDemoDb(now = new Date()): DemoDb {
       platform,
       social_account_id: `demo-account-${platform}`,
     })),
-    series_topics: ['Wohin gehen 100 Euro Miete?', 'Was bleibt von einem Konzertticket?', 'Wer verdient am Döner?'].map(
-      (title, i) => ({
-        id: `demo-topic-${i + 1}`,
-        user_id: USER,
-        series_id: DEMO_SERIES,
-        title,
-        facts: [],
-        status: 'verified',
-        created_at: at,
-      }),
-    ),
+    series_topics: [
+      { title: 'Wohin gehen 100 Euro Miete?', status: 'proposed' },
+      { title: 'Was bleibt von einem Konzertticket?', status: 'verified' },
+      { title: 'Wer verdient am Döner?', status: 'verified' },
+    ].map(({ title, status }, i) => ({
+      id: `demo-topic-${i + 1}`,
+      user_id: USER,
+      series_id: DEMO_SERIES,
+      title,
+      // Erfundene Zahlen, die Seite dahinter gibt es nicht
+      facts: (
+        [
+          ['gesamt', 'total', 100, 'Zusammen', 'Total'],
+          ['kosten', 'part', 55, 'Kosten', 'Costs'],
+          ['abgaben', 'part', 30, 'Abgaben', 'Taxes'],
+          ['rest', 'result', 15, 'Was bleibt', 'What is left'],
+        ] as const
+      ).map(([id, role, amount, de, en]) => ({
+        id,
+        role,
+        amount,
+        unit: 'percent',
+        label: { de, en },
+        claim: `Beispielzahl: ${de}`,
+        year: 2025,
+        source: 'Beispielquelle',
+        url: 'https://example.org/demo',
+        check: 'found',
+      })),
+      status,
+      checked_at: at,
+      brief: {},
+      attempts: 0,
+      claimed_at: null,
+      error: null,
+      created_at: at,
+    })),
     episodes,
     episode_variants: episodes.map((e) => ({
       id: `${e.id}-de`,

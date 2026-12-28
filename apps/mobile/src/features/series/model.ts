@@ -84,3 +84,52 @@ export const samplesSchema = z.partialRecord(z.enum(SERIES_LANGUAGES), z.string(
 
 /** 1 → „001“, wie auf dem Kassenbon im Video */
 export const episodeNumber = (n: number) => String(n).padStart(3, '0');
+
+const factSchema = z.object({
+  id: z.string(),
+  role: z.string().catch('extra'),
+  amount: z.number(),
+  unit: z.enum(['percent', 'eur', 'usd', 'gbp']),
+  label: z.object({ de: z.string(), en: z.string() }),
+  claim: z.string(),
+  year: z.number(),
+  source: z.string(),
+  url: z.url({ protocol: /^https$/ }),
+  check: z.enum(['found', 'unreadable', 'missing']).nullish().catch(null),
+});
+export type TopicFact = z.infer<typeof factSchema>;
+
+/** Zahlen eines Themas, der Preis zuerst. Unlesbare Einträge fallen weg und sperren damit die Freigabe nicht. */
+export function factsOf(facts: Json): TopicFact[] {
+  const list = z.array(z.unknown()).catch([]).parse(facts);
+  const order = ['total', 'part', 'result', 'extra'];
+  return list
+    .flatMap((f) => {
+      const parsed = factSchema.safeParse(f);
+      return parsed.success ? [parsed.data] : [];
+    })
+    .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || b.amount - a.amount);
+}
+
+export function formatAmount(fact: Pick<TopicFact, 'amount' | 'unit'>, language: string): string {
+  const digits = { maximumFractionDigits: 2 };
+  if (fact.unit === 'percent')
+    return `${fact.amount.toLocaleString(language, digits)}${language.startsWith('de') ? ' %' : '%'}`;
+  return fact.amount.toLocaleString(language, {
+    style: 'currency',
+    currency: fact.unit.toUpperCase(),
+    minimumFractionDigits: Number.isInteger(fact.amount) ? 0 : 2,
+  });
+}
+
+export type TopicCheck =
+  { key: 'pending' } | { key: 'missing' | 'unreadable'; count: number } | { key: 'found'; count: number };
+
+/** Stand der Quellenprüfung. Freigeben geht nur ohne fehlende und ungeprüfte Zahlen (prüft auch der Server). */
+export function checkOf(facts: TopicFact[], checkedAt: string | null): TopicCheck {
+  if (!checkedAt || !facts.length || facts.some((f) => !f.check)) return { key: 'pending' };
+  const count = (check: string) => facts.filter((f) => f.check === check).length;
+  if (count('missing')) return { key: 'missing', count: count('missing') };
+  if (count('unreadable')) return { key: 'unreadable', count: count('unreadable') };
+  return { key: 'found', count: facts.length };
+}

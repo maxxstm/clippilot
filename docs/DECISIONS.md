@@ -244,3 +244,11 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen vor dem Verkaufsstart.
   - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
+
+- **D-085 Themenvorrat und Skripte für den Autopiloten** (Max, 2026-12-27: Vorlage „Follow the Money“, Phase 6). Ein Thema geht von „vorgeschlagen“ über „freigegeben“ zum Skript und zur Folge. Nichts wird ohne Freigabe des Nutzers produziert.
+  - Jede Zahl trägt Wert, Land, Jahr, Quelle, Adresse und Abrufdatum. Der Server liest die Seite nach und sucht die Zahl dort wörtlich (`_shared/series/sourceCheck.ts`, nur öffentliche https-Adressen). Ergebnis je Zahl: gefunden, nicht lesbar (PDF) oder nicht vorhanden. Eine fehlende Zahl sperrt die Freigabe.
+  - Die Themensuche nutzt Google-Suche in Gemini (kostenlos nur mit 2.5-Modellen, nicht zusammen mit festem Format, deshalb zwei Schritte). Ohne echte Suchtreffer wird abgebrochen.
+  - Das Skript schreibt ein `ScriptWriter` mit festem Schema. Zahlen stehen nur als Platzhalter darin und werden aus den geprüften Fakten eingesetzt; Regeln und eine zweite Durchsicht prüfen den Entwurf. Kein Ersatztext bei Fehlern.
+  - Die Regie (welche Zeichnung wann) baut der Code aus den Szenen, nicht die KI. Die Engine schneidet nach der fertigen Stimme.
+  - Bei weniger als sieben geprüften Themen erinnert eine Push-Nachricht, höchstens einmal je Woche.
+  - Ungeprüft mit dem echten Dienst, weil der Schlüssel nur im gehosteten Vault liegt: Suche und Skript.

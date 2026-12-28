@@ -213,6 +213,11 @@ function callRpc(name: string, args: AnyRow) {
       if (series) series.active = args.p_active;
       return json(null);
     }
+    case 'decide_topic': {
+      const topic = rows('series_topics').find((x) => x.id === args.p_topic);
+      if (topic) topic.status = args.p_action === 'approve' ? 'verified' : 'rejected';
+      return json(topic?.status);
+    }
     case 'decide_episode':
       return decideEpisode(args);
     case 'save_series':
