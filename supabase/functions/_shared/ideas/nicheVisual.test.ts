@@ -115,5 +115,8 @@ describe('Ersatz-Bilder zur Nische', () => {
     expect(n).toBe(1);
     expect(set).toEqual(['i1']);
     expect(await findCover({}, ['q'], 'k')).toBeNull();
+    // Speicher ohne https (lokaler Stack): kein Bild statt einer Adresse, die die Datenbank ablehnt
+    const insecure = { ...deps, media: { save: async (path: string) => `http://kong:8000/${path}` } };
+    expect(await findCover(insecure, ['q'], 'k')).toBeNull();
   });
 });
