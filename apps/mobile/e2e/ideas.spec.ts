@@ -29,7 +29,7 @@ test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, re
   // Generierung wie der tägliche Cron auslösen (idempotent), dann neu laden
   const res = await request.post(IDEAS_URL as string, { headers: { 'x-cron-secret': CRON_SECRET as string } });
   expect(res.ok()).toBe(true);
-  console.log('Cron:', await res.text());
+  console.warn('Cron:', await res.text());
   await page.reload();
 
   // Heute-Tab: Wochenziel und 3 Ideen im iPhone-Rahmen
