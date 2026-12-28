@@ -8,7 +8,7 @@ import { requireSupabase } from '@/lib/supabase';
 
 import type { Billing, PaidPlan, PlanId } from './model';
 
-export const USAGE_KINDS = ['export', 'post', 'preset_video'] as const;
+export const USAGE_KINDS = ['ideas', 'trends', 'export', 'post', 'preset_video'] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 /** limit null = unbegrenzt */
 export type Usage = { used: number; limit: number | null; period: string | null; resetsAt: string | null };

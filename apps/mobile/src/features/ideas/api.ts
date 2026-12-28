@@ -155,8 +155,14 @@ export function usePostingStats() {
   });
 }
 
+/** Was zum Limit zu sagen ist; coinPrice nur, wenn es mit Münzen weitergeht */
+export type IdeaLimit = { resetsAt: string | null; coinPrice: number | null; coins: number };
+
 export class CustomIdeaError extends Error {
-  constructor(readonly code: 'limit_reached' | 'failed') {
+  constructor(
+    readonly code: 'limit_reached' | 'failed',
+    readonly info: IdeaLimit | null = null,
+  ) {
     super(code);
   }
 }
@@ -165,17 +171,22 @@ export class CustomIdeaError extends Error {
 export function useCreateCustomIdea() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: string | { trendId: string }): Promise<string> => {
+    mutationFn: async (input: string | { topic: string; coins: true } | { trendId: string }): Promise<string> => {
       const { data, error } = await requireSupabase().functions.invoke<{ id: string }>('create-custom-idea', {
         body: typeof input === 'string' ? { topic: input } : input,
       });
       if (error) {
-        const status = (error as { context?: { status?: number } }).context?.status;
-        throw new CustomIdeaError(status === 429 ? 'limit_reached' : 'failed');
+        const res = (error as { context?: Response }).context;
+        if (res?.status !== 429) throw new CustomIdeaError('failed');
+        const body = (await res.json?.().catch(() => null)) as { info?: IdeaLimit } | null;
+        throw new CustomIdeaError('limit_reached', body?.info ?? null);
       }
       if (!data?.id) throw new CustomIdeaError('failed');
       return data.id;
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['ideas'] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['billing'] });
+      return queryClient.invalidateQueries({ queryKey: ['ideas'] });
+    },
   });
 }

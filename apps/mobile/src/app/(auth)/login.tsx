@@ -15,6 +15,7 @@ import { StateIcon } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
 import { emailSchema, mapAuthError, otpSchema, sendMagicLink, verifyEmailCode } from '@/features/auth/authApi';
 import { useStart } from '@/features/formats/useStart';
+import { LegalLinks } from '@/features/plans/LegalLinks';
 import { lightFor } from '@/theme/colors';
 
 export default function LoginScreen() {
@@ -141,6 +142,7 @@ export default function LoginScreen() {
             />
           ) : null}
         </View>
+        <LegalLinks />
       </View>
     </Screen>
   );

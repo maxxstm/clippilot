@@ -6,6 +6,7 @@ export type Trend = Tables<'trend_reels'>;
 export const RESEARCH_HINTS = [
   'not_connected',
   'budget',
+  'limit',
   'invalid_key',
   'no_credit',
   'no_tags',

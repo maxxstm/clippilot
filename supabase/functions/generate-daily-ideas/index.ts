@@ -139,12 +139,13 @@ Deno.serve(async (req) => {
   // brands.user_id zeigt auf auth.users, daher Onboarding-Status separat laden und im Code verbinden
   let profileQuery = admin
     .from('profiles')
-    .select('user_id, onboarding_completed_at')
+    .select('user_id, onboarding_completed_at, active_brand_id')
     .not('onboarding_completed_at', 'is', null);
   if (onlyUserId) profileQuery = profileQuery.eq('user_id', onlyUserId);
   const { data: onboarded, error: profileError } = await profileQuery;
   if (profileError) return json({ error: 'profiles_failed' }, 500);
   const completedAt = new Map((onboarded ?? []).map((p) => [p.user_id as string, p.onboarding_completed_at as string]));
+  const activeBrands = new Set((onboarded ?? []).map((p) => p.active_brand_id as string | null));
   let brands: BrandQueryRow[] = [];
   if (completedAt.size > 0) {
     // Nicht per .in() filtern: ab rund 200 Nutzern wäre die Adresse der Abfrage zu lang
@@ -152,7 +153,10 @@ Deno.serve(async (req) => {
     if (onlyUserId) brandQuery = brandQuery.eq('user_id', onlyUserId);
     const { data, error: brandError } = await brandQuery;
     if (brandError) return json({ error: 'brands_failed' }, 500);
-    brands = ((data ?? []) as unknown as BrandQueryRow[]).filter((b) => completedAt.has(b.user_id));
+    brands = ((data ?? []) as unknown as BrandQueryRow[])
+      .filter((b) => completedAt.has(b.user_id))
+      // Reicht das Kontingent nur für eine Nische, dann für die geöffnete
+      .sort((a, b) => Number(activeBrands.has(b.id)) - Number(activeBrands.has(a.id)));
   }
   if (retry) {
     const { data: waiting, error } = await admin
@@ -256,7 +260,11 @@ Deno.serve(async (req) => {
     try {
       await pruneReelMedia(admin, row.brand_id, date);
       results.push(
-        await generateForUser({ repo, generator, viral, log: console.warn, media, visuals, replaceSamples }, row, date),
+        await generateForUser(
+          { repo, generator, viral, log: console.warn, media, visuals, replaceSamples, allowance: allowance(row) },
+          row,
+          date,
+        ),
       );
     } catch (err) {
       console.error(`Ideen für Marke ${row.brand_id} fehlgeschlagen`, err);
@@ -276,6 +284,28 @@ Deno.serve(async (req) => {
 
   const created = results.filter((r) => r.status === 'created').length;
   return json({ date, generator: generator.id, users: results.length, created, covers });
+
+  function allowance(row: ProfileRow) {
+    return {
+      async start() {
+        const { data, error } = await admin.rpc('start_daily_ideas', {
+          uid: row.user_id,
+          p_brand: row.brand_id,
+          p_date: date,
+        });
+        if (error) throw error;
+        return data as number;
+      },
+      async refund() {
+        const { error } = await admin.rpc('refund_usage', {
+          uid: row.user_id,
+          p_kind: 'ideas',
+          p_ref: `daily:${date}:${row.brand_id}`,
+        });
+        if (error) console.error('Kontingent nicht zurückgegeben', error);
+      },
+    };
+  }
 
   async function backfillCovers(userId: string): Promise<number> {
     const { data: prof } = await admin.from('profiles').select('active_brand_id').eq('user_id', userId).single();

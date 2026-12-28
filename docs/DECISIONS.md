@@ -244,3 +244,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen vor dem Verkaufsstart.
   - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
+- **D-085 Restliche Kontingente werden auf dem Server gezählt** (Max, 2026-12-28: angefangene Aufgaben beenden). Wirkt erst mit `limits_enforced`.
+  - Gratis: 1 Idee pro Woche, Tagesidee und eigene Idee teilen sie sich. Gilt das Kontingent nur für eine Nische, ist es die geöffnete.
+  - Mit Abo: 3 Ideen am Tag, darüber hinaus 3 weitere für 2 Münzen. Trend-Suche zweimal pro Woche, frühestens alle drei Tage je Nische. Gratis: eine Suche mit 8 Beispielen.
+  - Fertige Videos zählen je Sprachfassung beim Anlegen der Folge. Scheitert die Produktion, gibt es sie zurück.
+  - Nach einem Fehler der KI wird die Buchung zurückgegeben.
+  - Gleich mitgelöst: „Kündigen“ und „Widerrufen“ stehen auf Anmeldung und erster Auswahl, Datenschutz und Nutzungsbedingungen nennen Stripe (rechtlich noch nicht geprüft).
+  - TODO(phase-6): Münzen auch für Trend-Suche und fertige Videos ausgeben, sobald die Vorlagen für alle offen sind.

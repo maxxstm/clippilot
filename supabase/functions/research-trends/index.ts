@@ -128,6 +128,14 @@ Deno.serve(async (req) => {
               .eq('id', data.id)
           : await run().delete().eq('id', data.id);
       if (error) throw error;
+      // Ohne Lauf kein Verbrauch
+      if (data.attempts <= 1)
+        await admin.rpc('refund_usage', { uid: brand.user_id, p_kind: 'trends', p_ref: `${brand.id}:${date}` });
+    },
+    async resultLimit() {
+      const { data, error } = await admin.rpc('trend_result_limit', { uid: brand.user_id });
+      if (error) throw error;
+      return data as number | null;
     },
     async known() {
       const { data, error } = await admin
