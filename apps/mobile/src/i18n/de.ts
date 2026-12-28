@@ -1068,6 +1068,15 @@ export const de = {
     noVideo: 'Für dieses Projekt gibt es noch kein fertiges Video.',
     viewPost: 'Beitrag ansehen',
     targets: 'Posten auf',
+    hashtags: {
+      warn: 'Instagram und TikTok erlauben höchstens {{max}} Hashtags, hier stehen {{count}}.',
+      shorten: 'Auf {{max}} kürzen',
+    },
+    cover: {
+      title: 'Titelbild für Instagram',
+      frame: 'Titelbild bei Sekunde {{second}}',
+      hint: 'So erscheint dein Reel in deinem Profil. YouTube und TikTok wählst du in deren Apps.',
+    },
     adapt: {
       button: 'Für jede Plattform anpassen',
       busy: 'Captions werden angepasst …',
@@ -1470,6 +1479,7 @@ export const de = {
     emptyTitle: 'Noch keine Trends',
     connect: 'Apify verbinden',
     hashtags: 'Hashtags, die gerade laufen',
+    hashtagsCopy: 'Kopieren nimmt die {{max}} häufigsten, mehr erlauben Instagram und TikTok nicht.',
     sounds: 'Sounds in diesen Reels',
     usedBy: 'In {{count}} viralen Reels',
     sound: 'Sound: {{sound}}',

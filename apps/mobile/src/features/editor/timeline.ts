@@ -75,6 +75,8 @@ export const timelineSchema = z.object({
   exported: z.boolean().default(false),
   /** Kleines Standbild für die Übersicht */
   cover: z.string().max(60_000).optional(),
+  /** Stelle im fertigen Video, die auf Instagram das Titelbild wird (D-087) */
+  coverMs: z.number().int().min(0).optional(),
 });
 export type Timeline = z.infer<typeof timelineSchema>;
 

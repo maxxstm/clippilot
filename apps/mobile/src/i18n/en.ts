@@ -1056,6 +1056,15 @@ export const en: Translations = {
     loadingVideo: 'Loading video …',
     noVideo: 'This project has no finished video yet.',
     viewPost: 'View post',
+    hashtags: {
+      warn: 'Instagram and TikTok allow at most {{max}} hashtags, this has {{count}}.',
+      shorten: 'Trim to {{max}}',
+    },
+    cover: {
+      title: 'Cover for Instagram',
+      frame: 'Cover at second {{second}}',
+      hint: 'This is how your reel appears on your profile. For YouTube and TikTok, pick it in their apps.',
+    },
     adapt: {
       button: 'Adapt for each platform',
       busy: 'Adapting captions …',
@@ -1448,6 +1457,7 @@ export const en: Translations = {
     emptyTitle: 'No trends yet',
     connect: 'Connect Apify',
     hashtags: 'Hashtags that work right now',
+    hashtagsCopy: 'Copy takes the top {{max}}, Instagram and TikTok allow no more.',
     sounds: 'Sounds in these reels',
     usedBy: 'In {{count}} viral reels',
     sound: 'Sound: {{sound}}',

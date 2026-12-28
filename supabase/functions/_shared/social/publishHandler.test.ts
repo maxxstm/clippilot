@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { chooseAccount } from './account.ts';
 import { fakeAdmin } from './fakeAdmin.ts';
-import { handlePublish } from './publishHandler.ts';
+import { coverMs, handlePublish } from './publishHandler.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const USER = uuid(1);
@@ -233,5 +233,18 @@ describe('Kontowahl', () => {
     });
     expect(chooseAccount([row(A, null, 'expired'), row(B, null)], { language: 'de' })).toEqual(none);
     expect(chooseAccount([], { language: 'de' })).toEqual({ error: 'not_connected' });
+  });
+});
+
+describe('Titelbild', () => {
+  const clips = [{ start: 1, end: 5, speed: 2 }];
+  it('bleibt innerhalb des Videos', () => {
+    expect(coverMs({ clips, coverMs: 500 })).toBe(500);
+    expect(coverMs({ clips, coverMs: 9000 })).toBe(1900);
+  });
+  it('fehlt ohne Wahl', () => {
+    expect(coverMs({ clips })).toBeUndefined();
+    expect(coverMs({ clips, coverMs: 0 })).toBeUndefined();
+    expect(coverMs(null)).toBeUndefined();
   });
 });

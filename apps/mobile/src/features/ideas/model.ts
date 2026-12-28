@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Tables } from '@/lib/database.types';
+import { limitHashtags } from '../publish/hashtags';
 
 export const shotSchema = z.object({
   shot: z.string(),
@@ -38,7 +39,8 @@ export function parseShotList(value: unknown): Shot[] {
 }
 
 export function captionWithHashtags(idea: Pick<Idea, 'caption' | 'hashtags'>): string {
-  return idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption;
+  // Instagram und TikTok erlauben nur 5 Hashtags, auch bei Ideen von früher (D-087)
+  return limitHashtags(idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption);
 }
 
 /** Beispiel-Ideen, weil die KI überlastet war; der Server ersetzt sie von selbst (D-080). */

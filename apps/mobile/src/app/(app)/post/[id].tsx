@@ -36,6 +36,8 @@ import {
   type PublishResult,
   type SharePlatform,
 } from '@/features/publish/api';
+import { CoverPicker } from '@/features/publish/CoverPicker';
+import { countHashtags, HASHTAG_LIMIT, LIMITED_PLATFORMS, limitHashtags } from '@/features/publish/hashtags';
 import { useBrands } from '@/features/profile/brands';
 import { assistantError, useAdaptedCaptions, type CaptionPlatform } from '@/features/publish/useAdaptedCaptions';
 import { useSocialAccounts } from '@/features/settings/api';
@@ -192,6 +194,19 @@ export default function PostScreen() {
   const open = direct.some((x) => !isSettled(x));
   // Nur für Plattformen, auf die dieses Video noch geht
   const adaptable: CaptionPlatform[] = [...direct.filter((x) => !isSettled(x)), ...share];
+  // Instagram und TikTok nehmen nur 5 Hashtags: vor dem Posten darauf hinweisen (D-087)
+  const limited = adaptable.filter((x) => LIMITED_PLATFORMS.includes(x));
+  const hashtags = Math.max(0, ...limited.map((x) => countHashtags(textFor(x))));
+  const shortenHashtags = () => {
+    setCaption(limitHashtags(text));
+    for (const x of limited) {
+      const own = adapted.captions[x];
+      if (own !== undefined) adapted.change(x, limitHashtags(own));
+    }
+  };
+  const timeline = parseTimeline(p.timeline_json);
+  const pickCover = (coverMs: number) =>
+    save.mutate({ id: p.id, title: p.title, caption: text, timeline: { ...timeline, coverMs } });
   return (
     <Screen
       kind="stack"
@@ -237,6 +252,10 @@ export default function PostScreen() {
         </View>
       )}
 
+      {url && direct.includes('instagram') && !isSettled('instagram') ? (
+        <CoverPicker src={url} value={timeline.coverMs ?? 0} onChange={pickCover} />
+      ) : null}
+
       <View style={styles.section}>
         <TextField
           label={t('publish.caption')}
@@ -249,6 +268,20 @@ export default function PostScreen() {
         <View style={styles.start}>
           <CopyButton size="sm" variant="ghost" text={text} label={t('publish.copyCaption')} />
         </View>
+        {hashtags > HASHTAG_LIMIT ? (
+          <View style={styles.section} testID="hashtag-limit">
+            <Notice text={t('publish.hashtags.warn', { count: hashtags, max: HASHTAG_LIMIT })} />
+            <View style={styles.start}>
+              <Button
+                testID="shorten-hashtags"
+                size="sm"
+                variant="secondary"
+                label={t('publish.hashtags.shorten', { max: HASHTAG_LIMIT })}
+                onPress={shortenHashtags}
+              />
+            </View>
+          </View>
+        ) : null}
         {adaptable.length ? (
           Object.keys(adapted.captions).length ? (
             <View style={styles.section} testID="adapted">
