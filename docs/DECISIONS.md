@@ -244,3 +244,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen vor dem Verkaufsstart.
   - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
+- **D-085 Drehen, Schneiden und Posten ohne Zusatz-Apps** (Max, 2026-12-28: „ganzheitliche All-in-One-Lösung“; Funktionen nach eigenem Ermessen).
+  - Kamera mit Teleprompter im Studio (`CameraRecorder`): Text läuft oben unter der Frontkamera, Countdown, Szene für Szene, jede Aufnahme wird ein Clip. `MediaRecorder` schreibt nicht spulbare Dateien, deshalb wird jede Aufnahme mit mediabunny ohne Neuberechnung umgepackt. Ersetzt auf Geräten mit Kamera-Zugriff im Browser den Umweg über die Handy-Kamera.
+  - „Auto-Schnitt“: Pausen raus und Untertitel Wort für Wort in einem Tipp, ein Schritt zum Rückgängigmachen.
+  - Sicherheitszonen in der Vorschau, nur wenn ein Text verschoben wird oder verdeckt wäre. Die Maße (oben 220, unten 420, rechts 140 px) sind grobe gemeinsame Werte.
+  - Function `post-assistant`: Caption je Plattform und drei andere Hooks, 30 Aufrufe pro Tag (`ai_usage`, Art `post`). Die angepassten Captions werden nicht gespeichert, nur gepostet oder geplant.
+  - Neue Ideen bekommen die drei stärksten eigenen Videos aus den Insights mit (ab fünf Videos mit Zahlen, über alle Nischen, weil Konten keiner Nische gehören).

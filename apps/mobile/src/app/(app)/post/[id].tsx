@@ -37,6 +37,7 @@ import {
   type SharePlatform,
 } from '@/features/publish/api';
 import { useBrands } from '@/features/profile/brands';
+import { assistantError, useAdaptedCaptions, type CaptionPlatform } from '@/features/publish/useAdaptedCaptions';
 import { useSocialAccounts } from '@/features/settings/api';
 import { FunctionError } from '@/lib/functions';
 
@@ -62,6 +63,7 @@ export default function PostScreen() {
   const [planning, setPlanning] = useState(false);
   const planPosts = usePlanPosts();
   const cancel = useCancelPost();
+  const adapted = useAdaptedCaptions();
   const when = useWhen();
   const [shareInfo, setShareInfo] = useState<Partial<Record<SharePlatform, string>>>({});
 
@@ -87,6 +89,8 @@ export default function PostScreen() {
   const language = brands.data?.find((b) => b.id === p.brand_id)?.language ?? null;
   const connectedTo = (platform: PostPlatform) =>
     (accounts.data ?? []).filter((a) => a.platform === platform && a.status === 'connected');
+  /** Was auf dieser Plattform wirklich gepostet wird */
+  const textFor = (platform: CaptionPlatform) => adapted.captions[platform]?.trim() || text;
   /** Selbst gewähltes Konto, sonst das in der Sprache des Videos; undefined = erst wählen (D-072) */
   const accountOf = (platform: PostPlatform) =>
     connectedTo(platform).find((a) => a.id === picked[platform]) ??
@@ -119,23 +123,27 @@ export default function PostScreen() {
     const accountId = accountOf(platform)?.id;
     if (!accountId) return;
     setProgress((s) => ({ ...s, [platform]: 'busy' }));
-    const result = await publishToPlatform({ projectId: p.id, platform, caption: text, accountId, aiGenerated }).catch(
-      (err: Error): PublishResult => ({
-        status: 'failed',
-        message:
-          err instanceof FunctionError && err.code === 'account_not_assigned'
-            ? t('publish.direct.notAssigned')
-            : isPlanLimit(err)
-              ? t('billing.postLimit')
-              : err.message,
-      }),
-    );
+    const result = await publishToPlatform({
+      projectId: p.id,
+      platform,
+      caption: textFor(platform),
+      accountId,
+      aiGenerated,
+    }).catch((err: Error): PublishResult => ({
+      status: 'failed',
+      message:
+        err instanceof FunctionError && err.code === 'account_not_assigned'
+          ? t('publish.direct.notAssigned')
+          : isPlanLimit(err)
+            ? t('billing.postLimit')
+            : err.message,
+    }));
     setProgress((s) => ({ ...s, [platform]: result }));
   };
   const onPost = async () => {
     persistCaption();
     // TikTok übernimmt bei Entwürfen keine Caption, deshalb liegt sie zum Einfügen bereit
-    if (chosen.includes('tiktok')) await Clipboard.setStringAsync(text).catch(() => undefined);
+    if (chosen.includes('tiktok')) await Clipboard.setStringAsync(textFor('tiktok')).catch(() => undefined);
     await Promise.all(chosen.map(postOne));
     void qc.invalidateQueries({ queryKey: ['posts'] });
     void accounts.refetch();
@@ -144,14 +152,14 @@ export default function PostScreen() {
   const onShare = async (platform: SharePlatform) => {
     if (!url) return;
     persistCaption();
-    await Clipboard.setStringAsync(text);
+    await Clipboard.setStringAsync(textFor(platform));
     const r = await shareVideo(url, `${(p.title || 'clippilot').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.mp4`);
     if (r === 'downloaded') setShareInfo((s) => ({ ...s, [platform]: t('publish.share.downloaded') }));
   };
 
   const onMarked = (platform: SharePlatform) =>
     markPosted.mutate(
-      { projectId: p.id, platform, caption: text, videoPath: p.output_path },
+      { projectId: p.id, platform, caption: textFor(platform), videoPath: p.output_path },
       { onSuccess: () => setShareInfo((s) => ({ ...s, [platform]: t('publish.share.marked') })) },
     );
 
@@ -182,6 +190,8 @@ export default function PostScreen() {
   };
 
   const open = direct.some((x) => !isSettled(x));
+  // Nur für Plattformen, auf die dieses Video noch geht
+  const adaptable: CaptionPlatform[] = [...direct.filter((x) => !isSettled(x)), ...share];
   return (
     <Screen
       kind="stack"
@@ -239,6 +249,56 @@ export default function PostScreen() {
         <View style={styles.start}>
           <CopyButton size="sm" variant="ghost" text={text} label={t('publish.copyCaption')} />
         </View>
+        {adaptable.length ? (
+          Object.keys(adapted.captions).length ? (
+            <View style={styles.section} testID="adapted">
+              {adaptable.map((platform) =>
+                adapted.captions[platform] === undefined ? null : (
+                  <TextField
+                    key={platform}
+                    label={t('publish.adapt.field', { platform: t(`platforms.${platform}`) })}
+                    value={adapted.captions[platform]}
+                    onChangeText={(value) => adapted.change(platform, value)}
+                    multiline
+                    maxLength={2200}
+                  />
+                ),
+              )}
+              <AppText variant="caption">{t('publish.adapt.hint')}</AppText>
+              <View style={styles.start}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="close"
+                  label={t('publish.adapt.reset')}
+                  onPress={adapted.reset}
+                />
+              </View>
+            </View>
+          ) : (
+            <>
+              <Button
+                testID="adapt-captions"
+                size="sm"
+                variant="secondary"
+                icon="sparkles-outline"
+                label={t(adapted.adapt.isPending ? 'publish.adapt.busy' : 'publish.adapt.button')}
+                loading={adapted.adapt.isPending}
+                disabled={text.trim().length < 3}
+                onPress={() =>
+                  adapted.adapt.mutate({
+                    caption: text,
+                    platforms: adaptable,
+                    language: language === 'en' ? 'en' : 'de',
+                  })
+                }
+              />
+              {adapted.adapt.isError ? (
+                <Notice text={t(`publish.assistant.${assistantError((adapted.adapt.error as FunctionError).code)}`)} />
+              ) : null}
+            </>
+          )
+        ) : null}
       </View>
 
       {direct.length ? (
@@ -317,7 +377,12 @@ export default function PostScreen() {
                             label={t('publish.direct.openTiktok')}
                             onPress={() => void Linking.openURL(LINKS.tiktok)}
                           />
-                          <CopyButton size="sm" variant="ghost" text={text} label={t('publish.copyCaption')} />
+                          <CopyButton
+                            size="sm"
+                            variant="ghost"
+                            text={textFor(platform)}
+                            label={t('publish.copyCaption')}
+                          />
                         </>
                       ) : null}
                     </View>
@@ -407,7 +472,7 @@ export default function PostScreen() {
                 projectId: p.id,
                 targets: chosen.flatMap((platform) => {
                   const accountId = accountOf(platform)?.id;
-                  return accountId ? [{ platform, accountId }] : [];
+                  return accountId ? [{ platform, accountId, caption: textFor(platform) }] : [];
                 }),
                 caption: text,
                 aiGenerated,

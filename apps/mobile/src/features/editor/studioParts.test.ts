@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { wordAt } from './compose';
+import { outsideSafe, wordAt } from './compose';
+import { readSeconds, scrollRate, spokenText } from './teleprompter';
 import { commit, redo, startHistory, undo } from './history';
 import { speechRanges } from './silence';
 import { stretch } from './stretch';
@@ -53,4 +54,25 @@ it('hebt das gesprochene Wort hervor', () => {
   expect(wordAt('eins zwei drei', 0)).toBe(0);
   expect(wordAt('eins zwei drei', 0.5)).toBe(1);
   expect(wordAt('eins zwei drei', 1)).toBe(2);
+});
+
+describe('Teleprompter', () => {
+  it('lässt Abschnittsnamen und Regie weg', () => {
+    expect(spokenText('Hook: Kennst du das?\n\n[Zeig aufs Handy]\nCTA: Folge mir.')).toBe(
+      'Kennst du das?\n\nFolge mir.',
+    );
+  });
+
+  it('läuft in der Lesezeit durch den ganzen Text', () => {
+    const text = 'wort '.repeat(140);
+    expect(readSeconds(text, 'normal')).toBe(60);
+    expect(scrollRate(600, text, 'normal')).toBe(10);
+    expect(scrollRate(600, '', 'normal')).toBe(0);
+  });
+});
+
+it('merkt, wenn ein Text unter den Knöpfen der Plattform läge', () => {
+  expect(outsideSafe({ x: 200, y: 900, w: 600, h: 120 })).toBe(false);
+  expect(outsideSafe({ x: 200, y: 1700, w: 600, h: 120 })).toBe(true);
+  expect(outsideSafe({ x: 500, y: 900, w: 560, h: 120 })).toBe(true);
 });
