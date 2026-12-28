@@ -4,7 +4,7 @@ import { Paywall } from '@/features/plans/Paywall';
 import { STORE_APP } from '@/lib/storeApp';
 
 export default function PlansScreen() {
-  // Kein Verkauf in der Store-Ausgabe (D-086)
+  // Kein Verkauf in der Store-Ausgabe (D-087)
   if (STORE_APP) return <Redirect href="/" />;
   return <Paywall onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))} />;
 }

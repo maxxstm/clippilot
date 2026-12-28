@@ -42,7 +42,7 @@ LimitReached.Actions = function Actions({
 }) {
   const { t } = useTranslation();
   const enough = info.coinPrice !== null && info.coins >= info.coinPrice;
-  // Store-Ausgabe: nichts kaufen und keine Münzen aus dem Web einlösen (D-086)
+  // Store-Ausgabe: nichts kaufen und keine Münzen aus dem Web einlösen (D-087)
   if (STORE_APP) return <Button variant="ghost" label={t('editor.backToCut')} onPress={onBack} />;
   return (
     <>

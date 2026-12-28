@@ -1,4 +1,4 @@
-// Edge Function: eigenes Konto samt Daten und Dateien löschen (D-086).
+// Edge Function: eigenes Konto samt Daten und Dateien löschen (D-087).
 // POST {confirm:true} mit Nutzer-JWT. Die Logik liegt testbar in _shared/account/delete.ts.
 import { createClient } from '@supabase/supabase-js';
 

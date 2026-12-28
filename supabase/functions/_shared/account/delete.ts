@@ -1,4 +1,4 @@
-// Konto samt Daten löschen (D-086). Reihenfolge: erst laufende Abos beenden, dann Dateien, zuletzt das Konto.
+// Konto samt Daten löschen (D-087). Reihenfolge: erst laufende Abos beenden, dann Dateien, zuletzt das Konto.
 // Alles in der Datenbank hängt per Fremdschlüssel am Konto und geht beim Löschen mit.
 import type { SupabaseClient } from '@supabase/supabase-js';
 

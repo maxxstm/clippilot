@@ -1417,8 +1417,10 @@ export type Database = {
           mode: string;
           next_number: number;
           post_time: string;
+          stock: number;
           template_id: string;
           timezone: string;
+          topics_searched_at: string | null;
           updated_at: string;
           user_id: string;
           weekdays: number[];
@@ -1432,8 +1434,10 @@ export type Database = {
           mode?: string;
           next_number?: number;
           post_time?: string;
+          stock?: number;
           template_id: string;
           timezone?: string;
+          topics_searched_at?: string | null;
           updated_at?: string;
           user_id: string;
           weekdays: number[];
@@ -1446,8 +1450,10 @@ export type Database = {
           mode?: string;
           next_number?: number;
           post_time?: string;
+          stock?: number;
           template_id?: string;
           timezone?: string;
+          topics_searched_at?: string | null;
           updated_at?: string;
           user_id?: string;
           weekdays?: number[];
@@ -1541,7 +1547,12 @@ export type Database = {
       };
       series_topics: {
         Row: {
+          attempts: number;
+          brief: NonNullable<Json>;
+          checked_at: string | null;
+          claimed_at: string | null;
           created_at: string;
+          error: string | null;
           facts: NonNullable<Json>;
           id: string;
           series_id: string;
@@ -1551,7 +1562,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
+          brief?: NonNullable<Json>;
+          checked_at?: string | null;
+          claimed_at?: string | null;
           created_at?: string;
+          error?: string | null;
           facts?: NonNullable<Json>;
           id?: string;
           series_id: string;
@@ -1560,7 +1576,12 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          attempts?: number;
+          brief?: NonNullable<Json>;
+          checked_at?: string | null;
+          claimed_at?: string | null;
           created_at?: string;
+          error?: string | null;
           facts?: NonNullable<Json>;
           id?: string;
           series_id?: string;
@@ -2005,6 +2026,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      advance_series: { Args: Record<PropertyKey, never>; Returns: undefined };
       apply_coin_purchase: {
         Args: { p_contract: string; p_customer: string; p_livemode: boolean; p_payment_intent: string };
         Returns: undefined;
@@ -2025,7 +2047,6 @@ export type Database = {
         Returns: undefined;
       };
       billing_overview: { Args: Record<PropertyKey, never>; Returns: Json };
-      advance_series: { Args: Record<PropertyKey, never>; Returns: undefined };
       claim_due_posts: {
         Args: { p_limit: number };
         Returns: {
@@ -2121,6 +2142,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      claim_series_topic_work: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_series_voice: {
         Args: { p_limit: number };
         Returns: {
@@ -2136,6 +2158,7 @@ export type Database = {
         Args: { p_brand: string; p_date: string; p_month_budget: number; p_reserve: number; p_user: string };
         Returns: string;
       };
+      clear_series_files: { Args: { p_variant: string }; Returns: undefined };
       close_contract: { Args: { p_contract: string; p_status: string }; Returns: number };
       coin_balance: { Args: { uid: string }; Returns: number };
       consume_ai_quota: { Args: { max_per_day: number; uid: string; usage_kind: string }; Returns: boolean };
@@ -2149,6 +2172,10 @@ export type Database = {
           uid: string;
         };
         Returns: Json;
+      };
+      create_episode: {
+        Args: { p_direction: Json; p_script: Json; p_series: string; p_title: string; p_topic: string };
+        Returns: string;
       };
       current_subscription: {
         Args: { uid: string };
@@ -2179,14 +2206,19 @@ export type Database = {
           isSetofReturn: false;
         };
       };
-      clear_series_files: { Args: { p_variant: string }; Returns: undefined };
-      create_episode: {
-        Args: { p_direction: Json; p_script: Json; p_series: string; p_title: string; p_topic: string };
-        Returns: string;
-      };
       decide_episode: { Args: { p_action: string; p_episode: string }; Returns: string };
+      decide_topic: { Args: { p_action: string; p_topic: string }; Returns: string };
       delete_app_secret: { Args: { secret_name: string }; Returns: undefined };
       disable_demo: { Args: Record<PropertyKey, never>; Returns: string };
+      due_episode_notifications: {
+        Args: { p_now?: string };
+        Returns: {
+          data: Json;
+          kind: string;
+          ref: string;
+          user_id: string;
+        }[];
+      };
       due_notifications: {
         Args: { p_now?: string };
         Returns: {
@@ -2237,19 +2269,23 @@ export type Database = {
         Returns: string;
       };
       fail_series_voice: { Args: { p_error: string; p_variant: string }; Returns: undefined };
+      fail_topic_work: { Args: { p_error: string; p_topic: string }; Returns: undefined };
       finish_render_job: {
         Args: { p_job: string; p_path: string; p_report: Json; p_token: string; p_user: string };
         Returns: boolean;
       };
       get_app_secret: { Args: { secret_name: string }; Returns: string };
+      idea_retry_due: { Args: { at?: string }; Returns: boolean };
       invoke_daily_ideas: { Args: Record<PropertyKey, never>; Returns: number };
       invoke_due_posts: { Args: Record<PropertyKey, never>; Returns: boolean };
+      invoke_idea_retry: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_notifications: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_series: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_sync_insights: { Args: Record<PropertyKey, never>; Returns: boolean };
       invoke_trend_research: { Args: Record<PropertyKey, never>; Returns: number };
       next_series_slot: { Args: { p_after: string; p_series: string }; Returns: string };
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
+      propose_topics: { Args: { p_series: string; p_topics: Json }; Returns: number };
       refund_usage: { Args: { p_kind: string; p_ref: string; uid: string }; Returns: boolean };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
@@ -2266,18 +2302,32 @@ export type Database = {
         };
         Returns: string;
       };
+      save_series_script: {
+        Args: { p_direction: Json; p_script: Json; p_title: string; p_topic: string };
+        Returns: string;
+      };
       save_series_voice: { Args: { p_audio: string; p_heard: Json; p_variant: string }; Returns: string };
+      save_topic_check: { Args: { p_facts: Json; p_topic: string }; Returns: undefined };
+      series_stock: { Args: { p_series: string }; Returns: number };
+      series_topic_work: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          kind: string;
+          series_id: string;
+          topic_id: string;
+        }[];
+      };
       set_account_language: { Args: { p_account: string; p_language: string }; Returns: undefined };
       set_app_secret: { Args: { secret_name: string; secret_value: string }; Returns: undefined };
+      set_series_active: { Args: { p_active: boolean; p_series: string }; Returns: undefined };
       start_export: { Args: { p_coins?: boolean; p_project: string }; Returns: Json };
       sync_plan: { Args: { uid: string }; Returns: string };
-      usage_count: { Args: { p_kind: string; since: string; uid: string }; Returns: number };
-      usage_window: { Args: { period: string; uid: string }; Returns: Record<string, unknown> };
-      set_series_active: { Args: { p_active: boolean; p_series: string }; Returns: undefined };
       touch_render_job: {
         Args: { p_job: string; p_lease_seconds?: number; p_progress: number; p_token: string; p_user: string };
         Returns: boolean;
       };
+      usage_count: { Args: { p_kind: string; since: string; uid: string }; Returns: number };
+      usage_window: { Args: { period: string; uid: string }; Returns: Record<string, unknown> };
       use_api_key: {
         Args: { p_hash: string; p_per_minute?: number; p_scope: string };
         Returns: {

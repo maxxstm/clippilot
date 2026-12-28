@@ -19,7 +19,7 @@ import { DemoGate } from '@/features/demo/DemoGate';
 import { FunctionError } from '@/lib/functions';
 
 /**
- * Konto und Daten löschen (D-086). Apple und Google verlangen das in der App; Google zusätzlich eine Web-Adresse,
+ * Konto und Daten löschen (D-087). Apple und Google verlangen das in der App; Google zusätzlich eine Web-Adresse,
  * die ohne installierte App funktioniert. Deshalb geht die Seite auch ohne Anmeldung.
  */
 export default function DeleteAccountScreen() {

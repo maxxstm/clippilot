@@ -1,4 +1,4 @@
--- Gemeldete KI-Inhalte (D-086): Google Play verlangt, dass sich erzeugte Inhalte in der App melden lassen.
+-- Gemeldete KI-Inhalte (D-087): Google Play verlangt, dass sich erzeugte Inhalte in der App melden lassen.
 -- Jede Person meldet ein Stück höchstens einmal; bearbeitet wird von Hand (handled_at, nur service_role).
 create table public.content_reports (
   id uuid primary key default gen_random_uuid(),

@@ -13,7 +13,7 @@ const REASONS = ['offensive', 'wrong', 'rights', 'other'] as const;
 type Reason = (typeof REASONS)[number];
 type Kind = 'idea' | 'episode';
 
-/** KI-Inhalt melden (D-086): Google Play verlangt das bei allem, was eine KI erzeugt. */
+/** KI-Inhalt melden (D-087): Google Play verlangt das bei allem, was eine KI erzeugt. */
 export function ReportButton({ kind, id }: { kind: Kind; id: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);

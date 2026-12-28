@@ -251,7 +251,15 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Function `post-assistant`: Caption je Plattform und drei andere Hooks, 30 Aufrufe pro Tag (`ai_usage`, Art `post`). Die angepassten Captions werden nicht gespeichert, nur gepostet oder geplant.
   - Neue Ideen bekommen die drei stärksten eigenen Videos aus den Insights mit (ab fünf Videos mit Zahlen, über alle Nischen, weil Konten keiner Nische gehören).
 
-## D-086: Weg in die Stores
+- **D-086 Themenvorrat und Skripte für den Autopiloten** (Max, 2026-12-27: Vorlage „Follow the Money“, Phase 6). Ein Thema geht von „vorgeschlagen“ über „freigegeben“ zum Skript und zur Folge. Nichts wird ohne Freigabe des Nutzers produziert.
+  - Jede Zahl trägt Wert, Land, Jahr, Quelle, Adresse und Abrufdatum. Der Server liest die Seite nach und sucht die Zahl dort wörtlich (`_shared/series/sourceCheck.ts`, nur öffentliche https-Adressen). Ergebnis je Zahl: gefunden, nicht lesbar (PDF) oder nicht vorhanden. Eine fehlende Zahl sperrt die Freigabe.
+  - Die Themensuche nutzt Google-Suche in Gemini (kostenlos nur mit 2.5-Modellen, nicht zusammen mit festem Format, deshalb zwei Schritte). Ohne echte Suchtreffer wird abgebrochen.
+  - Das Skript schreibt ein `ScriptWriter` mit festem Schema. Zahlen stehen nur als Platzhalter darin und werden aus den geprüften Fakten eingesetzt; Regeln und eine zweite Durchsicht prüfen den Entwurf. Kein Ersatztext bei Fehlern.
+  - Die Regie (welche Zeichnung wann) baut der Code aus den Szenen, nicht die KI. Die Engine schneidet nach der fertigen Stimme.
+  - Bei weniger als sieben geprüften Themen erinnert eine Push-Nachricht, höchstens einmal je Woche.
+  - Ungeprüft mit dem echten Dienst, weil der Schlüssel nur im gehosteten Vault liegt: Suche und Skript.
+
+## D-087: Weg in die Stores
 
 - **Google Play zuerst, als Trusted Web Activity** (`stores/android/`): Die Android-App zeigt die Web-App in Chrome. Studio, Rendern, Erinnerungen und Reels funktionieren dadurch wie im Web. Die native Expo-App kann das noch nicht (Studio-Export braucht Browser-APIs) und wäre so nicht einreichbar. Gleiche Paket-ID `app.clippilot`, eine native App kann die Hülle später ersetzen. Neue Bibliothek: `androidbrowserhelper` (Googles Standard für TWAs).
 - **App Store später:** Apple lehnt reine Web-Hüllen ab (Richtlinie 4.2). Dafür braucht die native App ein eigenes Studio. TODO(phase-6).

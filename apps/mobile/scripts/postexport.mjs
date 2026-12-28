@@ -52,7 +52,7 @@ if (!html.includes(MARKER)) {
   writeFileSync(file, html);
 }
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-// Android verifiziert darüber, dass die App aus dem Play Store zu dieser Adresse gehört (D-086).
+// Android verifiziert darüber, dass die App aus dem Play Store zu dieser Adresse gehört (D-087).
 // ANDROID_CERT_SHA256: Fingerabdrücke aus der Play Console, mit Komma getrennt.
 const fingerprints = (process.env.ANDROID_CERT_SHA256 || '')
   .split(',')
