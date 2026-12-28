@@ -13,8 +13,17 @@ import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
 import { StateIcon } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
-import { emailSchema, mapAuthError, otpSchema, sendMagicLink, verifyEmailCode } from '@/features/auth/authApi';
+import { openLegal } from '@/features/account/legal';
+import {
+  emailSchema,
+  mapAuthError,
+  otpSchema,
+  sendMagicLink,
+  signInWithPassword,
+  verifyEmailCode,
+} from '@/features/auth/authApi';
 import { useStart } from '@/features/formats/useStart';
+import { STORE_APP } from '@/lib/storeApp';
 import { lightFor } from '@/theme/colors';
 
 export default function LoginScreen() {
@@ -24,14 +33,26 @@ export default function LoginScreen() {
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string>();
+  const [withPassword, setWithPassword] = useState(false);
+  const [password, setPassword] = useState('');
 
   const send = useMutation({
-    mutationFn: sendMagicLink,
+    mutationFn: (to: string) => sendMagicLink(to),
     onSuccess: (_d, sent) => setSentTo(sent),
   });
   const verify = useMutation({
     mutationFn: ({ e, c }: { e: string; c: string }) => verifyEmailCode(e, c),
   });
+
+  const signIn = useMutation({
+    mutationFn: ({ e, p }: { e: string; p: string }) => signInWithPassword(e, p),
+  });
+  const onPassword = () => {
+    const parsed = emailSchema.safeParse(email.trim().toLowerCase());
+    if (!parsed.success) return setFieldError(t('auth.emailInvalid'));
+    setFieldError(undefined);
+    signIn.mutate({ e: parsed.data, p: password });
+  };
 
   const onSend = () => {
     const parsed = emailSchema.safeParse(email.trim().toLowerCase());
@@ -48,7 +69,7 @@ export default function LoginScreen() {
     verify.mutate({ e: sentTo, c: parsed.data });
   };
 
-  const apiError = send.error ?? verify.error;
+  const apiError = send.error ?? verify.error ?? signIn.error;
   const apiErrorText = apiError
     ? t(`auth.errors.${mapAuthError(apiError as { status?: number; code?: string })}`)
     : null;
@@ -126,13 +147,46 @@ export default function LoginScreen() {
             autoCorrect={false}
             onSubmitEditing={onSend}
           />
+          {STORE_APP && withPassword ? (
+            <TextField
+              testID="login-password"
+              label={t('auth.passwordLabel')}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="current-password"
+              onSubmitEditing={onPassword}
+            />
+          ) : null}
           {error}
-          <Button
-            testID="login-send"
-            label={send.isPending ? t('auth.sending') : t('auth.sendLink')}
-            onPress={onSend}
-            loading={send.isPending}
-          />
+          {STORE_APP && withPassword ? (
+            <Button
+              testID="login-password-send"
+              label={t('auth.signIn')}
+              onPress={onPassword}
+              loading={signIn.isPending}
+            />
+          ) : (
+            <Button
+              testID="login-send"
+              label={send.isPending ? t('auth.sending') : t('auth.sendLink')}
+              onPress={onSend}
+              loading={send.isPending}
+            />
+          )}
+          {STORE_APP ? (
+            <Button
+              variant="ghost"
+              label={t(withPassword ? 'auth.useCode' : 'auth.usePassword')}
+              onPress={() => {
+                setWithPassword(!withPassword);
+                setPassword('');
+                signIn.reset();
+                send.reset();
+              }}
+            />
+          ) : null}
           {start.format ? (
             <Button
               variant="ghost"
@@ -140,6 +194,15 @@ export default function LoginScreen() {
               onPress={() => save({ ...start, seen: false })}
             />
           ) : null}
+          <View style={styles.legal}>
+            <AppText variant="caption" center>
+              {t('legal.accept')}
+            </AppText>
+            <View style={styles.links}>
+              <Button size="sm" variant="ghost" label={t('legal.terms')} onPress={() => openLegal('terms')} />
+              <Button size="sm" variant="ghost" label={t('legal.privacy')} onPress={() => openLegal('privacy')} />
+            </View>
+          </View>
         </View>
       </View>
     </Screen>
@@ -151,5 +214,7 @@ const styles = StyleSheet.create({
   hero: { paddingVertical: 12 },
   text: { gap: 10 },
   form: { gap: 16, alignSelf: 'stretch' },
+  legal: { alignItems: 'center' },
+  links: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   sent: { alignItems: 'center', justifyContent: 'center' },
 });

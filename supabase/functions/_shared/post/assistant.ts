@@ -18,7 +18,7 @@ const RULES: Record<CaptionPlatform, string> = {
   snapchat: 'ein kurzer Satz, keine Hashtags',
 };
 
-/** Zur Sicherheit auch nachträglich: Die KI hält die Zahl nicht immer ein (D-087) */
+/** Zur Sicherheit auch nachträglich: Die KI hält die Zahl nicht immer ein (D-088) */
 const MAX_HASHTAGS: Record<CaptionPlatform, number> = { instagram: 5, tiktok: 5, youtube: 3, snapchat: 0 };
 function limitHashtags(text: string, max: number): string {
   let seen = 0;

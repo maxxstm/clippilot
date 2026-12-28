@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { useTheme } from '@/theme/useTheme';
 import { coverFrames, type CoverFrame } from './coverFrames';
 
-/** Titelbild für Instagram aus dem fertigen Video wählen (D-087). Ohne lesbares Video erscheint nichts. */
+/** Titelbild für Instagram aus dem fertigen Video wählen (D-088). Ohne lesbares Video erscheint nichts. */
 export function CoverPicker({ src, value, onChange }: { src: string; value: number; onChange: (ms: number) => void }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();

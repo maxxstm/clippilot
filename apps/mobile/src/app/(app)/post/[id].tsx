@@ -194,7 +194,7 @@ export default function PostScreen() {
   const open = direct.some((x) => !isSettled(x));
   // Nur für Plattformen, auf die dieses Video noch geht
   const adaptable: CaptionPlatform[] = [...direct.filter((x) => !isSettled(x)), ...share];
-  // Instagram und TikTok nehmen nur 5 Hashtags: vor dem Posten darauf hinweisen (D-087)
+  // Instagram und TikTok nehmen nur 5 Hashtags: vor dem Posten darauf hinweisen (D-088)
   const limited = adaptable.filter((x) => LIMITED_PLATFORMS.includes(x));
   const hashtags = Math.max(0, ...limited.map((x) => countHashtags(textFor(x))));
   const shortenHashtags = () => {

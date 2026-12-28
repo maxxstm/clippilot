@@ -10,6 +10,16 @@ export function normalizeBasePath(value: string | undefined): string {
   return v.startsWith('/') ? v : `/${v}`;
 }
 
+/**
+ * Öffentliche Adresse einer Seite, auch für die native App, die selbst keine Web-Adresse hat.
+ * EXPO_PUBLIC_WEB_URL zeigt nach dem Umzug auf die neue Adresse.
+ */
+export function publicUrl(path: string): string {
+  if (typeof window !== 'undefined' && window.location?.origin) return webAppUrl(path);
+  const base = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://maxxstm.github.io/clippilot').replace(/\/+$/, '');
+  return `${base}${path}`;
+}
+
 /** Volle Adresse der Web-App (Origin + Basis-Pfad), z. B. für Weiterleitungen. */
 export function webAppUrl(path = ''): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';

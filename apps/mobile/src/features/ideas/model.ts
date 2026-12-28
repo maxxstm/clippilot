@@ -39,7 +39,7 @@ export function parseShotList(value: unknown): Shot[] {
 }
 
 export function captionWithHashtags(idea: Pick<Idea, 'caption' | 'hashtags'>): string {
-  // Instagram und TikTok erlauben nur 5 Hashtags, auch bei Ideen von früher (D-087)
+  // Instagram und TikTok erlauben nur 5 Hashtags, auch bei Ideen von früher (D-088)
   return limitHashtags(idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption);
 }
 

@@ -83,7 +83,7 @@ export const ideaSchema = z.object({
     .array(z.string().regex(/^#?[\p{L}\p{N}_]{1,60}$/u))
     .min(3)
     .max(15)
-    // Höchstens 5: mehr erlauben Instagram und TikTok nicht (D-087)
+    // Höchstens 5: mehr erlauben Instagram und TikTok nicht (D-088)
     .transform((tags) => [...new Set(tags.map((t) => (t.startsWith('#') ? t : `#${t}`)))].slice(0, 5)),
   platforms: z.array(z.enum(PLATFORMS)).min(1).max(7),
   bestTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),

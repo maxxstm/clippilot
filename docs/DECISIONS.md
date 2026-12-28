@@ -259,7 +259,17 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Bei weniger als sieben geprüften Themen erinnert eine Push-Nachricht, höchstens einmal je Woche.
   - Ungeprüft mit dem echten Dienst, weil der Schlüssel nur im gehosteten Vault liegt: Suche und Skript.
 
-- **D-087 Titelbild und Hashtag-Grenze** (Max, 2026-12-28: Funktionen und Details nach eigenem Ermessen).
+## D-087: Weg in die Stores
+
+- **Google Play zuerst, als Trusted Web Activity** (`stores/android/`): Die Android-App zeigt die Web-App in Chrome. Studio, Rendern, Erinnerungen und Reels funktionieren dadurch wie im Web. Die native Expo-App kann das noch nicht (Studio-Export braucht Browser-APIs) und wäre so nicht einreichbar. Gleiche Paket-ID `app.clippilot`, eine native App kann die Hülle später ersetzen. Neue Bibliothek: `androidbrowserhelper` (Googles Standard für TWAs).
+- **App Store später:** Apple lehnt reine Web-Hüllen ab (Richtlinie 4.2). Dafür braucht die native App ein eigenes Studio. TODO(phase-6).
+- **Keine Abos und Preise in der Store-Ausgabe** (`lib/storeApp.ts`): Beide Stores verlangen für digitale Käufe ihre eigene Abrechnung. Erst wenn In-App-Käufe gebaut sind, erscheint dort ein Angebot. TODO(phase-6).
+- **Konto löschen** (`delete-account`, Seite `/delete-account`, auch ohne Anmeldung): beendet laufende Abos bei Stripe, löscht Dateien und das Konto. Das Betreiberkonto ist ausgenommen.
+- **Inhalte melden** (`content_reports`): Ideen und Folgen; bearbeitet wird von Hand.
+- **Passwort-Anmeldung nur in der Store-Ausgabe**, für die Prüfkonten der Stores, die keine E-Mail empfangen.
+- **Cloudflare Pages** läuft neben GitHub Pages an, sobald die Secrets da sind. Der Umzug muss vor den Prüfungen bei Meta, Google und TikTok passieren, weil dort die Adresse eingetragen wird.
+
+- **D-088 Titelbild und Hashtag-Grenze** (Max, 2026-12-28: Funktionen und Details nach eigenem Ermessen).
   - Instagram (seit Dezember 2025) und TikTok erlauben höchstens 5 Hashtags. Neue Ideen und angepasste Captions halten das ein, beim Kopieren älterer Ideen und Trend-Hashtags werden überzählige weggelassen. Eigener Text wird nie ungefragt geändert: Der Posten-Bildschirm weist darauf hin und kürzt auf Tipp.
   - Titelbild für Instagram: sechs Standbilder aus dem fertigen Video, die Wahl steht als `coverMs` in `timeline_json` (keine Migration) und geht als `thumb_offset` an die Graph-API, auch bei geplanten Beiträgen. YouTube und TikTok nehmen über unsere Wege kein Titelbild an.
   - Captions mit Zeichenketten über 100 Zeichen verwirft der Server und fragt das nächste Modell: `gemini-3.5-flash-lite` geriet im Test am 28.12.2026 in eine Endlosschleife.

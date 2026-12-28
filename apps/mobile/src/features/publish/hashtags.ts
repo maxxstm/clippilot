@@ -1,4 +1,4 @@
-/** Instagram (seit Dezember 2025) und TikTok erlauben höchstens 5 Hashtags je Beitrag (D-087). */
+/** Instagram (seit Dezember 2025) und TikTok erlauben höchstens 5 Hashtags je Beitrag (D-088). */
 export const HASHTAG_LIMIT = 5;
 export const LIMITED_PLATFORMS: readonly string[] = ['instagram', 'tiktok'];
 
