@@ -95,16 +95,18 @@ export function useEpisode(id: string) {
   });
 }
 
-export function useVerifiedTopics(seriesId: string | undefined) {
+/** Vorschläge und freigegebene Themen. Solange Quellen nachgelesen werden, alle 30 Sekunden neu. */
+export function useTopics(seriesId: string | undefined) {
   return useQuery({
     queryKey: ['series-topics', seriesId],
     enabled: Boolean(seriesId),
+    refetchInterval: (q) => (q.state.data?.some((x) => x.status === 'proposed' && !x.checked_at) ? 30_000 : false),
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('series_topics')
-        .select('id, title')
+        .select('id, title, status, facts, checked_at, error')
         .eq('series_id', seriesId as string)
-        .eq('status', 'verified')
+        .in('status', ['proposed', 'verified'])
         .order('created_at');
       if (error) throw error;
       return data;
@@ -127,7 +129,9 @@ function useSeriesMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
   return useMutation({
     mutationFn,
     onSettled: () =>
-      Promise.all(['series', 'episodes', 'episode', 'posts'].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+      Promise.all(
+        ['series', 'series-topics', 'episodes', 'episode', 'posts'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      ),
   });
 }
 
@@ -162,5 +166,11 @@ export const useSetSeriesActive = () =>
 export const useDecideEpisode = () =>
   useSeriesMutation(async (p: { id: string; action: 'approve' | 'discard' | 'regenerate' }) => {
     const { error } = await requireSupabase().rpc('decide_episode', { p_episode: p.id, p_action: p.action });
+    if (error) throw error;
+  });
+
+export const useDecideTopic = () =>
+  useSeriesMutation(async (p: { id: string; action: 'approve' | 'reject' }) => {
+    const { error } = await requireSupabase().rpc('decide_topic', { p_topic: p.id, p_action: p.action });
     if (error) throw error;
   });

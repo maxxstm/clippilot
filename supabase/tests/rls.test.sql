@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(248);
+select plan(275);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -560,6 +560,67 @@ select is(array[public.idea_retry_due('2031-01-10 15:30+00'), public.idea_retry_
 update public.daily_ideas set status = 'accepted' where idea_date = '2031-01-10';
 select is(public.idea_retry_due('2031-01-10 10:20+00'), false, 'angenommene Idee wird nicht ersetzt');
 select ok(not has_function_privilege('authenticated', 'public.idea_retry_due(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.invoke_idea_retry()', 'execute'), 'Clients können das Nachholen nicht auslösen');
+
+-- ---------------------------------------------------------------------------
+-- Themenvorrat und Skripte (D-086)
+-- ---------------------------------------------------------------------------
+delete from public.series;
+create temp table vorrat (id uuid);
+grant all on vorrat to authenticated;
+insert into public.series (user_id, brand_id, template_id, weekdays)
+  values ('00000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-00000000000a', 'follow_the_money', '{1,2,3,4,5,6,7}');
+insert into vorrat select id from public.series;
+insert into public.series_channels (user_id, series_id, language, voice_id)
+  select '00000000-0000-0000-0000-00000000000a', id, 'de', 'a' from vorrat;
+
+select is(public.propose_topics(id, '[{"title": "Eis", "facts": [{"id": "a", "check": null}], "brief": {}}, {"title": "eis", "facts": [], "brief": {}}, {"title": "Brot", "facts": [{"id": "b"}], "brief": {}}]'), 2, 'Vorschläge ohne Doppelte') from vorrat;
+select results_eq($$select title, status from public.series_topics order by title$$, $$values ('Brot'::text, 'proposed'::text), ('Eis', 'proposed')$$, 'immer nur als Vorschlag');
+create temp table thema as select title, id from public.series_topics;
+grant select on thema to authenticated;
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.series_topics), 0, 'B sieht die Themen von A nicht');
+select throws_ok(format('select public.decide_topic(%L, ''reject'')', id), 'P0002', null, 'B entscheidet nichts für A') from thema where title = 'Eis';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select throws_ok(format('select public.decide_topic(%L, ''approve'')', id), '22023', 'not_checked', 'ohne nachgelesene Quellen keine Freigabe') from thema where title = 'Eis';
+select throws_ok($$update public.series_topics set status = 'verified'$$, '42501', null, 'Clients ändern Themen nur über die Funktion');
+select throws_ok($$select public.claim_series_topic_work()$$, '42501', null, 'Clients übernehmen keine Arbeit');
+select throws_ok($$select public.propose_topics('00000000-0000-0000-0000-000000000000', '[]')$$, '42501', null, 'Clients schlagen nichts am Server vorbei vor');
+select throws_ok($$select public.save_series_script('00000000-0000-0000-0000-000000000000', 'x', '{}', '{}')$$, '42501', null, 'Clients legen kein Skript an');
+reset role;
+
+select is(public.claim_series_topic_work() ->> 'kind', 'check', 'zuerst werden Quellen nachgelesen');
+select is(public.claim_series_topic_work() ->> 'kind', 'check', 'dann das nächste Thema');
+select is(public.claim_series_topic_work() ->> 'kind', 'search', 'dann die Suche nach neuen');
+select is(public.claim_series_topic_work(), null, 'und jede Arbeit nur einmal');
+
+select public.save_topic_check(id, '[{"id": "a", "check": "found"}, {"id": "b", "check": "missing"}]') from thema where title = 'Brot';
+select public.save_topic_check(id, '[{"id": "a", "check": "found"}, {"id": "b", "check": "unreadable"}]') from thema where title = 'Eis';
+set local role authenticated;
+select throws_ok(format('select public.decide_topic(%L, ''approve'')', id), '22023', 'not_checked', 'eine fehlende Zahl sperrt das Thema') from thema where title = 'Brot';
+select is(public.decide_topic(id, 'approve'), 'verified', 'Freigabe nach der Prüfung') from thema where title = 'Eis';
+select is(public.decide_topic(id, 'reject'), 'rejected', 'Ablehnen geht immer') from thema where title = 'Brot';
+reset role;
+
+select is(public.claim_series_topic_work() ->> 'kind', 'script', 'aus dem geprüften Thema wird ein Skript');
+select is((select count(*)::int from public.series_topic_work() where kind = 'script'), 0, 'nie zwei Skripte gleichzeitig');
+select throws_ok(format('select public.save_series_script(%L, ''x'', ''{"nummer": 9, "fassungen": {"de": {}}}'', ''{}'')', id), '40001', 'number_taken', 'falsche Folgennummer') from thema where title = 'Eis';
+select isnt(public.save_series_script(id, 'Folge', '{"nummer": 1, "fassungen": {"de": {}}}', '{}'), null, 'Folge angelegt') from thema where title = 'Eis';
+select is((select status from public.series_topics where title = 'Eis'), 'used', 'Thema verbraucht');
+select is(public.save_series_script(id, 'Folge', '{"nummer": 2, "fassungen": {"de": {}}}', '{}'), null, 'jedes Thema nur einmal') from thema where title = 'Eis';
+set local role authenticated;
+select throws_ok(format('select public.decide_topic(%L, ''reject'')', id), '22023', 'too_late', 'benutzte Themen bleiben') from thema where title = 'Eis';
+reset role;
+
+update public.series_topics set status = 'verified', attempts = 0, claimed_at = null where title = 'Brot';
+update public.series set stock = 1;
+select is((select count(*)::int from public.series_topic_work() where kind = 'script'), 0, 'bei vollem Vorrat kein weiteres Skript');
+
+select is((select data ->> 'count' from public.due_series_notifications('2030-07-15 10:00+00') where data ->> 'status' = 'topics'), '1', 'Erinnerung bei knappem Vorrat');
+select is((select count(*)::int from public.due_series_notifications('2030-07-15 01:00+00') where data ->> 'status' = 'topics'), 0, 'nicht in der Nacht');
+update public.series set active = false;
+select is((select count(*)::int from public.series_topic_work()), 0, 'pausiert ruht auch der Vorrat');
 
 -- Abos, Verbrauch und Münzen (D-084). A ist Admin, B ein normaler Nutzer.
 insert into public.projects (id, user_id, title) values ('70000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'Export 1'),
