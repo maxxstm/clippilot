@@ -595,7 +595,7 @@ select is(public.claim_series_topic_work() ->> 'kind', 'check', 'dann das nächs
 select is(public.claim_series_topic_work() ->> 'kind', 'search', 'dann die Suche nach neuen');
 select is(public.claim_series_topic_work(), null, 'und jede Arbeit nur einmal');
 select is((select count(*)::int from public.format_templates where id = 'ai_hack' and admin_only), 1, 'AI-Hack ist vorerst nur für den Betreiber');
-select is((select jsonb_object_keys(voices -> 0 -> 'roles') from public.format_templates where id = 'ai_hack' order by 1 limit 1), 'frage', 'mit zwei Rollen');
+select ok((select voices -> 0 -> 'roles' ?& array['frage', 'erklaerer'] from public.format_templates where id = 'ai_hack'), 'mit den zwei Rollen des Skripts');
 
 select public.save_topic_check(id, '[{"id": "a", "check": "found"}, {"id": "b", "check": "missing"}]') from thema where title = 'Brot';
 select public.save_topic_check(id, '[{"id": "a", "check": "found"}, {"id": "b", "check": "unreadable"}]') from thema where title = 'Eis';
