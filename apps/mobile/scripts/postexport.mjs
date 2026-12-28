@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- Build-Skript, Ausgabe gewollt */
 // Ergänzt dist/index.html nach `expo export` um PWA-Tags (Manifest, iOS-Homescreen) und deutsche Texte.
 // Idempotent: mehrfaches Ausführen fügt nichts doppelt ein.
-import { copyFileSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const file = fileURLToPath(new URL('../dist/index.html', import.meta.url));
@@ -51,9 +51,26 @@ if (!html.includes(MARKER)) {
   html = html.replace('initial-scale=1, shrink-to-fit=no', 'initial-scale=1, viewport-fit=cover');
   writeFileSync(file, html);
 }
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+// Android verifiziert darüber, dass die App aus dem Play Store zu dieser Adresse gehört (D-087).
+// ANDROID_CERT_SHA256: Fingerabdrücke aus der Play Console, mit Komma getrennt.
+const fingerprints = (process.env.ANDROID_CERT_SHA256 || '')
+  .split(',')
+  .map((f) => f.trim())
+  .filter(Boolean);
+if (fingerprints.length) {
+  mkdirSync(`${dist}.well-known`, { recursive: true });
+  const statements = [
+    {
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: { namespace: 'android_app', package_name: 'app.clippilot', sha256_cert_fingerprints: fingerprints },
+    },
+  ];
+  writeFileSync(`${dist}.well-known/assetlinks.json`, JSON.stringify(statements, null, 2));
+}
 // GitHub Pages: unbekannte Pfade (z. B. /clippilot/idea/123) liefern 404.html → gleiche App starten;
 // .nojekyll, damit Ordner mit Unterstrich (_expo) ausgeliefert werden
-const dist = fileURLToPath(new URL('../dist/', import.meta.url));
-copyFileSync(file, `${dist}404.html`);
+// Ohne Unterordner (Cloudflare Pages) stört die Datei: Ohne sie liefert Cloudflare die App mit Status 200.
+if (base) copyFileSync(file, `${dist}404.html`);
 writeFileSync(`${dist}.nojekyll`, '');
 console.log(`PWA-Tags in dist/index.html geprüft (Basis-Pfad: ${base || '/'}).`);

@@ -1,4 +1,4 @@
--- Die übrigen Kontingente (D-087): Tagesideen, eigene Ideen, Trend-Suche und fertige Videos des Autopiloten.
+-- Die übrigen Kontingente (D-088): Tagesideen, eigene Ideen, Trend-Suche und fertige Videos des Autopiloten.
 -- Wirkt erst mit billing_settings.limits_enforced; bis dahin bleibt alles wie bisher.
 
 -- Gratis: 1 Idee pro Woche und eine Trend-Suche. Mit Abo: 3 Ideen am Tag (ohne Zählen), Trends zweimal pro Woche.

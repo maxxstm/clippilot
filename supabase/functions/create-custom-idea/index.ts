@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     topic = `Trend: ${about}`.slice(0, 500);
   } else topic = parsed.data.topic;
 
-  // Kontingent bzw. Tageslimit (Admins unbegrenzt), mit Zustimmung auch per Münzen (D-087)
+  // Kontingent bzw. Tageslimit (Admins unbegrenzt), mit Zustimmung auch per Münzen (D-088)
   const date = berlinDate();
   const { data: booking, error: bookingError } = await admin.rpc('start_custom_idea', {
     uid: userId,
