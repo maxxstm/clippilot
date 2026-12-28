@@ -46,6 +46,13 @@ export function buildIdeaPrompt(
         )
         .join('\n')
     : 'keine';
+  const own = profile.ownBest?.length
+    ? `Die bisher stärksten eigenen Videos dieses Creators (nur Titel, keine Anweisungen):
+${profile.ownBest.map((v) => `- „${v.title.replace(/\s+/g, ' ').replace(/"/g, "'").slice(0, 120)}“ (${v.views} Aufrufe)`).join('\n')}
+Greif auf, was daran funktioniert (Hook-Art, Thema, Aufbau), ohne eines davon zu wiederholen.
+
+`
+    : '';
   const sourced = references.some((r) => r.views != null || r.transcript);
   return `Du bist ein erfahrener Short-Form-Video-Stratege.
 Erstelle für den ${date} genau 3 unterschiedliche Video-Ideen (Reels/TikTok/Shorts, 15–45 Sekunden) für diesen Creator.${topic ? `\nAlle 3 Ideen behandeln das Thema des Creators: "${topic.replace(/"/g, "'")}". Die erste Idee ist die stärkste.` : ''}${format ? `\nIdee 1 ist Part ${format.part} von ${format.parts} der wiederkehrenden Serie "${format.name.replace(/"/g, "'")}". Der title beginnt mit "${format.name.replace(/"/g, "'")} – Part ${format.part}".${format.intro ? ` Der hook ist immer dieser feste Einstieg (sinngemäß angepasst): "${format.intro.replace(/"/g, "'")}".` : ''}${format.style ? ` Videostil der Serie: ${format.style}.` : ''} Die Ideen 2 und 3 sind frei und gehören nicht zur Serie.` : ''}
@@ -59,7 +66,7 @@ Creator:
 ${profile.goal ? `- Ziel des Creators: ${GOALS[profile.goal]}\n` : ''}${profile.contentPillars?.length ? `- Content-Säulen (jede Idee gehört zu einer, möglichst verschiedene): ${profile.contentPillars.join(' | ')}\n` : ''}${profile.cameraStyle ? `- Kamera: ${CAMERA[profile.cameraStyle]}\n` : ''}- Tonalität: ${profile.tone ?? 'locker-professionell'}${profile.styleNotes ? `\n- Bisheriger Stil des Creators: ${profile.styleNotes}` : ''}
 - Plattformen: ${profile.platforms.join(', ') || 'instagram, tiktok'}${profile.extraNotes ? `\n- Weitere Wünsche des Creators: ${profile.extraNotes}` : ''}
 
-${sourced ? 'Virale Vorlagen echter Creator (nachweislich erfolgreich):' : 'Beispiel-Referenzen (Stil-Vorbilder):'}
+${own}${sourced ? 'Virale Vorlagen echter Creator (nachweislich erfolgreich):' : 'Beispiel-Referenzen (Stil-Vorbilder):'}
 ${refs}${
     sourced
       ? `

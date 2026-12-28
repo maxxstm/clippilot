@@ -1,9 +1,9 @@
-import { useRef, type RefCallback } from 'react';
+import { useRef, useState, type RefCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/theme/useTheme';
 
-import { OUT_H, OUT_W, type Box } from '../compose';
+import { outsideSafe, OUT_H, OUT_W, SAFE, type Box } from '../compose';
 import type { Player } from '../player';
 import type { Selection } from './selection';
 import { useDrag } from './useDrag';
@@ -36,6 +36,7 @@ export function Preview({
   const wrap = useRef<HTMLDivElement>(null);
   const grabbed = useRef<{ target: Selection; gesture: string }>({ target: null, gesture: '' });
   const at = useRef({ x: 0, y: 0 });
+  const [moving, setMoving] = useState(false);
   const size = () => wrap.current?.getBoundingClientRect() ?? { left: 0, top: 0, width: 1, height: 1 };
 
   const hitText = (): string | null => {
@@ -50,6 +51,7 @@ export function Preview({
       const id = hitText();
       const target: Selection = id ? { kind: 'text', id } : selection?.kind === 'clip' ? selection : null;
       grabbed.current = { target, gesture: `move-${Date.now()}` };
+      setMoving(target?.kind === 'text');
     },
     onMove: (dx, dy) => {
       const { target, gesture } = grabbed.current;
@@ -59,11 +61,20 @@ export function Preview({
     },
     onEnd: (moved) => {
       const { target } = grabbed.current;
+      setMoving(false);
       if (target?.kind === 'text') onSelect(target);
       else if (!moved) player?.toggle();
     },
   });
   const box = selection?.kind === 'text' ? player?.boxes.get(selection.id) : undefined;
+  // Hilfsflächen nur, wenn sie gerade etwas sagen: beim Verschieben oder wenn der gewählte Text verdeckt würde
+  const covered = !!box && outsideSafe(box);
+  const zone = (style: React.CSSProperties) => (
+    <div
+      aria-hidden
+      style={{ position: 'absolute', pointerEvents: 'none', background: `${colors.primary}3D`, ...style }}
+    />
+  );
   return (
     <div
       ref={wrap}
@@ -87,6 +98,38 @@ export function Preview({
       }}
     >
       <canvas ref={canvasRef} role="img" aria-label={t('editor.preview')} style={{ width: '100%', height: '100%' }} />
+      {moving || covered ? (
+        <div data-testid="safe-zones">
+          {zone({ left: 0, right: 0, top: 0, height: `${(SAFE.top / OUT_H) * 100}%` })}
+          {zone({ left: 0, right: 0, bottom: 0, height: `${(1 - SAFE.bottom / OUT_H) * 100}%` })}
+          {zone({
+            right: 0,
+            width: `${(1 - SAFE.right / OUT_W) * 100}%`,
+            top: `${(SAFE.top / OUT_H) * 100}%`,
+            bottom: `${(1 - SAFE.bottom / OUT_H) * 100}%`,
+          })}
+        </div>
+      ) : null}
+      {covered ? (
+        <div
+          role="status"
+          style={{
+            position: 'absolute',
+            left: 8,
+            right: 8,
+            top: 8,
+            padding: '6px 10px',
+            borderRadius: radius.sm,
+            background: colors.surface,
+            color: colors.text,
+            fontSize: 12,
+            textAlign: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          {t('editor.safeZone')}
+        </div>
+      ) : null}
       {box ? (
         <div
           aria-hidden

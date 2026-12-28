@@ -117,6 +117,24 @@ export function useSetIdeaStatus() {
   });
 }
 
+/** Anderen Hook übernehmen; steht der alte wörtlich im Skript, wandert der neue mit (D-085). */
+export function useSetIdeaHook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ idea, hook }: { idea: Pick<Idea, 'id' | 'hook' | 'script'>; hook: string }) => {
+      const { error } = await requireSupabase()
+        .from('daily_ideas')
+        .update({ hook, script: idea.script.replace(idea.hook, () => hook) })
+        .eq('id', idea.id);
+      if (error) throw error;
+    },
+    onSettled: (_d, _e, { idea }) => {
+      void queryClient.invalidateQueries({ queryKey: ['ideas'] });
+      void queryClient.invalidateQueries({ queryKey: ['idea', idea.id] });
+    },
+  });
+}
+
 /** Projekte zu den Ideen der aktiven Marke – daraus berechnet sich der Fortschritt pro Idee. */
 export function useIdeaProjects(ideaIds: string[]) {
   const brandId = useActiveBrandId();
