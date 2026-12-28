@@ -80,3 +80,20 @@ test('Captions je Plattform und andere Hooks aus der KI-Hilfe', async ({ page })
   await expect(page.getByTestId('hook-variants')).toHaveCount(0);
   await expect(page.getByText('„Erst das Ergebnis, dann der Trick.“')).toBeVisible();
 });
+
+test('Titelbild wählen und zu viele Hashtags kürzen', async ({ page }) => {
+  await openDemo(page);
+  await page.goto('/post/demo-project-abend');
+  const frames = page.getByTestId('cover-picker').getByRole('radio');
+  await expect(frames).toHaveCount(6);
+  await expect(frames.first()).toBeChecked();
+  await frames.nth(2).click();
+  await expect(frames.nth(2)).toBeChecked();
+
+  const caption = page.getByRole('textbox', { name: 'Caption', exact: true });
+  await caption.fill('Hallo #a #b #c #d #e #f #g');
+  await expect(page.getByTestId('hashtag-limit')).toContainText('7');
+  await page.getByTestId('shorten-hashtags').click();
+  await expect(caption).toHaveValue('Hallo #a #b #c #d #e');
+  await expect(page.getByTestId('hashtag-limit')).toHaveCount(0);
+});
