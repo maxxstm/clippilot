@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 
+import { STORE_APP } from '@/lib/storeApp';
+
 import type { LimitInfo } from './billing';
 
 /** Kontingent leer: was los ist und wann es weitergeht. */
@@ -40,6 +42,8 @@ LimitReached.Actions = function Actions({
 }) {
   const { t } = useTranslation();
   const enough = info.coinPrice !== null && info.coins >= info.coinPrice;
+  // Store-Ausgabe: nichts kaufen und keine Münzen aus dem Web einlösen (D-087)
+  if (STORE_APP) return <Button variant="ghost" label={t('editor.backToCut')} onPress={onBack} />;
   return (
     <>
       {enough ? (

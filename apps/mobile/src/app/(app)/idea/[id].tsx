@@ -28,6 +28,7 @@ import { ReferenceLink } from '@/features/ideas/ReferenceLink';
 import { parseTime } from '@/features/plan/model';
 import { PlanActions } from '@/features/plan/PlanActions';
 import { platformIcon } from '@/features/platformIcons';
+import { ReportButton } from '@/features/report/ReportButton';
 import { lightFor } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -289,6 +290,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
           onPress={() => setStatus.mutate({ id: idea.id, status: 'new' })}
         />
       ) : null}
+      <ReportButton key={idea.id} kind="idea" id={idea.id} />
     </Screen>
   );
 }

@@ -20,7 +20,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-014 – Explizite GRANTs, `anon` hat keinen Tabellenzugriff.** Unabhängig von Supabase-Defaults für neue Tabellen.
 - **D-015 – `projects.asset_ids uuid[]` statt Join-Tabelle.** Reicht für die Clip-Zuordnung; Reihenfolge/Trim steckt in `timeline_json`. In Phase 3 neu bewerten.
 - **D-016 – Kein Service Worker in Phase 1.** Manifest + Icons machen die App installierbar (Android/Chrome, iOS „Zum Home-Bildschirm"). Offline-Caching erst, wenn es echten Nutzen bringt.
-- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Seit D-087 laufen in der CI alle Browser-Tests gegen ein lokales Supabase.
+- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Seit D-088 laufen in der CI alle Browser-Tests gegen ein lokales Supabase.
 - **D-018 – Migrationen werden nach grüner CI auf `main` automatisch per `supabase db push` angewendet.** Ein Weg in die Produktion, keine manuellen SQL-Änderungen im Dashboard.
 - **D-019 – Storage-Bucket, Rate-Limits, Idempotency-Keys noch nicht angelegt.** Gehören zu Phase 3 (Upload) bzw. Phase 5 (Agent-API).
 - **D-020 – Farbpalette mit automatischem Kontrasttest** (`src/theme/contrast.test.ts`, WCAG AA ≥ 4.5:1) für hell und dunkel.
@@ -259,4 +259,14 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Bei weniger als sieben geprüften Themen erinnert eine Push-Nachricht, höchstens einmal je Woche.
   - Ungeprüft mit dem echten Dienst, weil der Schlüssel nur im gehosteten Vault liegt: Suche und Skript.
 
-- **D-087 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.
+## D-087: Weg in die Stores
+
+- **Google Play zuerst, als Trusted Web Activity** (`stores/android/`): Die Android-App zeigt die Web-App in Chrome. Studio, Rendern, Erinnerungen und Reels funktionieren dadurch wie im Web. Die native Expo-App kann das noch nicht (Studio-Export braucht Browser-APIs) und wäre so nicht einreichbar. Gleiche Paket-ID `app.clippilot`, eine native App kann die Hülle später ersetzen. Neue Bibliothek: `androidbrowserhelper` (Googles Standard für TWAs).
+- **App Store später:** Apple lehnt reine Web-Hüllen ab (Richtlinie 4.2). Dafür braucht die native App ein eigenes Studio. TODO(phase-6).
+- **Keine Abos und Preise in der Store-Ausgabe** (`lib/storeApp.ts`): Beide Stores verlangen für digitale Käufe ihre eigene Abrechnung. Erst wenn In-App-Käufe gebaut sind, erscheint dort ein Angebot. TODO(phase-6).
+- **Konto löschen** (`delete-account`, Seite `/delete-account`, auch ohne Anmeldung): beendet laufende Abos bei Stripe, löscht Dateien und das Konto. Das Betreiberkonto ist ausgenommen.
+- **Inhalte melden** (`content_reports`): Ideen und Folgen; bearbeitet wird von Hand.
+- **Passwort-Anmeldung nur in der Store-Ausgabe**, für die Prüfkonten der Stores, die keine E-Mail empfangen.
+- **Cloudflare Pages** läuft neben GitHub Pages an, sobald die Secrets da sind. Der Umzug muss vor den Prüfungen bei Meta, Google und TikTok passieren, weil dort die Adresse eingetragen wird.
+
+- **D-088 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.
