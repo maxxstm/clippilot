@@ -70,6 +70,7 @@ test('Insights: eine Kachel pro Video, Zahlen je Plattform', async ({ page, requ
   await expect(tiles).toHaveCount(1);
   await expect(tiles.first()).toHaveAttribute('aria-label', /1\.200 Aufrufe, Instagram, YouTube/);
   await expect(page.getByTestId('insights-total')).toContainText('1.200');
+  await expect(page.getByTestId('insights-learning')).toContainText('Videos mit Zahlen');
   await expect(page.getByText(/TikTok \(max-tiktok\): Die Anmeldung ist abgelaufen/)).toBeVisible();
 
   await page.getByRole('tab', { name: 'Alle' }).click();

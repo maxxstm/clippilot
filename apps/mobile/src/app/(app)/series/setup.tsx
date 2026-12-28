@@ -195,7 +195,7 @@ function Setup({
       ) : null}
       {step === 'voices' ? (
         <>
-          <PageHead title={t('series.voices')} body={t('series.voicesBody')} />
+          <PageHead title={t('series.voices')} body={t(`series.templates.${template.id}.voices`)} />
           {active.map((l) => (
             <View
               key={l}

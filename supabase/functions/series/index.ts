@@ -5,6 +5,8 @@ import { createClient } from '@supabase/supabase-js';
 
 import { json } from '../_shared/http.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
+import { GeminiHackTester } from '../_shared/series/hack/proof.ts';
+import { GeminiHackSource } from '../_shared/series/hack/source.ts';
 import { GeminiScriptWriter } from '../_shared/series/script.ts';
 import { GeminiTopicSource } from '../_shared/series/topicSource.ts';
 import { runTopicWork } from '../_shared/series/topicWork.ts';
@@ -84,6 +86,7 @@ Deno.serve(async (req) => {
       admin,
       writer: new GeminiScriptWriter({ apiKey }),
       source: new GeminiTopicSource({ apiKey }),
+      hack: { source: new GeminiHackSource({ apiKey }), tester: new GeminiHackTester({ apiKey }) },
       today: new Date().toISOString().slice(0, 10),
     });
   };

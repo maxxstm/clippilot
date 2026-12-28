@@ -1,14 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { signedVideoUrl } from '@/features/editor/api';
 import { useActiveBrandId } from '@/features/profile/api';
+import { useActiveBrand } from '@/features/profile/brands';
+import { de } from '@/i18n/de';
+import { en } from '@/i18n/en';
 import { requireSupabase } from '@/lib/supabase';
 
-import { samplesSchema, SERIES_TEMPLATES, voicesSchema, type SeriesLanguage } from './model';
+import { samplesSchema, SERIES_TEMPLATES, voicesSchema, type SeriesLanguage, type SeriesTemplateId } from './model';
 
-/** Vorlage mit Autopilot. Leer, solange sie für dieses Konto nicht freigeschaltet ist. */
-export function useSeriesTemplate() {
+/** Vorlagen mit Autopilot, die für dieses Konto freigeschaltet sind, in der Reihenfolge der App */
+export function useSeriesTemplates() {
   const { session } = useAuth();
   return useQuery({
     queryKey: ['series-template', session?.user.id],
@@ -19,38 +23,84 @@ export function useSeriesTemplate() {
     queryFn: async () => {
       const { data, error } = await requireSupabase().from('format_templates').select('id, voices, samples');
       if (error) throw error;
-      for (const id of SERIES_TEMPLATES) {
+      return SERIES_TEMPLATES.flatMap((id) => {
         const row = data.find((r) => r.id === id);
-        if (row)
-          return { id, voices: voicesSchema.parse(row.voices), samples: samplesSchema.catch({}).parse(row.samples) };
-      }
-      return null;
+        return row
+          ? [{ id, voices: voicesSchema.parse(row.voices), samples: samplesSchema.catch({}).parse(row.samples) }]
+          : [];
+      });
     },
   });
 }
 
-/** Autopilot der aktiven Nische, null = noch nicht eingerichtet */
-export function useSeries() {
+/** Alle Serien der aktiven Nische, höchstens eine je Vorlage */
+function useBrandSeries() {
   const { session } = useAuth();
   const brandId = useActiveBrandId();
-  const template = useSeriesTemplate();
-  const templateId = template.data?.id;
   return useQuery({
     queryKey: ['series', brandId],
-    enabled: Boolean(session && brandId && templateId),
+    enabled: Boolean(session && brandId),
+    retry: false,
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('series')
         .select(
-          'id, active, mode, post_time, weekdays, series_channels(language, voice_id, series_accounts(social_account_id))',
+          'id, template_id, active, mode, post_time, weekdays, series_channels(language, voice_id, series_accounts(social_account_id))',
         )
-        .eq('brand_id', brandId as string)
-        .eq('template_id', templateId as string)
-        .maybeSingle();
+        .eq('brand_id', brandId as string);
       if (error) throw error;
       return data;
     },
   });
+}
+
+let picked: SeriesTemplateId | null = null;
+const listeners = new Set<() => void>();
+/** Die auf dem Autopilot-Bildschirm gewählte Vorlage, gilt bis zum Schließen der App */
+export function pickTemplate(id: SeriesTemplateId) {
+  picked = id;
+  listeners.forEach((l) => l());
+}
+function usePicked() {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => picked,
+    () => picked,
+  );
+}
+
+/** Die gerade betrachtete Vorlage: die gewählte, sonst die mit eingerichteter Serie, sonst die zur Nische passende. */
+export function useSeriesTemplate() {
+  const templates = useSeriesTemplates();
+  const series = useBrandSeries();
+  const choice = usePicked();
+  const { brand } = useActiveBrand();
+  const all = templates.data;
+  const data =
+    all &&
+    (all.find((x) => x.id === choice) ??
+      all.find((x) => series.data?.some((s) => s.template_id === x.id)) ??
+      // Eine mit der Vorlage angelegte Nische beginnt bei ihrer eigenen
+      all.find((x) => [de, en].some((texts) => texts.formats.presets[x.id].niche === brand?.niche)) ??
+      all[0] ??
+      null);
+  return { data, isError: templates.isError, isSuccess: templates.isSuccess, refetch: templates.refetch };
+}
+
+/** Autopilot der aktiven Nische für die betrachtete Vorlage, null = noch nicht eingerichtet */
+export function useSeries() {
+  const template = useSeriesTemplate();
+  const series = useBrandSeries();
+  const id = template.data?.id;
+  return {
+    data: series.data && id ? (series.data.find((s) => s.template_id === id) ?? null) : undefined,
+    isError: series.isError,
+    isPending: series.isPending || !id,
+    refetch: series.refetch,
+  };
 }
 
 const EPISODE_FIELDS =
@@ -104,7 +154,7 @@ export function useTopics(seriesId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from('series_topics')
-        .select('id, title, status, facts, checked_at, error')
+        .select('id, title, status, brief, facts, checked_at, error')
         .eq('series_id', seriesId as string)
         .in('status', ['proposed', 'verified'])
         .order('created_at');

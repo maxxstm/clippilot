@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import type { ScriptWriter } from './script.ts';
+import { buildHackEpisode } from './hack/build.ts';
+import type { HackTester } from './hack/proof.ts';
+import type { HackSource } from './hack/source.ts';
+import { HACK_TEMPLATE, hackProofSchema, hackTopicSchema, type HackTopic } from './hack/topic.ts';
+import type { BuiltEpisode, ScriptWriter } from './script.ts';
 import { checkFacts } from './sourceCheck.ts';
 import { topicSchema, type Fact } from './topic.ts';
 import type { TopicSource } from './topicSource.ts';
@@ -9,6 +13,8 @@ import type { TopicSource } from './topicSource.ts';
 const workSchema = z.object({
   kind: z.enum(['script', 'check', 'search']),
   seriesId: z.uuid(),
+  /** Vorlage der Serie, sie bestimmt Suche, Prüfung und Skript */
+  template: z.string().default('follow_the_money'),
   number: z.number().int().positive(),
   topic: z.object({ id: z.uuid(), title: z.string(), brief: z.unknown(), facts: z.unknown() }).nullable(),
   known: z.array(z.string()),
@@ -20,13 +26,14 @@ type Deps = {
   admin: Admin;
   writer: ScriptWriter;
   source: TopicSource;
+  hack: { source: HackSource; tester: HackTester };
   today: string;
   check?: (facts: Fact[], today: string) => Promise<Fact[]>;
 };
 const PER_SEARCH = 5;
 
 /** Erledigt höchstens eine Arbeit am Themenvorrat: Skript schreiben, Quellen nachlesen oder neue Themen suchen */
-export async function runTopicWork({ admin, writer, source, today, check = checkFacts }: Deps) {
+export async function runTopicWork({ admin, writer, source, hack, today, check = checkFacts }: Deps) {
   const call = async (name: string, args?: Record<string, unknown>): Promise<unknown> => {
     const { data, error } = await admin.rpc(name, args);
     if (error) throw error;
@@ -35,10 +42,15 @@ export async function runTopicWork({ admin, writer, source, today, check = check
   const claimed = await call('claim_series_topic_work');
   if (!claimed) return null;
   const work = workSchema.parse(claimed);
+  const isHack = work.template === HACK_TEMPLATE;
 
   if (work.kind === 'search') {
     try {
-      const topics = await source.suggest({ known: work.known, count: PER_SEARCH });
+      const input = { known: work.known, count: PER_SEARCH };
+      // Ein Hack hat noch keine Zahlen: Seine Probe landet erst beim Prüfen in facts
+      const topics = isHack
+        ? (await hack.source.suggest(input)).map((t) => ({ ...t, facts: [] }))
+        : await source.suggest(input);
       const added = topics.length ? await call('propose_topics', { p_series: work.seriesId, p_topics: topics }) : 0;
       return { kind: work.kind, added };
     } catch (err) {
@@ -50,6 +62,7 @@ export async function runTopicWork({ admin, writer, source, today, check = check
 
   const id = work.topic!.id;
   try {
+    if (isHack) return await hackWork(work.kind, hackTopicSchema.parse(work.topic), id);
     const topic = topicSchema.parse(work.topic);
     if (work.kind === 'check') {
       const facts = await check(topic.facts, today);
@@ -59,17 +72,31 @@ export async function runTopicWork({ admin, writer, source, today, check = check
     const bad = topic.facts.find((f) => f.check !== 'found' && f.check !== 'unreadable');
     if (bad) throw new Error(`Die Quelle zu „${bad.label.de}“ ist nicht geprüft`);
     const episode = await writer.write({ topic, number: work.number, lastDirection: work.lastDirection });
-    const saved = await call('save_series_script', {
+    return { kind: work.kind, topic: id, episode: await save(episode) };
+  } catch (err) {
+    console.error('Arbeit am Thema fehlgeschlagen', err);
+    await call('fail_topic_work', { p_topic: id, p_error: message(err) });
+    return { kind: work.kind, topic: id, error: message(err) };
+  }
+
+  function save(episode: BuiltEpisode) {
+    return call('save_series_script', {
       p_topic: id,
       p_title: episode.title,
       p_script: episode.script,
       p_direction: episode.direction,
     });
-    return { kind: work.kind, topic: id, episode: saved };
-  } catch (err) {
-    console.error('Arbeit am Thema fehlgeschlagen', err);
-    await call('fail_topic_work', { p_topic: id, p_error: message(err) });
-    return { kind: work.kind, topic: id, error: message(err) };
+  }
+
+  async function hackWork(kind: 'check' | 'script', topic: HackTopic, topicId: string) {
+    if (kind === 'check') {
+      const proof = await hack.tester.test(topic, today);
+      await call('save_topic_check', { p_topic: topicId, p_facts: [proof] });
+      return { kind, topic: topicId, found: proof.check === 'found' ? 1 : 0, of: 1 };
+    }
+    const [proof] = z.array(hackProofSchema).length(1).parse(work.topic!.facts);
+    const episode = buildHackEpisode(topic, proof!, work.number);
+    return { kind, topic: topicId, episode: await save(episode) };
   }
 }
 
