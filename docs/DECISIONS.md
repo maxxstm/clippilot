@@ -20,7 +20,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-014 – Explizite GRANTs, `anon` hat keinen Tabellenzugriff.** Unabhängig von Supabase-Defaults für neue Tabellen.
 - **D-015 – `projects.asset_ids uuid[]` statt Join-Tabelle.** Reicht für die Clip-Zuordnung; Reihenfolge/Trim steckt in `timeline_json`. In Phase 3 neu bewerten.
 - **D-016 – Kein Service Worker in Phase 1.** Manifest + Icons machen die App installierbar (Android/Chrome, iOS „Zum Home-Bildschirm"). Offline-Caching erst, wenn es echten Nutzen bringt.
-- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Smoke-Tests laufen in CI ohne Backend; der volle Login-/Onboarding-Flow läuft lokal gegen Supabase + Mailpit (`E2E_MAILPIT_URL`).
+- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Seit D-085 laufen in der CI alle Browser-Tests gegen ein lokales Supabase.
 - **D-018 – Migrationen werden nach grüner CI auf `main` automatisch per `supabase db push` angewendet.** Ein Weg in die Produktion, keine manuellen SQL-Änderungen im Dashboard.
 - **D-019 – Storage-Bucket, Rate-Limits, Idempotency-Keys noch nicht angelegt.** Gehören zu Phase 3 (Upload) bzw. Phase 5 (Agent-API).
 - **D-020 – Farbpalette mit automatischem Kontrasttest** (`src/theme/contrast.test.ts`, WCAG AA ≥ 4.5:1) für hell und dunkel.
@@ -244,3 +244,5 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen vor dem Verkaufsstart.
   - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
+
+- **D-085 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.

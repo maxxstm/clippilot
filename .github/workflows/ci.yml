@@ -45,13 +45,10 @@ jobs:
       - run: supabase test db
 
   web:
-    name: Web-Build + Smoke-Tests
+    name: Web-Build + Browser-Tests
     runs-on: ubuntu-latest
     needs: check
-    env:
-      # Öffentliche Werte (Publishable Key ist für Clients gedacht). Fallback: lokale Dummy-Werte für PRs aus Forks.
-      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321' }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_ci_placeholder_key' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -59,12 +56,46 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Echte Anmeldung, Datenbank, Storage und Edge Functions (CLI-Version aus package-lock)
+      - name: Lokales Supabase starten
+        run: npx supabase start -x studio,imgproxy,logflare,vector,realtime,postgres-meta,supavisor
+      - name: Zugangsdaten des lokalen Stacks übernehmen
+        run: |
+          eval "$(npx supabase status -o env)"
+          cron_secret=$(docker exec supabase_db_clippilot psql -U postgres -tAc \
+            "select decrypted_secret from vault.decrypted_secrets where name = 'clippilot_cron_secret'")
+          {
+            echo "EXPO_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=$PUBLISHABLE_KEY"
+            echo "E2E_MAILPIT_URL=$MAILPIT_URL"
+            echo "E2E_SERVICE_KEY=$SECRET_KEY"
+            echo "E2E_IDEAS_URL=$API_URL/functions/v1/generate-daily-ideas"
+            echo "E2E_CRON_SECRET=$cron_secret"
+          } >> "$GITHUB_ENV"
+      # Der erste Aufruf lädt die Abhängigkeiten einer Function; sonst läuft der erste Test in den Timeout
+      - name: Edge Functions anwärmen
+        run: |
+          for fn in generate-daily-ideas setup-assistant create-custom-idea; do
+            curl -sS --retry 5 --retry-all-errors --max-time 120 -o /dev/null -w "$fn %{http_code}\n" \
+              -X OPTIONS "$EXPO_PUBLIC_SUPABASE_URL/functions/v1/$fn"
+          done
       - run: npm run build:web
+      # ffprobe prüft im Studio-Test das gerenderte Video
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npx playwright install --with-deps chromium
         working-directory: apps/mobile
       - run: npm run test:e2e -w apps/mobile
+        env:
+          # Volles Chromium statt Headless-Shell, wegen der Video-Codecs
+          PLAYWRIGHT_CHROME_CHANNEL: chromium
+          # Fehlt ein Wert des lokalen Stacks, bricht der Lauf ab, statt Tests still zu überspringen
+          E2E_REQUIRE_STACK: '1'
+      - name: Logs der Edge Functions bei Fehlern
+        if: failure()
+        run: docker logs supabase_edge_runtime_clippilot 2>&1 | tail -100
       - uses: actions/upload-artifact@v7
+        if: failure()
         with:
-          name: web-dist
-          path: apps/mobile/dist
+          name: playwright-ergebnisse
+          path: apps/mobile/test-results
           retention-days: 7
