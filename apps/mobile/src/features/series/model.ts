@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Json } from '@/lib/database.types';
 
 /** Vorlagen mit Autopilot; andere kennt diese App-Version nicht. */
-export const SERIES_TEMPLATES = ['follow_the_money'] as const;
+export const SERIES_TEMPLATES = ['follow_the_money', 'ai_hack'] as const;
 export type SeriesTemplateId = (typeof SERIES_TEMPLATES)[number];
 export const SERIES_LANGUAGES = ['de', 'en'] as const;
 export type SeriesLanguage = (typeof SERIES_LANGUAGES)[number];
@@ -132,4 +132,35 @@ export function checkOf(facts: TopicFact[], checkedAt: string | null): TopicChec
   if (count('missing')) return { key: 'missing', count: count('missing') };
   if (count('unreadable')) return { key: 'unreadable', count: count('unreadable') };
   return { key: 'found', count: facts.length };
+}
+
+const hackTextSchema = z.object({
+  problem: z.string(),
+  prompt: z.string(),
+  example: z.string(),
+  note: z.string(),
+});
+const hackBriefSchema = z.object({ de: hackTextSchema, en: hackTextSchema });
+export type HackText = z.infer<typeof hackTextSchema>;
+
+const hackAnswerSchema = z.object({ lines: z.array(z.string()) });
+const hackProofSchema = z.object({
+  check: z.enum(['found', 'missing']),
+  answer: z.object({ de: hackAnswerSchema, en: hackAnswerSchema }).nullish(),
+  problem: z.string().nullish(),
+});
+
+/** Ein Hack-Thema in der Sprache der App, samt Ergebnis der Probe. Null bei Zahlen-Themen. */
+export function hackOf(brief: Json, facts: Json, checkedAt: string | null, language: string) {
+  const texts = hackBriefSchema.safeParse(brief);
+  if (!texts.success) return null;
+  const lang: SeriesLanguage = language.startsWith('en') ? 'en' : 'de';
+  const proof = hackProofSchema.safeParse(Array.isArray(facts) ? facts[0] : null);
+  const state: 'pending' | 'found' | 'missing' = checkedAt && proof.success ? proof.data.check : 'pending';
+  return {
+    ...texts.data[lang],
+    state,
+    answer: state === 'found' ? (proof.data?.answer?.[lang].lines ?? []) : [],
+    reason: state === 'missing' ? (proof.data?.problem ?? '') : '',
+  };
 }

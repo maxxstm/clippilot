@@ -123,7 +123,7 @@ export const de = {
     },
     ai_hack: {
       name: 'AI-Hack des Tages',
-      body: 'Für alle, die mit AI Zeit sparen wollen. Ein Tool, ein Trick, 20 Sekunden, ohne Gesicht.',
+      body: 'Für alle, die mit AI Zeit sparen wollen. Ein Problem, ein Prompt, unter 30 Sekunden, ohne Gesicht.',
     },
     custom: {
       name: 'Individuell',
@@ -148,7 +148,7 @@ export const de = {
         pillars: 'Tipps & Hacks, Tutorials',
         tone: 'Locker',
         notes:
-          'Ohne Gesicht: Bildschirmaufnahme mit Stimme, etwa 20 Sekunden. Pro Video ein Tool und ein Trick, den man sofort nachmachen und weiterschicken kann. Alltagssprache statt Fachbegriffe.',
+          'Ohne Gesicht: gezeigter Chat mit zwei Stimmen, unter 30 Sekunden. Pro Video ein Alltagsproblem und ein Prompt, den man sofort abschreiben und weiterschicken kann. Alltagssprache statt Fachbegriffe.',
       },
     },
   },
@@ -391,11 +391,20 @@ export const de = {
       follow_the_money: {
         name: 'Follow the Money',
         body: 'Eine Münze zeigt, wohin dein Geld verschwindet. Läuft ganz von allein, ohne dein Gesicht.',
+        short: 'Follow the Money',
+        proof: 'entstehen automatisch, jede Zahl mit Quelle',
+        voices: 'Erzähler und Münze gehören zusammen. Hör sie dir in der Musterfolge an.',
+      },
+      ai_hack: {
+        name: 'AI-Hack des Tages',
+        short: 'AI-Hack',
+        body: 'Ein Alltagsproblem, ein Prompt zum Abschreiben, die Antwort dazu. In unter 30 Sekunden, ohne dein Gesicht.',
+        proof: 'entstehen automatisch, jeder Prompt wird vorher ausprobiert',
+        voices: 'Eine Stimme fragt, eine erklärt.',
       },
     },
     facts: {
       auto: 'Skript, Stimmen, Bild und Ton',
-      autoBody: 'entstehen automatisch, jede Zahl mit Quelle',
       languages: 'Deutsch und Englisch',
       languagesBody: 'je Sprache ein eigenes Konto',
     },
@@ -420,7 +429,6 @@ export const de = {
     leadTime:
       'Folgen entstehen mindestens drei Tage im Voraus. Wird eine nicht rechtzeitig freigegeben, fällt der Termin aus.',
     voices: 'Wer soll sprechen?',
-    voicesBody: 'Erzähler und Münze gehören zusammen. Hör sie dir in der Musterfolge an.',
     voiceName: 'Besetzung {{letter}}',
     listen: 'Anhören',
     stop: 'Anhalten',
@@ -447,6 +455,18 @@ export const de = {
     topicsVerified: 'Freigegeben',
     topicsEmpty: 'Noch keine Themen',
     topicsEmptyBody: 'Neue Vorschläge mit Quellen erscheinen hier von allein.',
+    topicsIntroHack: 'Aus freigegebenen Hacks entstehen Folgen. Lies vorher Prompt und Antwort.',
+    probe: {
+      pending: 'Prompt wird ausprobiert',
+      found: 'Ausprobiert, die Antwort hilft',
+      missing: 'Probe nicht bestanden',
+      subtitle: 'So wurde der Prompt ausprobiert.',
+      failed: 'Die Antwort hat nicht überzeugt: {{reason}}',
+      problem: 'Problem',
+      prompt: 'Prompt',
+      example: 'Erfundenes Beispiel',
+      answer: 'Antwort der KI, gekürzt',
+    },
     check: {
       pending: 'Quellen werden nachgelesen',
       found_one: '{{count}} Zahl in der Quelle gefunden',
@@ -490,7 +510,7 @@ export const de = {
     notReady: 'Das Video entsteht gerade. Du kannst die App schließen.',
     filesGone: 'Das Video wurde 14 Tage nach dem Posten gelöscht. Skript und Quellen bleiben.',
     quality: 'Qualität geprüft',
-    qualityBody: 'Länge, Ton, Untertitel und Bon stimmen',
+    qualityBody: 'Länge, Ton und Bild stimmen',
     passed: 'Bestanden',
     sources: 'Quellen',
     sourcesCount_one: '{{count}} Quelle mit Link und Datum',

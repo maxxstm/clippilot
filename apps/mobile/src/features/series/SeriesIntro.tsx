@@ -13,6 +13,7 @@ import { VideoPreview } from '@/components/VideoPreview';
 
 import { useVideoUrl, type useSeriesTemplate } from './api';
 import { SERIES_LANGUAGES, type SeriesLanguage } from './model';
+import { TemplateSwitch } from './TemplateSwitch';
 
 type Template = NonNullable<ReturnType<typeof useSeriesTemplate>['data']>;
 
@@ -30,6 +31,7 @@ export function SeriesIntro({ template }: { template: Template }) {
         <Button label={t('series.use')} testID="series-use" onPress={() => router.push('/series/setup' as Href)} />
       }
     >
+      <TemplateSwitch value={template.id} />
       <PageHead title={t(`series.templates.${template.id}.name`)} body={t(`series.templates.${template.id}.body`)} />
       {language && url.data ? (
         <View style={{ gap: 12 }}>
@@ -51,7 +53,11 @@ export function SeriesIntro({ template }: { template: Template }) {
         </View>
       ) : null}
       <List>
-        <ListRow icon="sparkles-outline" title={t('series.facts.auto')} subtitle={t('series.facts.autoBody')} />
+        <ListRow
+          icon="sparkles-outline"
+          title={t('series.facts.auto')}
+          subtitle={t(`series.templates.${template.id}.proof`)}
+        />
         <ListRow
           icon="language-outline"
           title={t('series.facts.languages')}

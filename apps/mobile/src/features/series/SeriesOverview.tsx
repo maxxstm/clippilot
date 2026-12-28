@@ -16,6 +16,7 @@ import { Toggle } from '@/components/Toggle';
 import { useDecideEpisode, useEpisodes, useSetSeriesActive, useTopics, type Episode, type useSeries } from './api';
 import { EpisodeThumb } from './EpisodeThumb';
 import { APPROVALS_FOR_AUTO, episodeNumber, SERIES_LANGUAGES, type SeriesTemplateId } from './model';
+import { TemplateSwitch } from './TemplateSwitch';
 import { useSeriesTexts } from './useTexts';
 
 type Series = NonNullable<ReturnType<typeof useSeries>['data']>;
@@ -65,6 +66,7 @@ export function SeriesOverview({ series, templateId }: { series: Series; templat
           headerRight: () => <IconButton icon="options-outline" label={t('series.edit')} onPress={edit} />,
         }}
       />
+      <TemplateSwitch value={templateId} />
       <List>
         <ListRow
           title={t(series.active ? 'series.running' : 'series.paused')}

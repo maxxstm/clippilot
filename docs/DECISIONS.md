@@ -289,3 +289,11 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Videos jünger als 48 Stunden zählen noch nicht. Ab fünf Videos gehen die drei stärksten in den Prompt, ab acht zusätzlich bis zu zwei mit deutlich weniger Aufrufen (unter 70 % des Üblichen). Bei Videos aus ClipPilot kommt der Hook der Idee dazu.
   - Insights zeigt dieselbe Auswahl. Die Bewertung liegt einmal in `supabase/functions/_shared/ideas/learning.ts`; die App importiert sie (`metro.config.js`).
   - Die Gewichte sind gesetzt, nicht an echten Zahlen geprüft.
+
+- **D-098 Zweite Vorlage „AI-Hack des Tages“** (Max, 2026-12-28: „Erledige alle 3 Optimierungsvorschläge“). Look, Stimme und Sprache sind ein Vorschlag, noch nicht von Max bestätigt.
+  - Eine Folge ist ein Alltagsproblem, ein Prompt zum Abschreiben und die Antwort darauf, unter 30 Sekunden, ohne Gesicht. Deutsch und Englisch, zwei Stimmen (`frage`, `erklaerer`), dunkler Chat mit einer Akzentfarbe. Am Ende steht der ganze Prompt zum Speichern, er steht auch in der Caption.
+  - Statt Quellen gibt es eine **Probe**: Der Prompt läuft mit einem erfundenen Beispiel wirklich durch Gemini, ein zweiter Aufruf prüft die Antwort in beiden Sprachen. Nur dann lässt sich das Thema freigeben. Das Ergebnis steht als einziger Eintrag in `series_topics.facts`, deshalb bleibt `decide_topic` unverändert.
+  - Das Skript baut der Code aus dem freigegebenen Thema (`_shared/series/hack/build.ts`), keine zweite KI. Gezeichnet wird in `clippilot-engine` (`src/hack/`), erkannt an `format: "ai_hack"`. Der Render-Dienst muss dafür aktualisiert sein, sonst scheitert der Auftrag.
+  - Keine Marken, kein Rat zu Geld, Gesundheit, Recht oder Politik, nichts zum Täuschen anderer.
+  - Vorerst nur für den Betreiber (`admin_only`). TODO(phase-6): Aufpreis für Vorlagen.
+  - Ungeprüft mit dem echten Dienst: Themenvorschläge und Probe. Die Probefolge benutzt ein von Hand geschriebenes Thema; nur die Stimmen kommen aus Gemini.

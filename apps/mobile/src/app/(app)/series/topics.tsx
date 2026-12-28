@@ -12,7 +12,7 @@ import { Sheet } from '@/components/Sheet';
 import { ListSkeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/StateViews';
 import { useDecideTopic, useSeries, useSeriesTemplate, useTopics } from '@/features/series/api';
-import { checkOf, factsOf, formatAmount } from '@/features/series/model';
+import { checkOf, factsOf, formatAmount, hackOf } from '@/features/series/model';
 
 const TONES = { found: 'success', unreadable: 'neutral', missing: 'danger', pending: 'neutral' } as const;
 
@@ -27,8 +27,10 @@ export default function TopicsScreen() {
 
   const all = topics.data ?? [];
   const open = all.find((x) => x.id === openId);
-  const facts = open ? factsOf(open.facts) : [];
-  const state = open ? checkOf(facts, open.checked_at).key : 'pending';
+  const hackFor = (x: (typeof all)[number]) => hackOf(x.brief, x.facts, x.checked_at, i18n.language);
+  const hack = open ? hackFor(open) : null;
+  const facts = open && !hack ? factsOf(open.facts) : [];
+  const state = hack ? hack.state : open ? checkOf(facts, open.checked_at).key : 'pending';
   const approvable = state === 'found' || state === 'unreadable';
 
   const close = () => {
@@ -43,13 +45,18 @@ export default function TopicsScreen() {
     return (
       <List title={title}>
         {rows.map((x) => {
-          const check = checkOf(factsOf(x.facts), x.checked_at);
+          const probe = hackFor(x);
+          const check = probe ? { key: probe.state } : checkOf(factsOf(x.facts), x.checked_at);
           return (
             <ListRow
               key={x.id}
               title={x.title}
               lines={3}
-              subtitle={t(`series.check.${check.key}`, { count: 'count' in check ? check.count : 0 })}
+              subtitle={
+                probe
+                  ? t(`series.probe.${probe.state}`)
+                  : t(`series.check.${check.key}`, { count: 'count' in check ? check.count : 0 })
+              }
               subtitleTone={check.key === 'missing' ? 'danger' : undefined}
               onPress={() => setOpenId(x.id)}
               testID={`topic-${status}`}
@@ -62,7 +69,9 @@ export default function TopicsScreen() {
 
   return (
     <Screen kind="stack">
-      <AppText variant="muted">{t('series.topicsIntro')}</AppText>
+      <AppText variant="muted">
+        {t(template.data?.id === 'ai_hack' ? 'series.topicsIntroHack' : 'series.topicsIntro')}
+      </AppText>
       {template.isError || series.isError || topics.isError ? (
         <ErrorState onRetry={() => void Promise.all([template.refetch(), series.refetch(), topics.refetch()])} />
       ) : template.data !== null && series.data !== null && topics.isPending ? (
@@ -79,7 +88,7 @@ export default function TopicsScreen() {
       {open ? (
         <Sheet
           title={open.title}
-          subtitle={t('series.topicSources')}
+          subtitle={t(hack ? 'series.probe.subtitle' : 'series.topicSources')}
           closeLabel={t('common.close')}
           onClose={close}
           testID="topic-sheet"
@@ -110,17 +119,38 @@ export default function TopicsScreen() {
           {open.status === 'verified' && open.error ? (
             <Notice tone="danger" text={t('series.topicFailed', { error: open.error })} />
           ) : null}
-          <List>
-            {facts.map((f) => (
-              <ListRow
-                key={f.id}
-                title={`${f.label[i18n.language.startsWith('de') ? 'de' : 'en']}: ${formatAmount(f, i18n.language)}`}
-                subtitle={`${f.source}, ${f.year}`}
-                right={<Badge label={t(`series.fact.${f.check ?? 'pending'}`)} tone={TONES[f.check ?? 'pending']} />}
-                onPress={() => void Linking.openURL(f.url)}
-              />
-            ))}
-          </List>
+          {hack ? (
+            <>
+              {hack.state === 'missing' ? (
+                <Notice tone="danger" text={t('series.probe.failed', { reason: hack.reason })} />
+              ) : null}
+              <List>
+                <ListRow title={t('series.probe.problem')} subtitle={hack.problem} lines={4} />
+                <ListRow title={t('series.probe.prompt')} subtitle={hack.prompt} lines={8} />
+                <ListRow title={t('series.probe.example')} subtitle={hack.example} lines={20} />
+              </List>
+              {hack.answer.length ? (
+                <List title={t('series.probe.answer')}>
+                  {hack.answer.map((line) => (
+                    <ListRow key={line} icon="checkmark-circle-outline" title={line} lines={3} />
+                  ))}
+                </List>
+              ) : null}
+              <AppText variant="muted">{hack.note}</AppText>
+            </>
+          ) : (
+            <List>
+              {facts.map((f) => (
+                <ListRow
+                  key={f.id}
+                  title={`${f.label[i18n.language.startsWith('de') ? 'de' : 'en']}: ${formatAmount(f, i18n.language)}`}
+                  subtitle={`${f.source}, ${f.year}`}
+                  right={<Badge label={t(`series.fact.${f.check ?? 'pending'}`)} tone={TONES[f.check ?? 'pending']} />}
+                  onPress={() => void Linking.openURL(f.url)}
+                />
+              ))}
+            </List>
+          )}
         </Sheet>
       ) : null}
     </Screen>
