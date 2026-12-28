@@ -23,13 +23,22 @@ export type CreatorProfile = {
   audienceGroups?: string[];
   audienceRegion?: 'dach' | 'international' | 'both' | null;
   extraNotes?: string | null;
-  /** Die bisher stärksten eigenen Videos der verbundenen Konten, beste zuerst */
+  /** Die stärksten und schwächsten eigenen Videos der verbundenen Konten (D-096) */
   ownBest?: OwnVideo[];
+  ownWeak?: OwnVideo[];
   /** Stil aus der Konto-Analyse (optional) */
   styleNotes?: string | null;
 };
 
-export type OwnVideo = { title: string; views: number };
+export type OwnVideo = {
+  title: string;
+  views: number;
+  /** Womit das Video auffiel */
+  strength: 'saves' | 'shares' | 'comments' | null;
+  /** Hook der Idee, aus der es entstanden ist (nur bei Videos aus ClipPilot) */
+  hook: string | null;
+};
+export type OwnVideos = { ownBest: OwnVideo[]; ownWeak: OwnVideo[] };
 
 /** Wiederkehrendes Format einer Nische (gleicher Einstieg, Stil, mehrere Parts). */
 export type SeriesFormat = {

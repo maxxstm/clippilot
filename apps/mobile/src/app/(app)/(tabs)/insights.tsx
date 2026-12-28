@@ -13,6 +13,7 @@ import { Segmented } from '@/components/Segmented';
 import { ListSkeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/StateViews';
 import { useInsights, useSyncInsights, type Insights } from '@/features/insights/api';
+import { LearningCard } from '@/features/insights/LearningCard';
 import { byAccount, inPeriod, sum, type Metric, type Period } from '@/features/insights/model';
 import { AccountBars, VideoTile } from '@/features/insights/parts';
 import { usePosts, useSyncPosts } from '@/features/publish/api';
@@ -160,6 +161,8 @@ function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boole
           ) : null}
         </Card>
       )}
+
+      <LearningCard videos={data.videos} />
 
       {shown.length ? (
         <View style={styles.section}>
