@@ -492,7 +492,7 @@ update public.episode_variants set status = 'queued', attempts = 0 where status 
 select pg_temp.fertig(id) from folge where n = 1;
 select results_eq($$select number, status from public.episodes order by number$$, $$values (1, 'review'::text), (2, 'producing')$$, 'fertige Folge wartet auf Freigabe');
 select is((select count(*)::int from public.posts where episode_variant_id is not null), 0, 'ohne Freigabe entsteht kein Beitrag');
-select is((select data ->> 'title' from public.due_series_notifications()), 'Folge 1', 'Erinnerung an die Freigabe');
+select is((select data ->> 'title' from public.due_series_notifications() where data ->> 'status' = 'review'), 'Folge 1', 'Erinnerung an die Freigabe');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
