@@ -13,10 +13,12 @@ import type { ViralReference } from '../_shared/ideas/types.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 
+/** Zugestimmt, nach dem Limit mit Münzen zu bezahlen */
+const coins = z.boolean().default(false);
 const bodySchema = z.union([
-  z.object({ topic: z.string().trim().min(3).max(500) }),
+  z.object({ topic: z.string().trim().min(3).max(500), coins }),
   // Aus einem Reel der Trends-Seite (D-061)
-  z.object({ trendId: z.uuid() }),
+  z.object({ trendId: z.uuid(), coins }),
 ]);
 
 Deno.serve(async (req) => {
@@ -67,18 +69,19 @@ Deno.serve(async (req) => {
     topic = `Trend: ${about}`.slice(0, 500);
   } else topic = parsed.data.topic;
 
-  // Tageslimit (Admins unbegrenzt)
+  // Kontingent bzw. Tageslimit (Admins unbegrenzt), mit Zustimmung auch per Münzen (D-089)
   const date = berlinDate();
-  const { data: limit } = await admin.rpc('plan_limit', { uid: userId, limit_key: 'custom_ideas_per_day' });
-  if (typeof limit === 'number') {
-    const { count } = await admin
-      .from('daily_ideas')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .eq('source', 'custom')
-      .eq('idea_date', date);
-    if ((count ?? 0) >= limit) return json({ error: 'limit_reached', limit }, 429);
-  }
+  const { data: booking, error: bookingError } = await admin.rpc('start_custom_idea', {
+    uid: userId,
+    p_coins: parsed.data.coins,
+  });
+  if (bookingError) return json({ error: 'generation_failed' }, 502);
+  if (!booking.allowed) return json({ error: 'limit_reached', info: booking }, 429);
+  const refund = async () => {
+    if (!booking.ref) return;
+    const { error } = await admin.rpc('refund_usage', { uid: userId, p_kind: 'ideas', p_ref: booking.ref });
+    if (error) console.error('Kontingent nicht zurückgegeben', error);
+  };
 
   const repo: IdeasRepository = {
     hasIdeas: () => Promise.resolve(false),
@@ -113,10 +116,14 @@ Deno.serve(async (req) => {
   };
   try {
     const result = await generateCustomIdea({ repo, generator, viral, log: console.warn }, row, date, topic, source);
-    if (!result) return json({ error: 'incomplete_profile' }, 409);
+    if (!result) {
+      await refund();
+      return json({ error: 'incomplete_profile' }, 409);
+    }
     return json(result);
   } catch (err) {
     console.error('Eigene Idee fehlgeschlagen', err);
+    await refund();
     return json({ error: 'generation_failed' }, 502);
   }
 });

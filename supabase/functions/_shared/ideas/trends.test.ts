@@ -57,6 +57,16 @@ const web = (items: unknown[]) => async (url: string) =>
       });
 
 describe('Trend-Suche', () => {
+  it('zeigt bei Gratis nur so viele Beispiele, wie erlaubt sind', async () => {
+    const { repo, log } = fakeRepo();
+    repo.resultLimit = async () => 8;
+    await researchTrends(
+      { token: 't', repo, media, fetchImpl: web(Array.from({ length: 15 }, (_, i) => reel(i))) },
+      input,
+    );
+    expect(log.saved).toHaveLength(8);
+  });
+
   it('speichert die besten Reels, spiegelt nur wenige Videos und bucht echte Kosten', async () => {
     const { repo, log } = fakeRepo();
     const r = await researchTrends(

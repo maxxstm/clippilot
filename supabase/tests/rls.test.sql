@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(282);
+select plan(294);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -734,6 +734,43 @@ reset role;
 set local role anon;
 select throws_ok($$select public.billing_overview()$$, '42501', null, 'anon sieht keine Abrechnung');
 reset role;
+
+-- Übrige Kontingente (D-089). Grenzen sind noch an, B ist Gratis.
+select set_config('request.jwt.claims', '', true);
+delete from public.contracts where user_id = '00000000-0000-0000-0000-00000000000b';
+select public.sync_plan('00000000-0000-0000-0000-00000000000b');
+delete from public.usage_events where user_id = '00000000-0000-0000-0000-00000000000b';
+delete from public.coin_ledger where user_id = '00000000-0000-0000-0000-00000000000b';
+update public.billing_settings set trial_budget_cents = 2000;
+update public.profiles set plan = 'studio' where user_id = '00000000-0000-0000-0000-00000000000b';
+insert into public.brands (id, user_id, name, niche) values
+  ('60000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'N1', 'Fitness'),
+  ('60000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b', 'N2', 'Kochen');
+update public.profiles set plan = 'free' where user_id = '00000000-0000-0000-0000-00000000000b';
+create function pg_temp.daily(brand text, day date) returns integer language sql as
+  $$select public.start_daily_ideas('00000000-0000-0000-0000-00000000000b', brand::uuid, day)$$;
+create function pg_temp.custom(coins boolean default false) returns jsonb language sql as
+  $$select public.start_custom_idea('00000000-0000-0000-0000-00000000000b', coins)$$;
+
+select is(pg_temp.daily('60000000-0000-0000-0000-00000000000b', current_date), 1, 'Gratis: eine Tagesidee pro Woche');
+select is(pg_temp.daily('60000000-0000-0000-0000-00000000000b', current_date), 1, 'derselbe Tag zählt nicht noch einmal');
+select is(pg_temp.daily('60000000-0000-0000-0000-0000000000b2', current_date), 0, 'zweite Nische geht leer aus');
+select is(pg_temp.custom() ->> 'allowed', 'false', 'eigene Idee teilt sich das Wochenkontingent');
+insert into public.coin_ledger (user_id, delta, reason, ref) values ('00000000-0000-0000-0000-00000000000b', 2, 'purchase', gen_random_uuid());
+select is(pg_temp.custom() ->> 'coinPrice', '2', 'mit Preis in Münzen');
+select is(pg_temp.custom(true) ->> 'source', 'coins', 'mit 2 Münzen geht es weiter');
+select is(pg_temp.custom() ->> 'allowed', 'true', 'das Paket deckt drei Ideen');
+
+select results_eq($$select public.claim_trend_run('60000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', d, 0.1, 100) from unnest(array[current_date, current_date + 5]) with ordinality u(d, n) order by n$$,
+  $$values ('claimed'::text), ('limit')$$, 'Gratis: eine Trend-Suche zum Testen');
+select is(public.trend_result_limit('00000000-0000-0000-0000-00000000000b'), 8, 'mit 8 Beispielen');
+
+update public.profiles set plan = 'creator' where user_id = '00000000-0000-0000-0000-00000000000b';
+select is(pg_temp.daily('60000000-0000-0000-0000-0000000000b2', current_date), 3, 'mit Abo alle drei');
+select is(public.trend_result_limit('00000000-0000-0000-0000-00000000000b'), null, 'und alle Beispiele');
+
+update public.billing_settings set limits_enforced = false;
+select is(pg_temp.daily('60000000-0000-0000-0000-0000000000b2', current_date + 1), 3, 'ohne Grenzen wie bisher');
 
 -- Gemeldete KI-Inhalte (D-087)
 set local role authenticated;

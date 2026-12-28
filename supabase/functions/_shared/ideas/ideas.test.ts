@@ -367,6 +367,48 @@ describe('Demo-Generator mit langen Setup-Texten (D-054)', () => {
   });
 });
 
+describe('Kontingent (D-089)', () => {
+  function setup(count: number) {
+    const inserted: number[] = [];
+    let refunds = 0;
+    const repo: IdeasRepository = {
+      hasIdeas: async () => false,
+      insertIdeas: async (rows) => {
+        inserted.push(rows.length);
+        return rows.map((r, i) => ({ id: `id${i}`, position: r.position }));
+      },
+      insertReferences: async () => {},
+      advanceFormat: async () => {},
+    };
+    const allowance = {
+      start: async () => count,
+      refund: async () => {
+        refunds++;
+      },
+    };
+    const viral = { findForNiche: async () => [] };
+    return { deps: { repo, generator: new DemoIdeaGenerator(), viral, allowance }, inserted, refunds: () => refunds };
+  }
+
+  it('erzeugt nur so viele Ideen, wie das Kontingent hergibt', async () => {
+    const one = setup(1);
+    expect((await generateForUser(one.deps, profileRow, '2026-12-28')).status).toBe('created');
+    expect(one.inserted).toEqual([1]);
+    const none = setup(0);
+    expect((await generateForUser(none.deps, profileRow, '2026-12-28')).status).toBe('limit');
+    expect(none.inserted).toEqual([]);
+  });
+
+  it('gibt die Buchung zurück, wenn das Speichern scheitert', async () => {
+    const s = setup(1);
+    s.deps.repo.insertIdeas = async () => {
+      throw new Error('db');
+    };
+    await expect(generateForUser(s.deps, profileRow, '2026-12-28')).rejects.toThrow('db');
+    expect(s.refunds()).toBe(1);
+  });
+});
+
 describe('Überlastete KI (D-080)', () => {
   const viral = new TableViralSource(async () => viralRows);
   const busy = () =>
