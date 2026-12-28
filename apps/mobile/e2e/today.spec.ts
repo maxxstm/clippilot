@@ -183,6 +183,7 @@ test('Text ausblenden macht das iPhone größer und bleibt gemerkt', async ({ pa
 
 for (const [width, height] of [
   [360, 640],
+  [390, 664],
   [390, 844],
   [1280, 800],
 ] as const) {
@@ -195,6 +196,12 @@ for (const [width, height] of [
         const rect = await box(page, id);
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+      }
+      // Die Hauptaktion liegt ohne Scrollen über der Navigation
+      if (width < 600 && height >= 660) {
+        const action = await box(page, 'open-idea');
+        const nav = await page.getByRole('tab', { name: 'Heute' }).boundingBox();
+        expect(action.y + action.height).toBeLessThanOrEqual(nav?.y ?? 0);
       }
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

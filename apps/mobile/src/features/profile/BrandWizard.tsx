@@ -282,6 +282,8 @@ function AudienceStep({ form }: { form: FormApi }) {
   const { values, onChange } = form;
   const groups = splitList(values.audienceGroups);
   const presets = GROUPS.map((g) => t(`setup.groups.${g}`));
+  // „Zielgruppe fehlt“ gehört zu den Chips: Das freie Feld liegt auf dem Handy unter dem Bildrand
+  const missing = values.audienceDescription.trim().length < 3 ? error('audienceDescription') : undefined;
   const options = [...presets, ...groups.filter((g) => !presets.includes(g))];
   return (
     <View style={styles.section}>
@@ -300,7 +302,7 @@ function AudienceStep({ form }: { form: FormApi }) {
         label={t('setup.who')}
         options={options.map((o) => ({ value: o, label: o }))}
         selected={groups}
-        error={error('audienceGroups')}
+        error={missing ?? error('audienceGroups')}
         onToggle={(g) => {
           onChange('audienceGroups', toggleInList(values.audienceGroups, g));
           // Ein Fehler "Zielgruppe fehlt" ist damit erledigt
@@ -319,7 +321,7 @@ function AudienceStep({ form }: { form: FormApi }) {
         placeholder={t('profile.fields.audienceDescriptionPlaceholder')}
         value={values.audienceDescription}
         onChangeText={(v) => onChange('audienceDescription', v)}
-        error={error('audienceDescription')}
+        error={missing ? undefined : error('audienceDescription')}
         multiline
         limit={PROFILE_LIMITS.audienceDescription}
       />

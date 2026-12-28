@@ -315,7 +315,7 @@ export const de = {
     languages: { de: 'Deutsch', en: 'Englisch' },
     errors: {
       nicheRequired: 'Bitte gib deine Nische an.',
-      audienceRequired: 'Beschreib deine Zielgruppe in ein paar Worten.',
+      audienceRequired: 'Tippe an, wer das ist, oder beschreib sie in ein paar Worten.',
       platformsRequired: 'Wähle mindestens eine Plattform.',
       ageRange: 'Das Mindestalter muss kleiner als das Höchstalter sein.',
       ageInvalid: 'Bitte eine Zahl zwischen 13 und 100.',

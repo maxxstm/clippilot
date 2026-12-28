@@ -45,7 +45,8 @@ test('Mit Teleprompter filmen: die Aufnahme landet als Clip im Studio', async ({
   await expect(page.getByTestId('camera')).toBeVisible();
 
   // Ohne Idee gibt man den Text selbst ein
-  await page.getByTestId('camera-script').click();
+  // Ohne Text weist die Kamera selbst darauf hin
+  await page.getByTestId('camera-add-script').click();
   await page.getByRole('textbox', { name: 'Teleprompter-Text' }).fill('Heute zeige ich dir drei Dinge. '.repeat(20));
   await page.getByTestId('script-done').click();
   await expect(page.getByTestId('prompter')).toContainText('drei Dinge');
