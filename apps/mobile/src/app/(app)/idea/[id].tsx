@@ -12,6 +12,7 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
 import { useCreateProject } from '@/features/editor/api';
+import { ReportButton } from '@/features/report/ReportButton';
 import { useIdea, useIdeaProjects, useSetIdeaStatus } from '@/features/ideas/api';
 import { CopyButton } from '@/features/ideas/CopyButton';
 import { captionWithHashtags, parseShotList, type Idea, type IdeaStatus } from '@/features/ideas/model';
@@ -272,6 +273,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
           onPress={() => setStatus.mutate({ id: idea.id, status: 'new' })}
         />
       ) : null}
+      <ReportButton key={idea.id} kind="idea" id={idea.id} />
     </Screen>
   );
 }

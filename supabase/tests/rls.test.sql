@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(248);
+select plan(255);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -673,6 +673,40 @@ reset role;
 set local role anon;
 select throws_ok($$select public.billing_overview()$$, '42501', null, 'anon sieht keine Abrechnung');
 reset role;
+
+-- Gemeldete KI-Inhalte (D-085)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select lives_ok(
+  $$insert into public.content_reports (kind, ref, reason, note) values ('idea', '10000000-0000-0000-0000-00000000000b', 'wrong', 'stimmt nicht')$$,
+  'A meldet einen Inhalt');
+select throws_ok(
+  $$insert into public.content_reports (kind, ref, reason) values ('idea', '10000000-0000-0000-0000-00000000000b', 'other')$$,
+  '23505', null, 'dasselbe Stück nur einmal');
+select throws_ok(
+  $$insert into public.content_reports (user_id, kind, ref, reason) values ('00000000-0000-0000-0000-00000000000b', 'idea', gen_random_uuid(), 'other')$$,
+  '42501', null, 'niemand meldet im Namen anderer');
+select throws_ok($$update public.content_reports set handled_at = now()$$, '42501', null, 'erledigt setzt nur der Server');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*)::int from public.content_reports), 0, 'B sieht die Meldung von A nicht');
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- Konto löschen (D-085): Alles, was am Konto hängt, geht mit, auch mit Daten in vielen Tabellen
+select lives_ok(
+  $$delete from auth.users where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')$$,
+  'Konten mit Daten lassen sich löschen');
+create function pg_temp.leftovers() returns text language plpgsql as $$
+declare t record; n bigint; rest text := '';
+begin
+  for t in select table_name from information_schema.columns where table_schema = 'public' and column_name = 'user_id' loop
+    execute format('select count(*) from public.%I where user_id in (%L, %L)', t.table_name,
+      '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') into n;
+    if n > 0 then rest := rest || t.table_name || ' '; end if;
+  end loop;
+  return rest;
+end $$;
+select is(pg_temp.leftovers(), '', 'keine Zeile mit den gelöschten Konten bleibt zurück');
 
 select * from finish();
 rollback;

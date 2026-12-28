@@ -20,6 +20,7 @@ import { usePaywall } from '@/features/plans/usePaywall';
 import { useProfile } from '@/features/profile/api';
 import { isOnboarded } from '@/features/profile/schema';
 import { envResult } from '@/lib/env';
+import { STORE_APP } from '@/lib/storeApp';
 import { FONT_FILES } from '@/theme/fonts';
 import { useTheme } from '@/theme/useTheme';
 
@@ -69,7 +70,8 @@ function RootNavigator() {
     if (!startPending && used) save({ seen: true, format: null });
   });
 
-  const paywall = usePaywall(opened);
+  // In der Store-Ausgabe gibt es keine Abo-Seite (D-085)
+  const paywall = usePaywall(opened && !STORE_APP);
 
   if (startPending) return null;
   const loading = isLoading || (Boolean(session) && profile.isPending) || paywall.isPending;
@@ -121,6 +123,8 @@ function Routes({ loading, onboarded, seen }: { loading: boolean; onboarded: boo
         die erlaubte Route mit dem kürzesten Namen. Freie Routen brauchen deshalb einen längeren Namen als „onboarding“.
       */}
       <Stack.Screen name="contract/index" />
+      {/* Konto löschen geht auch ohne Anmeldung, das verlangt Google Play (D-085) */}
+      <Stack.Screen name="delete-account/index" />
       <Stack.Screen name="+not-found" />
     </Stack>
   );

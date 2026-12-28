@@ -244,3 +244,13 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen vor dem Verkaufsstart.
   - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
+
+## D-085: Weg in die Stores
+
+- **Google Play zuerst, als Trusted Web Activity** (`stores/android/`): Die Android-App zeigt die Web-App in Chrome. Studio, Rendern, Erinnerungen und Reels funktionieren dadurch wie im Web. Die native Expo-App kann das noch nicht (Studio-Export braucht Browser-APIs) und wäre so nicht einreichbar. Gleiche Paket-ID `app.clippilot`, eine native App kann die Hülle später ersetzen. Neue Bibliothek: `androidbrowserhelper` (Googles Standard für TWAs).
+- **App Store später:** Apple lehnt reine Web-Hüllen ab (Richtlinie 4.2). Dafür braucht die native App ein eigenes Studio. TODO(phase-6).
+- **Keine Abos und Preise in der Store-Ausgabe** (`lib/storeApp.ts`): Beide Stores verlangen für digitale Käufe ihre eigene Abrechnung. Erst wenn In-App-Käufe gebaut sind, erscheint dort ein Angebot. TODO(phase-6).
+- **Konto löschen** (`delete-account`, Seite `/delete-account`, auch ohne Anmeldung): beendet laufende Abos bei Stripe, löscht Dateien und das Konto. Das Betreiberkonto ist ausgenommen.
+- **Inhalte melden** (`content_reports`): Ideen und Folgen; bearbeitet wird von Hand.
+- **Passwort-Anmeldung nur in der Store-Ausgabe**, für die Prüfkonten der Stores, die keine E-Mail empfangen.
+- **Cloudflare Pages** läuft neben GitHub Pages an, sobald die Secrets da sind. Der Umzug muss vor den Prüfungen bei Meta, Google und TikTok passieren, weil dort die Adresse eingetragen wird.

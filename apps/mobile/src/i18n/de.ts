@@ -22,7 +22,61 @@ export const de = {
     missingBody:
       'Die Supabase-Zugangsdaten sind nicht gesetzt. Kopiere .env.example nach apps/mobile/.env und trage EXPO_PUBLIC_SUPABASE_URL und EXPO_PUBLIC_SUPABASE_ANON_KEY ein.',
   },
+  legal: {
+    privacy: 'Datenschutz',
+    terms: 'Nutzungsbedingungen',
+    accept:
+      'Mit der Anmeldung gelten diese Regeln. Ideen und Texte erstellt eine KI (Google Gemini) aus deinen Angaben.',
+  },
+  account: {
+    section: 'Konto und Rechtliches',
+    delete: 'Konto löschen',
+    demo: 'Im Demo-Modus gibt es kein Konto zu löschen. Schalte die Demo aus, um weiterzumachen.',
+    signInFirst: 'Melde dich mit der E-Mail-Adresse deines Kontos an. Danach kannst du es samt allen Daten löschen.',
+    sendCode: 'Code senden',
+    codeSent: 'Gibt es zu {{email}} ein Konto, kommt gleich eine E-Mail mit einem 6-stelligen Code.',
+    intro: 'Du löschst das Konto {{email}}. Das passiert sofort und lässt sich nicht rückgängig machen.',
+    items: {
+      profile: { title: 'Profil und Nischen', body: 'Deine Angaben, Ideen, Trends und der Kalender.' },
+      content: { title: 'Videos und Projekte', body: 'Fertige Videos auf dem Server, Projekte und Aufnahmen.' },
+      connections: {
+        title: 'Verbundene Plattformen',
+        body: 'Zugriffsschlüssel, geplante Posts und Zahlen. Schon Veröffentlichtes bleibt auf der Plattform.',
+      },
+      purchases: {
+        title: 'Abo und Münzen',
+        body: 'Ein laufendes Abo endet sofort, übrige Münzen verfallen mit dem Konto.',
+      },
+    },
+    confirm: 'Konto endgültig löschen',
+    askTitle: 'Wirklich alles löschen?',
+    askBody: 'Danach kann niemand deine Daten zurückholen.',
+    askConfirm: 'Ja, löschen',
+    doneTitle: 'Konto gelöscht',
+    doneBody:
+      'Dein Konto und deine Daten sind gelöscht. Rohclips auf deinem Gerät löschst du über die App oder den Browser.',
+    errorAdmin: 'Dies ist das Betreiberkonto der App. Es lässt sich nicht über die App löschen.',
+    errorSubscription:
+      'Dein Abo ließ sich gerade nicht beenden, deshalb besteht das Konto noch. Versuch es später noch einmal.',
+  },
+  report: {
+    button: 'Inhalt melden',
+    title: 'Was stimmt nicht?',
+    reasons: {
+      offensive: 'Anstößig oder verletzend',
+      wrong: 'Sachlich falsch oder irreführend',
+      rights: 'Verletzt Rechte anderer',
+      other: 'Etwas anderes',
+    },
+    note: 'Magst du es kurz beschreiben? (optional)',
+    send: 'Meldung senden',
+    thanks: 'Danke, deine Meldung ist angekommen. Wir sehen sie uns an.',
+  },
   auth: {
+    passwordLabel: 'Passwort',
+    signIn: 'Anmelden',
+    usePassword: 'Mit Passwort anmelden',
+    useCode: 'Login-Link per E-Mail',
     title: 'Willkommen bei ClipPilot',
     subtitle: 'Jeden Tag drei Video-Ideen, der Schnitt und das Posten. Alles in einer App.',
     emailLabel: 'E-Mail-Adresse',

@@ -16,6 +16,7 @@ import { Sheet } from '@/components/Sheet';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { VideoPreview } from '@/components/VideoPreview';
 import { CopyButton } from '@/features/ideas/CopyButton';
+import { ReportButton } from '@/features/report/ReportButton';
 import { useDecideEpisode, useEpisode, useVideoUrl } from '@/features/series/api';
 import { episodeNumber, SERIES_LANGUAGES, sourcesOf, type SeriesLanguage } from '@/features/series/model';
 import { useSeriesTexts } from '@/features/series/useTexts';
@@ -145,6 +146,7 @@ export default function EpisodeScreen() {
           <ListRow title={t('series.caption')} subtitle={caption} lines={1} onPress={() => setSheet('caption')} />
         ) : null}
       </List>
+      <ReportButton key={e.id} kind="episode" id={e.id} />
 
       {sheet === 'more' ? (
         <Sheet

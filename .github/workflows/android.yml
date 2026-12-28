@@ -1,0 +1,47 @@
+name: Android
+
+# Baut das Paket für Google Play (D-085). Ohne Schlüssel unsigniert, nur als Prüfung, dass es baut.
+# Signiert wird mit den Secrets ANDROID_KEYSTORE_BASE64 und ANDROID_KEYSTORE_PASSWORD (Alias "upload").
+on:
+  pull_request:
+    paths: ['stores/android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: App Bundle
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.13'
+      - name: Upload-Schlüssel ablegen
+        if: ${{ env.KEYSTORE_BASE64 != '' && github.event_name == 'workflow_dispatch' }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Bauen
+        working-directory: stores/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          WEB_URL: ${{ vars.WEB_URL }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_FILE" ] && [ -z "$WEB_URL" ]; then
+            echo "::error::Variable WEB_URL fehlt (Adresse der Web-App)."; exit 1
+          fi
+          gradle --no-daemon :app:bundleRelease -PwebUrl="${WEB_URL:-https://example.invalid}" -PversionCode="$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clippilot-android
+          path: stores/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

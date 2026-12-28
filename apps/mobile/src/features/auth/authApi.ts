@@ -27,12 +27,13 @@ export function mapAuthError(error: { status?: number; code?: string } | null | 
   return 'generic';
 }
 
-export async function sendMagicLink(email: string): Promise<void> {
+export async function sendMagicLink(email: string, create = true): Promise<void> {
   const { error } = await requireSupabase().auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: authRedirectUrl(), shouldCreateUser: true },
+    options: { emailRedirectTo: authRedirectUrl(), shouldCreateUser: create },
   });
-  if (error) throw error;
+  // Beim Löschen ohne Anmeldung nicht verraten, ob es zu einer Adresse ein Konto gibt
+  if (error && !(!create && error.code === 'otp_disabled')) throw error;
 }
 
 export async function verifyEmailCode(email: string, token: string): Promise<void> {
@@ -41,6 +42,12 @@ export async function verifyEmailCode(email: string, token: string): Promise<voi
     token,
     type: 'email',
   });
+  if (error) throw error;
+}
+
+/** Nur für die Prüfkonten der Stores, die keine E-Mail empfangen können (D-085). */
+export async function signInWithPassword(email: string, password: string): Promise<void> {
+  const { error } = await requireSupabase().auth.signInWithPassword({ email, password });
   if (error) throw error;
 }
 

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, View } from 'react-native';
@@ -22,12 +22,18 @@ import {
 import { CheckoutSheet } from '@/features/plans/CheckoutSheet';
 import { canWithdraw, COINS, formatPrice } from '@/features/plans/model';
 import { useBillingError } from '@/features/plans/useBillingError';
+import { STORE_APP } from '@/lib/storeApp';
 import { useTheme } from '@/theme/useTheme';
 
 const COIN = require('../../../assets/coins/muenze.png');
 
+export default function SubscriptionRoute() {
+  // Kein Verkauf in der Store-Ausgabe (D-085)
+  return STORE_APP ? <Redirect href="/" /> : <SubscriptionScreen />;
+}
+
 /** Abo, Verbrauch, Münzen und Vertrag auf einen Blick (D-084). */
-export default function SubscriptionScreen() {
+function SubscriptionScreen() {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
   const { done } = useLocalSearchParams<{ done?: string }>();

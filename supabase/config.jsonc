@@ -545,6 +545,9 @@
     "sync-insights": {
       "verify_jwt": false,
     },
+    "delete-account": {
+      "verify_jwt": false,
+    },
     "billing": {
       "verify_jwt": false,
     },

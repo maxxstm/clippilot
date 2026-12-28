@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { signOut } from '@/features/auth/authApi';
 import { DemoToggle } from '@/features/demo/DemoToggle';
 import { useDemo } from '@/features/demo/useDemo';
+import { openLegal } from '@/features/account/legal';
 import { useBilling } from '@/features/plans/billing';
 import { useProfile } from '@/features/profile/api';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
@@ -21,6 +22,7 @@ import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/pro
 import { useDevice, useReminderSettings } from '@/features/reminders/api';
 import { useEpisodes, useSeries, useSeriesTemplate } from '@/features/series/api';
 import { useSocialAccounts } from '@/features/settings/api';
+import { STORE_APP } from '@/lib/storeApp';
 import { lightFor } from '@/theme/colors';
 
 /** Profil-Tab als kurze Übersicht; Details auf eigenen Seiten (Max, 2026-12-16: mobil weniger scrollen). */
@@ -76,13 +78,15 @@ export default function SettingsScreen() {
             testID="menu-reminders"
           />
         ) : null}
-        <ListRow
-          icon="diamond-outline"
-          title={t('plans.menu')}
-          subtitle={t(profile.data?.plan === 'free' ? 'plans.menuFree' : 'plans.menuPaid')}
-          onPress={go((hasAccount ? '/subscription' : '/plans') as Href)}
-          testID="menu-plans"
-        />
+        {STORE_APP ? null : (
+          <ListRow
+            icon="diamond-outline"
+            title={t('plans.menu')}
+            subtitle={t(profile.data?.plan === 'free' ? 'plans.menuFree' : 'plans.menuPaid')}
+            onPress={go((hasAccount ? '/subscription' : '/plans') as Href)}
+            testID="menu-plans"
+          />
+        )}
       </List>
 
       {brand ? (
@@ -156,6 +160,27 @@ export default function SettingsScreen() {
           />
         </List>
       ) : null}
+
+      <List title={t('account.section')}>
+        <ListRow
+          icon="shield-checkmark-outline"
+          title={t('legal.privacy')}
+          onPress={() => openLegal('privacy')}
+          testID="menu-privacy"
+        />
+        <ListRow
+          icon="document-text-outline"
+          title={t('legal.terms')}
+          onPress={() => openLegal('terms')}
+          testID="menu-terms"
+        />
+        <ListRow
+          icon="person-remove-outline"
+          title={t('account.delete')}
+          onPress={go('/delete-account' as Href)}
+          testID="menu-delete-account"
+        />
+      </List>
 
       <View style={styles.footer}>
         <AppText variant="caption">{t('settings.signedInAs', { email: session?.user.email ?? '' })}</AppText>
