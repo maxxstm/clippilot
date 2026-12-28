@@ -19,6 +19,7 @@ import type { BrandRow } from '@/features/profile/schema';
 import { useIsAdmin } from '@/features/settings/api';
 import { useDailyResearch, useSaveTrendTags, useTrends } from '@/features/trends/api';
 import { parseTags, topHashtags, topSounds, toResearchHint } from '@/features/trends/model';
+import { HASHTAG_LIMIT } from '@/features/publish/hashtags';
 import { TrendTile } from '@/features/trends/TrendTile';
 
 /** Trends der Nische (D-061): virale Reels des Tages, wiederkehrende Hashtags und Sounds, eigene Suchbegriffe. */
@@ -92,11 +93,12 @@ export default function TrendsScreen() {
             <AppText variant="heading" style={styles.flex}>
               {t('trends.hashtags')}
             </AppText>
-            <CopyButton size="sm" text={hashtags.join(' ')} />
+            <CopyButton size="sm" text={hashtags.slice(0, HASHTAG_LIMIT).join(' ')} />
           </View>
           <AppText variant="muted" selectable>
             {hashtags.join('  ')}
           </AppText>
+          <AppText variant="caption">{t('trends.hashtagsCopy', { max: HASHTAG_LIMIT })}</AppText>
         </Card>
       ) : null}
       {sounds.length ? (

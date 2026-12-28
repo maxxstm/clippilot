@@ -268,7 +268,13 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **Inhalte melden** (`content_reports`): Ideen und Folgen; bearbeitet wird von Hand.
 - **Passwort-Anmeldung nur in der Store-Ausgabe**, für die Prüfkonten der Stores, die keine E-Mail empfangen.
 - **Cloudflare Pages** läuft neben GitHub Pages an, sobald die Secrets da sind. Der Umzug muss vor den Prüfungen bei Meta, Google und TikTok passieren, weil dort die Adresse eingetragen wird.
-- **D-088 Restliche Kontingente werden auf dem Server gezählt** (Max, 2026-12-28: angefangene Aufgaben beenden). Wirkt erst mit `limits_enforced`.
+
+- **D-088 Titelbild und Hashtag-Grenze** (Max, 2026-12-28: Funktionen und Details nach eigenem Ermessen).
+  - Instagram (seit Dezember 2025) und TikTok erlauben höchstens 5 Hashtags. Neue Ideen und angepasste Captions halten das ein, beim Kopieren älterer Ideen und Trend-Hashtags werden überzählige weggelassen. Eigener Text wird nie ungefragt geändert: Der Posten-Bildschirm weist darauf hin und kürzt auf Tipp.
+  - Titelbild für Instagram: sechs Standbilder aus dem fertigen Video, die Wahl steht als `coverMs` in `timeline_json` (keine Migration) und geht als `thumb_offset` an die Graph-API, auch bei geplanten Beiträgen. YouTube und TikTok nehmen über unsere Wege kein Titelbild an.
+  - Captions mit Zeichenketten über 100 Zeichen verwirft der Server und fragt das nächste Modell: `gemini-3.5-flash-lite` geriet im Test am 28.12.2026 in eine Endlosschleife.
+  - Ungetestet: Ob Instagram das gewählte Titelbild wirklich übernimmt (dafür muss ein echtes Reel gepostet werden).
+- **D-089 Restliche Kontingente werden auf dem Server gezählt** (Max, 2026-12-28: angefangene Aufgaben beenden). Wirkt erst mit `limits_enforced`.
   - Gratis: 1 Idee pro Woche, Tagesidee und eigene Idee teilen sie sich. Gilt das Kontingent nur für eine Nische, ist es die geöffnete.
   - Mit Abo: 3 Ideen am Tag, darüber hinaus 3 weitere für 2 Münzen. Trend-Suche zweimal pro Woche, frühestens alle drei Tage je Nische. Gratis: eine Suche mit 8 Beispielen.
   - Fertige Videos zählen je Sprachfassung beim Anlegen der Folge. Scheitert die Produktion, gibt es sie zurück.

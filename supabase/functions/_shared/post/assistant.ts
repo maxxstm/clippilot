@@ -11,12 +11,23 @@ export type Captions = Partial<Record<CaptionPlatform, string>>;
 const MAX_LENGTH: Record<CaptionPlatform, number> = { instagram: 2200, tiktok: 2200, youtube: 2200, snapchat: 250 };
 
 const RULES: Record<CaptionPlatform, string> = {
-  instagram: 'erste Zeile als Haken, kurze Absätze, eine Frage an die Community, 5 bis 8 Hashtags am Ende',
+  instagram: 'erste Zeile als Haken, kurze Absätze, eine Frage an die Community, höchstens 5 Hashtags am Ende',
   tiktok: 'sehr kurz und locker, höchstens 150 Zeichen Text, 3 bis 5 Hashtags',
   youtube:
     'erste Zeile ist eine Überschrift mit Suchbegriff (höchstens 90 Zeichen), darunter 1 bis 2 Sätze, höchstens 3 Hashtags',
   snapchat: 'ein kurzer Satz, keine Hashtags',
 };
+
+/** Zur Sicherheit auch nachträglich: Die KI hält die Zahl nicht immer ein (D-088) */
+const MAX_HASHTAGS: Record<CaptionPlatform, number> = { instagram: 5, tiktok: 5, youtube: 3, snapchat: 0 };
+function limitHashtags(text: string, max: number): string {
+  let seen = 0;
+  return text
+    .replace(/(?<=^|\s)#[\p{L}\p{N}_]+/gu, (tag) => (++seen <= max ? tag : ''))
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+$/gm, '')
+    .trim();
+}
 
 const captionsJsonSchema = {
   type: 'object',
@@ -75,7 +86,9 @@ Antworte ausschließlich mit JSON: ein Feld pro Plattform (${input.platforms.joi
       for (const p of input.platforms) {
         const text = typeof source[p] === 'string' ? (source[p] as string).trim() : '';
         if (!text) throw new Error(`Caption für ${p} fehlt`);
-        out[p] = text.slice(0, MAX_LENGTH[p]);
+        // Kleine Modelle geraten manchmal in eine Schleife und hängen endlose Zeichenketten an: dann das nächste fragen
+        if (/(?<!\S)(?!https?:)\S{100,}/.test(text)) throw new Error(`Caption für ${p} ist unbrauchbar`);
+        out[p] = limitHashtags(text, MAX_HASHTAGS[p]).slice(0, MAX_LENGTH[p]);
       }
       return out;
     });
