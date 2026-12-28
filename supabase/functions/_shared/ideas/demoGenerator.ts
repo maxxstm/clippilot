@@ -149,7 +149,7 @@ export class DemoIdeaGenerator implements IdeaGenerator {
       const { tags, ...rest } = t;
       return {
         ...rest,
-        hashtags: [nicheTag, ...tags, 'reels', 'tipps'],
+        hashtags: [nicheTag, ...tags, 'reels', 'tipps'].slice(0, 5),
         platforms,
         referenceNotes: [],
         // leer → die Pipeline sucht ein Bild zur Nische (D-050)

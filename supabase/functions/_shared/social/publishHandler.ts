@@ -59,7 +59,7 @@ type Post = {
 };
 const POST_FIELDS =
   'id, user_id, social_account_id, ai_generated, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
-type Video = { url: string; title: string; caption: string; aiGenerated: boolean };
+type Video = { url: string; title: string; caption: string; aiGenerated: boolean; coverMs?: number };
 type Outcome = {
   postId: string;
   status: PublishState['status'] | 'planned';
@@ -71,6 +71,19 @@ type Publisher = {
   create(v: Video): Promise<{ containerId?: string; state: PublishState }>;
   check(containerId: string): Promise<PublishState>;
 };
+
+/** Gewählte Titelbild-Stelle, begrenzt auf die Länge des Videos: Es kann nach der Wahl gekürzt worden sein. */
+const timelineSchema = z.object({
+  coverMs: z.number().int().min(0),
+  clips: z.array(z.object({ start: z.number(), end: z.number(), speed: z.number().positive().default(1) })),
+});
+export function coverMs(timeline: unknown): number | undefined {
+  const parsed = timelineSchema.safeParse(timeline);
+  if (!parsed.success) return undefined;
+  const length = parsed.data.clips.reduce((sum, c) => sum + Math.max(0, c.end - c.start) / c.speed, 0);
+  const at = Math.min(parsed.data.coverMs, Math.floor(length * 1000) - 100);
+  return at > 0 ? at : undefined;
+}
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 type Deps = { admin: SupabaseClient; env: (key: string) => string | undefined; fetchImpl?: FetchLike };
@@ -133,6 +146,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
           videoUrl: v.url,
           caption: v.caption,
           aiGenerated: v.aiGenerated,
+          coverMs: v.coverMs,
         }),
         state: { status: 'processing' },
       }),
@@ -174,7 +188,11 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
   };
 
   /** Video zur Plattform schicken. Der Post-Eintrag existiert schon und steht auf „scheduled“. */
-  const upload = async (post: Post, video: { path: string; title: string }, account: Account): Promise<Outcome> => {
+  const upload = async (
+    post: Post,
+    video: { path: string; title: string; coverMs?: number },
+    account: Account,
+  ): Promise<Outcome> => {
     try {
       const { data: signed } = await admin.storage.from('renders').createSignedUrl(video.path, 60 * 60 * 2);
       if (!signed) throw new ConnectError('failed', 'Das fertige Video wurde nicht gefunden');
@@ -184,6 +202,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
         title: video.title,
         caption: post.caption,
         aiGenerated: post.ai_generated,
+        coverMs: video.coverMs,
       });
       if (containerId) {
         const { error } = await admin.from('posts').update({ container_id: containerId }).eq('id', post.id);
@@ -222,7 +241,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     if (!projectId) return null;
     const { data } = await admin
       .from('projects')
-      .select('id, title, output_path, brand_id')
+      .select('id, title, output_path, brand_id, timeline_json')
       .eq('id', projectId)
       .eq('user_id', userId)
       .maybeSingle();
@@ -252,7 +271,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
         const account = await postAccount(post);
         if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
         if (!path) return settle(post.id, { status: 'failed', message: 'Das fertige Video wurde nicht gefunden' });
-        return upload(post, { path, title: project?.title ?? '' }, account);
+        return upload(post, { path, title: project?.title ?? '', coverMs: coverMs(project?.timeline_json) }, account);
       }),
     );
     return json({ checked: checked.length, started: started.length });
@@ -370,7 +389,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       .select(POST_FIELDS)
       .single();
     if (error || !post) return json({ error: 'not_saved' }, 500);
-    return json(await upload(post as Post, { path: project.output_path, title: project.title }, account));
+    const video = { path: project.output_path, title: project.title, coverMs: coverMs(project.timeline_json) };
+    return json(await upload(post as Post, video, account));
   }
 
   const { data: post } = await admin

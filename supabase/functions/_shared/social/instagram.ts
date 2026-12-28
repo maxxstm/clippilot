@@ -228,7 +228,7 @@ export class InstagramClient {
   async createReelContainer(
     igUserId: string,
     token: string,
-    reel: { videoUrl: string; caption: string; aiGenerated: boolean },
+    reel: { videoUrl: string; caption: string; aiGenerated: boolean; coverMs?: number },
   ) {
     const r = await igJson<{ id: string }>(
       await this.fetchImpl(`${this.graph}/${encodeURIComponent(igUserId)}/media`, {
@@ -239,6 +239,8 @@ export class InstagramClient {
           video_url: reel.videoUrl,
           caption: reel.caption,
           share_to_feed: true,
+          // Stelle des Titelbilds in Millisekunden; ohne Angabe nimmt Instagram das erste Bild
+          ...(reel.coverMs ? { thumb_offset: reel.coverMs } : {}),
           // Selbstauskunft gegenüber Instagram, nur setzen, wenn sie zutrifft
           ...(reel.aiGenerated ? { is_ai_generated: true } : {}),
         }),

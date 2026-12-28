@@ -83,7 +83,7 @@ Regeln:
 - shotList: 3–8 Einstellungen mit Dauer in Sekunden.
 - environment: konkrete Drehumgebung (Ort, Licht, Kamera).
 - caption: fertig zum Posten, mit Emoji und Frage an die Community.
-- hashtags: 5–10, Mischung aus groß und Nische, ohne Leerzeichen.
+- hashtags: genau 3–5 (mehr erlauben Instagram und TikTok nicht), Mischung aus groß und Nische, ohne Leerzeichen. In der caption selbst keine Hashtags.
 - platforms: nur aus den Plattformen des Creators.
 - bestTime: beste Posting-Uhrzeit in deutscher Zeit, Format HH:MM.
 - referenceNotes: pro Referenz oben ein Satz, warum sie als Vorbild für diese Idee funktioniert (leer, wenn keine).
