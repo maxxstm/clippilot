@@ -562,7 +562,7 @@ select is(public.idea_retry_due('2031-01-10 10:20+00'), false, 'angenommene Idee
 select ok(not has_function_privilege('authenticated', 'public.idea_retry_due(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.invoke_idea_retry()', 'execute'), 'Clients können das Nachholen nicht auslösen');
 
 -- ---------------------------------------------------------------------------
--- Themenvorrat und Skripte (D-085)
+-- Themenvorrat und Skripte (D-086)
 -- ---------------------------------------------------------------------------
 delete from public.series;
 create temp table vorrat (id uuid);

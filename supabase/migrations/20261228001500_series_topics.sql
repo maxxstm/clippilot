@@ -1,4 +1,4 @@
--- Themenvorrat und Skripte für den Autopiloten (D-085). Rein ergänzend zu 20261227211440_series.
+-- Themenvorrat und Skripte für den Autopiloten (D-086). Rein ergänzend zu 20261227211440_series.
 -- Weg eines Themas: gefunden (proposed) → Zahlen an der Quelle nachgelesen → freigegeben (verified) → Skript → Folge (used).
 
 alter table public.series_topics

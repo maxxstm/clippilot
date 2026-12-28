@@ -548,5 +548,8 @@
     "billing": {
       "verify_jwt": false,
     },
+    "post-assistant": {
+      "verify_jwt": false,
+    },
   },
 }

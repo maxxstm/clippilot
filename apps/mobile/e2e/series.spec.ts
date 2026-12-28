@@ -87,7 +87,7 @@ test('Vorlage wählen, einrichten, Folge prüfen und freigeben', async ({ page, 
   // Der Server legt eine Folge an, vertont und rendert sie
   const [series] = await rest('get', `series?user_id=eq.${user}`);
 
-  // Themenvorrat: Vorschläge kommen vom Server, freigegeben wird in der App (D-085)
+  // Themenvorrat: Vorschläge kommen vom Server, freigegeben wird in der App (D-086)
   const fact = (id: string, role: string, amount: number, label: string, check: string) => ({
     id,
     role,

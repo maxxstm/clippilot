@@ -70,7 +70,7 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `notification_settings`        | Welche Erinnerungen und wann (D-070)                                                                                                                                                     |
 | `push_subscriptions`           | Geräte für Web Push; anlegen nur über `save_push_subscription`                                                                                                                           |
 | `notification_log`             | Verschickte Erinnerungen, jede genau einmal; nur service_role                                                                                                                            |
-| `series`, `series_*`           | Autopilot einer Vorlage (D-082): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen mit geprüften Quellen (D-085, `decide_topic`); ändern nur über `save_series`, `set_series_active` |
+| `series`, `series_*`           | Autopilot einer Vorlage (D-082): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen mit geprüften Quellen (D-086, `decide_topic`); ändern nur über `save_series`, `set_series_active` |
 | `episodes`, `episode_variants` | Folgen und ihre Sprachfassungen; Ablauf in `advance_series()`, Freigabe über `decide_episode`                                                                                            |
 | `agent_runs`                   | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                                |
 
@@ -148,8 +148,8 @@ apps/mobile/            Expo-App
   public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), demo/ (Titelbilder für den Demo-Modus), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
-                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-085), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
+  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup), post-assistant/ (Caption je Plattform, Hooks, D-085),
+                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-086), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
                         _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/series (Themen, Quellenprüfung, Skripte), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml

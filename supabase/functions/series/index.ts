@@ -1,5 +1,5 @@
 // Edge Function: Autopilot der Serien (D-082). Nur per Cron-Secret, gerufen von invoke_series().
-// Ein Aufruf vertont höchstens eine Fassung, erledigt eine Arbeit am Themenvorrat (D-085) und räumt alte Dateien weg.
+// Ein Aufruf vertont höchstens eine Fassung, erledigt eine Arbeit am Themenvorrat (D-086) und räumt alte Dateien weg.
 // Alles andere macht die Datenbank.
 import { createClient } from '@supabase/supabase-js';
 

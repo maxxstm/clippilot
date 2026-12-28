@@ -16,7 +16,7 @@ import { checkOf, factsOf, formatAmount } from '@/features/series/model';
 
 const TONES = { found: 'success', unreadable: 'neutral', missing: 'danger', pending: 'neutral' } as const;
 
-/** Themenvorrat (D-085): Vorschläge mit ihren Quellen ansehen, freigeben oder ablehnen */
+/** Themenvorrat (D-086): Vorschläge mit ihren Quellen ansehen, freigeben oder ablehnen */
 export default function TopicsScreen() {
   const { t, i18n } = useTranslation();
   const template = useSeriesTemplate();

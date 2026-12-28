@@ -55,7 +55,7 @@ pg_cron jede Minute → public.invoke_due_posts() → nur wenn etwas ansteht: pu
 pg_cron alle 5 Min. → public.invoke_notifications() → nur wenn etwas fällig ist: notify {action:'due'} → claim_notifications → Web Push (D-070)
 Laptop alle 60 s → POST agent/v1/render-jobs/claim (API-Schlüssel) → claim_render_job → rendern → signierter Upload nach renders → complete → projects.status = ready (D-077)
 pg_cron alle 5 Min. → public.invoke_series() → advance_series (Zustände, Termine, geplante Beiträge) → nur wenn etwas zu vertonen oder aufzuräumen ist: series → Gemini TTS + Gegenprobe → voice-takes → render_jobs → Laptop → Freigabe → posts (planned) (D-082)
-                  … derselbe Aufruf erledigt eine Arbeit am Themenvorrat: Thema suchen, Quellen nachlesen oder Skript schreiben (D-085)
+                  … derselbe Aufruf erledigt eine Arbeit am Themenvorrat: Thema suchen, Quellen nachlesen oder Skript schreiben (D-086)
 pg_cron stündlich → public.invoke_sync_insights() → nur wenn ein Konto rund 6 Std. alt ist: sync-insights → claim_insight_accounts → social_videos + social_video_days (D-078)
 pg_cron 04:00 UTC → public.invoke_daily_ideas() → pg_net POST {functions_url}/generate-daily-ideas (x-cron-secret aus Vault)
 App nach Onboarding → supabase.functions.invoke('generate-daily-ideas') (Nutzer-JWT, nur eigene Ideen)
@@ -71,6 +71,8 @@ Drehumgebung, Caption + Hashtags (kopierbar) und Beispiel-Links (Deep Link → A
 `projects.timeline_json` beschreibt den Schnitt (`features/editor/timeline.ts`, reine Funktionen mit Tests). `Player` spielt ihn live ab,
 `BrowserRenderEngine` erstellt daraus das Video; beide zeichnen mit `compose.drawFrame`. Originalclips bleiben in IndexedDB (`fileStore.ts`),
 hochgeladen wird nur das fertige Video. Oberfläche: `features/editor/studio/` (`Studio`, `Preview`, `Tracks`, `Toolbar`, `ToolPanel`).
+
+Gedreht wird im Studio mit Teleprompter (`CameraRecorder`), die Aufnahme bleibt wie jeder Clip auf dem Gerät (D-085).
 
 ## Adapter
 
