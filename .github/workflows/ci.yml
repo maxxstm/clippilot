@@ -90,9 +90,12 @@ jobs:
           PLAYWRIGHT_CHROME_CHANNEL: chromium
           # Fehlt ein Wert des lokalen Stacks, bricht der Lauf ab, statt Tests still zu überspringen
           E2E_REQUIRE_STACK: '1'
-      - name: Logs der Edge Functions bei Fehlern
+      # Seiteninhalt zum Fehlerzeitpunkt und Meldungen der Functions direkt im Log
+      - name: Diagnose bei Fehlern
         if: failure()
-        run: docker logs supabase_edge_runtime_clippilot 2>&1 | tail -100
+        run: |
+          cat apps/mobile/test-results/*/error-context.md | sed -n '/```yaml/,/```$/p' | head -150 || true
+          docker logs supabase_edge_runtime_clippilot 2>&1 | grep -v -e Openverse -e '^ *at ' | tail -100
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
