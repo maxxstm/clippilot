@@ -26,8 +26,10 @@ const ARROWS = 122;
  * Ohne Text wird es größer.
  */
 export function phoneSize(screen: { width: number; height: number }, text: boolean): { width: number; height: number } {
-  const free = screen.height - (text ? 420 : 316);
-  const byHeight = Math.min(Math.max(free, text ? 340 : 400), text ? 520 : 600);
+  // Kopf (auch zweizeilig), Titel, Hook, Zahlen, Knopf und Navigation brauchen rund 470 px, ohne Text 340
+  const free = screen.height - (text ? 470 : 340);
+  // Lieber ein kleineres iPhone als ein Knopf hinter der Navigation
+  const byHeight = Math.min(Math.max(free, text ? 270 : 340), text ? 520 : 600);
   const byWidth = Math.min(screen.width, 640) - ARROWS;
   // Das Bild ist genau 9:16 in ganzen Pixeln, so passt jedes Reel ohne Beschnitt und ohne Spalt hinein
   const unit = Math.floor(Math.min((byHeight - 2 * BEZEL) / 16, (byWidth - 2 * BEZEL) / 9));

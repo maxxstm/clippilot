@@ -26,12 +26,13 @@ export function FormatWelcome({ signedIn }: { signedIn?: boolean }) {
               onPress={() => save({ seen: true, format: null })}
             />
           )}
-          {signedIn ? null : <LegalLinks />}
         </>
       }
     >
       <PageHead title={t('formats.title')} body={t('formats.subtitle')} />
       <FormatPicker value={format} onChange={setFormat} />
+      {/* Am Ende der Seite statt in der Fußleiste, sonst verdecken sie auf dem Handy die Auswahl */}
+      {signedIn ? null : <LegalLinks />}
     </Screen>
   );
 }

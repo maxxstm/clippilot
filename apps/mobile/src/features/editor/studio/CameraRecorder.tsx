@@ -249,6 +249,17 @@ export function CameraRecorder({
                   {text}
                 </div>
               </View>
+            ) : idle && state !== 'denied' ? (
+              <View style={styles.addScript}>
+                <Button
+                  testID="camera-add-script"
+                  size="sm"
+                  variant="secondary"
+                  icon="text"
+                  label={t('camera.addScript')}
+                  onPress={() => setEditing(true)}
+                />
+              </View>
             ) : null}
 
             <View style={styles.flex} />
@@ -372,6 +383,7 @@ const styles = StyleSheet.create({
   status: { flex: 1, alignItems: 'center' },
   pill: { paddingHorizontal: 14, paddingVertical: 6 },
   prompter: { height: '34%', overflow: 'hidden' },
+  addScript: { alignItems: 'center' },
   flex: { flex: 1 },
   count: { fontSize: 96, lineHeight: 110 },
   hint: { padding: 12, gap: 2 },

@@ -51,10 +51,10 @@ test('Login mit Code, Onboarding und Profil', async ({ page, request }) => {
   // 3: Zielgruppe (Gruppe oder Text nötig)
   await expect(page.getByRole('heading', { name: 'Für wen machst du sie?' })).toBeVisible();
   await next();
-  await expect(page.getByText('Beschreib deine Zielgruppe in ein paar Worten.')).toBeVisible();
+  await expect(page.getByText('Tippe an, wer das ist, oder beschreib sie in ein paar Worten.')).toBeVisible();
   await page.getByRole('checkbox', { name: '25–34' }).click();
   await page.getByRole('checkbox', { name: 'Angestellte' }).click();
-  await expect(page.getByText('Beschreib deine Zielgruppe in ein paar Worten.')).toBeHidden();
+  await expect(page.getByText('Tippe an, wer das ist, oder beschreib sie in ein paar Worten.')).toBeHidden();
   await next();
 
   // 4: Probleme (Vorschläge zum Thema, eigenes hinzufügen), zurück und wieder vor behält die Auswahl

@@ -312,7 +312,7 @@ export const en: Translations = {
     languages: { de: 'German', en: 'English' },
     errors: {
       nicheRequired: 'Please enter your niche.',
-      audienceRequired: 'Describe your audience in a few words.',
+      audienceRequired: 'Tap who they are, or describe them in a few words.',
       platformsRequired: 'Pick at least one platform.',
       ageRange: 'Minimum age must be lower than maximum age.',
       ageInvalid: 'Please enter a number between 13 and 100.',
