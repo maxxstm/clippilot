@@ -15,6 +15,23 @@ import {
 export const OUT_W = 1080;
 export const OUT_H = 1920;
 
+/**
+ * Hier liegen auf Reels, TikTok und Shorts Knöpfe und Beschreibung über dem Video. Grobe gemeinsame Werte, die
+ * Plattformen ändern sie ohne Ankündigung.
+ */
+export const SAFE = { top: 220, bottom: OUT_H - 420, left: 40, right: OUT_W - 140 } as const;
+
+/** Ragt ein Text in einen dieser Bereiche? Ein paar Pixel zählen nicht. */
+export function outsideSafe(box: Box): boolean {
+  const slack = 12;
+  return (
+    box.y < SAFE.top - slack ||
+    box.y + box.h > SAFE.bottom + slack ||
+    box.x < SAFE.left - slack ||
+    box.x + box.w > SAFE.right + slack
+  );
+}
+
 type Ctx = CanvasRenderingContext2D;
 export type Frame = { image: CanvasImageSource; width: number; height: number };
 export type Box = { x: number; y: number; w: number; h: number };

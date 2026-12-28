@@ -103,7 +103,7 @@ export function usePlanPosts() {
   return useMutation({
     mutationFn: async (p: {
       projectId: string;
-      targets: { platform: PostPlatform; accountId: string }[];
+      targets: { platform: PostPlatform; accountId: string; caption?: string }[];
       caption: string;
       aiGenerated: boolean;
       at: Date;
@@ -113,7 +113,7 @@ export function usePlanPosts() {
           action: 'plan',
           projectId: p.projectId,
           ...target,
-          caption: p.caption,
+          caption: target.caption ?? p.caption,
           aiGenerated: p.aiGenerated,
           at: p.at.toISOString(),
         });

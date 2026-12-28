@@ -148,7 +148,7 @@ apps/mobile/            Expo-App
   public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), demo/ (Titelbilder für den Demo-Modus), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup),
+  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup), post-assistant/ (Caption je Plattform, Hooks, D-085),
                         transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
                         _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md

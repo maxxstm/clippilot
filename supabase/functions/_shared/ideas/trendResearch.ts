@@ -70,7 +70,7 @@ export interface TrendRepository {
   /** Lauf ohne Kosten zurückgeben, damit er nach einer Korrektur sofort wiederholbar ist */
   release(reserveUsd: number): Promise<void>;
   save(rows: TrendRow[]): Promise<void>;
-  /** Höchstzahl gezeigter Reels bei Gratis, sonst null (D-085) */
+  /** Höchstzahl gezeigter Reels bei Gratis, sonst null (D-086) */
   resultLimit?(): Promise<number | null>;
   /** Links, die an früheren Tagen schon gefunden wurden */
   known(): Promise<Set<string>>;

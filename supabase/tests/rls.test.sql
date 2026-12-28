@@ -674,7 +674,7 @@ set local role anon;
 select throws_ok($$select public.billing_overview()$$, '42501', null, 'anon sieht keine Abrechnung');
 reset role;
 
--- Übrige Kontingente (D-085). Grenzen sind noch an, B ist Gratis.
+-- Übrige Kontingente (D-086). Grenzen sind noch an, B ist Gratis.
 select set_config('request.jwt.claims', '', true);
 delete from public.contracts where user_id = '00000000-0000-0000-0000-00000000000b';
 select public.sync_plan('00000000-0000-0000-0000-00000000000b');

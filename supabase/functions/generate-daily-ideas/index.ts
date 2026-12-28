@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PROVEN_FILTER } from '../_shared/ideas/apifySource.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
+import { loadOwnBest } from '../_shared/ideas/ownVideos.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 import {
   fillMissingCovers,
@@ -210,6 +211,8 @@ Deno.serve(async (req) => {
   );
 
   for (const row of profiles) {
+    // Was auf den eigenen Konten am besten lief, lenkt die neuen Ideen (D-085)
+    row.own_best = await loadOwnBest(admin, row.user_id);
     // Beim Nachholen vor dem Zeitlimit der Function aufhören, der nächste Lauf macht weiter
     if (retry && (Date.now() - started > RETRY_BUDGET_MS || results.at(-1)?.status === 'busy')) break;
     const table = new TableViralSource(async () => {

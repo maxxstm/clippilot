@@ -11,6 +11,7 @@ import type { Shot } from '@/features/ideas/model';
 import { layout, transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { hasLiveCamera } from '../camera';
 import { MAX_DURATION } from '../timeline';
 
 /** Geräte mit Touch öffnen über den Dateidialog direkt die Kamera. */
@@ -22,18 +23,22 @@ export function AddClips({
   hook,
   compact,
   onPick,
+  onRecord,
   onScript,
 }: {
   shots: Shot[];
   hook?: string;
   compact?: boolean;
   onPick: (camera: boolean) => void;
+  onRecord: () => void;
   onScript?: () => void;
 }) {
   const { t } = useTranslation();
-  const [camera] = useState(hasCamera);
+  const [live] = useState(hasLiveCamera);
+  const [camera] = useState(() => !live && hasCamera());
   const choices = (
     <View style={styles.choices}>
+      {live ? <Source icon="videocam" label={t('camera.open')} testID="record" onPress={onRecord} /> : null}
       {camera ? <Source icon="videocam" label={t('editor.film')} testID="film" onPress={() => onPick(true)} /> : null}
       <Source icon="images" label={t('editor.gallery')} testID="add-clips" onPress={() => onPick(false)} />
     </View>

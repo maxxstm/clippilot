@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
+import { loadOwnBest } from '../_shared/ideas/ownVideos.ts';
 import { generateCustomIdea, type IdeasRepository, type ProfileRow } from '../_shared/ideas/pipeline.ts';
 import { trendReference, type TrendRow } from '../_shared/ideas/trendResearch.ts';
 import type { ViralReference } from '../_shared/ideas/types.ts';
@@ -68,7 +69,7 @@ Deno.serve(async (req) => {
     topic = `Trend: ${about}`.slice(0, 500);
   } else topic = parsed.data.topic;
 
-  // Kontingent bzw. Tageslimit (Admins unbegrenzt), mit Zustimmung auch per Münzen (D-085)
+  // Kontingent bzw. Tageslimit (Admins unbegrenzt), mit Zustimmung auch per Münzen (D-086)
   const date = berlinDate();
   const { data: booking, error: bookingError } = await admin.rpc('start_custom_idea', {
     uid: userId,
@@ -111,6 +112,7 @@ Deno.serve(async (req) => {
     brand_id: brand.id,
     display_name: brand.name,
     onboarding_completed_at: profile.onboarding_completed_at,
+    own_best: await loadOwnBest(admin, userId),
   };
   try {
     const result = await generateCustomIdea({ repo, generator, viral, log: console.warn }, row, date, topic, source);

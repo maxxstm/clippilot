@@ -24,6 +24,7 @@ import { fitZoom } from '../compose';
 import { commit, redo, startHistory, undo } from '../history';
 import { coverImage, probeDuration, RenderError, speechTrack } from '../renderEngine';
 import { speechRanges } from '../silence';
+import { spokenText } from '../teleprompter';
 import {
   addAudio,
   addClip,
@@ -51,6 +52,7 @@ import {
   updateText,
   type Timeline,
 } from '../timeline';
+import { CameraRecorder } from './CameraRecorder';
 import { AddClips, ScenePlan, SceneHint } from './Scenes';
 import { ExportView } from './ExportView';
 import { ToolPanel, type PanelName } from './ToolPanel';
@@ -68,7 +70,7 @@ const newId = () => crypto.randomUUID();
 const ZOOMS = [16, 28, 44, 70, 110, 170];
 
 /** Schnitt-Studio (D-069): Livebild, Zeitleiste und Werkzeuge auf einem Bildschirm. */
-export function Studio({ project }: { project: Project }) {
+export function Studio({ project, startCamera }: { project: Project; startCamera?: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -93,9 +95,10 @@ export function Studio({ project }: { project: Project }) {
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [sheet, setSheet] = useState<'add' | 'details' | 'script' | 'delete' | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [working, setWorking] = useState<'captions' | 'pauses' | null>(null);
+  const [working, setWorking] = useState<'captions' | 'pauses' | 'auto' | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [zoom, setZoom] = useState(2);
+  const [camera, setCamera] = useState(!!startCamera);
   const { player, canvasRef } = usePlayer(timeline, files, filesVersion);
   const playing = usePlaying(player);
   const gesture = useRef<{ key: string; base: Timeline } | null>(null);
@@ -194,6 +197,12 @@ export function Studio({ project }: { project: Project }) {
     void picking.then(addFiles);
   };
 
+  const openCameraView = () => {
+    player?.pause();
+    setSheet(null);
+    setCamera(true);
+  };
+
   const addTrack = async (file: File, kind: 'music' | 'voice', at = 0) => {
     try {
       const duration = await probeDuration(file, 'audio');
@@ -255,6 +264,35 @@ export function Studio({ project }: { project: Project }) {
         setSelection(null);
         setMessage({ text: t('editor.pausesCut', { seconds: formatNumber(gone) }), tone: 'success' });
       }
+    } catch (err) {
+      const lost = err instanceof RenderError && err.code === 'missing_file';
+      setMessage({ text: t(lost ? 'editor.reselect' : 'editor.pausesFailed'), tone: 'danger' });
+    } finally {
+      setWorking(null);
+    }
+  };
+
+  /** Ein Tipp: Pausen raus, dann Untertitel Wort für Wort auf den gekürzten Schnitt. Beides lässt sich zurücknehmen. */
+  const onAuto = async () => {
+    setMessage(null);
+    setWorking('auto');
+    setSelection(null);
+    setPanel(null);
+    let next = timeline;
+    try {
+      const cut = keepRanges(timeline, speechRanges(await speechTrack(timeline, files), 16000), newId);
+      if (total - totalDuration(cut) >= 0.3) next = cut;
+      const gone = formatNumber(total - totalDuration(next));
+      const subtitles = await transcribeTimeline(next, files, brand?.language === 'en' ? 'en' : 'de').catch(() => null);
+      if (subtitles?.length) next = { ...next, subtitles, subtitlesEnabled: true, captionStyle: 'word' };
+      const result = next;
+      // Wer währenddessen selbst weitergeschnitten hat, behält seine Fassung
+      edit((tl) => (tl === timeline ? result : tl));
+      setMessage(
+        subtitles
+          ? { text: t('editor.autoDone', { seconds: gone }), tone: 'success' }
+          : { text: t('editor.autoNoCaptions', { seconds: gone }), tone: 'info' },
+      );
     } catch (err) {
       const lost = err instanceof RenderError && err.code === 'missing_file';
       setMessage({ text: t(lost ? 'editor.reselect' : 'editor.pausesFailed'), tone: 'danger' });
@@ -366,6 +404,14 @@ export function Studio({ project }: { project: Project }) {
     ];
   else
     tools = [
+      {
+        id: 'auto',
+        icon: 'flash-outline',
+        label: t(working === 'auto' ? 'editor.tool.working' : 'editor.tool.auto'),
+        disabled: blocked || !!working,
+        busy: working === 'auto',
+        onPress: () => void onAuto(),
+      },
       {
         id: 'split',
         icon: 'cut-outline',
@@ -522,7 +568,13 @@ export function Studio({ project }: { project: Project }) {
           />
         </View>
         {empty && !restoring ? (
-          <AddClips shots={shots} hook={idea.data?.hook} onPick={onPick} onScript={() => setSheet('script')} />
+          <AddClips
+            shots={shots}
+            hook={idea.data?.hook}
+            onPick={onPick}
+            onRecord={openCameraView}
+            onScript={() => setSheet('script')}
+          />
         ) : null}
       </View>
 
@@ -632,6 +684,19 @@ export function Studio({ project }: { project: Project }) {
         </View>
       )}
 
+      {camera && !restoring && !(project.idea_id && idea.isPending) ? (
+        <CameraRecorder
+          shots={shots}
+          script={spokenText(idea.data?.script ?? '')}
+          taken={new Set(timeline.clips.map((c) => c.src ?? c.id)).size}
+          onTake={(file) => addFiles([file])}
+          onClose={() => setCamera(false)}
+          onUseSystemCamera={() => {
+            onPick(true);
+            setCamera(false);
+          }}
+        />
+      ) : null}
       {sheet === 'add' ? (
         <Sheet
           title={t('editor.addClips')}
@@ -639,7 +704,7 @@ export function Studio({ project }: { project: Project }) {
           onClose={() => setSheet(null)}
           testID="add-sheet"
         >
-          <AddClips compact shots={[]} onPick={onPick} />
+          <AddClips compact shots={[]} onPick={onPick} onRecord={openCameraView} />
         </Sheet>
       ) : null}
       {sheet === 'script' && idea.data ? (

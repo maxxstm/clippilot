@@ -2,7 +2,7 @@ import { generateWithFallback } from './factory.ts';
 import { mirrorReelMedia, type MediaStore, type MirroredMedia } from './reelMedia.ts';
 import type { VisualSource } from './nicheVisual.ts';
 import { visualQueries } from './visualQueries.ts';
-import type { CreatorProfile, IdeaGenerator, SeriesFormat, ViralReference, ViralSource } from './types.ts';
+import type { CreatorProfile, OwnVideo, IdeaGenerator, SeriesFormat, ViralReference, ViralSource } from './types.ts';
 
 /** Eine Marke samt Kontodaten (brands ⨝ profiles); Ideen entstehen pro Marke (D-039). */
 export type ProfileRow = {
@@ -28,6 +28,7 @@ export type ProfileRow = {
   extra_notes?: string | null;
   /** Aktives Format der Nische, dessen nächster Part heute dran ist */
   format?: FormatRow | null;
+  own_best?: OwnVideo[];
 };
 
 export type FormatRow = { id: string; name: string; intro: string; style: string; parts: number; next_part: number };
@@ -141,6 +142,7 @@ export function toCreatorProfile(row: ProfileRow): CreatorProfile | null {
     audienceGroups: row.audience_groups ?? [],
     audienceRegion: (row.audience_region ?? null) as CreatorProfile['audienceRegion'],
     extraNotes: row.extra_notes || null,
+    ownBest: row.own_best ?? [],
   };
 }
 
@@ -164,7 +166,7 @@ export async function generateForUser(
     fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
     /** Unberührte Beispiel-Ideen ersetzen, falls die KI jetzt antwortet */
     replaceSamples?: boolean;
-    /** Kontingent (D-085): bucht den Tag und sagt, wie viele Ideen es gibt; refund gibt ihn nach einem Fehler zurück */
+    /** Kontingent (D-086): bucht den Tag und sagt, wie viele Ideen es gibt; refund gibt ihn nach einem Fehler zurück */
     allowance?: { start(): Promise<number>; refund(): Promise<void> };
   },
   row: ProfileRow,
