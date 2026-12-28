@@ -38,8 +38,8 @@ Voraussetzungen: Node 22 (`.nvmrc`), Docker Desktop (für Supabase lokal), Git.
 npm run check                     # Typecheck, Lint, Format, Unit-Tests
 npm run db:test                   # RLS-Tests gegen die lokale Datenbank
 npm run build:web                 # Web-Build nach apps/mobile/dist
-npm run test:e2e -w apps/mobile   # Playwright-Smoke-Tests (nach build:web)
-E2E_MAILPIT_URL=http://127.0.0.1:54324 npm run test:e2e -w apps/mobile   # inkl. Login + Onboarding
+npm run test:e2e -w apps/mobile   # Playwright-Tests (nach build:web); ohne lokalen Stack nur die ohne Anmeldung
+E2E_MAILPIT_URL=http://127.0.0.1:54324 npm run test:e2e -w apps/mobile   # inkl. Anmeldung; alle Werte wie in ci.yml
 ```
 
 ## Deployment (Cloudflare Pages + Supabase)

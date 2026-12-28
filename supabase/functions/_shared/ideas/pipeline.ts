@@ -356,6 +356,8 @@ export type Cover = { videoUrl: string | null; imageUrl: string | null; credit: 
 /** So viele Treffer pro Suchbegriff werden versucht, falls sich eine Datei nicht laden lässt. */
 const COVER_TRIES = 3;
 
+const httpsOnly = (url: string | null) => (url?.startsWith('https://') ? url : null);
+
 /**
  * Sucht ein Ersatz-Bild/-Video zur Idee und spiegelt es in den eigenen Speicher (D-050). `used` verhindert,
  * dass mehrere Karten dasselbe Motiv zeigen. Fehler → null.
@@ -393,8 +395,10 @@ export async function findCover(
           undefined,
           true,
         );
-        if (copy.videoUrl || copy.thumbnailUrl)
-          return { videoUrl: copy.videoUrl, imageUrl: copy.thumbnailUrl, credit: hit.credit };
+        // Die Datenbank nimmt nur https; eine andere Adresse (lokaler Stack) ließe sonst alle Ideen scheitern
+        const videoUrl = httpsOnly(copy.videoUrl);
+        const imageUrl = httpsOnly(copy.thumbnailUrl);
+        if (videoUrl || imageUrl) return { videoUrl, imageUrl, credit: hit.credit };
       }
     }
   } catch (err) {
