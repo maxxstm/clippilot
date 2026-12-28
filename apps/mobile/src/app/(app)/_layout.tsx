@@ -24,6 +24,7 @@ export default function AppLayout() {
       <Stack.Screen name="trends/[id]" options={{ title: t('trends.reel') }} />
       <Stack.Screen name="series/index" options={{ title: t('series.template') }} />
       <Stack.Screen name="series/setup" options={{ title: t('series.setup') }} />
+      <Stack.Screen name="series/topics" options={{ title: t('series.topics') }} />
       <Stack.Screen name="episode/[id]" options={{ title: t('series.episode') }} />
       <Stack.Screen name="brand-new" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="plans" options={{ headerShown: false, presentation: 'modal' }} />

@@ -20,7 +20,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-014 – Explizite GRANTs, `anon` hat keinen Tabellenzugriff.** Unabhängig von Supabase-Defaults für neue Tabellen.
 - **D-015 – `projects.asset_ids uuid[]` statt Join-Tabelle.** Reicht für die Clip-Zuordnung; Reihenfolge/Trim steckt in `timeline_json`. In Phase 3 neu bewerten.
 - **D-016 – Kein Service Worker in Phase 1.** Manifest + Icons machen die App installierbar (Android/Chrome, iOS „Zum Home-Bildschirm"). Offline-Caching erst, wenn es echten Nutzen bringt.
-- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Seit D-085 laufen in der CI alle Browser-Tests gegen ein lokales Supabase.
+- **D-017 – Playwright gegen den statischen Build (`serve -s dist`).** Seit D-087 laufen in der CI alle Browser-Tests gegen ein lokales Supabase.
 - **D-018 – Migrationen werden nach grüner CI auf `main` automatisch per `supabase db push` angewendet.** Ein Weg in die Produktion, keine manuellen SQL-Änderungen im Dashboard.
 - **D-019 – Storage-Bucket, Rate-Limits, Idempotency-Keys noch nicht angelegt.** Gehören zu Phase 3 (Upload) bzw. Phase 5 (Agent-API).
 - **D-020 – Farbpalette mit automatischem Kontrasttest** (`src/theme/contrast.test.ts`, WCAG AA ≥ 4.5:1) für hell und dunkel.
@@ -244,5 +244,19 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - TODO(phase-6), vor dem ersten echten Kauf: Empfangsbestätigung per E-Mail (gesetzlich nötig, `emailed_at`), Links zu „Kündigen“ und „Widerrufen“ auf jeder Seite ohne Anmeldung, Stripe in Datenschutz und Nutzungsbedingungen, rechtliche Prüfung, Umzug von GitHub Pages.
   - Noch nicht begrenzt: Tagesideen (1 pro Woche) und virale Beispiele bei Gratis sowie die fertigen Videos. Die Datenbank kann sie zählen, die Aufrufe folgen vor dem Verkaufsstart.
   - Die Anfragen sind gegen Stripes offizielle Schnittstellen-Beschreibung geprüft (stripe-mock), ein Kauf im echten Testmodus steht noch aus. In den nativen Apps gibt es keinen Kauf über Stripe.
+- **D-085 Drehen, Schneiden und Posten ohne Zusatz-Apps** (Max, 2026-12-28: „ganzheitliche All-in-One-Lösung“; Funktionen nach eigenem Ermessen).
+  - Kamera mit Teleprompter im Studio (`CameraRecorder`): Text läuft oben unter der Frontkamera, Countdown, Szene für Szene, jede Aufnahme wird ein Clip. `MediaRecorder` schreibt nicht spulbare Dateien, deshalb wird jede Aufnahme mit mediabunny ohne Neuberechnung umgepackt. Ersetzt auf Geräten mit Kamera-Zugriff im Browser den Umweg über die Handy-Kamera.
+  - „Auto-Schnitt“: Pausen raus und Untertitel Wort für Wort in einem Tipp, ein Schritt zum Rückgängigmachen.
+  - Sicherheitszonen in der Vorschau, nur wenn ein Text verschoben wird oder verdeckt wäre. Die Maße (oben 220, unten 420, rechts 140 px) sind grobe gemeinsame Werte.
+  - Function `post-assistant`: Caption je Plattform und drei andere Hooks, 30 Aufrufe pro Tag (`ai_usage`, Art `post`). Die angepassten Captions werden nicht gespeichert, nur gepostet oder geplant.
+  - Neue Ideen bekommen die drei stärksten eigenen Videos aus den Insights mit (ab fünf Videos mit Zahlen, über alle Nischen, weil Konten keiner Nische gehören).
 
-- **D-085 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.
+- **D-086 Themenvorrat und Skripte für den Autopiloten** (Max, 2026-12-27: Vorlage „Follow the Money“, Phase 6). Ein Thema geht von „vorgeschlagen“ über „freigegeben“ zum Skript und zur Folge. Nichts wird ohne Freigabe des Nutzers produziert.
+  - Jede Zahl trägt Wert, Land, Jahr, Quelle, Adresse und Abrufdatum. Der Server liest die Seite nach und sucht die Zahl dort wörtlich (`_shared/series/sourceCheck.ts`, nur öffentliche https-Adressen). Ergebnis je Zahl: gefunden, nicht lesbar (PDF) oder nicht vorhanden. Eine fehlende Zahl sperrt die Freigabe.
+  - Die Themensuche nutzt Google-Suche in Gemini (kostenlos nur mit 2.5-Modellen, nicht zusammen mit festem Format, deshalb zwei Schritte). Ohne echte Suchtreffer wird abgebrochen.
+  - Das Skript schreibt ein `ScriptWriter` mit festem Schema. Zahlen stehen nur als Platzhalter darin und werden aus den geprüften Fakten eingesetzt; Regeln und eine zweite Durchsicht prüfen den Entwurf. Kein Ersatztext bei Fehlern.
+  - Die Regie (welche Zeichnung wann) baut der Code aus den Szenen, nicht die KI. Die Engine schneidet nach der fertigen Stimme.
+  - Bei weniger als sieben geprüften Themen erinnert eine Push-Nachricht, höchstens einmal je Woche.
+  - Ungeprüft mit dem echten Dienst, weil der Schlüssel nur im gehosteten Vault liegt: Suche und Skript.
+
+- **D-087 – Die CI prüft die echte Anmeldung vor jedem Update** (2026-12-28). Alle Browser-Tests laufen im Job „Web-Build + Browser-Tests“ gegen ein lokales Supabase (Anmeldung per Code aus Mailpit, Datenbank, Storage, Edge Functions). Vorher wurden die Tests mit Anmeldung in der CI übersprungen, so kam ein Anmeldefehler live. `E2E_REQUIRE_STACK` lässt den Lauf abbrechen, wenn ein Wert des Stacks fehlt. Da der Deploy auf eine grüne CI wartet, geht ein roter Test nicht live.

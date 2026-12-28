@@ -213,6 +213,11 @@ function callRpc(name: string, args: AnyRow) {
       if (series) series.active = args.p_active;
       return json(null);
     }
+    case 'decide_topic': {
+      const topic = rows('series_topics').find((x) => x.id === args.p_topic);
+      if (topic) topic.status = args.p_action === 'approve' ? 'verified' : 'rejected';
+      return json(topic?.status);
+    }
     case 'decide_episode':
       return decideEpisode(args);
     case 'save_series':
@@ -284,6 +289,26 @@ function callFunction(name: string, body: AnyRow) {
     }
     case 'publish-post':
       return publish(body);
+    case 'post-assistant': {
+      if (body.action === 'hooks')
+        return json({
+          hooks: [
+            'Diesen Fehler mache ich nie wieder.',
+            'Was wäre, wenn du morgen nur 10 Minuten brauchst?',
+            'Erst das Ergebnis, dann der Trick.',
+          ],
+        });
+      const caption = String(body.caption);
+      const first = caption.split('\n')[0] ?? caption;
+      return json({
+        captions: Object.fromEntries(
+          (body.platforms as string[]).map((p) => [
+            p,
+            p === 'instagram' ? caption : p === 'snapchat' ? first : `${first} #shorts`,
+          ]),
+        ),
+      });
+    }
     case 'sync-insights':
       return json({ synced: rows('social_accounts').length, failed: 0 });
     case 'research-trends':

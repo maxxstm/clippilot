@@ -23,9 +23,13 @@ export type CreatorProfile = {
   audienceGroups?: string[];
   audienceRegion?: 'dach' | 'international' | 'both' | null;
   extraNotes?: string | null;
+  /** Die bisher stärksten eigenen Videos der verbundenen Konten, beste zuerst */
+  ownBest?: OwnVideo[];
   /** Stil aus der Konto-Analyse (optional) */
   styleNotes?: string | null;
 };
+
+export type OwnVideo = { title: string; views: number };
 
 /** Wiederkehrendes Format einer Nische (gleicher Einstieg, Stil, mehrere Parts). */
 export type SeriesFormat = {

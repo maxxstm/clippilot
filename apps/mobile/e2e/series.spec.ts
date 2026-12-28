@@ -86,6 +86,48 @@ test('Vorlage wählen, einrichten, Folge prüfen und freigeben', async ({ page, 
 
   // Der Server legt eine Folge an, vertont und rendert sie
   const [series] = await rest('get', `series?user_id=eq.${user}`);
+
+  // Themenvorrat: Vorschläge kommen vom Server, freigegeben wird in der App (D-086)
+  const fact = (id: string, role: string, amount: number, label: string, check: string) => ({
+    id,
+    role,
+    amount,
+    unit: 'eur',
+    label: { de: label, en: label },
+    claim: label,
+    year: 2025,
+    source: 'Testquelle',
+    url: 'https://example.org/zahlen',
+    check,
+  });
+  await rest('post', 'rpc/propose_topics', {
+    p_series: series.id,
+    p_topics: ['Was kostet ein Testpaket?', 'Was kostet ein Testbrief?'].map((title) => ({
+      title,
+      brief: {},
+      facts: [],
+    })),
+  });
+  const proposals = await rest('get', `series_topics?series_id=eq.${series.id}&order=title.desc`);
+  for (const [i, check] of ['found', 'missing'].entries())
+    await rest('post', 'rpc/save_topic_check', {
+      p_topic: proposals[i].id,
+      p_facts: [fact('preis', 'total', 20, 'Ein Paket', 'found'), fact('lager', 'part', 9.5, 'Lager', check)],
+    });
+  await page.goto('/series');
+  await expect(page.getByTestId('series-topics')).toContainText('2 zu prüfen');
+  await page.getByTestId('series-topics').click();
+  await page.getByRole('button', { name: /Testbrief/ }).click();
+  await expect(page.getByText('Nicht gefunden')).toBeVisible();
+  await expect(page.getByTestId('topic-approve')).toBeDisabled();
+  await page.getByTestId('topic-reject').click();
+  await expect(page.getByRole('button', { name: /Testbrief/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Testpaket/ }).click();
+  await expect(page.getByText('Lager: 9,50 €')).toBeVisible();
+  await page.getByTestId('topic-approve').click();
+  await expect(page.getByTestId('topic-verified')).toContainText('Testpaket');
+  await page.goto('/series');
+  await expect(page.getByTestId('series-topics')).toContainText('1 geprüftes Thema');
   const episode = await rest('post', 'rpc/create_episode', {
     p_series: series.id,
     p_topic: null,

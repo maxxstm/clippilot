@@ -1,7 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
@@ -12,8 +12,10 @@ import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
 import { useCreateProject } from '@/features/editor/api';
+import { hasLiveCamera } from '@/features/editor/camera';
 import { useIdea, useIdeaProjects, useSetIdeaStatus } from '@/features/ideas/api';
 import { CopyButton } from '@/features/ideas/CopyButton';
+import { HookVariants } from '@/features/ideas/HookVariants';
 import { captionWithHashtags, parseShotList, type Idea, type IdeaStatus } from '@/features/ideas/model';
 import {
   IDEA_STEPS,
@@ -73,15 +75,15 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
   const status = idea.status as IdeaStatus;
   const shots = parseShotList(idea.shot_list);
 
-  const startProject = () =>
+  const openProject = (id: string, camera?: boolean) =>
+    router.push({ pathname: '/project/[id]', params: camera ? { id, camera: '1' } : { id } });
+  const startProject = (camera?: boolean) =>
     createProject.mutate(idea.id, {
       onSuccess: (projectId) => {
         if (status === 'new') setStatus.mutate({ id: idea.id, status: 'accepted' });
-        router.push({ pathname: '/project/[id]', params: { id: projectId } });
+        openProject(projectId, camera);
       },
     });
-
-  const openProject = (id: string) => router.push({ pathname: '/project/[id]', params: { id } });
   const references = [...idea.idea_references].sort((a, b) => Number(b.is_source) - Number(a.is_source));
   const light = lightFor(idea.source === 'custom' ? 1 : (idea.position ?? 1));
 
@@ -98,6 +100,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
           <AppText variant="caption">{t('ideas.hook')}</AppText>
           <AppText variant="quote">„{idea.hook}“</AppText>
         </View>
+        <HookVariants idea={idea} />
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <AppText variant="label" style={styles.flex}>
@@ -142,7 +145,21 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
         {idea.cover_credit ? <CoverCredit credit={idea.cover_credit} /> : null}
       </>
     ),
-    shoot: <AppText variant="muted">{t('ideas.shootBody')}</AppText>,
+    shoot: (
+      <>
+        <AppText variant="muted">{t('ideas.shootBody')}</AppText>
+        {Platform.OS === 'web' && hasLiveCamera() ? (
+          <Button
+            testID="film-idea"
+            variant="secondary"
+            icon="videocam-outline"
+            label={t('camera.open')}
+            loading={createProject.isPending}
+            onPress={() => (project ? openProject(project.id, true) : startProject(true))}
+          />
+        ) : null}
+      </>
+    ),
     cut: <AppText variant="muted">{t('ideas.cutBody')}</AppText>,
     post: (
       <>
@@ -172,7 +189,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
       icon="videocam-outline"
       label={t('ideas.makeInStudio')}
       loading={createProject.isPending}
-      onPress={startProject}
+      onPress={() => startProject()}
     />
   );
   const action: Record<IdeaStep, ReactNode> = {
