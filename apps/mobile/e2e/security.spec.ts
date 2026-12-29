@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
+import { openLogin } from './helpers';
+
 test('Eingeschleuster Code läuft nicht und fremde Server sind gesperrt', async ({ page }) => {
-  await page.goto('/login');
-  await expect(page.getByRole('textbox').first()).toBeVisible();
+  await openLogin(page);
   const result = await page.evaluate(async () => {
     const w = window as unknown as { hacked?: boolean };
     const inline = document.createElement('script');
