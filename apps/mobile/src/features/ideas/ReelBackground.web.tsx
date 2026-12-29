@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { embedCover } from './carousel';
+import { useEmbedConsent } from './useEmbedConsent';
 import { useVideoSound } from './useVideoSound';
 
 /** Instagrams Player hat oben eine weiße Profilzeile (rund 56 px); die Kachel zeigt nur das Bild darunter. */
@@ -8,7 +9,8 @@ const INSTAGRAM_CROP = { top: -68, height: 'calc(100% + 240px)', transform: 'sca
 
 /**
  * Web: Vorlagen-Video als Kachel-Hintergrund, in Schleife (D-049), stumm bis auf das Reel im iPhone (`sound`). Bei „Bewegung reduzieren"
- * bleibt das Vorschaubild stehen. Ohne eigene Kopie zeigt der Player der Plattform sein Bild (D-063).
+ * bleibt das Vorschaubild stehen. Ohne eigene Kopie zeigt der Player der Plattform sein Bild (D-063),
+ * aber erst nach der Zustimmung (D-097).
  */
 export function ReelBackground({
   video,
@@ -37,6 +39,7 @@ export function ReelBackground({
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   );
   const [failed, setFailed] = useState(false);
+  const consent = useEmbedConsent();
   const player = useVideoSound({ src: failed || reduce ? null : video, shown, sound, onBlocked });
   const style = {
     position: 'absolute',
@@ -64,7 +67,7 @@ export function ReelBackground({
       />
     );
   if (poster) return <img data-testid="idea-poster" src={poster} alt="" aria-hidden style={style} />;
-  if (embed)
+  if (embed && consent)
     return (
       <div data-testid="idea-reel" aria-hidden style={{ ...style, overflow: 'hidden' }}>
         <iframe

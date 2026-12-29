@@ -23,6 +23,7 @@ import { ideaProgress, latestProjectByIdea, type IdeaProject } from './progress'
 import { embedUrl, kpis, mediaRef, playableRef, sourceMedia } from './reel';
 import { ReelBackground } from './ReelBackground';
 import { canPlay, ReelViewer } from './ReelViewer';
+import { useEmbedConsent } from './useEmbedConsent';
 import { useReelSound } from './useReelText';
 
 const slide = web({
@@ -37,13 +38,15 @@ const SLIDE_GAP = 16;
 const openIdea = (id: string) => router.push({ pathname: '/idea/[id]', params: { id } });
 
 /** Was das Reel einer Idee zeigt und woher es stammt. */
-function reelOf(idea: Idea) {
-  // Bevorzugt: gespiegeltes Vorlagen-Video (D-049), sonst Bild/Loop zur Nische (D-050), sonst das Bild aus dem Player der Plattform (D-063)
+function reelOf(idea: Idea, consent: boolean) {
+  // Bevorzugt: vorhandene Kopie (D-049), sonst der Player der Plattform (D-063), ohne Zustimmung das Ersatzbild zur Nische (D-050)
   const cover =
     idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
-  const media = sourceMedia(idea.idea_references) ?? cover;
   const playable = playableRef(idea.idea_references);
-  const embed = !media && playable ? embedUrl(playable) : null;
+  const player = playable ? embedUrl(playable) : null;
+  // Ohne eigene Kopie geht der Player der Plattform dem Ersatzbild vor, sobald er laden darf (D-097)
+  const media = sourceMedia(idea.idea_references) ?? (player && consent ? null : cover);
+  const embed = !media && consent ? player : null;
   return {
     media,
     embed,
@@ -80,6 +83,7 @@ export function IdeaCarousel({
   const [drag, setDrag] = useState(0);
   const [watching, setWatching] = useState(false);
   const [sound, toggleSound] = useReelSound();
+  const consent = useEmbedConsent();
   const [blocked, setBlocked] = useState(false);
   // Tabs bleiben im Hintergrund geladen: Ton nur, solange Heute zu sehen und kein Vollbild offen ist
   const focused = useIsFocused();
@@ -118,7 +122,7 @@ export function IdeaCarousel({
     setPrevious(current);
     onActive(nextIndex(current, step, count));
   };
-  const { player, media } = reelOf(idea);
+  const { player, media } = reelOf(idea, consent);
 
   return (
     <View style={styles.root}>
@@ -147,7 +151,7 @@ export function IdeaCarousel({
                   onBlocked={setBlocked}
                   onPress={() => {
                     if (swiped) return;
-                    if (reelOf(item).player) setWatching(true);
+                    if (reelOf(item, consent).player) setWatching(true);
                     else openIdea(item.id);
                   }}
                 />
@@ -251,7 +255,8 @@ function Reel({
   onPress: () => void;
 }) {
   const { t } = useTranslation();
-  const { media, embed, player, cover } = reelOf(idea);
+  const consent = useEmbedConsent();
+  const { media, embed, player, cover } = reelOf(idea, consent);
   return (
     <Pressable
       testID={`idea-card-${idea.position ?? 'custom'}`}
@@ -296,7 +301,8 @@ function Reel({
 /** Titel, erster Satz und Zahlen unter dem iPhone. */
 function IdeaText({ idea, project }: { idea: Idea; project: IdeaProject | undefined }) {
   const { t } = useTranslation();
-  const { loop, cover, kpiRef } = reelOf(idea);
+  const consent = useEmbedConsent();
+  const { loop, cover, kpiRef } = reelOf(idea, consent);
   const progress = ideaProgress(idea, project);
   const status =
     progress.count === 4

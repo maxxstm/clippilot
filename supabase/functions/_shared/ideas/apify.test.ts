@@ -157,6 +157,7 @@ describe('Apify-Reels', () => {
         generator: new DemoIdeaGenerator(),
         viral: { findForNiche: async () => sources },
         media: { save: async (path) => `https://store/${path}` },
+        copyReels: true,
         fetchImpl: async () =>
           new Response(new TextEncoder().encode('....hdlr........soun'), { headers: { 'content-type': 'video/mp4' } }),
       },

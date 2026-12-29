@@ -23,6 +23,9 @@ export const de = {
       'Die Supabase-Zugangsdaten sind nicht gesetzt. Kopiere .env.example nach apps/mobile/.env und trage EXPO_PUBLIC_SUPABASE_URL und EXPO_PUBLIC_SUPABASE_ANON_KEY ein.',
   },
   legal: {
+    embeds: 'Reels von Instagram und YouTube',
+    embedsOn: 'Laden in der App · zum Ausschalten tippen',
+    embedsOff: 'Aus · zum Einschalten tippen',
     privacy: 'Datenschutz',
     terms: 'Nutzungsbedingungen',
     accept:
@@ -826,6 +829,9 @@ export const de = {
     igBannerAction: 'Instagram verbinden',
   },
   ideas: {
+    embedHint:
+      'Das Reel kommt direkt von {{platform}}. Beim Laden erfährt {{platform}} zum Beispiel deine IP-Adresse und kann Cookies setzen. Die Wahl gilt für alle Reels und lässt sich im Profil ändern.',
+    embedLoad: 'Reels laden',
     position: 'Idee {{n}}',
     bestTime: 'Beste Zeit {{time}} Uhr',
     hook: 'Dein erster Satz',
@@ -1575,7 +1581,6 @@ export const de = {
     sounds: 'Sounds in diesen Reels',
     usedBy: 'In {{count}} viralen Reels',
     sound: 'Sound: {{sound}}',
-    transcript: 'Was im Video gesagt wird',
     makeIdea: 'Eigene Idee daraus machen',
     creating: 'Idee wird geschrieben',
     modelAdd: 'Creator als Vorbild merken',

@@ -14,6 +14,7 @@ test.skip(!MAILPIT || !IDEAS_URL || !CRON_SECRET, 'Lokaler Stack mit Edge Functi
 test('Ideen anzeigen, annehmen, Details und Caption kopieren', async ({ page, request, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await routeLocalFunctions(page);
+  await page.addInitScript(() => localStorage.setItem('clippilot.external-media', 'on'));
   // Instagram-Embed nicht wirklich laden (Testumgebung ohne Internet)
   await page.route('https://www.instagram.com/**', (route) => route.fulfill({ status: 200, body: '<html></html>' }));
   // Die App stößt nach dem Einrichten selbst eine Generierung an. Sie wäre fertig, bevor das Vorbild-Reel
