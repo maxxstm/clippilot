@@ -326,7 +326,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die aktive Nische ist die einzige volle Magenta-Fläche, sonst Symbole auf dunklem Magenta. Rechtliches tritt zurück.
   - Keine weißen Flächen: Weiß bleibt nach D-059 den Eingabefeldern, hier nur Schrift und Anfangsbuchstabe der aktiven Nische.
 - **D-103 Bild je Nische** (Max, 2026-12-30: Icon selbst wählen, Bild hochladen oder Profilbild des Kontos).
-  - Stift am Bild der aktiven Nische öffnet die Auswahl: Anfangsbuchstabe, 24 Symbole, eigenes Bild oder Profilbild eines verbundenen Kontos (Instagram, TikTok, YouTube).
+  - Stift unten rechts auf der Karte der aktiven Nische (Max: nicht im Bild) öffnet die Auswahl: Anfangsbuchstabe, 24 Symbole, eigenes Bild oder Profilbild eines verbundenen Kontos (Instagram, TikTok, YouTube).
   - Gespeichert in `brands.icon` und `brands.avatar` (192 × 192 JPEG als Data-URL). Kein Bucket: das Bild verschwindet mit Nische und Konto.
   - Das Kontobild holt der Server (`social-connect`, Aktion `avatar`) und kopiert es, weil die Adressen der Plattformen ablaufen.
 - **D-104 Main-Account** (Max, 2026-12-30: jeder User legt einen fest; bei nur einem Konto automatisch, nach jedem weiteren Häkchen).

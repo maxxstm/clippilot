@@ -91,7 +91,7 @@ export function BrandSwitcher() {
                   <BrandAvatar brand={b} active={isActive} />
                   {isActive ? <Icon name="checkmark-circle" size={22} tone="onPrimary" /> : null}
                 </View>
-                <AppText variant="label" numberOfLines={2}>
+                <AppText variant="label" numberOfLines={2} style={isActive && styles.nameActive}>
                   {b.name}
                 </AppText>
               </Pressable>
@@ -103,8 +103,8 @@ export function BrandSwitcher() {
                   onPress={() => setLookFor(b.id)}
                   style={({ pressed }) => [styles.look, { opacity: pressed ? 0.7 : 1 }]}
                 >
-                  <View style={[styles.pencil, { backgroundColor: colors.background }]}>
-                    <Icon name="pencil" size={11} tone="text" />
+                  <View style={[styles.pencil, { backgroundColor: colors.field }]}>
+                    <Icon name="pencil" size={15} tone="onField" />
                   </View>
                 </Pressable>
               ) : null}
@@ -152,17 +152,18 @@ const styles = StyleSheet.create({
   row: { gap: 10, paddingHorizontal: 20 },
   brand: { width: 168, minHeight: 116, borderWidth: 1, padding: 16, gap: 8, justifyContent: 'space-between' },
   brandHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  // Liegt über dem Bild der aktiven Karte (Rand 1 + Innenabstand 16), als Geschwister: Knöpfe nicht verschachteln
-  look: { position: 'absolute', top: 13, left: 13, width: 48, height: 48 },
-  pencil: {
+  // Unten rechts auf der aktiven Karte, als Geschwister: Knöpfe nicht verschachteln
+  look: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    right: 4,
+    bottom: 4,
+    width: 48,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pencil: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  // Der Name lässt dem Stift Platz
+  nameActive: { paddingRight: 32 },
   add: { borderStyle: 'dashed', width: 140 },
 });
