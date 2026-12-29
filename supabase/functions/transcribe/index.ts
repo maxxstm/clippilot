@@ -7,6 +7,8 @@ import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { GeminiTranscriber } from '../_shared/media/transcribe.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 
+/** Jeder Aufruf kostet; begrenzt, was ein einzelnes Konto auslösen kann */
+const MAX_CALLS_PER_DAY = 40;
 const bodySchema = z.object({
   audioBase64: z.string().min(100).max(12_000_000),
   mimeType: z.enum(['audio/wav', 'audio/webm', 'audio/mp4']),
@@ -32,6 +34,13 @@ Deno.serve(async (req) => {
 
   const key = await getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k));
   if (!key) return json({ error: 'no_transcriber' }, 412);
+  const { data: allowed, error: quotaError } = await admin.rpc('consume_ai_quota', {
+    uid: auth.user.id,
+    usage_kind: 'transcribe',
+    max_per_day: MAX_CALLS_PER_DAY,
+  });
+  if (quotaError) return json({ error: 'quota_failed' }, 500);
+  if (allowed !== true) return json({ error: 'limit_reached' }, 429);
   try {
     const transcriber = new GeminiTranscriber(key, Deno.env.get('GEMINI_MODEL') || undefined);
     const segments = await transcriber.transcribe(parsed.data);

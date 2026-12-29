@@ -1891,6 +1891,13 @@ export type Database = {
           },
         ];
       };
+      trend_costs_deleted: {
+        Row: { cost_usd: number; month: string };
+        ComputedFields: never;
+        Insert: { cost_usd?: number; month: string };
+        Update: { cost_usd?: number; month?: string };
+        Relationships: [];
+      };
       trend_runs: {
         Row: {
           attempts: number;
@@ -2287,6 +2294,8 @@ export type Database = {
       plan_limit: { Args: { limit_key: string; uid: string }; Returns: number };
       propose_topics: { Args: { p_series: string; p_topics: Json }; Returns: number };
       refund_usage: { Args: { p_kind: string; p_ref: string; uid: string }; Returns: boolean };
+      has_render_space: { Args: never; Returns: boolean };
+      is_own_file: { Args: { path: string }; Returns: boolean };
       save_push_subscription: {
         Args: { p_auth: string; p_endpoint: string; p_language: string; p_p256dh: string };
         Returns: undefined;

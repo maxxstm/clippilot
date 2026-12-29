@@ -43,9 +43,14 @@ async function mockBackend(page: Page, b: Backend) {
         });
       b.accounts.push('instagram');
     }
-    if (body.action === 'start') {
-      b.accounts.push(body.platform as string);
-      return r.fulfill({ json: { url: `${body.returnTo}/connect/${body.platform}?result=connected` }, headers: cors });
+    if (body.action === 'start')
+      return r.fulfill({
+        json: { url: `${body.returnTo}/connect/${body.platform}?code=vom-anbieter&state=signiert-${body.platform}` },
+        headers: cors,
+      });
+    if (body.action === 'finish') {
+      if (body.state === 'signiert-fremd') return r.fulfill({ status: 422, json: { error: 'expired' }, headers: cors });
+      b.accounts.push((body.state as string).replace('signiert-', ''));
     }
     return r.fulfill({ json: { ok: true }, headers: cors });
   });
@@ -92,6 +97,15 @@ test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto'
   expect(b.secrets).toEqual(['tiktok_client_key', 'tiktok_client_secret']);
   await page.getByRole('button', { name: 'Weiter mit Instagram' }).click();
   await expect(page).toHaveURL(/\/connect\/instagram$/);
+
+  expect(b.calls.filter((c) => c.action === 'finish')).toEqual([
+    { action: 'finish', code: 'vom-anbieter', state: 'signiert-tiktok' },
+  ]);
+
+  // Anmelde-Link aus einem anderen Konto: nichts wird verbunden (D-100)
+  await page.goto('/connect/youtube?code=x&state=signiert-fremd');
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(b.accounts).toEqual(['tiktok']);
 
   // Rücksprung mit Fehler: konkrete Hilfe und neuer Versuch
   await page.goto('/connect/youtube?result=no_channel');

@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(296);
+select plan(316);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -75,17 +75,22 @@ select throws_ok(
   $$insert into public.daily_ideas (user_id, idea_date, position, title) values ('00000000-0000-0000-0000-00000000000b', current_date, 2, 'x')$$,
   '42501', null, 'A kann keine Ideen für B anlegen');
 
+-- Ideen legt nur der Server an (D-100)
+reset role;
 select lives_ok(
   $$insert into public.daily_ideas (id, user_id, idea_date, position, title) values ('10000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', current_date, 1, 'Idee A')$$,
-  'A kann eigene Idee anlegen');
-
+  'der Server legt eine Idee für A an');
 select throws_ok(
   $$insert into public.daily_ideas (user_id, idea_date, position, title) values ('00000000-0000-0000-0000-00000000000a', current_date, 4, 'x')$$,
   '23514', null, 'max. 3 Ideen pro Tag (position 1–3)');
-
 select throws_ok(
   $$insert into public.idea_references (user_id, idea_id, url, platform) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000b', 'https://youtube.com/x', 'youtube')$$,
   '23503', null, 'Referenz kann nicht an fremde Idee gehängt werden');
+set local role authenticated;
+select lives_ok($$update public.daily_ideas set status = 'accepted', hook = 'Neu' where id = '10000000-0000-0000-0000-00000000000a'$$, 'A nimmt die eigene Idee an');
+select throws_ok($$delete from public.daily_ideas where id = '10000000-0000-0000-0000-00000000000a'$$, '42501', null, 'A kann Ideen nicht löschen und neu würfeln');
+select throws_ok($$update public.daily_ideas set generator = 'demo' where id = '10000000-0000-0000-0000-00000000000a'$$, '42501', null, 'A kann eine echte Idee nicht als Beispiel ausgeben');
+select throws_ok($$select public.plan_limit('00000000-0000-0000-0000-00000000000b', 'brands')$$, '42501', null, 'A kann den Tarif von B nicht abfragen');
 
 select throws_ok(
   $$insert into public.viral_references (niche, url, platform) values ('x', 'https://tiktok.com/x', 'tiktok')$$,
@@ -167,10 +172,11 @@ select lives_ok(
 select throws_ok(
   $$update public.profiles set active_brand_id = '30000000-0000-0000-0000-00000000000b' where user_id = '00000000-0000-0000-0000-00000000000a'$$,
   '23503', null, 'fremde Marke kann nicht aktiv gesetzt werden');
+select throws_ok($$update public.brands set is_demo = true where name = 'A1'$$, '42501', null, 'geschützte Felder der Nische sind gesperrt');
+reset role;
 select lives_ok(
   $$insert into public.daily_ideas (user_id, idea_date, source, title) values ('00000000-0000-0000-0000-00000000000a', current_date, 'custom', 'Eigene Idee')$$,
   'eigene Idee ohne Position');
-reset role;
 
 -- Nischen: Konten, Formate, Vorbild-Reels (B besitzt Marke 3…b)
 set local role authenticated;
@@ -657,7 +663,10 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok($$update public.projects set output_path = 'x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, 'P0001', 'plan_limit_export', 'ohne gebuchten Export kein fertiges Video');
 select is(public.start_export('70000000-0000-0000-0000-0000000000b2') ->> 'source', 'plan', 'der erste Export der Woche ist frei');
-select lives_ok($$update public.projects set output_path = 'x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, 'gebucht: Video wird gespeichert');
+select lives_ok($$update public.projects set output_path = '00000000-0000-0000-0000-00000000000b/x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, 'gebucht: Video wird gespeichert');
+select throws_ok($$update public.projects set output_path = '00000000-0000-0000-0000-00000000000a/x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, '42501', null, 'B kann kein Video von A verwenden');
+select throws_ok($$update public.projects set output_path = '00000000-0000-0000-0000-00000000000b/../00000000-0000-0000-0000-00000000000a/x.mp4' where id = '70000000-0000-0000-0000-0000000000b2'$$, '42501', null, 'auch nicht über Umwege');
+select throws_ok($$insert into public.posts (user_id, platform, video_path) values ('00000000-0000-0000-0000-00000000000b', 'instagram', '00000000-0000-0000-0000-00000000000a/x.mp4')$$, '42501', null, 'und nicht im Post-Log');
 select is(public.start_export('70000000-0000-0000-0000-0000000000b2') ->> 'source', 'repeat', 'Nachbessern am selben Tag zählt nicht');
 reset role;
 select set_config('request.jwt.claims', '', true);
@@ -807,6 +816,55 @@ begin
   return rest;
 end $$;
 select is(pg_temp.leftovers(), '', 'keine Zeile mit den gelöschten Konten bleibt zurück');
+
+-- Sicherheits-Durchgang (D-100): gilt auch für jede künftige Tabelle und Function
+select is((select string_agg(relname, ' ') from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity), null, 'jede Tabelle hat RLS');
+select is((select string_agg(relname, ' ') from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'p')
+  and has_table_privilege('anon', oid, 'select, insert, update, delete, truncate')), null, 'ohne Anmeldung ist keine Tabelle erreichbar');
+select is((select string_agg(relname, ' ') from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v', 'm', 'p')
+  and has_table_privilege('authenticated', oid, 'truncate, references, trigger')), null, 'Clients können keine Tabelle leeren');
+select is((select string_agg(proname, ' ') from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
+  and has_function_privilege('anon', oid, 'execute')), null, 'ohne Anmeldung ist keine Server-Function aufrufbar');
+select is((select string_agg(proname, ' ' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
+  and has_function_privilege('authenticated', oid, 'execute')),
+  'billing_overview decide_episode decide_topic delete_app_secret disable_demo enable_demo has_render_space save_push_subscription save_series set_account_language set_app_secret set_series_active start_export',
+  'nur diese Functions mit Serverrechten sind für Clients gedacht');
+
+-- Fehlt der Admin-Eintrag, wird die nächste Anmeldung nicht zum Admin
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'c1@example.com');
+delete from public.app_admins;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c2', 'c2@example.com');
+select is((select count(*)::int from public.app_admins), 0, 'kein Admin aus Versehen');
+
+-- Kosten der Trend-Suche bleiben beim Löschen der Nische im Budget
+insert into public.brands (id, user_id, name, niche) values ('60000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c1', 'C', 'Kochen');
+select is(public.claim_trend_run('60000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c1', '2040-01-10', 0.06, 0.10), 'claimed', 'Suche für C');
+delete from public.brands where id = '60000000-0000-0000-0000-0000000000c1';
+insert into public.brands (id, user_id, name, niche) values ('60000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c1', 'C', 'Kochen');
+select is(public.claim_trend_run('60000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c1', '2040-01-10', 0.06, 0.10), 'budget', 'neu angelegte Nische umgeht das Budget nicht');
+insert into public.ai_usage (user_id, kind, count) values ('00000000-0000-0000-0000-0000000000c1', 'trends', 12)
+  on conflict (user_id, day, kind) do update set count = 12;
+select is(public.claim_trend_run('60000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c1', '2040-02-10', 0.06, 0.10), 'limit', 'höchstens zwölf Suchen je Konto und Tag');
+
+-- Konten der Nische speichern (Upsert wie in der App)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+insert into public.brand_accounts (brand_id, platform, handle) values ('60000000-0000-0000-0000-0000000000c2', 'instagram', 'alt');
+select lives_ok($$insert into public.brand_accounts (brand_id, platform, handle) values ('60000000-0000-0000-0000-0000000000c2', 'instagram', 'neu')
+  on conflict (brand_id, platform) do update set brand_id = excluded.brand_id, platform = excluded.platform, handle = excluded.handle$$, 'Kontonamen lassen sich ändern');
+reset role;
+
+-- Speichergrenze je Konto
+insert into storage.objects (bucket_id, name, metadata)
+  select 'renders', '00000000-0000-0000-0000-0000000000c1/' || g || '.mp4', '{"size": 1000}' from generate_series(1, 199) g;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select is(public.has_render_space(), true, 'bis 200 Videos ist Platz');
+reset role;
+insert into storage.objects (bucket_id, name, metadata) values ('renders', '00000000-0000-0000-0000-0000000000c1/200.mp4', '{"size": 1000}');
+set local role authenticated;
+select is(public.has_render_space(), false, 'danach nicht mehr');
+reset role;
 
 select * from finish();
 rollback;
