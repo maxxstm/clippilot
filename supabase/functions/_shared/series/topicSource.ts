@@ -128,6 +128,7 @@ export class GeminiTopicSource implements TopicSource {
           temperature: 0,
           responseMimeType: 'application/json',
           responseJsonSchema: topicsJsonSchema,
+          thinkingConfig: { thinkingLevel: 'low' },
         },
       },
       parse: (json) => z.object({ topics: z.array(z.unknown()) }).parse(json).topics,

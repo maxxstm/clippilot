@@ -149,3 +149,24 @@ describe('GeminiScriptWriter', () => {
     for (const f of topic.facts) expect(prompt).toContain(`{${f.id}} = ${written(f.amount, f.unit, 'de')}`);
   });
 });
+
+describe('Anfrage an die KI', () => {
+  it('lässt wenig nachdenken und verträgt Kennungen mit Klammern', async () => {
+    const braces = goodDraft();
+    for (const l of braces.lines) l.facts = l.facts.map((f) => `{${f}}`);
+    const bodies: string[] = [];
+    const writer = new GeminiScriptWriter({
+      apiKey: 'k',
+      fallbacks: [],
+      sleep: async () => {},
+      fetchImpl: async (_, init) => {
+        bodies.push(String(init.body));
+        const value = bodies.length === 1 ? braces : { problems: [] };
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
+      },
+    });
+    await writer.write({ topic, number: 2 });
+    expect(bodies).toHaveLength(2);
+    for (const body of bodies) expect(body).toContain('"thinkingLevel":"low"');
+  });
+});

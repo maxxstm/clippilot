@@ -79,7 +79,8 @@ const wording = z.object({ text: z.string().min(1).max(220), highlight: z.string
 const lineSchema = z.object({
   speaker: z.enum(['narrator', 'coin']),
   scene: z.enum(SCENE_NAMES),
-  facts: z.array(z.string()).max(3),
+  // Manche Modelle schreiben die Kennung mit Klammern wie im Text
+  facts: z.array(z.string().transform((x) => x.replace(/[{}~]/g, ''))).max(3),
   de: wording,
   en: wording,
 });
@@ -123,6 +124,9 @@ export const draftJsonSchema = object({
   de: packagingJson,
   en: packagingJson,
 });
+
+/** Mit der Voreinstellung dauert ein Skript länger, als die Function laufen darf (29.12.2026, über 125 Sekunden) */
+export const QUICK = { thinkingLevel: 'low' };
 
 const CLOSING: Record<Language, string> = {
   de: 'Was sollen wir als Nächstes zerlegen?',
@@ -607,6 +611,7 @@ ${text}`,
         temperature: 0,
         responseMimeType: 'application/json',
         responseJsonSchema: object({ problems: list(str) }),
+        thinkingConfig: QUICK,
       },
     },
     parse: (json) => reviewSchema.parse(json),
@@ -643,6 +648,7 @@ export class GeminiScriptWriter implements ScriptWriter {
             temperature: round ? 0.6 : 0.9,
             responseMimeType: 'application/json',
             responseJsonSchema: draftJsonSchema,
+            thinkingConfig: QUICK,
           },
         },
         parse: (json) => draftSchema.parse(json),
