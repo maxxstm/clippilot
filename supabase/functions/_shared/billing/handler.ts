@@ -30,8 +30,11 @@ const returnTo = z.string().max(500);
 const reason = z.string().trim().min(1).max(1000).optional();
 const person = { name: z.string().trim().min(1).max(120), email: z.email().max(254) };
 const bodySchema = z.discriminatedUnion('action', [
-  // consent: sofortiger Beginn gewünscht, Folgen für den Widerruf verstanden
-  z.object({ action: z.literal('checkout'), item: itemSchema, consent: z.literal(true), returnTo }),
+  // consent: sofortiger Beginn gewünscht, Folgen für den Widerruf verstanden. Nur bei Münzen nötig,
+  // beim Abo erstattet der Widerruf immer den ganzen Betrag.
+  z
+    .object({ action: z.literal('checkout'), item: itemSchema, consent: z.literal(true).optional(), returnTo })
+    .refine((b) => 'plan' in b.item || b.consent),
   z.object({ action: z.literal('portal'), change: z.boolean().default(false), returnTo }),
   z.object({ action: z.literal('resume') }),
   z.object({ action: z.literal('cancel'), contractId: z.uuid(), reason, ...person }),
@@ -415,6 +418,16 @@ type CheckoutArgs = {
   all: Contract[];
 };
 
+/** Kasse von Stripe im Look der App. Das Symbol holt Stripe selbst ab, von einem lokalen Server ginge das nicht. */
+const branding = (ret: string): Params => ({
+  display_name: 'ClipPilot',
+  background_color: '#070708',
+  button_color: '#E5007D',
+  border_style: 'pill',
+  font_family: 'inter',
+  ...(ret.startsWith('https://') ? { icon: { type: 'url', url: `${ret}/icons/icon-512.png` } } : {}),
+});
+
 async function checkout({ admin, env, stripe, settings, user, item, ret, all }: CheckoutArgs): Promise<string> {
   const isPlan = 'plan' in item;
   const active = all.some((c) => c.kind === 'subscription' && c.status === 'paid');
@@ -453,6 +466,7 @@ async function checkout({ admin, env, stripe, settings, user, item, ret, all }: 
     mode: isPlan ? 'subscription' : 'payment',
     line_items: [{ price: await ensurePrice(stripe, item), quantity: 1 }],
     locale: 'auto',
+    branding_settings: branding(ret),
     metadata,
     ...(isPlan ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
     ...(customer ? { customer } : { customer_email: user.email, ...(isPlan ? {} : { customer_creation: 'always' }) }),

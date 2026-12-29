@@ -82,7 +82,8 @@ export function useCheckout() {
       const { url } = await invokeFunction<{ url: string }>('billing', {
         action: 'checkout',
         item,
-        consent: true,
+        // Nur bei Münzen gefragt, siehe CoinSheet
+        ...('coins' in item ? { consent: true } : {}),
         returnTo: webAppUrl(),
       });
       leaveTo(url);

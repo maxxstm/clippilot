@@ -314,3 +314,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Dateien: Projekte und Beiträge dürfen nur auf den eigenen Ordner zeigen (`is_own_file`), höchstens 200 Videos oder 2 GB je Konto.
   - Die Web-App hat eine Content-Security-Policy (`scripts/postexport.mjs`): Skripte nur aus der App, Verbindungen nur zum eigenen Supabase-Projekt. Ein neuer externer Dienst im Browser muss dort eingetragen werden. Der Schutz gegen fremde Rahmen (`frame-ancestors`) wirkt erst bei Cloudflare, GitHub Pages kann keine Header setzen.
   - Bleibt offen: `npm audit` meldet minimatch über Expo. Das läuft nur beim Bauen; die Reparatur würde Expo zurückstufen.
+- **D-101 Abo-Seite aufgeräumt, Abo ohne Zwischenschritt** (Max, 2026-12-29: „aktuell ist alles noch sehr durcheinander“, „komische Pop-up von unten“).
+  - Eine Karte je Abo mit Preis, darunter nur die Vorteile des gewählten Abos, dann der Vergleich als Tabelle mit Beschriftung links. Bilder und Münz-Karte sind weg.
+  - Ein Abo führt direkt zur Kasse von Stripe. Das Häkchen „Sofort loslegen“ entfällt, weil unser Widerruf immer den ganzen Betrag erstattet und wir keinen Wertersatz verlangen. Stattdessen steht „14 Tage Geld zurück“ auf der Seite. Vor dem echten Verkauf rechtlich prüfen lassen.
+  - Bei Münzen bleibt die Zustimmung, dort erstatten wir nur unbenutzte. Der Server verlangt sie nur noch dort.
+  - Einen kostenlosen Testzeitraum gibt es nicht, das wäre eine eigene Entscheidung.
+  - Zahlarten (Max, 2026-12-29: Apple Pay, Google Pay, Karte, PayPal; „professioneller Checkout“): Die Kasse bleibt bei Stripe, trägt aber Name, Symbol und Farben der App (`branding_settings`). Karte, Apple Pay und Google Pay bietet sie je nach Gerät von selbst an.
+  - PayPal gibt es bei Managed Payments nicht. Es geht nur mit `billing_settings.managed_payments = false` und eingeschaltetem PayPal in Stripe. Dann ist Max selbst Verkäufer und führt die Mehrwertsteuer ab. Max, 2026-12-29: „Erst ohne PayPal starten“.

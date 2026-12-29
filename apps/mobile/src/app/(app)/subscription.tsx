@@ -11,15 +11,8 @@ import { Notice } from '@/components/Notice';
 import { ProgressBar } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
-import {
-  USAGE_KINDS,
-  useBilling,
-  useContracts,
-  usePortal,
-  useResume,
-  type PurchaseItem,
-} from '@/features/plans/billing';
-import { CheckoutSheet } from '@/features/plans/CheckoutSheet';
+import { USAGE_KINDS, useBilling, useContracts, usePortal, useResume } from '@/features/plans/billing';
+import { CoinSheet } from '@/features/plans/CoinSheet';
 import { canWithdraw, COINS, formatPrice } from '@/features/plans/model';
 import { useBillingError } from '@/features/plans/useBillingError';
 import { STORE_APP } from '@/lib/storeApp';
@@ -49,7 +42,7 @@ function SubscriptionScreen() {
   const portal = usePortal();
   const resume = useResume();
   const errorText = useBillingError();
-  const [item, setItem] = useState<PurchaseItem | null>(null);
+  const [pack, setPack] = useState<number | null>(null);
 
   if (billing.isPending || contracts.isPending) return <LoadingState />;
   if (billing.isError || contracts.isError)
@@ -82,11 +75,14 @@ function SubscriptionScreen() {
           {b.test && sub ? <Badge tone="info" label={t('billing.test')} /> : null}
         </View>
         {sub ? (
-          <AppText variant="muted">
-            {formatPrice(sub.amount, i18n.language)} {t(`plans.per.${sub.billing}`)}
-            {' · '}
-            {t(sub.cancels ? 'billing.endsAt' : 'billing.renewsAt', { date: day(sub.periodEnd) })}
-          </AppText>
+          <View style={styles.price}>
+            <AppText variant="label">
+              {formatPrice(sub.amount, i18n.language)} {t(`plans.per.${sub.billing}`)}
+            </AppText>
+            <AppText variant="muted">
+              {t(sub.cancels ? 'billing.endsAt' : 'billing.renewsAt', { date: day(sub.periodEnd) })}
+            </AppText>
+          </View>
         ) : (
           <AppText variant="muted">{t('plans.menuFree')}</AppText>
         )}
@@ -145,8 +141,8 @@ function SubscriptionScreen() {
                 <ListRow
                   key={coins}
                   title={t('billing.coins', { count: coins })}
-                  subtitle={formatPrice(cents, i18n.language)}
-                  onPress={() => setItem({ coins })}
+                  right={<AppText variant="label">{formatPrice(cents, i18n.language)}</AppText>}
+                  onPress={() => setPack(coins)}
                   testID={`coins-${coins}`}
                 />
               ))}
@@ -182,7 +178,7 @@ function SubscriptionScreen() {
           ) : null}
         </List>
       ) : null}
-      {item ? <CheckoutSheet item={item} onClose={() => setItem(null)} /> : null}
+      {pack ? <CoinSheet coins={pack} onClose={() => setPack(null)} /> : null}
     </Screen>
   );
 }
@@ -190,6 +186,7 @@ function SubscriptionScreen() {
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  price: { gap: 2 },
   coins: { gap: 12 },
   balance: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   coin: { width: 62, height: 58 },
