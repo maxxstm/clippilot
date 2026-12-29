@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { embedCover } from './carousel';
 import { useEmbedConsent } from './useEmbedConsent';
@@ -21,6 +21,7 @@ export function ReelBackground({
   shown = false,
   sound = false,
   onBlocked,
+  tappable = false,
 }: {
   video: string | null;
   poster: string | null;
@@ -34,12 +35,15 @@ export function ReelBackground({
   sound?: boolean;
   /** Der Browser lässt Ton erst nach einem Klick zu */
   onBlocked?: (blocked: boolean) => void;
+  /** Play im Player der Plattform direkt auf der Fläche antippen */
+  tappable?: boolean;
 }) {
   const [reduce] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   );
   const [failed, setFailed] = useState(false);
   const consent = useEmbedConsent();
+  const { frame: embedFrame, run } = useEmbedPlayback(tappable);
   const player = useVideoSound({ src: failed || reduce ? null : video, shown, sound, onBlocked });
   const style = {
     position: 'absolute',
@@ -69,24 +73,64 @@ export function ReelBackground({
   if (poster) return <img data-testid="idea-poster" src={poster} alt="" aria-hidden style={style} />;
   if (embed && consent)
     return (
-      <div data-testid="idea-reel" aria-hidden style={{ ...style, overflow: 'hidden' }}>
+      <div
+        data-testid="idea-reel"
+        aria-hidden={!tappable}
+        style={{ ...style, overflow: 'hidden', pointerEvents: tappable ? 'auto' : 'none' }}
+      >
         <iframe
+          key={run}
+          ref={embedFrame}
           src={embed}
           title=""
-          tabIndex={-1}
+          tabIndex={tappable ? 0 : -1}
           // Sonst macht die Scrollleiste am PC den Player schmaler, und unten bleibt ein weißer Streifen
           scrolling="no"
           loading="lazy"
           allow="autoplay; encrypted-media"
           referrerPolicy="strict-origin-when-cross-origin"
-          sandbox="allow-scripts allow-same-origin"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           style={{
             ...style,
+            pointerEvents: tappable ? 'auto' : 'none',
             border: 0,
             ...(frame ? embedCover(embed, frame) : embed.includes('instagram.com') ? INSTAGRAM_CROP : null),
           }}
         />
+        {/* Nur die Mitte mit dem Play-Zeichen gehört dem Player, daneben bleiben Wischen und Antippen bei der App */}
+        {tappable ? <div data-testid="idea-reel-shield" style={SHIELD} /> : null}
       </div>
     );
   return null;
+}
+
+/** Fläche über dem Player mit einem Loch in der Mitte. */
+const SHIELD = {
+  position: 'absolute',
+  inset: 0,
+  clipPath: 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 25% 36%, 75% 36%, 75% 64%, 25% 64%, 25% 36%)',
+} as const;
+
+/**
+ * Der Player der Plattform lässt sich von außen nicht anhalten. Wurde er angetippt und verschwindet dann aus dem Bild,
+ * lädt er neu, damit kein Ton weiterläuft.
+ */
+function useEmbedPlayback(tappable: boolean) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const started = useRef(false);
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    if (!tappable) {
+      if (started.current) setRun((n) => n + 1);
+      started.current = false;
+      return;
+    }
+    // Ein Klick in den Player ist nur daran zu erkennen, dass der Fokus in den Rahmen wandert
+    const check = () => {
+      if (document.activeElement === frame.current) started.current = true;
+    };
+    window.addEventListener('blur', check);
+    return () => window.removeEventListener('blur', check);
+  }, [tappable]);
+  return { frame, run };
 }
