@@ -20,6 +20,11 @@ export function errorCode(err: unknown) {
   return toConnectError(err instanceof FunctionError ? err.code : 'failed');
 }
 
+/** Nach Verbinden und Trennen ändern sich Kontenliste und Main-Account (D-104). */
+function refreshAccounts(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all(['social-accounts', 'profile'].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+}
+
 /** Holt den Anmelde-Link der Plattform (15 Minuten gültig). */
 export function useStartConnect() {
   return useMutation({
@@ -41,7 +46,7 @@ export function useFinishConnect() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (p: { code: string; state: string }) => invokeFunction('social-connect', { action: 'finish', ...p }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
+    onSuccess: () => refreshAccounts(qc),
   });
 }
 
@@ -90,7 +95,7 @@ export function useConnectToken() {
   return useMutation({
     mutationFn: (p: { token: string; accountId?: string }) =>
       invokeFunction<{ choices?: TokenChoice[] }>('social-connect', { action: 'token', platform: 'instagram', ...p }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
+    onSuccess: () => refreshAccounts(qc),
   });
 }
 
@@ -113,7 +118,7 @@ export function useDisconnectAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (accountId: string) => invokeFunction('social-connect', { action: 'disconnect', accountId }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
+    onSettled: () => refreshAccounts(qc),
   });
 }
 

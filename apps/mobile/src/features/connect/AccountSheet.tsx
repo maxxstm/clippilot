@@ -9,6 +9,7 @@ import { Sheet } from '@/components/Sheet';
 import { CONTENT_LANGUAGES, type ContentLanguage } from '@/features/profile/schema';
 
 import { useSetAccountLanguage, type SocialAccount } from './api';
+import { useMainAccount, useSetMainAccount } from './mainAccount';
 import type { PostPlatform } from './steps';
 
 /** Ein verbundenes Konto: in welcher Sprache es postet, weiteres Konto verbinden, trennen (D-072). */
@@ -25,6 +26,8 @@ export function AccountSheet({
 }) {
   const { t } = useTranslation();
   const save = useSetAccountLanguage();
+  const { mainId, connected } = useMainAccount();
+  const setMain = useSetMainAccount();
   const platform = t(`platforms.${account.platform as PostPlatform}`);
   // Sofort anzeigen, der Server bestätigt gleich danach
   const language = save.isPending ? save.variables.language : (account.language as ContentLanguage | null);
@@ -54,6 +57,21 @@ export function AccountSheet({
           onChange={(l) => save.mutate({ accountId: account.id, language: l })}
         />
       </View>
+      {connected.length > 1 && account.status === 'connected' && mainId !== undefined ? (
+        account.id === mainId ? (
+          <Notice tone="success" text={t('mainAccount.isMain')} />
+        ) : (
+          <Button
+            testID="set-main"
+            variant="secondary"
+            icon="star-outline"
+            label={t('mainAccount.check')}
+            loading={setMain.isPending}
+            onPress={() => setMain.mutate(account.id)}
+          />
+        )
+      ) : null}
+      {setMain.isError ? <Notice tone="danger" text={t('common.errorGeneric')} /> : null}
       {save.isError ? <Notice tone="danger" text={t('common.errorGeneric')} /> : null}
       <AppText variant="caption">{t('connect.assign.hint')}</AppText>
       <Button

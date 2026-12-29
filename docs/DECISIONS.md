@@ -325,3 +325,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Weiße Abschnittsüberschriften mit Magenta-Strich, die Nischen-Funktionen als zweispaltige Kacheln statt einer langen Liste.
   - Die aktive Nische ist die einzige volle Magenta-Fläche, sonst Symbole auf dunklem Magenta. Rechtliches tritt zurück.
   - Keine weißen Flächen: Weiß bleibt nach D-059 den Eingabefeldern, hier nur Schrift und Anfangsbuchstabe der aktiven Nische.
+- **D-103 Bild je Nische** (Max, 2026-12-30: Icon selbst wählen, Bild hochladen oder Profilbild des Kontos).
+  - Stift am Bild der aktiven Nische öffnet die Auswahl: Anfangsbuchstabe, 24 Symbole, eigenes Bild oder Profilbild eines verbundenen Kontos (Instagram, TikTok, YouTube).
+  - Gespeichert in `brands.icon` und `brands.avatar` (192 × 192 JPEG als Data-URL). Kein Bucket: das Bild verschwindet mit Nische und Konto.
+  - Das Kontobild holt der Server (`social-connect`, Aktion `avatar`) und kopiert es, weil die Adressen der Plattformen ablaufen.
+- **D-104 Main-Account** (Max, 2026-12-30: jeder User legt einen fest; bei nur einem Konto automatisch, nach jedem weiteren Häkchen).
+  - `profiles.main_account_id` (nur eigene Konten, Fremdschlüssel). Ein Trigger setzt es, solange genau ein Konto verbunden ist.
+  - Nach dem Verbinden eines weiteren Kontos steht ein Häkchen auf der Erfolgsseite. Fehlt die Wahl bei mehreren Konten, fragt ein Blatt auf Profil und Verbindungen; „Später“ verschiebt nur bis zum nächsten Öffnen.

@@ -15,6 +15,8 @@ import { ListSkeleton } from '@/components/Skeleton';
 import { ErrorState } from '@/components/StateViews';
 import { AccountSheet } from '@/features/connect/AccountSheet';
 import { useConnectionState, useDisconnectAccount } from '@/features/connect/api';
+import { useMainAccount } from '@/features/connect/mainAccount';
+import { MainAccountPrompt } from '@/features/connect/MainAccountPrompt';
 import {
   POST_PLATFORMS,
   SERVICE_NAMES,
@@ -29,6 +31,7 @@ export default function ConnectionsScreen() {
   const { t } = useTranslation();
   const state = useConnectionState();
   const disconnect = useDisconnectAccount();
+  const { mainId } = useMainAccount();
   const [selected, setSelected] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
@@ -97,7 +100,11 @@ export default function ConnectionsScreen() {
                 title={t(`platforms.${p}`)}
                 subtitle={
                   on
-                    ? [name, missing ? t('connect.assign.missing') : speaks(account.language)]
+                    ? [
+                        name,
+                        account.id === mainId ? t('mainAccount.name') : null,
+                        missing ? t('connect.assign.missing') : speaks(account.language),
+                      ]
                         .filter(Boolean)
                         .join(' · ')
                     : `${name} · ${t('connect.status.expired')}`
@@ -147,6 +154,7 @@ export default function ConnectionsScreen() {
       ) : null}
       <AppText variant="caption">{t('connect.snapchatHint')}</AppText>
 
+      <MainAccountPrompt />
       {selectedAccount && !removing ? (
         <AccountSheet
           key={selectedAccount.id}

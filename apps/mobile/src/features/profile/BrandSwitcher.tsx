@@ -15,6 +15,8 @@ import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { useProfile } from './api';
+import { BrandAvatar } from './BrandAvatar';
+import { BrandLookSheet } from './BrandLookSheet';
 import { useActiveBrand, useBrands, useSetActiveBrand } from './brands';
 
 /** Liste der Tarife (öffentlich lesbar), um Limits anzuzeigen. */
@@ -41,6 +43,8 @@ export function BrandSwitcher() {
   const plans = usePlans();
   const isAdmin = useIsAdmin();
   const [adding, setAdding] = useState(false);
+  const [lookFor, setLookFor] = useState<string | null>(null);
+  const editing = brands.data?.find((b) => b.id === lookFor);
 
   const plan = plans.data?.find((p) => p.id === profile.data?.plan);
   const maxBrands = Number((plan?.limits as Record<string, unknown> | undefined)?.brands ?? 1);
@@ -58,43 +62,53 @@ export function BrandSwitcher() {
         {(brands.data ?? []).map((b) => {
           const isActive = b.id === active?.id;
           return (
-            <Pressable
-              key={b.id}
-              accessibilityRole="button"
-              aria-current={isActive}
-              accessibilityLabel={
-                isActive ? `${b.name}, ${t('brands.active')}` : t('brands.switchTo', { name: b.name })
-              }
-              onPress={() => (isActive ? router.push('/profile') : setActive.mutate(b.id))}
-              style={({ pressed }) => [
-                styles.brand,
-                transition,
-                {
-                  borderRadius: radius.lg,
-                  borderColor: isActive ? colors.primary : 'transparent',
-                  backgroundColor: isActive ? colors.primary : colors.surface,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              {isActive ? (
-                <LinearGradient
-                  colors={primaryGradient}
-                  style={[StyleSheet.absoluteFill, { borderRadius: radius.lg - 1 }]}
-                />
-              ) : null}
-              <View style={styles.brandHead}>
-                <View style={[styles.initial, { backgroundColor: isActive ? colors.field : colors.surfaceRaised }]}>
-                  <AppText variant="heading" tone={isActive ? 'onField' : 'text'}>
-                    {b.name.slice(0, 1).toUpperCase()}
-                  </AppText>
+            <View key={b.id}>
+              <Pressable
+                accessibilityRole="button"
+                aria-current={isActive}
+                accessibilityLabel={
+                  isActive ? `${b.name}, ${t('brands.active')}` : t('brands.switchTo', { name: b.name })
+                }
+                onPress={() => (isActive ? router.push('/profile') : setActive.mutate(b.id))}
+                style={({ pressed }) => [
+                  styles.brand,
+                  transition,
+                  {
+                    borderRadius: radius.lg,
+                    borderColor: isActive ? colors.primary : 'transparent',
+                    backgroundColor: isActive ? colors.primary : colors.surface,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                {isActive ? (
+                  <LinearGradient
+                    colors={primaryGradient}
+                    style={[StyleSheet.absoluteFill, { borderRadius: radius.lg - 1 }]}
+                  />
+                ) : null}
+                <View style={styles.brandHead}>
+                  <BrandAvatar brand={b} active={isActive} />
+                  {isActive ? <Icon name="checkmark-circle" size={22} tone="onPrimary" /> : null}
                 </View>
-                {isActive ? <Icon name="checkmark-circle" size={22} tone="onPrimary" /> : null}
-              </View>
-              <AppText variant="label" numberOfLines={2}>
-                {b.name}
-              </AppText>
-            </Pressable>
+                <AppText variant="label" numberOfLines={2}>
+                  {b.name}
+                </AppText>
+              </Pressable>
+              {isActive ? (
+                <Pressable
+                  testID="brand-look"
+                  accessibilityRole="button"
+                  accessibilityLabel={t('brands.look.edit', { name: b.name })}
+                  onPress={() => setLookFor(b.id)}
+                  style={({ pressed }) => [styles.look, { opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <View style={[styles.pencil, { backgroundColor: colors.background }]}>
+                    <Icon name="pencil" size={11} tone="text" />
+                  </View>
+                </Pressable>
+              ) : null}
+            </View>
           );
         })}
         <Pressable
@@ -126,6 +140,7 @@ export function BrandSwitcher() {
           ? t('brands.planUnlimited', { plan: plan?.name ?? '' })
           : t('brands.plan', { plan: plan?.name ?? '', used, max: maxBrands })}
       </AppText>
+      {editing ? <BrandLookSheet brand={editing} onClose={() => setLookFor(null)} /> : null}
       {adding ? <FormatSheet onClose={() => setAdding(false)} /> : null}
     </View>
   );
@@ -137,6 +152,17 @@ const styles = StyleSheet.create({
   row: { gap: 10, paddingHorizontal: 20 },
   brand: { width: 168, minHeight: 116, borderWidth: 1, padding: 16, gap: 8, justifyContent: 'space-between' },
   brandHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  initial: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  // Liegt über dem Bild der aktiven Karte (Rand 1 + Innenabstand 16), als Geschwister: Knöpfe nicht verschachteln
+  look: { position: 'absolute', top: 13, left: 13, width: 48, height: 48 },
+  pencil: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   add: { borderStyle: 'dashed', width: 140 },
 });

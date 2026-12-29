@@ -15,6 +15,7 @@ import { signOut } from '@/features/auth/authApi';
 import { DemoToggle } from '@/features/demo/DemoToggle';
 import { useDemo } from '@/features/demo/useDemo';
 import { openLegal } from '@/features/account/legal';
+import { MainAccountPrompt } from '@/features/connect/MainAccountPrompt';
 import { setEmbedConsent, useEmbedConsent } from '@/features/ideas/useEmbedConsent';
 import { useBilling } from '@/features/plans/billing';
 import { useProfile } from '@/features/profile/api';
@@ -58,6 +59,7 @@ export default function SettingsScreen() {
       <ScreenHeader title={t('tabs.settings')} right={<DemoToggle />} badge={false} />
       {demo ? <Notice icon="flask-outline" text={t('demo.notice')} /> : null}
       <BrandSwitcher />
+      <MainAccountPrompt />
 
       <ProfileSection title={t('menu.app')}>
         <List>
