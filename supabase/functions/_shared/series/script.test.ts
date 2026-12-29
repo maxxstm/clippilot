@@ -194,9 +194,10 @@ describe('Überlastetes Hauptmodell', () => {
 
 describe('Szenenliste', () => {
   it('bietet Preisschild und Kasse nur bei einem Preis in Geld an', () => {
+    // Testpaket kostet 20: mal fünf ergibt Anteile von 100
     const percent = {
       ...topic,
-      facts: topic.facts.map((f) => (f.role === 'extra' ? f : { ...f, unit: 'percent' as const })),
+      facts: topic.facts.map((f) => ({ ...f, unit: 'percent' as const, amount: f.amount * 5 })),
     };
     expect(buildPrompt(topic, null)).toContain('- kasse (');
     expect(buildPrompt(percent, null)).not.toMatch(/- (kasse|preisschild) \(/);
