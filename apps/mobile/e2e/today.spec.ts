@@ -258,6 +258,10 @@ test('Player der Plattform: Die Mitte spielt auf Heute ab, daneben bleiben Wisch
   // Nur das Reel im Bild nimmt Klicks an
   await expect(page.getByTestId('idea-card-2').locator('iframe')).toHaveCSS('pointer-events', 'none');
 
+  // Erst wenn der Player geladen und gezeichnet ist, landen Klicks in ihm statt auf der Seite darunter
+  await expect(page.getByTestId('idea-card-1').frameLocator('iframe').locator('body')).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const frame = await box(page, 'idea-card-1');
   await page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height / 2);
   await expect(page.getByTestId('reel-viewer')).toHaveCount(0);
