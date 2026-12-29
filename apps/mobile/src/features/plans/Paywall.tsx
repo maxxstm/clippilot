@@ -126,8 +126,9 @@ export function Paywall({ onClose }: { onClose: () => void }) {
       >
         {PAID_PLANS.map((id) => {
           const selected = id === plan;
-          const yearly = billing === 'yearly';
-          const amount = price(PRICES[id][billing]);
+          // Groß steht immer der Monatspreis, beim Jahresabo darunter, was im Jahr abgebucht wird
+          const monthly = `${price(perMonth(id, billing))} ${t('plans.per.monthly')}`;
+          const total = billing === 'yearly' ? `${price(PRICES[id].yearly)} ${t('plans.per.yearly')}` : null;
           const values = {
             count: id === 'autopilot' ? AUTOPILOT_VIDEOS : EXPORTS.creator,
             exports: EXPORTS[id],
@@ -137,7 +138,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
               key={id}
               testID={`plan-${id}`}
               accessibilityRole="radio"
-              accessibilityLabel={`${t(`plans.${id}.name`)}, ${amount} ${t(`plans.per.${billing}`)}`}
+              accessibilityLabel={[t(`plans.${id}.name`), monthly, total].filter(Boolean).join(', ')}
               aria-checked={selected}
               onPress={() => setPicked(id)}
               style={({ pressed }) => [
@@ -171,11 +172,11 @@ export function Paywall({ onClose }: { onClose: () => void }) {
                 </View>
               </View>
               <View style={styles.price}>
-                <AppText variant="title">{amount}</AppText>
-                <AppText variant="muted">
-                  {t(`plans.per.${billing}`)}
-                  {yearly ? ` · ${t('plans.equals', { price: price(perMonth(id, billing)) })}` : ''}
-                </AppText>
+                <View style={styles.amount}>
+                  <AppText variant="display">{price(perMonth(id, billing))}</AppText>
+                  <AppText variant="muted">{t('plans.per.monthly')}</AppText>
+                </View>
+                {total ? <AppText variant="label">{total}</AppText> : null}
               </View>
               <View style={styles.pitch}>
                 <View style={styles.points}>
@@ -239,6 +240,7 @@ const styles = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   price: { gap: 2 },
+  amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
   pitch: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   points: { flex: 1, gap: 8 },
   point: { flexDirection: 'row', gap: 8 },

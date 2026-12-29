@@ -535,7 +535,6 @@ export const en: Translations = {
     yearly: 'Yearly, save {{percent}}%',
     monthly: 'Monthly',
     per: { yearly: 'per year', monthly: 'per month' },
-    equals: 'that is {{price}} per month',
     recommended: 'Recommended',
     perVideo: 'Only {{price}} per finished video',
     free: { name: 'Free' },
