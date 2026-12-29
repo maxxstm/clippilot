@@ -538,7 +538,7 @@ export const en: Translations = {
     recommended: 'Recommended',
     inside: 'What you get with {{plan}}',
     perVideo: 'That is only {{price}} per finished video.',
-    trust: { refund: '14-day money back', cancel: 'Cancel any time', secure: 'Secure payment with Stripe' },
+    trust: { refund: '14-day money back', cancel: 'Cancel any time', methods: 'Card, Apple Pay, Google Pay' },
     free: { name: 'Free' },
     creator: {
       name: 'Creator',

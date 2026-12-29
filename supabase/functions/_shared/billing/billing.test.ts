@@ -189,7 +189,11 @@ describe('Kaufen', () => {
       'managed_payments[enabled]': 'true',
       'subscription_data[metadata][contract_id]': row.id,
       success_url: `${RET}/subscription?done=${row.id}`,
+      'branding_settings[display_name]': 'ClipPilot',
+      'branding_settings[icon][url]': `${RET}/icons/icon-512.png`,
     });
+    // Zahlarten wählt Stripe passend zum Gerät, eine feste Liste würde Apple Pay und Co. ausschließen
+    expect(Object.keys(session).some((k) => k.startsWith('payment_method_types'))).toBe(false);
   });
   it('braucht beim Abo keine Zustimmung, weil der Widerruf alles erstattet', async () => {
     expect((await buy({ plan: 'creator', billing: 'yearly' }, { consent: undefined })).status).toBe(200);

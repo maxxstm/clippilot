@@ -418,6 +418,16 @@ type CheckoutArgs = {
   all: Contract[];
 };
 
+/** Kasse von Stripe im Look der App. Das Symbol holt Stripe selbst ab, von einem lokalen Server ginge das nicht. */
+const branding = (ret: string): Params => ({
+  display_name: 'ClipPilot',
+  background_color: '#070708',
+  button_color: '#E5007D',
+  border_style: 'pill',
+  font_family: 'inter',
+  ...(ret.startsWith('https://') ? { icon: { type: 'url', url: `${ret}/icons/icon-512.png` } } : {}),
+});
+
 async function checkout({ admin, env, stripe, settings, user, item, ret, all }: CheckoutArgs): Promise<string> {
   const isPlan = 'plan' in item;
   const active = all.some((c) => c.kind === 'subscription' && c.status === 'paid');
@@ -456,6 +466,7 @@ async function checkout({ admin, env, stripe, settings, user, item, ret, all }: 
     mode: isPlan ? 'subscription' : 'payment',
     line_items: [{ price: await ensurePrice(stripe, item), quantity: 1 }],
     locale: 'auto',
+    branding_settings: branding(ret),
     metadata,
     ...(isPlan ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
     ...(customer ? { customer } : { customer_email: user.email, ...(isPlan ? {} : { customer_creation: 'always' }) }),

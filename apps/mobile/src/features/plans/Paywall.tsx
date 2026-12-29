@@ -36,7 +36,7 @@ import { useBillingError } from './useBillingError';
 const TRUST = [
   { key: 'refund', icon: 'shield-checkmark-outline' },
   { key: 'cancel', icon: 'calendar-outline' },
-  { key: 'secure', icon: 'lock-closed-outline' },
+  { key: 'methods', icon: 'card-outline' },
 ] as const;
 
 /** Abo-Seite: zwei Abos zur Wahl, was im gewählten steckt und der Vergleich mit Gratis (D-079). */

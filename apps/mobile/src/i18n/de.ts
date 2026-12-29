@@ -543,7 +543,7 @@ export const de = {
     recommended: 'Empfohlen',
     inside: 'Das steckt in {{plan}}',
     perVideo: 'Das sind nur {{price}} pro fertigem Video.',
-    trust: { refund: '14 Tage Geld zurück', cancel: 'Jederzeit kündbar', secure: 'Sicher zahlen mit Stripe' },
+    trust: { refund: '14 Tage Geld zurück', cancel: 'Jederzeit kündbar', methods: 'Karte, Apple Pay, Google Pay' },
     free: { name: 'Gratis' },
     creator: {
       name: 'Creator',

@@ -312,3 +312,5 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Ein Abo führt direkt zur Kasse von Stripe. Das Häkchen „Sofort loslegen“ entfällt, weil unser Widerruf immer den ganzen Betrag erstattet und wir keinen Wertersatz verlangen. Stattdessen steht „14 Tage Geld zurück“ auf der Seite. Vor dem echten Verkauf rechtlich prüfen lassen.
   - Bei Münzen bleibt die Zustimmung, dort erstatten wir nur unbenutzte. Der Server verlangt sie nur noch dort.
   - Einen kostenlosen Testzeitraum gibt es nicht, das wäre eine eigene Entscheidung.
+  - Zahlarten (Max, 2026-12-29: Apple Pay, Google Pay, Karte, PayPal; „professioneller Checkout“): Die Kasse bleibt bei Stripe, trägt aber Name, Symbol und Farben der App (`branding_settings`). Karte, Apple Pay und Google Pay bietet sie je nach Gerät von selbst an.
+  - PayPal gibt es bei Managed Payments nicht. Es geht nur mit `billing_settings.managed_payments = false` und eingeschaltetem PayPal in Stripe. Dann ist Max selbst Verkäufer und führt die Mehrwertsteuer ab. Max, 2026-12-29: „Erst ohne PayPal starten“.
