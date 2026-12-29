@@ -537,7 +537,6 @@ export const de = {
     yearly: 'Jährlich, {{percent}} % sparen',
     monthly: 'Monatlich',
     per: { yearly: 'im Jahr', monthly: 'im Monat' },
-    equals: 'entspricht {{price}} im Monat',
     recommended: 'Empfohlen',
     perVideo: 'Nur {{price}} pro fertigem Video',
     free: { name: 'Gratis' },

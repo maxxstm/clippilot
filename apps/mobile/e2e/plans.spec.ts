@@ -70,10 +70,15 @@ test('Abos kommen beim Öffnen, „Weiter mit Gratis“ führt in die App, am se
   await introGone(page);
   await expect(paywall(page)).toBeVisible();
   await expect(page.getByTestId('plan-autopilot')).toBeChecked();
+  // Groß der Monatspreis, darunter der Jahresbetrag
+  await expect(page.getByTestId('plan-autopilot')).toContainText('26,67');
   await expect(page.getByTestId('plan-autopilot')).toContainText('319,99');
+  await expect(page.getByTestId('plan-creator')).toContainText('10,00');
   await page.getByRole('tab', { name: 'Monatlich' }).click();
   await expect(page.getByTestId('plan-autopilot')).toContainText('39,99');
   await expect(page.getByTestId('plan-creator')).toContainText('14,99');
+  await expect(page.getByTestId('plan-autopilot')).not.toContainText('319,99');
+  await page.getByRole('tab', { name: /Jährlich/ }).click();
   await page.getByRole('button', { name: 'Weiter mit Gratis' }).click();
   await expect(tab(page)).toBeVisible();
 
