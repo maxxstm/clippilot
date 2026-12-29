@@ -1297,14 +1297,23 @@ export const de = {
       },
       metaAccount: {
         skip: 'Ich bin dort schon registriert',
-        title: 'Bei Meta anmelden',
+        title: 'Bei Meta registrieren',
         body: 'Instagram gehört zu Meta. Der Entwickler-Zugang ist kostenlos und einmalig.',
-        s1: 'Meta-Seite öffnen',
+        s1: 'Bei Facebook anmelden',
         s1Body:
-          'Melde dich oben rechts mit deinem Facebook-Konto an. Auf dem Handy steckt „Anmelden“ (Log in) im Menü.',
-        s2: 'Als Entwickler registrieren',
-        s2Body:
-          'Tippe auf „Erste Schritte“ (Get Started) und bestätige Bedingungen, Handynummer und E-Mail. Steht dort schon „Meine Apps“ (My Apps), ist das erledigt.',
+          'Melde dich in demselben Browser an. Ohne Anmeldung zeigt Meta beim nächsten Schritt nur eine Fehlerseite.',
+        s2: 'Registrierung öffnen',
+        s2Body: 'Der Knopf führt direkt dorthin. Du musst nirgends „Erste Schritte“ suchen.',
+        s2Help:
+          'Siehst du eine Fehlerseite, bist du noch nicht bei Facebook angemeldet. Geh zurück zu Schritt 1. Siehst du schon deine Apps oder „Create App“, bist du registriert und kannst weiter zu Schritt 5.',
+        s3: 'Bedingungen annehmen',
+        s3Body: 'Lies die Bedingungen und tippe auf „Next“ (Weiter).',
+        s4: 'Handynummer und E-Mail bestätigen',
+        s4Body: 'Meta schickt dir je einen Code per SMS und per E-Mail. Trag beide ein.',
+        s4Help: 'Kommt kein Code an, warte eine Minute, sieh im Spam-Ordner nach und lass ihn neu schicken.',
+        s5: 'Beruf wählen und prüfen',
+        s5Body:
+          'Wähle, was am besten passt, zum Beispiel „Developer“, und schließe ab. Öffne dann „Meine Apps“. Siehst du dort „Create App“ (App erstellen), ist alles erledigt.',
       },
       metaApp: {
         skip: 'Ich habe dort schon eine App',
@@ -1323,7 +1332,8 @@ export const de = {
         s3Body:
           'Wähle dein Portfolio oder lege eins an (Create a business portfolio). Ohne Portfolio fehlt später die Instagram-Einrichtung. Prüfen lassen musst du es nicht.',
         s4: 'Abschließen',
-        s4Body: 'Tippe auf „Weiter“, bis „Zum Dashboard“ (Go to dashboard) kommt, und öffne es.',
+        s4Body:
+          'Tippe auf „Next“ (Weiter), bis die Übersicht kommt, dann auf „Create app“ (App erstellen). Fragt Meta nach deinem Facebook-Passwort, gib es ein. Danach öffnet sich deine App.',
       },
       metaToken: {
         title: 'Schlüssel für dein Instagram holen',
@@ -1334,7 +1344,8 @@ export const de = {
         s1Help:
           'Am Handy steckt das Menü oben links hinter den drei Strichen. Fehlt der Instagram-Eintrag, hat deine App noch keinen passenden Anwendungsfall. Tippe bei „Anwendungsfälle“ auf „Hinzufügen“ (Add use cases) und wähle „Manage messaging & content on Instagram“.',
         s2: 'Dein Instagram hinzufügen',
-        s2Body: 'Tippe auf „Add account“, gib deinen Instagram-Namen ein und schick die Einladung ab.',
+        s2Body:
+          'Tippe auf „Add account“. Fragt Meta nach einer Rolle, wähle „Instagram Tester“, such deinen Instagram-Namen und tippe auf „Add“.',
         s2Help:
           'Nimmt Meta deinen Namen nicht an? Dann ist dein Konto noch privat oder kein Creator- oder Business-Konto. Beides änderst du in der Instagram-App unter Einstellungen.',
         s3: 'Einladung bei Instagram annehmen',
@@ -1344,7 +1355,7 @@ export const de = {
           'Die Einladung gibt es nur im Browser, nicht in der Instagram-App. Öffnet sich die App, kopiere den Link und füge ihn oben im Browser ein. Der Weg dorthin: Einstellungen, Website-Berechtigungen, Apps und Websites, Tester-Einladungen.',
         s4: 'Schlüssel erzeugen und kopieren',
         s4Body:
-          'Zurück bei Meta: Lade die Seite neu, jetzt steht dein Konto in der Liste. Tippe daneben auf „Generate token“, melde dich an, lass alle Häkchen an und kopiere den Schlüssel.',
+          'Zurück bei Meta: Lade die Seite neu, jetzt steht dein Konto in der Liste. Tippe daneben auf „Generate token“, melde dich mit deinem Instagram an, lass alle Häkchen an, bestätige und kopiere den Schlüssel.',
         s4Help:
           'Steht dein Konto nicht in der Liste, ist die Einladung noch nicht angenommen. Meta zeigt den Schlüssel nur einmal. Ist er weg, tippe einfach noch einmal auf „Generate token“.',
       },

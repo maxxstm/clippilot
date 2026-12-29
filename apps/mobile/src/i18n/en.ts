@@ -1282,13 +1282,22 @@ export const en: Translations = {
       },
       metaAccount: {
         skip: 'I’m already registered there',
-        title: 'Sign in at Meta',
+        title: 'Register with Meta',
         body: 'Instagram belongs to Meta. Developer access is free and only needed once.',
-        s1: 'Open the Meta page',
-        s1Body: 'Log in with your Facebook account at the top right. On a phone, “Log in” is in the menu.',
-        s2: 'Register as a developer',
-        s2Body:
-          'Tap “Get Started” and confirm the terms, your phone number and email. If you already see “My Apps”, this is done.',
+        s1: 'Log in to Facebook',
+        s1Body: 'Log in using the same browser. Without that, Meta only shows an error page in the next step.',
+        s2: 'Open the registration',
+        s2Body: 'The button takes you straight there. No need to look for “Get Started”.',
+        s2Help:
+          'If you see an error page, you are not logged in to Facebook yet. Go back to step 1. If you already see your apps or “Create App”, you are registered and can continue with step 5.',
+        s3: 'Accept the terms',
+        s3Body: 'Read the terms and tap “Next”.',
+        s4: 'Confirm phone number and email',
+        s4Body: 'Meta sends you one code by text message and one by email. Enter both.',
+        s4Help: 'No code? Wait a minute, check your spam folder and have it sent again.',
+        s5: 'Choose your role and check',
+        s5Body:
+          'Pick whatever fits best, for example “Developer”, and finish. Then open “My Apps”. If you see “Create App” there, you are done.',
       },
       metaApp: {
         skip: 'I already have an app there',
@@ -1306,7 +1315,8 @@ export const en: Translations = {
         s3Body:
           'Pick your portfolio or create one (Create a business portfolio). Without it, the Instagram setup is missing later. You don’t need to verify it.',
         s4: 'Finish',
-        s4Body: 'Tap “Next” until you see “Go to dashboard”, then open it.',
+        s4Body:
+          'Tap “Next” until you reach the overview, then “Create app”. If Meta asks for your Facebook password, enter it. Your app opens afterwards.',
       },
       metaToken: {
         title: 'Get the key for your Instagram',
@@ -1317,7 +1327,8 @@ export const en: Translations = {
         s1Help:
           'On a phone, the menu is behind the three lines at the top left. If there is no Instagram entry, your app has no matching use case yet. Tap “Add use cases” and choose “Manage messaging & content on Instagram”.',
         s2: 'Add your Instagram',
-        s2Body: 'Tap “Add account”, enter your Instagram name and send the invitation.',
+        s2Body:
+          'Tap “Add account”. If Meta asks for a role, choose “Instagram Tester”, search for your Instagram name and tap “Add”.',
         s2Help:
           'Meta doesn’t accept your name? Then your account is still private or not a creator or business account. You can change both in the settings of the Instagram app.',
         s3: 'Accept the invitation on Instagram',
@@ -1326,7 +1337,7 @@ export const en: Translations = {
           'The invitation only shows up in the browser, not in the Instagram app. If the app opens, copy the link and paste it into your browser. The way there: Settings, Website permissions, Apps and websites, Tester Invites.',
         s4: 'Create and copy the key',
         s4Body:
-          'Back at Meta: reload the page, your account is now in the list. Tap “Generate token” next to it, sign in, keep all boxes ticked and copy the key.',
+          'Back at Meta: reload the page, your account is now in the list. Tap “Generate token” next to it, sign in with your Instagram, keep all boxes ticked, confirm and copy the key.',
         s4Help:
           'If your account isn’t in the list, the invitation hasn’t been accepted yet. Meta shows the key only once. If you lost it, just tap “Generate token” again.',
       },
