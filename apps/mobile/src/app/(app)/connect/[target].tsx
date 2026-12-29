@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -21,6 +21,7 @@ import {
   errorCode,
   useConnectionState,
   useConnectToken,
+  useFinishConnect,
   useStartConnect,
   useVerifyAndSaveKeys,
 } from '@/features/connect/api';
@@ -80,16 +81,39 @@ export default function ConnectScreen() {
 
 function ConnectFlow() {
   const { t } = useTranslation();
-  const { target, result } = useLocalSearchParams<{ target: string; result?: string }>();
+  const {
+    target,
+    result,
+    code,
+    state: signed,
+  } = useLocalSearchParams<{ target: string; result?: string; code?: string; state?: string }>();
   const state = useConnectionState();
 
   if (!isConnectTarget(target)) return <ErrorState message={t('notFound.title')} />;
+  if (code && signed && !result) return <Finish target={target} code={code} signed={signed} />;
   if (state.isPending) return <LoadingState />;
   if (state.isError) return <ErrorState onRetry={() => void state.refetch()} />;
   if (result === 'connected') return <Success target={target} state={state} />;
   if (result) return <Problem target={target} code={toConnectError(result)} onRetry={() => toTarget(target)} />;
   if (isService(target) && !state.isAdmin) return <Problem target={target} code="not_admin" onRetry={toOverview} />;
   return <Wizard key={target} target={target} state={state} />;
+}
+
+/** Zurück vom Anbieter: Verbindung im angemeldeten Konto abschließen. Ein Code gilt nur einmal. */
+function Finish({ target, code, signed }: { target: ConnectTarget; code: string; signed: string }) {
+  const { t } = useTranslation();
+  const { mutateAsync } = useFinishConnect();
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const show = (result: string) => router.replace(`/connect/${target}?result=${result}` as Href);
+    mutateAsync({ code, state: signed }).then(
+      () => show('connected'),
+      (err: unknown) => show(errorCode(err)),
+    );
+  }, [mutateAsync, target, code, signed]);
+  return <LoadingState label={t('connect.finishing')} />;
 }
 
 /** Rahmen eines Schritts: Fortschritt oben, Inhalt, feste Aktion unten. Zurück geht einen Schritt, nicht aus dem Ablauf. */
@@ -135,7 +159,8 @@ function Wizard({ target, state }: { target: ConnectTarget; state: State }) {
     toOverview();
   };
   const frame: Frame = { index, total: steps.length, onBack: index > 0 ? () => setIndex(index - 1) : undefined };
-  if (step === 'login') return <Login frame={frame} platform={target as PostPlatform} onProblem={setProblem} />;
+  if (step === 'login')
+    return <Login frame={frame} platform={target as PostPlatform} isAdmin={state.isAdmin} onProblem={setProblem} />;
   if (step === 'accountType') return <AccountType frame={frame} setup={steps.length > 2} onNext={next} />;
   if (isGuide(step))
     return (
@@ -445,10 +470,13 @@ const PROMISES = [
 function Login({
   frame,
   platform,
+  isAdmin,
   onProblem,
 }: {
   frame: Frame;
   platform: PostPlatform;
+  /** Den Link für einen anderen Browser bekommt nur der Betreiber (D-100) */
+  isAdmin: boolean;
   onProblem: (code: ConnectErrorCode) => void;
 }) {
   const { t } = useTranslation();
@@ -466,18 +494,21 @@ function Login({
             icon={platformIcon(platform)}
             label={t('connect.login.go', { platform: name })}
             onPress={() =>
-              start.mutate(platform, {
-                onSuccess: (url) => {
-                  setLeaving(true);
-                  window.location.assign(url);
+              start.mutate(
+                { platform },
+                {
+                  onSuccess: (url) => {
+                    setLeaving(true);
+                    window.location.assign(url);
+                  },
+                  onError: (err) => onProblem(errorCode(err)),
                 },
-                onError: (err) => onProblem(errorCode(err)),
-              })
+              )
             }
             loading={leaving || (start.isPending && !copying)}
             disabled={Platform.OS !== 'web'}
           />
-          {platform === 'instagram' ? (
+          {platform === 'instagram' && isAdmin ? (
             <Button
               variant="ghost"
               icon={copying === 'done' ? 'checkmark' : 'copy-outline'}
@@ -485,14 +516,17 @@ function Login({
               disabled={leaving || copying === 'busy'}
               onPress={() => {
                 setCopying('busy');
-                start.mutate(platform, {
-                  onSuccess: (url) =>
-                    void Clipboard.setStringAsync(url).then(
-                      () => setCopying('done'),
-                      () => setCopying(null),
-                    ),
-                  onError: (err) => onProblem(errorCode(err)),
-                });
+                start.mutate(
+                  { platform, handoff: true },
+                  {
+                    onSuccess: (url) =>
+                      void Clipboard.setStringAsync(url).then(
+                        () => setCopying('done'),
+                        () => setCopying(null),
+                      ),
+                    onError: (err) => onProblem(errorCode(err)),
+                  },
+                );
               }}
             />
           ) : null}

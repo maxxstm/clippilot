@@ -85,6 +85,11 @@ Deno.serve(async (req) => {
 
   const date = berlinDate();
   const run = () => admin.from('trend_runs');
+  /** Kosten gelöschter Läufe zählen weiter zum Monatsbudget (D-100); hier ist nichts angefallen, also erst auf 0 */
+  const dropRun = async (id: string) => {
+    const freed = await run().update({ cost_usd: 0 }).eq('id', id);
+    return freed.error ? freed : run().delete().eq('id', id);
+  };
   const repo: TrendRepository = {
     async claim(reserve) {
       const { data, error } = await admin.rpc('claim_trend_run', {
@@ -129,7 +134,7 @@ Deno.serve(async (req) => {
                 cost_usd: Math.max(0, Number(data.cost_usd) - reserve),
               })
               .eq('id', data.id)
-          : await run().delete().eq('id', data.id);
+          : await dropRun(data.id as string);
       if (error) throw error;
       // Ohne Lauf kein Verbrauch
       if (data.attempts <= 1)

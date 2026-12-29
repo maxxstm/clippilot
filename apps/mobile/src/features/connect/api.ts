@@ -23,14 +23,25 @@ export function errorCode(err: unknown) {
 /** Holt den Anmelde-Link der Plattform (15 Minuten gültig). */
 export function useStartConnect() {
   return useMutation({
-    mutationFn: async (platform: PostPlatform) => {
+    mutationFn: async ({ platform, handoff = false }: { platform: PostPlatform; handoff?: boolean }) => {
       const r = await invokeFunction<{ url: string }>('social-connect', {
         action: 'start',
         platform,
         returnTo: webAppUrl(),
+        // Link für einen anderen Browser, in dem niemand bei ClipPilot angemeldet ist (nur Betreiber, D-100)
+        ...(handoff ? { handoff } : {}),
       });
       return r.url;
     },
+  });
+}
+
+/** Zurück vom Anbieter: Der Server verbindet nur, wenn dieses Konto die Anmeldung auch begonnen hat (D-100). */
+export function useFinishConnect() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { code: string; state: string }) => invokeFunction('social-connect', { action: 'finish', ...p }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['social-accounts'] }),
   });
 }
 

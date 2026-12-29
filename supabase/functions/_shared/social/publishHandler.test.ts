@@ -28,7 +28,7 @@ const project = (id: string, brand_id: string) => ({
   user_id: USER,
   brand_id,
   title: 'Popcorn',
-  output_path: `${id}.mp4`,
+  output_path: `${USER}/${id}.mp4`,
 });
 
 type Table = Record<string, unknown>[];
@@ -117,6 +117,16 @@ describe('Posten mit zwei Instagram-Konten', () => {
     expect(uploads()).toHaveLength(0);
   });
 
+  it('ein Video aus einem fremden Ordner wird nie gepostet', async () => {
+    for (const path of [`${uuid(2)}/fremd.mp4`, `${USER}/../${uuid(2)}/fremd.mp4`]) {
+      tables.projects[0]!.output_path = path;
+      for (const res of [await create(PROJECT_DE), await plan(PROJECT_DE)])
+        expect(res.status).toBeGreaterThanOrEqual(400);
+    }
+    expect(tables.posts).toHaveLength(0);
+    expect(uploads()).toHaveLength(0);
+  });
+
   it('ein abgesagter Beitrag zählt nur, wenn das Video schon woanders raus ist', async () => {
     await plan(PROJECT_DE);
     await send({ action: 'cancel', postId: tables.posts[0]!.id });
@@ -138,8 +148,8 @@ describe('Posten mit zwei Instagram-Konten', () => {
     const de = await create(PROJECT_DE);
     const en = await create(PROJECT_EN);
     expect(uploads().map((c) => [c.path, c.token, c.body.video_url])).toEqual([
-      ['ig-a/media', 'Bearer token-a', `https://files.test/${PROJECT_DE}.mp4`],
-      ['ig-b/media', 'Bearer token-b', `https://files.test/${PROJECT_EN}.mp4`],
+      ['ig-a/media', 'Bearer token-a', `https://files.test/${USER}/${PROJECT_DE}.mp4`],
+      ['ig-b/media', 'Bearer token-b', `https://files.test/${USER}/${PROJECT_EN}.mp4`],
     ]);
     expect(tables.posts.map((p) => p.social_account_id)).toEqual([A, B]);
 
@@ -162,8 +172,8 @@ describe('Posten mit zwei Instagram-Konten', () => {
 
     expect((await cron()).body.started).toBe(2);
     expect(uploads().map((c) => [c.path, c.token, c.body.video_url])).toEqual([
-      ['ig-a/media', 'Bearer token-a', `https://files.test/${PROJECT_DE}.mp4`],
-      ['ig-b/media', 'Bearer token-b', `https://files.test/${PROJECT_EN}.mp4`],
+      ['ig-a/media', 'Bearer token-a', `https://files.test/${USER}/${PROJECT_DE}.mp4`],
+      ['ig-b/media', 'Bearer token-b', `https://files.test/${USER}/${PROJECT_EN}.mp4`],
     ]);
     calls = [];
     expect((await cron()).body.checked).toBe(2);

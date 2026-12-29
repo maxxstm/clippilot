@@ -243,7 +243,13 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
     } catch (err) {
       const code = err instanceof TranscribeError ? err.code : 'failed';
       setMessage({
-        text: t(code === 'no_transcriber' ? 'editor.noTranscriber' : 'editor.transcribeFailed'),
+        text: t(
+          code === 'no_transcriber'
+            ? 'editor.noTranscriber'
+            : code === 'limit'
+              ? 'editor.transcribeLimit'
+              : 'editor.transcribeFailed',
+        ),
         tone: 'danger',
       });
     } finally {

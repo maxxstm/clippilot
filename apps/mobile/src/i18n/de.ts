@@ -1008,6 +1008,8 @@ export const de = {
     autoSubtitlesBusy: 'Sprache wird erkannt …',
     noTranscriber:
       'Für automatische Untertitel fehlt noch Gemini (Profil → Konten verbinden). Du kannst sie auch selbst eintippen.',
+    transcribeLimit:
+      'Für heute sind alle automatischen Untertitel verbraucht. Morgen geht es weiter, oder du tippst sie selbst.',
     transcribeFailed: 'Die Erkennung hat nicht geklappt. Versuch es nochmal oder tipp die Untertitel selbst ein.',
     noSpeech: 'Keine Sprache erkannt.',
     addSubtitle: 'Zeile hinzufügen',
@@ -1228,6 +1230,7 @@ export const de = {
     },
   },
   connect: {
+    finishing: 'Verbindung wird abgeschlossen …',
     header: 'Verbinden',
     alert: {
       title: 'Noch kein Konto verbunden',

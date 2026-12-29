@@ -48,6 +48,9 @@ type BrandQueryRow = Omit<ProfileRow, 'brand_id' | 'display_name' | 'onboarding_
 /** Danach fängt ein Nachhol-Lauf keine weitere Nische an: Eine dauert bis zu 2 Minuten, die Function lebt 150 Sekunden */
 const RETRY_BUDGET_MS = 20_000;
 
+/** So oft löst ein Konto am Tag selbst Tagesideen aus (je Nische ein Lauf); der tägliche Cron zählt nicht mit */
+const MAX_USER_RUNS_PER_DAY = 25;
+
 /** Kopien fremder Reels nur, wenn ausdrücklich eingeschaltet (D-097). */
 const copyReels = Deno.env.get('REEL_LOOPS') === 'on';
 
@@ -304,6 +307,15 @@ Deno.serve(async (req) => {
   function allowance(row: ProfileRow) {
     return {
       async start() {
+        if (onlyUserId) {
+          const { data: within, error: quotaError } = await admin.rpc('consume_ai_quota', {
+            uid: onlyUserId,
+            usage_kind: 'daily_ideas',
+            max_per_day: MAX_USER_RUNS_PER_DAY,
+          });
+          if (quotaError) throw quotaError;
+          if (within !== true) return 0;
+        }
         const { data, error } = await admin.rpc('start_daily_ideas', {
           uid: row.user_id,
           p_brand: row.brand_id,
