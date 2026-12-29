@@ -20,12 +20,18 @@ export type GuideItem = {
 
 /** Reine Anleitungen: jede Anweisung hat optional einen Direktlink oder Werte zum Kopieren. */
 export const GUIDES = {
-  metaAccount: [{ link: 'metaHome' }, { look: 'Get Started' }],
+  metaAccount: [
+    { link: 'metaFacebook' },
+    { link: 'metaRegister' },
+    { look: 'Next' },
+    {},
+    { link: 'metaApps', look: 'Create App' },
+  ],
   metaApp: [
     { link: 'metaCreate' },
     { look: 'Manage messaging & content on Instagram' },
     { look: 'Create a business portfolio' },
-    { look: 'Go to dashboard' },
+    { look: 'Create app' },
   ],
   metaToken: [
     { link: 'metaApps', look: 'Customize' },
@@ -130,8 +136,9 @@ export const LINKS = {
   gemini: 'https://aistudio.google.com/apikey',
   apifySignup: 'https://console.apify.com/sign-up',
   apify: 'https://console.apify.com/settings/integrations',
-  // Öffentliche Startseite: Die Registrierung selbst zeigt ohne Facebook-Anmeldung nur eine Fehlerseite
-  metaHome: 'https://developers.facebook.com/',
+  metaFacebook: 'https://www.facebook.com/',
+  // Ohne Facebook-Anmeldung zeigt die Registrierung nur eine Fehlerseite, deshalb ist die Anmeldung Schritt 1
+  metaRegister: 'https://developers.facebook.com/async/registration',
   metaCreate: 'https://developers.facebook.com/apps/creation/',
   metaApps: 'https://developers.facebook.com/apps/',
   instagramInvites: 'https://www.instagram.com/accounts/manage_access/',
