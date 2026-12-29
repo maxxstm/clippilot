@@ -79,7 +79,8 @@ const wording = z.object({ text: z.string().min(1).max(220), highlight: z.string
 const lineSchema = z.object({
   speaker: z.enum(['narrator', 'coin']),
   scene: z.enum(SCENE_NAMES),
-  facts: z.array(z.string()).max(3),
+  // Manche Modelle schreiben die Kennung mit Klammern wie im Text
+  facts: z.array(z.string().transform((x) => x.replace(/[{}~]/g, ''))).max(3),
   de: wording,
   en: wording,
 });
@@ -123,6 +124,9 @@ export const draftJsonSchema = object({
   de: packagingJson,
   en: packagingJson,
 });
+
+/** Mit der Voreinstellung dauert ein Skript länger, als die Function laufen darf (29.12.2026, über 125 Sekunden) */
+export const QUICK = { thinkingLevel: 'low' };
 
 const CLOSING: Record<Language, string> = {
   de: 'Was sollen wir als Nächstes zerlegen?',
@@ -518,6 +522,9 @@ export function buildPrompt(topic: Topic, lastDirection: unknown): string {
   const fact = (f: Fact) =>
     `- {${f.id}} = ${written(f.amount, f.unit, 'de')} | ${f.role} | ${f.label.de} / ${f.label.en} | ${f.claim} (${f.country}, ${f.year})`;
   const last = sequenceOf(lastDirection);
+  // Ohne Preis in Geld gibt es diese Szenen nicht; stehen sie in der Liste, nimmt die KI sie trotzdem
+  const money = topic.facts.find((f) => f.role === 'total')?.unit !== 'percent';
+  const scenes = SCENE_NAMES.filter((s) => money || (s !== 'preisschild' && s !== 'kasse'));
   return `Du schreibst eine Folge der gezeichneten Reel-Serie „Follow the Money“. Eine kleine Münze läuft durch eine gezeichnete Welt und findet heraus, wohin das Geld verschwindet. Jede Folge zerlegt einen Preis und endet mit einem Kassenbon.
 
 THEMA: ${topic.title}
@@ -540,7 +547,7 @@ ABLAUF
 5. bon: die letzten zwei bis vier Zeilen, zuletzt die Münze mit einer frechen Antwort auf die Frage „Was sollen wir als Nächstes zerlegen?“. Diese Frage fügen wir direkt vor der letzten Zeile selbst ein, schreib sie nicht.
 
 SZENEN (scene, wer spricht, was man sieht)
-${SCENE_NAMES.map((s) => `- ${s} (${SCENES[s].by}): ${SCENES[s].text}`).join('\n')}
+${scenes.map((s) => `- ${s} (${SCENES[s].by}): ${SCENES[s].text}`).join('\n')}
 Jede Szene höchstens einmal, nur gesicht und bon öfter. facts nennt die Kennungen der Zahlen, um die es in der Zeile geht, ohne Klammern.${last ? `\nDie letzte Folge hatte diese Abfolge, nimm eine andere: ${last}` : ''}
 
 ZAHLEN
@@ -556,12 +563,12 @@ REGELN
 - Höchstens zwei Regieangaben wie [gasps], nur bei der Münze.
 - Kein Rat zu Geldanlage, Gesundheit, Recht oder Politik. Keine Firmen und Marken, keine echten Personen, niemandem etwas vorwerfen.
 - highlight: das wichtigste Wort der Zeile, genau wie im Text.
-- title: kurzer Name der Folge. headline: die Preisfrage in ein oder zwei kurzen Zeilen fürs erste Bild. caption: ein bis zwei Sätze mit der Wendung und einem Emoji. stamp: ein Wort für den Stempel, zum Beispiel BESTEUERT / TAXED. Überall dort keine Zahlen.`;
+- title: kurzer Name der Folge, höchstens 60 Zeichen. headline: die Preisfrage in ein oder zwei kurzen Zeilen fürs erste Bild, je höchstens 30 Zeichen. caption: ein bis zwei Sätze mit der Wendung und einem Emoji, höchstens 300 Zeichen. stamp: ein Wort für den Stempel mit höchstens 14 Zeichen, zum Beispiel BESTEUERT / TAXED. Überall dort keine Zahlen.`;
 }
 
 const reviewSchema = z.object({ problems: z.array(z.string().max(400)).max(12) });
 
-type Ask = Pick<GeminiOptions<unknown>, 'fetchImpl' | 'sleep' | 'fallbacks'> & {
+type Ask = Pick<GeminiOptions<unknown>, 'fetchImpl' | 'sleep' | 'fallbacks' | 'hedgeMs'> & {
   apiKey: string;
   model?: string;
   now?: () => number;
@@ -607,6 +614,7 @@ ${text}`,
         temperature: 0,
         responseMimeType: 'application/json',
         responseJsonSchema: object({ problems: list(str) }),
+        thinkingConfig: QUICK,
       },
     },
     parse: (json) => reviewSchema.parse(json),
@@ -633,9 +641,12 @@ export class GeminiScriptWriter implements ScriptWriter {
       { role: 'user', parts: [{ text: buildPrompt(topic, lastDirection) }] },
     ];
     let issues: string[] = [];
+    // Ein Skript braucht mehrere Aufrufe: früh die Ersatzmodelle mitfragen und bei dem bleiben, das geantwortet hat.
+    // Sonst wartet jede Runde neu auf ein überlastetes Hauptmodell (29.12.2026, Zeitlimit).
+    const ask: typeof this.ask = { ...this.ask, hedgeMs: this.ask.hedgeMs ?? 8000 };
     for (let round = 0; round < ROUNDS && deadline - now() > 15_000; round++) {
-      const { value: draft } = await askGemini({
-        ...this.ask,
+      const { value: draft, model } = await askGemini({
+        ...ask,
         budgetMs: deadline - now(),
         request: {
           contents: turns,
@@ -643,14 +654,20 @@ export class GeminiScriptWriter implements ScriptWriter {
             temperature: round ? 0.6 : 0.9,
             responseMimeType: 'application/json',
             responseJsonSchema: draftJsonSchema,
+            thinkingConfig: QUICK,
           },
         },
-        parse: (json) => draftSchema.parse(json),
+        // Die Form prüfen wir erst danach, damit die KI zu lange Texte selbst kürzen kann
+        parse: (json) => json,
       });
-      issues = reviewDraft(draft, topic, lastDirection);
-      if (!issues.length) {
-        const episode = buildEpisode(draft, topic, number);
-        issues = await factCheck(episode, topic, this.ask, Math.max(8000, deadline - now()));
+      ask.model = model;
+      const shape = draftSchema.safeParse(draft);
+      issues = shape.success
+        ? reviewDraft(shape.data, topic, lastDirection)
+        : shape.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+      if (shape.success && !issues.length) {
+        const episode = buildEpisode(shape.data, topic, number);
+        issues = await factCheck(episode, topic, ask, Math.max(8000, deadline - now()));
         if (!issues.length) return episode;
       }
       turns.splice(
