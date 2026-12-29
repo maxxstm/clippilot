@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ViralSource } from './types.ts';
+import { PreferredViralSource } from './viralSource.ts';
 import { CombinedViralSource, searchTerm, YouTubeShortsViralSource } from './youtubeViralSource.ts';
 
 describe('YouTubeShortsViralSource', () => {
@@ -76,5 +77,23 @@ describe('searchTerm', () => {
     );
     expect(searchTerm('Fitness')).toBe('Fitness');
     expect(searchTerm('wort '.repeat(40)).length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe('PreferredViralSource', () => {
+  const ref = (platform: 'instagram' | 'youtube') => ({
+    url: `https://x/${platform}`,
+    platform,
+    creatorHandle: null,
+    notes: null,
+  });
+  const source = (...refs: ReturnType<typeof ref>[]): ViralSource => ({ findForNiche: async () => refs });
+
+  it('liefert nur die gewählte Plattform und fällt sonst auf die übliche Mischung zurück', async () => {
+    const usual = source(ref('instagram'));
+    const both = new PreferredViralSource(source(ref('instagram'), ref('youtube')), 'youtube', usual);
+    expect((await both.findForNiche('x', [], 3)).map((r) => r.platform)).toEqual(['youtube']);
+    const none = new PreferredViralSource(source(ref('instagram')), 'youtube', usual);
+    expect((await none.findForNiche('x', [], 3)).map((r) => r.platform)).toEqual(['instagram']);
   });
 });

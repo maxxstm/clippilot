@@ -785,6 +785,18 @@ export const en: Translations = {
     turnOff: 'Turn demo off',
   },
   today: {
+    platform: {
+      title: 'Examples from',
+      body: 'Pick your main platform. You can change this anytime.',
+      all: 'All',
+      allHint: 'Mixed, whatever fits best',
+      instagram: 'Instagram',
+      instagramHint: 'Reels, they start with a tap on play',
+      youtube: 'YouTube',
+      youtubeHint: 'Shorts, they play muted on their own',
+      instagramMissing: 'There is no Instagram example for your ideas today yet.',
+      youtubeMissing: 'There is no YouTube example today yet. The app needs the free YouTube key under Connections.',
+    },
     noNicheTitle: 'No niche yet',
     noNicheBody: 'Create your first niche and get 3 ideas every morning.',
     reelTitle: 'Viral model reel',

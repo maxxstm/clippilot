@@ -14,6 +14,7 @@ export function ReelBackground({
   sound?: boolean;
   onBlocked?: (blocked: boolean) => void;
   tappable?: boolean;
+  playing?: boolean;
 }) {
   if (!poster) return null;
   return (

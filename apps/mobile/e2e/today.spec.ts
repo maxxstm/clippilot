@@ -51,7 +51,14 @@ const idea = (i: number, embedOnly: boolean) => ({
   ],
 });
 
-async function openToday(page: Page, { embedOnly = false, consent = true } = {}) {
+async function openToday(
+  page: Page,
+  {
+    embedOnly = false,
+    consent = true,
+    youtube = false,
+  }: { embedOnly?: boolean; consent?: boolean; youtube?: boolean } = {},
+) {
   if (consent) await page.addInitScript(() => localStorage.setItem('clippilot.external-media', 'on'));
   await page.addInitScript(
     ({ key, user }) => {
@@ -69,14 +76,36 @@ async function openToday(page: Page, { embedOnly = false, consent = true } = {})
   );
   // Instagram nicht wirklich laden
   await page.route('https://www.instagram.com/**', (route) => route.fulfill({ status: 200, body: '<html></html>' }));
+  await page.route('https://www.youtube-nocookie.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }),
+  );
+  await page.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, body: '' }));
   await page.route(`${SUPABASE}/**`, (route) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
     const table = new URL(route.request().url()).pathname.split('/').pop() ?? '';
     const rows: Record<string, unknown> = {
-      profiles: [{ user_id: USER, active_brand_id: BRAND, onboarding_completed_at: '2026-01-01T00:00:00Z' }],
+      profiles: [
+        {
+          user_id: USER,
+          active_brand_id: BRAND,
+          onboarding_completed_at: '2026-01-01T00:00:00Z',
+          example_platform: youtube ? 'youtube' : null,
+        },
+      ],
       brands: [{ id: BRAND, user_id: USER, name: 'KI für Gründer', posting_frequency_per_week: 5, is_demo: false }],
-      daily_ideas: [0, 1, 2].map((i) => idea(i, embedOnly)),
+      daily_ideas: [0, 1, 2].map((i) => {
+        const base = idea(i, embedOnly);
+        if (!youtube) return base;
+        const short = { ...base.idea_references[0]!, id: `y${i}`, video_url: null, platform: 'youtube' };
+        return {
+          ...base,
+          idea_references: [
+            ...base.idea_references,
+            { ...short, url: `https://www.youtube.com/shorts/abcDEF1234${i}` },
+          ],
+        };
+      }),
     };
     return route.fulfill({ status: 200, headers, json: rows[table] ?? [] });
   });
@@ -263,4 +292,27 @@ test('Player der Plattform: Die Mitte spielt auf Heute ab, daneben bleiben Wisch
   const frame = await box(page, 'idea-card-1');
   await page.mouse.click(frame.x + 15, frame.y + frame.height / 2);
   await expect(page.getByTestId('reel-viewer')).toBeVisible();
+});
+
+test('YouTube gewählt: Nur das Reel im Rahmen lädt den Player, die Nachbarn zeigen ein Standbild', async ({ page }) => {
+  await openToday(page, { youtube: true });
+  const card = (n: number) => page.getByTestId(`idea-card-${n}`);
+  await expect(card(1).locator('iframe')).toHaveAttribute(
+    'src',
+    /youtube-nocookie\.com\/embed\/abcDEF12340\?autoplay=1&mute=1/,
+  );
+  await expect(card(2).locator('iframe')).toHaveCount(0);
+  await expect(card(2).getByTestId('idea-reel-still')).toBeAttached();
+
+  await page.getByRole('button', { name: 'Nächste Idee' }).click();
+  await expect(card(1).locator('iframe')).toHaveCount(0);
+  await expect(card(2).locator('iframe')).toHaveAttribute('src', /abcDEF12341/);
+});
+
+test('Die Plattform für Beispiele lässt sich auf Heute wählen', async ({ page }) => {
+  await openToday(page);
+  await page.getByTestId('example-platform').click();
+  const saved = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().includes('/profiles'));
+  await page.getByRole('radio', { name: 'YouTube' }).click();
+  expect((await saved).postDataJSON()).toEqual({ example_platform: 'youtube' });
 });

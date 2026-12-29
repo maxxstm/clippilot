@@ -1201,6 +1201,7 @@ export type Database = {
           created_at: string;
           demo_return_brand_id: string | null;
           display_name: string | null;
+          example_platform: string | null;
           language: string;
           onboarding_completed_at: string | null;
           plan: string;
@@ -1213,6 +1214,7 @@ export type Database = {
           created_at?: string;
           demo_return_brand_id?: string | null;
           display_name?: string | null;
+          example_platform?: string | null;
           language?: string;
           onboarding_completed_at?: string | null;
           plan?: string;
@@ -1224,6 +1226,7 @@ export type Database = {
           created_at?: string;
           demo_return_brand_id?: string | null;
           display_name?: string | null;
+          example_platform?: string | null;
           language?: string;
           onboarding_completed_at?: string | null;
           plan?: string;

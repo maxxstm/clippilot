@@ -16,11 +16,12 @@ import { motion, transition, web } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { useIdeaProjects } from './api';
+import { useExamplePlatform } from './ExamplePlatform';
 import { nextIndex, phoneSize, slidePlace, swipeStep } from './carousel';
 import { KpiRow } from './KpiRow';
 import type { Idea } from './model';
 import { ideaProgress, latestProjectByIdea, type IdeaProject } from './progress';
-import { embedUrl, kpis, mediaRef, playableRef, sourceMedia } from './reel';
+import { embedUrl, kpis, mediaRef, platformRefs, playableRef, sourceMedia, type ExamplePlatform } from './reel';
 import { ReelBackground } from './ReelBackground';
 import { canPlay, ReelViewer } from './ReelViewer';
 import { useEmbedConsent } from './useEmbedConsent';
@@ -38,22 +39,23 @@ const SLIDE_GAP = 16;
 const openIdea = (id: string) => router.push({ pathname: '/idea/[id]', params: { id } });
 
 /** Was das Reel einer Idee zeigt und woher es stammt. */
-function reelOf(idea: Idea, consent: boolean) {
+function reelOf(idea: Idea, consent: boolean, platform: ExamplePlatform | null) {
+  const refs = platformRefs(idea.idea_references, platform);
   // Bevorzugt: vorhandene Kopie (D-049), sonst der Player der Plattform (D-063), ohne Zustimmung das Ersatzbild zur Nische (D-050)
   const cover =
     idea.cover_video_url || idea.cover_image_url ? { video: idea.cover_video_url, poster: idea.cover_image_url } : null;
-  const playable = playableRef(idea.idea_references);
+  const playable = playableRef(refs);
   const player = playable ? embedUrl(playable) : null;
   // Ohne eigene Kopie geht der Player der Plattform dem Ersatzbild vor, sobald er laden darf (D-097)
-  const media = sourceMedia(idea.idea_references) ?? (player && consent ? null : cover);
+  const media = sourceMedia(refs) ?? (player && consent ? null : cover);
   const embed = !media && consent ? player : null;
   return {
     media,
     embed,
     cover: media === cover,
-    loop: embed ? playable : media === cover ? undefined : mediaRef(idea.idea_references),
+    loop: embed ? playable : media === cover ? undefined : mediaRef(refs),
     // Kennzahlen der Vorlage auch ohne einbettbares Video zeigen
-    kpiRef: idea.idea_references.find((r) => r.is_source) ?? playable,
+    kpiRef: refs.find((r) => r.is_source) ?? playable,
     // Mit Reel zeigt ein Tipp erst das Video, von dort geht es zur Idee (D-064)
     player: playable && canPlay(playable) ? playable : null,
   };
@@ -85,6 +87,7 @@ export function IdeaCarousel({
   const [sound, toggleSound] = useReelSound();
   const consent = useEmbedConsent();
   const [blocked, setBlocked] = useState(false);
+  const platform = useExamplePlatform();
   // Tabs bleiben im Hintergrund geladen: Ton nur, solange Heute zu sehen und kein Vollbild offen ist
   const focused = useIsFocused();
   const audible = sound && focused && !watching;
@@ -122,7 +125,7 @@ export function IdeaCarousel({
     setPrevious(current);
     onActive(nextIndex(current, step, count));
   };
-  const { player, media } = reelOf(idea, consent);
+  const { player, media } = reelOf(idea, consent, platform);
 
   return (
     <View style={styles.root}>
@@ -149,10 +152,12 @@ export function IdeaCarousel({
                   animated={!drag && !jumps}
                   sound={audible}
                   tappable={place === 0 && focused && !watching}
+                  playing={place === 0 && focused && !watching && !drag}
+                  platform={platform}
                   onBlocked={setBlocked}
                   onPress={() => {
                     if (swiped) return;
-                    if (reelOf(item, consent).player) setWatching(true);
+                    if (reelOf(item, consent, platform).player) setWatching(true);
                     else openIdea(item.id);
                   }}
                 />
@@ -165,7 +170,7 @@ export function IdeaCarousel({
         </PhoneFrame>
         {count > 1 ? <Arrow onPress={() => go(1)} /> : null}
       </View>
-      {showText ? <IdeaText idea={idea} project={byIdea.get(idea.id)} /> : null}
+      {showText ? <IdeaText idea={idea} project={byIdea.get(idea.id)} platform={platform} /> : null}
       <View style={styles.action}>
         <Button testID="open-idea" label={t('ideas.toIdea')} onPress={() => openIdea(idea.id)} />
       </View>
@@ -242,6 +247,8 @@ function Reel({
   animated,
   sound,
   tappable,
+  playing,
+  platform,
   onBlocked,
   onPress,
 }: {
@@ -254,12 +261,14 @@ function Reel({
   animated: boolean;
   sound: boolean;
   tappable: boolean;
+  playing: boolean;
+  platform: ExamplePlatform | null;
   onBlocked: (blocked: boolean) => void;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
   const consent = useEmbedConsent();
-  const { media, embed, player, cover } = reelOf(idea, consent);
+  const { media, embed, player, cover } = reelOf(idea, consent, platform);
   return (
     <Pressable
       testID={`idea-card-${idea.position ?? 'custom'}`}
@@ -296,6 +305,7 @@ function Reel({
           sound={sound}
           onBlocked={onBlocked}
           tappable={tappable}
+          playing={playing}
         />
       ) : null}
     </Pressable>
@@ -303,10 +313,18 @@ function Reel({
 }
 
 /** Titel, erster Satz und Zahlen unter dem iPhone. */
-function IdeaText({ idea, project }: { idea: Idea; project: IdeaProject | undefined }) {
+function IdeaText({
+  idea,
+  project,
+  platform,
+}: {
+  idea: Idea;
+  project: IdeaProject | undefined;
+  platform: ExamplePlatform | null;
+}) {
   const { t } = useTranslation();
   const consent = useEmbedConsent();
-  const { loop, cover, kpiRef } = reelOf(idea, consent);
+  const { loop, cover, kpiRef } = reelOf(idea, consent, platform);
   const progress = ideaProgress(idea, project);
   const status =
     progress.count === 4

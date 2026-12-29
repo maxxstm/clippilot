@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { motion } from '@/theme/tokens';
+
 import { embedCover } from './carousel';
+import { youtubeId } from './reel';
 import { useEmbedConsent } from './useEmbedConsent';
 import { useVideoSound } from './useVideoSound';
 
@@ -22,6 +25,7 @@ export function ReelBackground({
   sound = false,
   onBlocked,
   tappable = false,
+  playing = false,
 }: {
   video: string | null;
   poster: string | null;
@@ -37,6 +41,8 @@ export function ReelBackground({
   onBlocked?: (blocked: boolean) => void;
   /** Play im Player der Plattform direkt auf der Fläche antippen */
   tappable?: boolean;
+  /** Ganz im Bild und in Ruhe: YouTube läuft dann von selbst (D-105) */
+  playing?: boolean;
 }) {
   const [reduce] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -71,6 +77,20 @@ export function ReelBackground({
       />
     );
   if (poster) return <img data-testid="idea-poster" src={poster} alt="" aria-hidden style={style} />;
+  const youtube = embed && consent ? youtubeId(embed) : null;
+  if (youtube) {
+    const still = (
+      <img
+        data-testid="idea-reel-still"
+        src={`https://i.ytimg.com/vi/${youtube}/hqdefault.jpg`}
+        alt=""
+        aria-hidden
+        style={{ ...style, objectFit: 'cover' }}
+      />
+    );
+    // Nur das Reel im Bild bekommt einen Player, die Nachbarn zeigen ihr Standbild
+    return shown && !reduce ? <YouTubePlayer src={embed!} playing={playing} still={still} frame={frame} /> : still;
+  }
   if (embed && consent)
     return (
       <div
@@ -102,6 +122,64 @@ export function ReelBackground({
       </div>
     );
   return null;
+}
+
+/**
+ * YouTube erlaubt stummes Abspielen von selbst und lässt sich von außen anhalten. Der Player lädt erst, wenn das Reel
+ * nach dem Wischen ganz im Rahmen steht.
+ */
+function YouTubePlayer({
+  src,
+  playing,
+  still,
+  frame,
+}: {
+  src: string;
+  playing: boolean;
+  still: React.ReactNode;
+  frame?: { width: number; height: number };
+}) {
+  const player = useRef<HTMLIFrameElement>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (!playing || mounted) return;
+    const timer = setTimeout(() => setMounted(true), motion.slow);
+    return () => clearTimeout(timer);
+  }, [playing, mounted]);
+  const send = () =>
+    player.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: playing ? 'playVideo' : 'pauseVideo', args: [] }),
+      'https://www.youtube-nocookie.com',
+    );
+  useEffect(send);
+  return (
+    <>
+      {still}
+      {mounted ? (
+        <iframe
+          data-testid="idea-reel"
+          ref={player}
+          src={`${src}&enablejsapi=1`}
+          title=""
+          aria-hidden
+          tabIndex={-1}
+          allow="autoplay; encrypted-media"
+          referrerPolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin"
+          onLoad={send}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            border: 0,
+            pointerEvents: 'none',
+            ...(frame ? embedCover(src, frame) : null),
+          }}
+        />
+      ) : null}
+    </>
+  );
 }
 
 /** Fläche über dem Player mit einem Loch in der Mitte. */
