@@ -185,7 +185,7 @@ export async function renderAndUpload(
 }
 
 export class TranscribeError extends Error {
-  constructor(public readonly code: 'no_transcriber' | 'failed') {
+  constructor(public readonly code: 'no_transcriber' | 'limit' | 'failed') {
     super(code);
   }
 }
@@ -204,6 +204,8 @@ export async function transcribeTimeline(
   if (error) {
     if (error instanceof FunctionsHttpError && (error.context as Response).status === 412)
       throw new TranscribeError('no_transcriber');
+    if (error instanceof FunctionsHttpError && (error.context as Response).status === 429)
+      throw new TranscribeError('limit');
     throw new TranscribeError('failed');
   }
   return normalizeLocal(data?.segments ?? [], totalDuration(t));

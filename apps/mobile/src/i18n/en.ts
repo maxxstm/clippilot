@@ -995,6 +995,7 @@ export const en: Translations = {
     autoSubtitles: 'Detect automatically',
     autoSubtitlesBusy: 'Recognising speech …',
     noTranscriber: 'Automatic subtitles need Gemini (Profile → Connect accounts). You can also type them yourself.',
+    transcribeLimit: 'You have used all automatic captions for today. Try again tomorrow or type them yourself.',
     transcribeFailed: 'Recognition failed. Try again or type the subtitles yourself.',
     noSpeech: 'No speech detected.',
     addSubtitle: 'Add line',
@@ -1215,6 +1216,7 @@ export const en: Translations = {
     },
   },
   connect: {
+    finishing: 'Finishing the connection …',
     header: 'Connect',
     alert: {
       title: 'No account connected yet',

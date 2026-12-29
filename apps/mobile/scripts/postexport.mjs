@@ -24,6 +24,26 @@ const css = [
   '@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}',
 ].join('');
 
+// Schutz gegen eingeschleusten Code (D-100): Skripte nur aus der App selbst, Daten nur zum eigenen Server.
+// Bilder und Videos kommen von wechselnden Adressen (Openverse, Pexels, YouTube), deshalb dort nur https.
+const server = process.env.EXPO_PUBLIC_SUPABASE_URL ? new URL(process.env.EXPO_PUBLIC_SUPABASE_URL).origin : null;
+const policy = [
+  "default-src 'self'",
+  // WebAssembly braucht der Ton-Encoder beim Rendern
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  `img-src 'self' https: data: blob: ${server}`,
+  `media-src 'self' https: data: blob: ${server}`,
+  `connect-src 'self' data: blob: ${server}`,
+  'frame-src https://www.instagram.com https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com',
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+if (!server) console.warn('EXPO_PUBLIC_SUPABASE_URL fehlt, die Seite bekommt keine Content-Security-Policy.');
+
 const MARKER = '<!-- clippilot-pwa -->';
 // Basis-Pfad beim Hosting in einem Unterordner (GitHub Pages: /clippilot), sonst leer (D-051)
 const raw = (process.env.EXPO_PUBLIC_BASE_PATH || '').trim().replace(/\/+$/, '');
@@ -42,6 +62,11 @@ if (!html.includes(MARKER)) {
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
     `<style>${css}</style>`,
   ].join('\n    ');
+  if (server)
+    html = html.replace(
+      /<meta charset="utf-8" ?\/?>/i,
+      (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
+    );
   html = html.replace('</head>', `    ${tags}\n  </head>`);
   html = html.replace(
     /<noscript>[\s\S]*?<\/noscript>/,

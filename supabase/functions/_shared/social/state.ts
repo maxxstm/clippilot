@@ -18,7 +18,13 @@ async function hmac(secret: string, data: string): Promise<string> {
   return b64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data))));
 }
 
-export type OAuthState = { uid: string; ret: string; exp: number; platform?: string };
+export type OAuthState = {
+  uid: string;
+  ret: string;
+  exp: number;
+  platform?: string;
+  /** ohne Anmeldung abschließen */ handoff?: boolean;
+};
 
 export async function signState(state: OAuthState, secret: string): Promise<string> {
   const payload = b64url(enc.encode(JSON.stringify(state)));
