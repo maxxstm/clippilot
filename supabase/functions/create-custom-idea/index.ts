@@ -13,6 +13,8 @@ import type { ViralReference } from '../_shared/ideas/types.ts';
 import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
 
+/** Über allen Tarifen: mehr löst ein einzelnes Konto am Tag nicht aus, auch wenn es Nischen löscht und neu anlegt */
+const MAX_CALLS_PER_DAY = 100;
 /** Zugestimmt, nach dem Limit mit Münzen zu bezahlen */
 const coins = z.boolean().default(false);
 const bodySchema = z.union([
@@ -68,6 +70,14 @@ Deno.serve(async (req) => {
     const about = source.title ?? (source.creatorHandle ? `Reel von @${source.creatorHandle}` : 'Reel aus den Trends');
     topic = `Trend: ${about}`.slice(0, 500);
   } else topic = parsed.data.topic;
+
+  const { data: withinDay, error: quotaError } = await admin.rpc('consume_ai_quota', {
+    uid: userId,
+    usage_kind: 'custom_idea',
+    max_per_day: MAX_CALLS_PER_DAY,
+  });
+  if (quotaError) return json({ error: 'generation_failed' }, 502);
+  if (withinDay !== true) return json({ error: 'limit_reached' }, 429);
 
   // Kontingent bzw. Tageslimit (Admins unbegrenzt), mit Zustimmung auch per Münzen (D-089)
   const date = berlinDate();

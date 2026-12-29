@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
@@ -14,8 +14,8 @@ import { layout, transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { useSaveWaitlist, useWaitlist } from './api';
-import { useBilling } from './billing';
-import { CheckoutSheet } from './CheckoutSheet';
+import { useBilling, useCheckout } from './billing';
+import { Checks } from './Checks';
 import { Comparison } from './Comparison';
 import {
   AUTOPILOT_VIDEOS,
@@ -30,15 +30,16 @@ import {
   type Billing,
   type PaidPlan,
 } from './model';
+import { useBillingError } from './useBillingError';
 
-/** Eigene Zeichnungen der beiden Vorlagen und die Münze */
-const PRESETS = [
-  require('../../../assets/formats/follow-the-money.jpg'),
-  require('../../../assets/formats/ai-hack.jpg'),
-];
-const COIN = require('../../../assets/coins/muenze.png');
+/** Gilt für jedes Abo; der Widerruf erstattet den ganzen Betrag (D-084) */
+const TRUST = [
+  { key: 'refund', icon: 'shield-checkmark-outline' },
+  { key: 'cancel', icon: 'calendar-outline' },
+  { key: 'methods', icon: 'card-outline' },
+] as const;
 
-/** Abo-Seite: zwei Abos zur Wahl, darunter alles im Vergleich mit Gratis (D-079). */
+/** Abo-Seite: zwei Abos zur Wahl, was im gewählten steckt und der Vergleich mit Gratis (D-079). */
 export function Paywall({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
@@ -46,7 +47,8 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   const waitlist = useWaitlist();
   const save = useSaveWaitlist();
   const billingState = useBilling();
-  const [checkout, setCheckout] = useState(false);
+  const checkout = useCheckout();
+  const errorText = useBillingError();
   const [picked, setPicked] = useState<PaidPlan | null>(null);
   const [pickedBilling, setBilling] = useState<Billing | null>(null);
 
@@ -54,31 +56,35 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   const plan = picked ?? joined?.plan ?? 'autopilot';
   const billing = pickedBilling ?? joined?.billing ?? 'yearly';
   const onList = joined?.plan === plan && joined.billing === billing;
-  const price = (cents: number) => formatPrice(cents, i18n.language);
+  const wide = width >= layout.wide;
   const name = t(`plans.${plan}.name`);
   const canBuy = billingState.data?.canBuy && !billingState.data.subscription;
 
   return (
     <Screen
-      wide={width >= layout.wide}
+      wide={wide}
       glow={lightFor(1).scene[0]}
       footer={
         <View testID="paywall-footer" style={styles.footer}>
           {save.isError ? <Notice tone="danger" text={t('plans.error')} /> : null}
-          <AppText variant="caption" center accessibilityLiveRegion="polite">
-            {canBuy
-              ? t(billingState.data?.test ? 'billing.testMode' : 'billing.cancelAnytime')
-              : onList
-                ? t('plans.joined', { plan: name })
-                : t('plans.soon')}
-          </AppText>
+          {checkout.isError ? <Notice tone="danger" text={errorText(checkout.error)} /> : null}
+          {canBuy ? null : (
+            <AppText variant="caption" center accessibilityLiveRegion="polite">
+              {onList ? t('plans.joined', { plan: name }) : t('plans.soon')}
+            </AppText>
+          )}
           {canBuy ? (
             <>
               <Button
                 testID="paywall-buy"
                 label={t('billing.choose', { plan: name })}
-                onPress={() => setCheckout(true)}
+                loading={checkout.isPending}
+                onPress={() => checkout.mutate({ plan, billing })}
               />
+              <AppText variant="caption" center>
+                {t(`billing.terms.${billing}`, { price: formatPrice(PRICES[plan][billing], i18n.language) })}
+                {billingState.data?.test ? `\n${t('billing.testCard')}` : ''}
+              </AppText>
               <Button variant="ghost" label={t('plans.stayFree')} onPress={onClose} testID="paywall-close" />
             </>
           ) : onList ? (
@@ -113,118 +119,118 @@ export function Paywall({ onClose }: { onClose: () => void }) {
         <IconButton icon="close" label={t('plans.close')} onPress={onClose} />
       </View>
 
-      <Segmented<Billing>
-        value={billing}
-        onChange={setBilling}
-        options={BILLINGS.map((b) => ({ value: b, label: t(`plans.${b}`, { percent: yearlySaving() }) }))}
-      />
-
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('plans.label')}
-        style={[styles.cards, width >= layout.wide && styles.row]}
-      >
-        {PAID_PLANS.map((id) => {
-          const selected = id === plan;
-          // Groß steht immer der Monatspreis, beim Jahresabo darunter, was im Jahr abgebucht wird
-          const monthly = `${price(perMonth(id, billing))} ${t('plans.per.monthly')}`;
-          const total = billing === 'yearly' ? `${price(PRICES[id].yearly)} ${t('plans.per.yearly')}` : null;
-          const values = {
-            count: id === 'autopilot' ? AUTOPILOT_VIDEOS : EXPORTS.creator,
-            exports: EXPORTS[id],
-          };
-          return (
-            <Pressable
-              key={id}
-              testID={`plan-${id}`}
-              accessibilityRole="radio"
-              accessibilityLabel={[t(`plans.${id}.name`), monthly, total].filter(Boolean).join(', ')}
-              aria-checked={selected}
-              onPress={() => setPicked(id)}
-              style={({ pressed }) => [
-                styles.card,
-                transition,
-                width >= layout.wide && styles.half,
-                {
-                  borderRadius: radius.xl,
-                  borderColor: selected ? colors.primary : colors.border,
-                  backgroundColor: selected ? colors.primarySoft : colors.surface,
-                  transform: [{ scale: pressed ? 0.985 : 1 }],
-                },
-              ]}
-            >
-              <View style={styles.cardHead}>
-                <View style={styles.name}>
-                  <AppText variant="heading">{t(`plans.${id}.name`)}</AppText>
-                  {id === 'autopilot' ? <Badge tone="primary" label={t('plans.recommended')} /> : null}
-                </View>
-                <View
-                  aria-hidden
-                  style={[
-                    styles.dot,
-                    {
-                      borderColor: selected ? colors.primary : colors.borderStrong,
-                      backgroundColor: selected ? colors.primary : 'transparent',
-                    },
-                  ]}
-                >
-                  {selected ? <Icon name="checkmark" size={16} tone="onPrimary" /> : null}
-                </View>
-              </View>
-              <View style={styles.price}>
-                <View style={styles.amount}>
-                  <AppText variant="display">{price(perMonth(id, billing))}</AppText>
-                  <AppText variant="muted">{t('plans.per.monthly')}</AppText>
-                </View>
-                {total ? <AppText variant="label">{total}</AppText> : null}
-              </View>
-              <View style={styles.pitch}>
-                <View style={styles.points}>
-                  {(['a', 'b', 'c'] as const).map((point) => (
-                    <View key={point} style={styles.point}>
-                      <Icon name="checkmark-circle" size={20} tone="highlight" />
-                      <AppText style={styles.pointText}>{t(`plans.${id}.${point}`, values)}</AppText>
-                    </View>
-                  ))}
-                </View>
-                {id === 'autopilot' ? (
-                  <View aria-hidden style={styles.presets}>
-                    {PRESETS.map((source, i) => (
-                      <Image
-                        key={i}
-                        source={source}
-                        resizeMode="cover"
-                        style={[
-                          styles.preset,
-                          { borderColor: colors.primarySoft, borderRadius: radius.md },
-                          i ? styles.presetFront : styles.presetBack,
-                        ]}
-                      />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-              {id === 'autopilot' ? (
-                <AppText variant="label" tone="highlight">
-                  {t('plans.perVideo', { price: price(perVideo(billing)) })}
+      <View style={[styles.main, wide && styles.columns]}>
+        <View style={[styles.stack, wide && styles.half]}>
+          <Segmented<Billing>
+            value={billing}
+            onChange={setBilling}
+            options={BILLINGS.map((b) => ({ value: b, label: t(`plans.${b}`, { percent: yearlySaving() }) }))}
+          />
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('plans.label')} style={styles.stack}>
+            {PAID_PLANS.map((id) => (
+              <PlanCard key={id} id={id} billing={billing} selected={id === plan} onPress={() => setPicked(id)} />
+            ))}
+          </View>
+        </View>
+        <View style={[styles.side, wide && styles.half]}>
+          <View
+            testID="plan-details"
+            style={[styles.details, wide && styles.fill, { backgroundColor: colors.surface, borderRadius: radius.xl }]}
+          >
+            <AppText variant="heading">{t('plans.inside', { plan: name })}</AppText>
+            <Checks
+              items={(['a', 'b', 'c', 'd'] as const).map((point) =>
+                t(`plans.${plan}.${point}`, { count: AUTOPILOT_VIDEOS, exports: EXPORTS[plan] }),
+              )}
+            />
+            {plan === 'autopilot' ? (
+              <AppText variant="muted">
+                {t('plans.perVideo', { price: formatPrice(perVideo(billing), i18n.language) })}
+              </AppText>
+            ) : null}
+          </View>
+          <View style={styles.trust}>
+            {TRUST.map(({ key, icon }) => (
+              <View key={key} style={styles.promise}>
+                <Icon name={icon} size={22} tone="text" />
+                <AppText variant="caption" center>
+                  {t(`plans.trust.${key}`)}
                 </AppText>
-              ) : null}
-            </Pressable>
-          );
-        })}
+              </View>
+            ))}
+          </View>
+        </View>
       </View>
 
       <Comparison plan={plan} />
-
-      <View style={[styles.coins, { backgroundColor: colors.surface, borderRadius: radius.lg }]}>
-        <Image aria-hidden source={COIN} style={styles.coin} />
-        <View style={styles.headText}>
-          <AppText variant="label">{t('plans.coinsTitle')}</AppText>
-          <AppText variant="muted">{t('plans.coinsBody')}</AppText>
-        </View>
-      </View>
-      {checkout ? <CheckoutSheet item={{ plan, billing }} onClose={() => setCheckout(false)} /> : null}
     </Screen>
+  );
+}
+
+/** Ein Abo zur Wahl. Groß steht immer der Monatspreis, beim Jahresabo darunter, was im Jahr abgebucht wird. */
+function PlanCard({
+  id,
+  billing,
+  selected,
+  onPress,
+}: {
+  id: PaidPlan;
+  billing: Billing;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { colors, radius } = useTheme();
+  const month = formatPrice(perMonth(id, billing), i18n.language);
+  const total =
+    billing === 'yearly' ? `${formatPrice(PRICES[id].yearly, i18n.language)} ${t('plans.per.yearly')}` : null;
+  return (
+    <Pressable
+      testID={`plan-${id}`}
+      accessibilityRole="radio"
+      accessibilityLabel={[t(`plans.${id}.name`), `${month} ${t('plans.per.monthly')}`, total]
+        .filter(Boolean)
+        .join(', ')}
+      aria-checked={selected}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        transition,
+        {
+          borderRadius: radius.xl,
+          borderColor: selected ? colors.primary : 'transparent',
+          backgroundColor: colors.surface,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
+        },
+      ]}
+    >
+      <View style={styles.cardHead}>
+        <View
+          aria-hidden
+          style={[
+            styles.dot,
+            {
+              borderColor: selected ? colors.primary : colors.borderStrong,
+              backgroundColor: selected ? colors.primary : 'transparent',
+            },
+          ]}
+        >
+          {selected ? <Icon name="checkmark" size={14} tone="onPrimary" /> : null}
+        </View>
+        <AppText variant="heading" style={styles.name}>
+          {t(`plans.${id}.name`)}
+        </AppText>
+        {id === 'autopilot' ? <Badge tone="primary" label={t('plans.recommended')} /> : null}
+      </View>
+      <AppText variant="muted">{t(`plans.${id}.tagline`)}</AppText>
+      <View style={styles.price}>
+        <View style={styles.amount}>
+          <AppText variant="display">{month}</AppText>
+          <AppText variant="muted">{t('plans.per.monthly')}</AppText>
+        </View>
+        {total ? <AppText variant="label">{total}</AppText> : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -232,23 +238,19 @@ const styles = StyleSheet.create({
   footer: { gap: 6 },
   head: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   headText: { flex: 1, gap: 4 },
-  cards: { gap: 14 },
-  row: { flexDirection: 'row' },
+  main: { gap: 14 },
+  columns: { flexDirection: 'row', gap: 20 },
   half: { flex: 1 },
-  card: { borderWidth: 2, padding: 16, gap: 12 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  name: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  stack: { gap: 14 },
+  card: { borderWidth: 2, padding: 16, gap: 8 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  name: { flex: 1 },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   price: { gap: 2 },
-  amount: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
-  pitch: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  points: { flex: 1, gap: 8 },
-  point: { flexDirection: 'row', gap: 8 },
-  pointText: { flex: 1, lineHeight: 21 },
-  presets: { width: 104, height: 124 },
-  preset: { position: 'absolute', width: 68, height: 96, borderWidth: 3 },
-  presetBack: { left: 0, top: 4, transform: [{ rotate: '-7deg' }] },
-  presetFront: { right: 0, bottom: 2, transform: [{ rotate: '6deg' }] },
-  coins: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
-  coin: { width: 62, height: 58 },
+  amount: { flexDirection: 'row', alignItems: 'baseline', columnGap: 6 },
+  side: { gap: 24 },
+  fill: { flexGrow: 1 },
+  details: { padding: 18, gap: 16 },
+  trust: { flexDirection: 'row', gap: 8 },
+  promise: { flex: 1, alignItems: 'center', gap: 6 },
 });

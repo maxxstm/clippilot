@@ -43,9 +43,14 @@ async function mockBackend(page: Page, b: Backend) {
         });
       b.accounts.push('instagram');
     }
-    if (body.action === 'start') {
-      b.accounts.push(body.platform as string);
-      return r.fulfill({ json: { url: `${body.returnTo}/connect/${body.platform}?result=connected` }, headers: cors });
+    if (body.action === 'start')
+      return r.fulfill({
+        json: { url: `${body.returnTo}/connect/${body.platform}?code=vom-anbieter&state=signiert-${body.platform}` },
+        headers: cors,
+      });
+    if (body.action === 'finish') {
+      if (body.state === 'signiert-fremd') return r.fulfill({ status: 422, json: { error: 'expired' }, headers: cors });
+      b.accounts.push((body.state as string).replace('signiert-', ''));
     }
     return r.fulfill({ json: { ok: true }, headers: cors });
   });
@@ -92,6 +97,15 @@ test('Betreiber richtet TikTok Schritt für Schritt ein und verbindet das Konto'
   expect(b.secrets).toEqual(['tiktok_client_key', 'tiktok_client_secret']);
   await page.getByRole('button', { name: 'Weiter mit Instagram' }).click();
   await expect(page).toHaveURL(/\/connect\/instagram$/);
+
+  expect(b.calls.filter((c) => c.action === 'finish')).toEqual([
+    { action: 'finish', code: 'vom-anbieter', state: 'signiert-tiktok' },
+  ]);
+
+  // Anmelde-Link aus einem anderen Konto: nichts wird verbunden (D-100)
+  await page.goto('/connect/youtube?code=x&state=signiert-fremd');
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(b.accounts).toEqual(['tiktok']);
 
   // Rücksprung mit Fehler: konkrete Hilfe und neuer Versuch
   await page.goto('/connect/youtube?result=no_channel');
@@ -184,4 +198,24 @@ test('normale Nutzer melden sich nur an, ohne technische Einrichtung', async ({ 
   await expect(page.getByText('@max trennen?')).toBeVisible();
   await page.getByRole('button', { name: 'Trennen' }).click();
   await expect.poll(() => b.calls.at(-1)).toEqual({ action: 'disconnect', accountId: 'youtube' });
+});
+
+test('Falscher Stripe-Schlüssel: die App sagt, welcher gebraucht wird', async ({ page, request }) => {
+  await mockBackend(page, { admin: true, secrets: [], accounts: [], calls: [] });
+  await page.route('**/rest/v1/rpc/set_app_secret', (r) =>
+    r.fulfill({
+      status: r.request().method() === 'OPTIONS' ? 200 : 400,
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      json: { code: '22023', message: 'stripe_test_only' },
+    }),
+  );
+  await loginWithCode(page, request, `e2e-stripe-key-${Date.now()}@example.com`);
+  await completeOnboarding(page);
+
+  await page.goto('/keys');
+  const row = page.getByTestId('secret-stripe_secret_key');
+  await row.getByText('Stripe geheimer Testschlüssel').click();
+  await row.getByLabel('Schlüssel einfügen').fill('pk_test_falsch');
+  await row.getByRole('button', { name: 'Speichern' }).click();
+  await expect(row.getByText('beginnt mit sk_test_ (nicht')).toBeVisible();
 });

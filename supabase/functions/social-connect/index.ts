@@ -1,10 +1,11 @@
 // Edge Function: Plattformen verbinden (geführter Ablauf, D-055).
 // POST {action:'start', platform, returnTo}  → {url} zum Anmelden
+// POST {action:'finish', code, state}        → Anmeldung abschließen, nur im selben Konto, das sie begonnen hat (D-100)
 // POST {action:'verify', service, …}         → Schlüssel beim Anbieter prüfen, bevor die App ihn speichert
 // POST {action:'token', token, accountId?}   → eigenes Instagram mit einem Token aus dem Meta-Dashboard verbinden (D-067);
 //                                              bei mehreren Konten kommt erst {choices} zurück (D-072)
 // POST {action:'disconnect', accountId}      → beim Anbieter abmelden und Konto entfernen
-// GET  (Rücksprung vom Anbieter)             → Konto speichern → zurück in die App
+// GET  (Rücksprung vom Anbieter)             → zurück in die App, die mit 'finish' abschließt
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
@@ -22,7 +23,13 @@ type Platform = z.infer<typeof platformSchema>;
 
 const key = z.string().trim().min(4).max(500);
 const bodySchema = z.union([
-  z.object({ action: z.literal('start'), platform: platformSchema, returnTo: z.string().max(500) }),
+  z.object({
+    action: z.literal('start'),
+    platform: platformSchema,
+    returnTo: z.string().max(500),
+    handoff: z.boolean().default(false),
+  }),
+  z.object({ action: z.literal('finish'), code: z.string().min(1).max(4000), state: z.string().min(1).max(4000) }),
   z.object({ action: z.literal('verify'), service: z.enum(['gemini', 'apify']), id: key }),
   z.object({ action: z.literal('verify'), service: platformSchema, id: key, secret: key }),
   z.object({
@@ -124,6 +131,38 @@ Deno.serve(async (req) => {
     return { id, secret, config };
   };
 
+  /** Code des Anbieters einlösen und die freigegebenen Konten speichern. */
+  const connectWithCode = async (userId: string, platform: Platform, code: string) => {
+    const k = await keys(platform);
+    if (platform === 'youtube') {
+      const r = await client.youtube(k).exchangeCode(code);
+      await saveAccount(
+        admin,
+        userId,
+        { platform: 'youtube', provider: 'google', externalId: r.channel.id, name: r.channel.title },
+        { access: r.accessToken, refresh: r.refreshToken, expiresAt: inSeconds(r.expiresIn) },
+      );
+    } else if (platform === 'tiktok') {
+      const r = await client.tiktok(k).exchangeCode(code);
+      await saveAccount(
+        admin,
+        userId,
+        { platform: 'tiktok', provider: 'tiktok_login', externalId: r.openId, name: r.name },
+        { access: r.accessToken, refresh: r.refreshToken, expiresAt: inSeconds(r.expiresIn) },
+      );
+    } else {
+      const r = await client.instagram(k).exchangeCode(code);
+      // Bei Meta wurden genau diese Konten freigegeben; welche Nische welches nutzt, wählt der Nutzer in der App
+      for (const a of r.accounts)
+        await saveAccount(
+          admin,
+          userId,
+          { platform: 'instagram', provider: 'instagram_unified', externalId: a.id, name: a.username },
+          { access: r.accessToken, expiresAt: r.expiresAt },
+        );
+    }
+  };
+
   if (req.method === 'GET') {
     const params = new URL(req.url).searchParams;
     // Adresse von Hand geöffnet, ohne Anmeldung: zur Übersicht statt zu einer Fehlermeldung
@@ -138,34 +177,16 @@ Deno.serve(async (req) => {
     try {
       const code = params.get('code');
       if (!code) throw new ConnectError('cancelled', params.get('error_description') ?? 'Anmeldung abgebrochen');
-      const k = await keys(platform.data);
-      if (platform.data === 'youtube') {
-        const r = await client.youtube(k).exchangeCode(code);
-        await saveAccount(
-          admin,
-          state.uid,
-          { platform: 'youtube', provider: 'google', externalId: r.channel.id, name: r.channel.title },
-          { access: r.accessToken, refresh: r.refreshToken, expiresAt: inSeconds(r.expiresIn) },
-        );
-      } else if (platform.data === 'tiktok') {
-        const r = await client.tiktok(k).exchangeCode(code);
-        await saveAccount(
-          admin,
-          state.uid,
-          { platform: 'tiktok', provider: 'tiktok_login', externalId: r.openId, name: r.name },
-          { access: r.accessToken, refresh: r.refreshToken, expiresAt: inSeconds(r.expiresIn) },
-        );
-      } else {
-        const r = await client.instagram(k).exchangeCode(code);
-        // Bei Meta wurden genau diese Konten freigegeben; welche Nische welches nutzt, wählt der Nutzer in der App
-        for (const a of r.accounts)
-          await saveAccount(
-            admin,
-            state.uid,
-            { platform: 'instagram', provider: 'instagram_unified', externalId: a.id, name: a.username },
-            { access: r.accessToken, expiresAt: r.expiresAt },
-          );
+      // Nur wer angemeldet ist und selbst begonnen hat, darf abschließen. Sonst könnte jemand einem anderen seinen
+      // eigenen Anmelde-Link schicken und bekäme dessen Konto verbunden.
+      if (!state.handoff) {
+        const q = new URLSearchParams({ code, state: params.get('state') as string });
+        return new Response(null, {
+          status: 302,
+          headers: { Location: `${state.ret}/connect/${platform.data}?${q}`, 'Referrer-Policy': 'no-referrer' },
+        });
       }
+      await connectWithCode(state.uid, platform.data, code);
       return back(state.ret, platform.data);
     } catch (err) {
       console.error('Verbinden fehlgeschlagen', err);
@@ -186,6 +207,14 @@ Deno.serve(async (req) => {
     !!(await admin.from('app_admins').select('user_id').eq('user_id', userId).maybeSingle()).data;
 
   try {
+    if (body.action === 'finish') {
+      const state = await verifyState(body.state, serviceKey);
+      const platform = platformSchema.safeParse(state?.platform);
+      if (!state || !platform.success || state.uid !== userId) throw new ConnectError('expired');
+      await connectWithCode(userId, platform.data, body.code);
+      return json({ ok: true });
+    }
+
     if (body.action === 'disconnect') {
       const { data: account } = await admin
         .from('social_accounts')
@@ -246,12 +275,14 @@ Deno.serve(async (req) => {
 
     const ret = safeReturnUrl(body.returnTo, appOrigins(env('APP_ORIGINS')));
     if (!ret) return json({ error: 'invalid_return' }, 400);
+    // Kopierter Link für einen anderen Browser: dort fehlt die Anmeldung, deshalb nur für den Betreiber
+    if (body.handoff && !(await isAdmin())) throw new ConnectError('not_admin');
     const k = await keys(body.platform).catch(async (err) => {
       // Nur der Betreiber kann die Schlüssel einrichten; alle anderen sehen „noch nicht freigeschaltet“
       throw (await isAdmin()) ? err : new ConnectError('not_admin');
     });
     const state = await signState(
-      { uid: userId, ret, platform: body.platform, exp: Date.now() + 15 * 60_000 },
+      { uid: userId, ret, platform: body.platform, handoff: body.handoff, exp: Date.now() + 15 * 60_000 },
       serviceKey,
     );
     return json({ url: client[body.platform](k).authorizeUrl(state) });

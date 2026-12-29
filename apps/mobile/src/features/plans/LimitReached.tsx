@@ -4,19 +4,24 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-
+import { Icon } from '@/components/Icon';
 import { STORE_APP } from '@/lib/storeApp';
+import { useTheme } from '@/theme/useTheme';
 
 import type { LimitInfo } from './billing';
 
 /** Kontingent leer: was los ist und wann es weitergeht. */
 export function LimitReached({ info }: { info: LimitInfo }) {
   const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
   const date = info.resetsAt
     ? new Date(info.resetsAt).toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' })
     : null;
   return (
     <View style={styles.box} testID="limit-reached">
+      <View aria-hidden style={[styles.icon, { backgroundColor: colors.surfaceRaised }]}>
+        <Icon name="hourglass-outline" size={28} tone="highlight" />
+      </View>
       <AppText variant="title" center>
         {t('billing.limit.title')}
       </AppText>
@@ -65,4 +70,14 @@ LimitReached.Actions = function Actions({
   );
 };
 
-const styles = StyleSheet.create({ box: { flex: 1, justifyContent: 'center', gap: 12 } });
+const styles = StyleSheet.create({
+  box: { flex: 1, justifyContent: 'center', gap: 12 },
+  icon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

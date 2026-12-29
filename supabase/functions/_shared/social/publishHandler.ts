@@ -85,6 +85,9 @@ export function coverMs(timeline: unknown): number | undefined {
   return at > 0 ? at : undefined;
 }
 
+/** Der Server gibt für das Video einen Link heraus, deshalb nur aus dem eigenen Ordner (D-100). */
+export const isOwnFile = (userId: string, path: string) => path.startsWith(`${userId}/`) && !path.includes('..');
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 type Deps = { admin: SupabaseClient; env: (key: string) => string | undefined; fetchImpl?: FetchLike };
 
@@ -194,6 +197,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     account: Account,
   ): Promise<Outcome> => {
     try {
+      if (!isOwnFile(post.user_id, video.path))
+        throw new ConnectError('failed', 'Das fertige Video wurde nicht gefunden');
       const { data: signed } = await admin.storage.from('renders').createSignedUrl(video.path, 60 * 60 * 2);
       if (!signed) throw new ConnectError('failed', 'Das fertige Video wurde nicht gefunden');
       const publisher = await publisherFor(post.platform, account);
@@ -313,7 +318,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
 
   if (body.action === 'create' || body.action === 'plan') {
     const project = await findProject(userId, body.projectId);
-    if (!project?.output_path) return json({ error: 'no_video' }, 409);
+    if (!project?.output_path || !isOwnFile(userId, project.output_path)) return json({ error: 'no_video' }, 409);
     const { data: accounts, error: accountsError } = await admin
       .from('social_accounts')
       .select(ACCOUNT_FIELDS)

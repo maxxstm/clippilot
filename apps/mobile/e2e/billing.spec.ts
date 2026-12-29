@@ -140,22 +140,21 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 };
 
-test('Abo kaufen: erst zustimmen, dann zur Kasse', async ({ page }) => {
+test('Abo kaufen geht mit einem Tipp zur Kasse', async ({ page }) => {
   const s = await openApp(page, '/plans');
-  await expect(page.getByText('Es fließt kein echtes Geld')).toBeVisible();
+  await expect(page.getByTestId('paywall-footer')).toContainText('319,99 € im Jahr inkl. MwSt.');
+  await expect(page.getByTestId('paywall-footer')).toContainText('kein echtes Geld');
+  await expect(page.getByText('14 Tage Geld zurück')).toBeVisible();
   await page.getByTestId('plan-creator').click();
+  await expect(page.getByTestId('plan-details')).toContainText('Das steckt in Creator');
+  await expect(page.getByTestId('paywall-footer')).toContainText('119,99');
+  await shot(page, 'abo-seite');
   await page.getByRole('button', { name: 'Creator wählen' }).click();
-  await expect(page.getByTestId('checkout')).toContainText('119,99');
-  await expect(page.getByTestId('checkout-go')).toBeDisabled();
-  await page.getByRole('checkbox', { name: 'Sofort loslegen' }).click();
-  await shot(page, 'kasse');
-  await page.getByTestId('checkout-go').click();
   await expect(page.getByText('Kasse von Stripe')).toBeVisible();
   expect(s.sent).toEqual([
     {
       action: 'checkout',
       item: { plan: 'creator', billing: 'yearly' },
-      consent: true,
       returnTo: expect.stringMatching(/^http/),
     },
   ]);
@@ -170,8 +169,6 @@ test('Ohne Freigabe bleibt es bei der Vormerkung', async ({ page }) => {
 test('Scheitert die Kasse, steht der Grund da', async ({ page }) => {
   await openApp(page, '/plans', { answers: { checkout: [502, { error: 'stripe_failed' }] } });
   await page.getByTestId('paywall-buy').click();
-  await page.getByRole('checkbox', { name: 'Sofort loslegen' }).click();
-  await page.getByTestId('checkout-go').click();
   await expect(page.getByRole('alert')).toContainText('Stripe antwortet gerade nicht');
 });
 
@@ -193,7 +190,9 @@ test('Mein Abo zeigt Verbrauch und Münzen, Münzen lassen sich nachkaufen', asy
   await shot(page, 'mein-abo');
   await page.getByTestId('coins-150').click();
   await expect(page.getByTestId('checkout')).toContainText('12,99');
+  await expect(page.getByTestId('checkout-go')).toBeDisabled();
   await page.getByRole('checkbox', { name: 'Sofort loslegen' }).click();
+  await shot(page, 'muenzen');
   await page.getByTestId('checkout-go').click();
   await expect(page.getByText('Kasse von Stripe')).toBeVisible();
   expect(s.sent[0]).toMatchObject({ item: { coins: 150 } });
