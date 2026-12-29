@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +10,7 @@ import { Icon } from '@/components/Icon';
 import { FormatSheet } from '@/features/formats/FormatSheet';
 import { useIsAdmin } from '@/features/settings/api';
 import { requireSupabase } from '@/lib/supabase';
+import { primaryGradient } from '@/theme/colors';
 import { transition } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -70,16 +72,24 @@ export function BrandSwitcher() {
                 {
                   borderRadius: radius.lg,
                   borderColor: isActive ? colors.primary : 'transparent',
-                  backgroundColor: isActive ? colors.primarySoft : colors.surface,
+                  backgroundColor: isActive ? colors.primary : colors.surface,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
+              {isActive ? (
+                <LinearGradient
+                  colors={primaryGradient}
+                  style={[StyleSheet.absoluteFill, { borderRadius: radius.lg - 1 }]}
+                />
+              ) : null}
               <View style={styles.brandHead}>
-                <AppText variant="title" tone={isActive ? 'highlight' : 'textMuted'}>
-                  {b.name.slice(0, 1).toUpperCase()}
-                </AppText>
-                {isActive ? <Icon name="checkmark-circle" size={20} tone="highlight" /> : null}
+                <View style={[styles.initial, { backgroundColor: isActive ? colors.field : colors.surfaceRaised }]}>
+                  <AppText variant="heading" tone={isActive ? 'onField' : 'text'}>
+                    {b.name.slice(0, 1).toUpperCase()}
+                  </AppText>
+                </View>
+                {isActive ? <Icon name="checkmark-circle" size={22} tone="onPrimary" /> : null}
               </View>
               <AppText variant="label" numberOfLines={2}>
                 {b.name}
@@ -127,5 +137,6 @@ const styles = StyleSheet.create({
   row: { gap: 10, paddingHorizontal: 20 },
   brand: { width: 168, minHeight: 116, borderWidth: 1, padding: 16, gap: 8, justifyContent: 'space-between' },
   brandHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  initial: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   add: { borderStyle: 'dashed', width: 140 },
 });

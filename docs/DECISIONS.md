@@ -321,3 +321,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Einen kostenlosen Testzeitraum gibt es nicht, das wäre eine eigene Entscheidung.
   - Zahlarten (Max, 2026-12-29: Apple Pay, Google Pay, Karte, PayPal; „professioneller Checkout“): Die Kasse bleibt bei Stripe, trägt aber Name, Symbol und Farben der App (`branding_settings`). Karte, Apple Pay und Google Pay bietet sie je nach Gerät von selbst an.
   - PayPal gibt es bei Managed Payments nicht. Es geht nur mit `billing_settings.managed_payments = false` und eingeschaltetem PayPal in Stripe. Dann ist Max selbst Verkäufer und führt die Mehrwertsteuer ab. Max, 2026-12-29: „Erst ohne PayPal starten“.
+- **D-102 Profil übersichtlicher** (Max, 2026-12-29: „ist alles ein bisschen unübersichtlich“, mehr Magenta, Schwarz, Weiß, „nicht zu aufdringlich“).
+  - Weiße Abschnittsüberschriften mit Magenta-Strich, die Nischen-Funktionen als zweispaltige Kacheln statt einer langen Liste.
+  - Die aktive Nische ist die einzige volle Magenta-Fläche, sonst Symbole auf dunklem Magenta. Rechtliches tritt zurück.
+  - Keine weißen Flächen: Weiß bleibt nach D-059 den Eingabefeldern, hier nur Schrift und Anfangsbuchstabe der aktiven Nische.
