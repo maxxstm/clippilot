@@ -14,6 +14,7 @@ import { signOut } from '@/features/auth/authApi';
 import { DemoToggle } from '@/features/demo/DemoToggle';
 import { useDemo } from '@/features/demo/useDemo';
 import { openLegal } from '@/features/account/legal';
+import { setEmbedConsent, useEmbedConsent } from '@/features/ideas/useEmbedConsent';
 import { useBilling } from '@/features/plans/billing';
 import { useProfile } from '@/features/profile/api';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
   const { session } = useAuth();
   const { brand } = useActiveBrand();
   const demo = useDemo();
+  const embeds = useEmbedConsent();
   const accounts = useBrandAccounts(brand?.id);
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
@@ -162,6 +164,14 @@ export default function SettingsScreen() {
       ) : null}
 
       <List title={t('account.section')}>
+        <ListRow
+          icon="play-circle-outline"
+          iconTone={embeds ? 'success' : 'accent'}
+          title={t('legal.embeds')}
+          subtitle={t(embeds ? 'legal.embedsOn' : 'legal.embedsOff')}
+          onPress={() => setEmbedConsent(!embeds)}
+          testID="menu-embeds"
+        />
         <ListRow
           icon="shield-checkmark-outline"
           title={t('legal.privacy')}

@@ -39,6 +39,9 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(out);
 }
 
+/** Kopien fremder Reels nur, wenn ausdrücklich eingeschaltet (D-097). */
+const copyReels = Deno.env.get('REEL_LOOPS') === 'on';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -161,12 +164,12 @@ Deno.serve(async (req) => {
       getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k)),
       admin.from('viral_references').select('url').eq('brand_id', brand.id),
     ]);
-    const { status, rows } = await researchTrends(
+    const { status, rows, sources } = await researchTrends(
       {
         token: apifyToken,
         repo,
-        // REEL_LOOPS=off: keine Kopien fremder Videos, z. B. bis die Rechte für den Verkauf geklärt sind (D-061)
-        media: Deno.env.get('REEL_LOOPS') === 'off' ? undefined : reelStore(admin),
+        // Fremde Videos werden nicht kopiert, außer REEL_LOOPS=on (D-097)
+        media: copyReels ? reelStore(admin) : undefined,
         log: console.warn,
       },
       {
@@ -180,10 +183,17 @@ Deno.serve(async (req) => {
       },
     );
 
-    const keep = await pruneReelMedia(admin, brand.id, date);
+    const keep = await pruneReelMedia(admin, brand.id, date, copyReels);
     await admin.from('trend_reels').delete().eq('brand_id', brand.id).lt('found_on', keep);
     const attached = await attachToday(rows);
-    if (geminiKey && rows.length) background(transcribeAll(rows, geminiKey));
+    // Für die Spracherkennung reicht Instagrams eigene Adresse: Das Video wird gehört und nicht gespeichert
+    if (geminiKey && rows.length)
+      background(
+        transcribeAll(
+          rows.map((r) => ({ ...r, video_url: r.video_url ?? sources.get(r.url) ?? null })),
+          geminiKey,
+        ),
+      );
     return json({ status, trends: rows.length, attached });
   } catch (err) {
     console.error('Trend-Suche fehlgeschlagen', err);

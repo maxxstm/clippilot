@@ -291,6 +291,13 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Insights zeigt dieselbe Auswahl. Die Bewertung liegt einmal in `supabase/functions/_shared/ideas/learning.ts`; die App importiert sie (`metro.config.js`).
   - Die Gewichte sind gesetzt, nicht an echten Zahlen geprüft.
 
+- **D-097 – Fremde Reels werden nicht mehr kopiert** (Max, 2026-12-28: alle Optimierungsvorschläge erledigen; ersetzt die Kopien aus D-049 und D-061, für Vorlagen auch die Anzeige aus D-075). Kopien fremder Videos und Vorschaubilder sind vor dem Start in den Stores ein Urheberrechtsrisiko. Die App zeigt stattdessen den offiziellen Player von Instagram bzw. YouTube.
+  - Server: `reel-media` bekommt keine Kopien fremder Reels mehr. Beim nächsten Lauf je Nische werden vorhandene Kopien gelöscht und ihre Verweise geleert. Lizenzierte Ersatzbilder (D-050) und die Titelbilder eigener Videos bleiben. Nur `REEL_LOOPS=on` schaltet das Kopieren wieder ein.
+  - Spracherkennung: Gemini hört das Video direkt von Instagrams Adresse, gespeichert wird nur der Text (14 Tage, Grundlage für die Ideen, § 44b UrhG). Der Text wird nicht mehr in der App angezeigt.
+  - Datenschutz: Die Player laden erst nach einer Zustimmung, widerrufbar im Profil. Bis dahin zeigt Heute das Ersatzbild zur Nische.
+  - Sichtbarer Unterschied: kein Autostart, kein Ton ohne Tipp im Player, keine Wiederholung; Instagrams Player bringt eigene Leisten mit.
+  - Offen: Die Suche selbst läuft weiter über Apify. Das widerspricht Instagrams Nutzungsbedingungen und ist mit diesem Schritt nicht gelöst.
+
 - **D-098 Zweite Vorlage „AI-Hack des Tages“** (Max, 2026-12-28: „Erledige alle 3 Optimierungsvorschläge“). Look, Stimme und Sprache sind ein Vorschlag, noch nicht von Max bestätigt.
   - Eine Folge ist ein Alltagsproblem, ein Prompt zum Abschreiben und die Antwort darauf, unter 30 Sekunden, ohne Gesicht. Deutsch und Englisch, zwei Stimmen (`frage`, `erklaerer`), dunkler Chat mit einer Akzentfarbe. Am Ende steht der ganze Prompt zum Speichern, er steht auch in der Caption.
   - Statt Quellen gibt es eine **Probe**: Der Prompt läuft mit einem erfundenen Beispiel wirklich durch Gemini, ein zweiter Aufruf prüft die Antwort in beiden Sprachen. Nur dann lässt sich das Thema freigeben. Das Ergebnis steht als einziger Eintrag in `series_topics.facts`, deshalb bleibt `decide_topic` unverändert.

@@ -50,7 +50,7 @@ Cross-Tenant-Verweise, sicherheitskritische Schreibvorgänge nur per service_rol
 
 ```
 pg_cron 03:30 UTC → public.invoke_trend_research() → pg_net POST {functions_url}/research-trends, ein Aufruf pro aktiver Nische (D-061)
-  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify (beliebte Reels zum Thema, D-068; fehlende Videos pro Reel, D-063) → reel-media + trend_reels → fehlende Loops an die Tagesideen → danach gesprochener Text im Hintergrund
+  → claim_trend_run (1× pro Tag, Monatsbudget) → Apify (beliebte Reels zum Thema, D-068; fehlende Videos pro Reel, D-063) → trend_reels (nur Link und Zahlen, keine Kopien, D-097) → Beispiele an die Tagesideen → danach gesprochener Text im Hintergrund
 pg_cron jede Minute → public.invoke_due_posts() → nur wenn etwas ansteht: publish-post {action:'due'} → claim_due_posts → Upload auf posts.social_account_id (D-065, D-072)
 pg_cron alle 5 Min. → public.invoke_notifications() → nur wenn etwas fällig ist: notify {action:'due'} → claim_notifications → Web Push (D-070)
 Laptop alle 60 s → POST agent/v1/render-jobs/claim (API-Schlüssel) → claim_render_job → rendern → signierter Upload nach renders → complete → projects.status = ready (D-077)

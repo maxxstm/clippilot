@@ -149,3 +149,78 @@ describe('GeminiScriptWriter', () => {
     for (const f of topic.facts) expect(prompt).toContain(`{${f.id}} = ${written(f.amount, f.unit, 'de')}`);
   });
 });
+
+describe('Anfrage an die KI', () => {
+  it('lässt wenig nachdenken und verträgt Kennungen mit Klammern', async () => {
+    const braces = goodDraft();
+    for (const l of braces.lines) l.facts = l.facts.map((f) => `{${f}}`);
+    const bodies: string[] = [];
+    const writer = new GeminiScriptWriter({
+      apiKey: 'k',
+      fallbacks: [],
+      sleep: async () => {},
+      fetchImpl: async (_, init) => {
+        bodies.push(String(init.body));
+        const value = bodies.length === 1 ? braces : { problems: [] };
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
+      },
+    });
+    await writer.write({ topic, number: 2 });
+    expect(bodies).toHaveLength(2);
+    for (const body of bodies) expect(body).toContain('"thinkingLevel":"low"');
+  });
+});
+
+describe('Überlastetes Hauptmodell', () => {
+  it('fragt für die nächsten Aufrufe das Modell, das geantwortet hat', async () => {
+    const asked: string[] = [];
+    let answers = 0;
+    const writer = new GeminiScriptWriter({
+      apiKey: 'k',
+      fallbacks: ['ersatz'],
+      sleep: async () => {},
+      fetchImpl: async (url) => {
+        const model = /models\/([^:]+):/.exec(url)![1]!;
+        asked.push(model);
+        if (model !== 'ersatz') return new Response('', { status: 503 });
+        const value = answers++ === 0 ? goodDraft() : { problems: [] };
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
+      },
+    });
+    await writer.write({ topic, number: 2 });
+    expect(asked.slice(asked.indexOf('ersatz'))).toEqual(['ersatz', 'ersatz']);
+  });
+});
+
+describe('Szenenliste', () => {
+  it('bietet Preisschild und Kasse nur bei einem Preis in Geld an', () => {
+    // Testpaket kostet 20: mal fünf ergibt Anteile von 100
+    const percent = {
+      ...topic,
+      facts: topic.facts.map((f) => ({ ...f, unit: 'percent' as const, amount: f.amount * 5 })),
+    };
+    expect(buildPrompt(topic, null)).toContain('- kasse (');
+    expect(buildPrompt(percent, null)).not.toMatch(/- (kasse|preisschild) \(/);
+  });
+});
+
+describe('Zu lange Texte', () => {
+  it('lässt die KI nachbessern statt aufzugeben', async () => {
+    const long = goodDraft();
+    long.de.stamp = 'VIEL ZU LANGER STEMPEL';
+    const bodies: string[] = [];
+    const answers = [long, goodDraft(), { problems: [] }];
+    const writer = new GeminiScriptWriter({
+      apiKey: 'k',
+      fallbacks: [],
+      sleep: async () => {},
+      fetchImpl: async (_, init) => {
+        bodies.push(String(init.body));
+        const value = answers[bodies.length - 1];
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
+      },
+    });
+    await writer.write({ topic, number: 2 });
+    expect(bodies[1]).toContain('de.stamp');
+  });
+});

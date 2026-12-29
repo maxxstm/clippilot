@@ -86,15 +86,15 @@ export async function researchTrends(
     log?: (msg: string) => void;
   },
   input: { userId: string; brandId: string; date: string; tags: string[]; creators: string[] },
-): Promise<{ status: ResearchStatus; rows: TrendRow[] }> {
+): Promise<{ status: ResearchStatus; rows: TrendRow[]; sources: Map<string, string> }> {
   const { tags, creators, date, brandId, userId } = input;
   const calls = ApifyTrendSearch.calls(tags, creators);
-  if (!deps.token) return { status: 'not_connected', rows: [] };
-  if (!calls) return { status: 'no_tags', rows: [] };
+  if (!deps.token) return { status: 'not_connected', rows: [], sources: new Map() };
+  if (!calls) return { status: 'no_tags', rows: [], sources: new Map() };
   // Ein Aufruf mehr für die nachgeladenen Videos
   const reserve = (calls + 1) * APIFY_MAX_USD_PER_CALL;
   const claim = await deps.repo.claim(reserve);
-  if (claim !== 'claimed') return { status: claim, rows: [] };
+  if (claim !== 'claimed') return { status: claim, rows: [], sources: new Map() };
 
   const apify = new ApifyTrendSearch(deps.token, deps.fetchImpl);
   let found;
@@ -105,11 +105,11 @@ export async function researchTrends(
     const status = err instanceof ApifyError ? err.status : 0;
     if ([401, 402, 403].includes(status)) {
       await deps.repo.release(reserve);
-      return { status: status === 402 ? 'no_credit' : 'invalid_key', rows: [] };
+      return { status: status === 402 ? 'no_credit' : 'invalid_key', rows: [], sources: new Map() };
     }
     // Bei Abbruch oder Zeitüberschreitung kann Apify schon abgerechnet haben: Reservierung bleibt stehen
     await deps.repo.finish({ status: 'failed', tags, items: 0, costUsd: null, reserveUsd: reserve });
-    return { status: 'failed', rows: [] };
+    return { status: 'failed', rows: [], sources: new Map() };
   }
 
   // Beliebte Reels bleiben es oft wochenlang: Neues zuerst, sonst sähen die Tagesideen jeden Tag gleich aus
@@ -183,11 +183,13 @@ export async function researchTrends(
     costUsd: Math.ceil(items * APIFY_USD_PER_ITEM * 10_000) / 10_000,
     reserveUsd: reserve,
   });
-  return { status: rows.length ? 'done' : 'empty', rows };
+  // Adressen bei Instagram, nur für diesen Aufruf (Spracherkennung); sie werden nicht gespeichert
+  const sources = new Map(picked.slice(0, LOOPS_PER_DAY).flatMap((r) => (r.videoUrl ? [[r.url, r.videoUrl]] : [])));
+  return { status: rows.length ? 'done' : 'empty', rows, sources };
 }
 
 /**
- * Gesprochenen Text der eigenen Kopien nachtragen. Läuft erst nach dem Speichern: Die Trends sind dann schon in der App,
+ * Gesprochenen Text der Reels nachtragen. Läuft erst nach dem Speichern: Die Trends sind dann schon in der App,
  * auch wenn die Spracherkennung überlastet ist und die Function ihr Zeitlimit erreicht (D-064).
  */
 export async function addTranscripts(
