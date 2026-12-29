@@ -565,7 +565,7 @@ REGELN
 
 const reviewSchema = z.object({ problems: z.array(z.string().max(400)).max(12) });
 
-type Ask = Pick<GeminiOptions<unknown>, 'fetchImpl' | 'sleep' | 'fallbacks'> & {
+type Ask = Pick<GeminiOptions<unknown>, 'fetchImpl' | 'sleep' | 'fallbacks' | 'hedgeMs'> & {
   apiKey: string;
   model?: string;
   now?: () => number;
@@ -638,9 +638,12 @@ export class GeminiScriptWriter implements ScriptWriter {
       { role: 'user', parts: [{ text: buildPrompt(topic, lastDirection) }] },
     ];
     let issues: string[] = [];
+    // Ein Skript braucht mehrere Aufrufe: früh die Ersatzmodelle mitfragen und bei dem bleiben, das geantwortet hat.
+    // Sonst wartet jede Runde neu auf ein überlastetes Hauptmodell (29.12.2026, Zeitlimit).
+    const ask: typeof this.ask = { ...this.ask, hedgeMs: this.ask.hedgeMs ?? 8000 };
     for (let round = 0; round < ROUNDS && deadline - now() > 15_000; round++) {
-      const { value: draft } = await askGemini({
-        ...this.ask,
+      const { value: draft, model } = await askGemini({
+        ...ask,
         budgetMs: deadline - now(),
         request: {
           contents: turns,
@@ -653,10 +656,11 @@ export class GeminiScriptWriter implements ScriptWriter {
         },
         parse: (json) => draftSchema.parse(json),
       });
+      ask.model = model;
       issues = reviewDraft(draft, topic, lastDirection);
       if (!issues.length) {
         const episode = buildEpisode(draft, topic, number);
-        issues = await factCheck(episode, topic, this.ask, Math.max(8000, deadline - now()));
+        issues = await factCheck(episode, topic, ask, Math.max(8000, deadline - now()));
         if (!issues.length) return episode;
       }
       turns.splice(

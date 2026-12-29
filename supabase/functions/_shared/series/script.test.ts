@@ -170,3 +170,24 @@ describe('Anfrage an die KI', () => {
     for (const body of bodies) expect(body).toContain('"thinkingLevel":"low"');
   });
 });
+
+describe('Überlastetes Hauptmodell', () => {
+  it('fragt für die nächsten Aufrufe das Modell, das geantwortet hat', async () => {
+    const asked: string[] = [];
+    let answers = 0;
+    const writer = new GeminiScriptWriter({
+      apiKey: 'k',
+      fallbacks: ['ersatz'],
+      sleep: async () => {},
+      fetchImpl: async (url) => {
+        const model = /models\/([^:]+):/.exec(url)![1]!;
+        asked.push(model);
+        if (model !== 'ersatz') return new Response('', { status: 503 });
+        const value = answers++ === 0 ? goodDraft() : { problems: [] };
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
+      },
+    });
+    await writer.write({ topic, number: 2 });
+    expect(asked.slice(asked.indexOf('ersatz'))).toEqual(['ersatz', 'ersatz']);
+  });
+});
