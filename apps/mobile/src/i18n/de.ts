@@ -1536,6 +1536,8 @@ export const de = {
       remove: 'Entfernen',
       saved: 'Gespeichert',
       invalid: 'Bitte einen gültigen Schlüssel einfügen.',
+      stripeTestOnly:
+        'Das ist nicht der geheime Testschlüssel. Er beginnt mit sk_test_ (nicht pk_test_ oder sk_live_).',
       redirect: 'Weiterleitungs-Adresse für alle Plattformen: {{url}}',
       names: {
         tiktok_client_key: 'TikTok Client key',

@@ -1512,6 +1512,7 @@ export const en: Translations = {
       remove: 'Remove',
       saved: 'Saved',
       invalid: 'Please paste a valid key.',
+      stripeTestOnly: 'That is not the secret test key. It starts with sk_test_ (not pk_test_ or sk_live_).',
       redirect: 'Redirect address for all platforms: {{url}}',
       names: {
         tiktok_client_key: 'TikTok client key',
