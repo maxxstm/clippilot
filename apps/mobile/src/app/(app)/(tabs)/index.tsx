@@ -24,6 +24,7 @@ import {
   useTodayIdeas,
 } from '@/features/ideas/api';
 import { FormatSheet } from '@/features/formats/FormatSheet';
+import { ExamplePlatformButton, ExamplePlatformHint } from '@/features/ideas/ExamplePlatform';
 import { FirstIdea } from '@/features/ideas/FirstIdea';
 import { phoneSize } from '@/features/ideas/carousel';
 import { IdeaCarousel } from '@/features/ideas/IdeaCarousel';
@@ -96,7 +97,16 @@ export default function TodayScreen() {
   } else {
     content = (
       <>
-        <Header right={daily.length ? <ReelTextToggle on={showText} onToggle={toggleText} /> : undefined} />
+        <Header
+          right={
+            daily.length ? (
+              <View style={styles.headActions}>
+                <ExamplePlatformButton />
+                <ReelTextToggle on={showText} onToggle={toggleText} />
+              </View>
+            ) : undefined
+          }
+        />
         {daily.length ? (
           <IdeaCarousel ideas={daily} active={active} onActive={setActive} showText={showText} />
         ) : usedUp ? (
@@ -126,6 +136,7 @@ export default function TodayScreen() {
               />
             </Notice>
           ) : null}
+          <ExamplePlatformHint ideas={daily} />
           <ReminderHint />
           <TrendsRow />
           <CustomIdeas ideas={custom} />
@@ -284,6 +295,7 @@ function CustomIdeas({ ideas }: { ideas: Idea[] }) {
 
 const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
+  headActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   more: { gap: 24 },
   loading: { gap: 18, alignItems: 'center' },
   customHead: { gap: 4 },

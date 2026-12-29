@@ -52,6 +52,19 @@ export function playableRef<T extends SourceRef>(refs: readonly T[]): T | undefi
   return media && (media.video_url || embedUrl(media)) ? media : sourceVideo(refs)?.ref;
 }
 
+export type ExamplePlatform = 'instagram' | 'youtube';
+
+/** Nur die Beispiele der bevorzugten Plattform (D-105); hat die Idee dort keines zum Abspielen, alle. */
+export function platformRefs<T extends SourceRef>(refs: readonly T[], platform: ExamplePlatform | null): readonly T[] {
+  const own = platform ? refs.filter((r) => r.platform === platform && (r.video_url || embedUrl(r))) : [];
+  return own.length ? own : refs;
+}
+
+/** ID eines YouTube-Embeds, für das Standbild daneben. */
+export function youtubeId(embed: string): string | null {
+  return embed.match(/youtube-nocookie\.com\/embed\/([\w-]{6,20})/)?.[1] ?? null;
+}
+
 /** Referenz, deren Medien die Kachel zeigt: die Vorlage, sonst ein nachträglich ergänztes virales Reel (D-061). */
 export function mediaRef<T extends SourceRef>(refs: readonly T[]): T | undefined {
   return (

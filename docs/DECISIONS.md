@@ -322,3 +322,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Einen kostenlosen Testzeitraum gibt es nicht, das wäre eine eigene Entscheidung.
   - Zahlarten (Max, 2026-12-29: Apple Pay, Google Pay, Karte, PayPal; „professioneller Checkout“): Die Kasse bleibt bei Stripe, trägt aber Name, Symbol und Farben der App (`branding_settings`). Karte, Apple Pay und Google Pay bietet sie je nach Gerät von selbst an.
   - PayPal gibt es bei Managed Payments nicht. Es geht nur mit `billing_settings.managed_payments = false` und eingeschaltetem PayPal in Stripe. Dann ist Max selbst Verkäufer und führt die Mehrwertsteuer ab. Max, 2026-12-29: „Erst ohne PayPal starten“.
+
+- **D-105 Plattform für Beispiele wählbar** (Max, 2026-12-29: „jeder User soll selbst auswählen, von welcher Plattform die Ideen abgespielt und vorgeschlagen werden“).
+  - `profiles.example_platform` (`instagram`, `youtube` oder leer = gemischt), gewählt über den kleinen Knopf oben auf Heute. TikTok fehlt, weil es dafür keine Beispiel-Quelle gibt.
+  - Server: Die Ideen entstehen aus Beispielen dieser Plattform; findet sich keines, gilt die übliche Mischung. Heutige Ideen ohne passendes Beispiel bekommen eines dazu (nie als Vorlage).
+  - YouTube-Vorschläge brauchen den kostenlosen Schlüssel `youtube_api_key`, sonst gibt es nur die wenigen kuratierten Links.
+  - Wiedergabe: YouTube lädt erst, wenn das Reel ganz im Rahmen steht, läuft stumm von selbst und pausiert beim Wischen; ein Tipp öffnet es groß mit Ton. Instagram bleibt beim Tipp auf Play, weil der offizielle Player keinen Autostart kennt (D-097).
+  - Offen: YouTubes Bedingungen verbieten Überlagerungen auf dem Player; unsere Marke „Idee 1“ liegt oben darüber.

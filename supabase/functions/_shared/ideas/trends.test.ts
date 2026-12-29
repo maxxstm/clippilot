@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { toReference } from './apifySource.ts';
 import {
   addTranscripts,
+  attachExamples,
   attachTrends,
   LOOPS_PER_DAY,
   researchTrends,
@@ -255,5 +256,30 @@ describe('trendTags', () => {
     // Am nächsten Tag kommen andere Begriffe dran
     const day = (d: string) => trendTags({ niche: 'AI', language: 'en' }, d);
     expect(day('2026-12-27').some((t) => day('2026-12-28').includes(t))).toBe(false);
+  });
+});
+
+describe('attachExamples', () => {
+  it('ergänzt nur Ideen ohne Beispiel der Plattform, nie als Vorlage', () => {
+    const short = (n: number) => ({
+      url: `https://youtube.com/shorts/${n}`,
+      platform: 'youtube' as const,
+      creatorHandle: null,
+      notes: null,
+    });
+    const rows = attachExamples(
+      'u',
+      [
+        { id: 'a', idea_references: [{ platform: 'youtube' }] },
+        { id: 'b', idea_references: [{ platform: 'instagram' }] },
+        { id: 'c', idea_references: [] },
+      ],
+      [short(1), short(2)],
+      'youtube',
+    );
+    expect(rows.map((r) => [r.idea_id, r.url, r.is_source])).toEqual([
+      ['b', 'https://youtube.com/shorts/1', false],
+      ['c', 'https://youtube.com/shorts/2', false],
+    ]);
   });
 });

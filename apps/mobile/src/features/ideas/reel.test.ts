@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as reelModule from './reel';
-import { instagramEmbedUrl, kpis, playableRef, profileUrl, sourceVideo, youtubeEmbedUrl } from './reel';
+import { instagramEmbedUrl, kpis, platformRefs, playableRef, profileUrl, sourceVideo, youtubeEmbedUrl } from './reel';
 
 describe('Quell-Video der Idee', () => {
   it('baut Embed-URLs für Instagram und YouTube', () => {
@@ -82,5 +82,15 @@ describe('sourceMedia', () => {
       'https://x/c.mp4',
     );
     expect(sourceMedia([{ url: 'b', platform: 'instagram', is_source: true }])).toBeNull();
+  });
+});
+
+describe('Bevorzugte Plattform', () => {
+  const insta = { url: 'https://www.instagram.com/reel/C9abc123/', platform: 'instagram' };
+  const short = { url: 'https://www.youtube.com/shorts/abcDEF12345', platform: 'youtube' };
+  it('zeigt nur ihre Beispiele, ohne eines gelten alle', () => {
+    expect(platformRefs([insta, short], 'youtube')).toEqual([short]);
+    expect(platformRefs([insta], 'youtube')).toEqual([insta]);
+    expect(platformRefs([insta, short], null)).toEqual([insta, short]);
   });
 });

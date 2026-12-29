@@ -151,6 +151,7 @@ describe('fromBrandRow / toBrandValues / isOnboarded', () => {
     user_id: 'u1',
     display_name: null,
     language: 'de',
+    example_platform: null,
     plan: 'free',
     active_brand_id: null,
     demo_return_brand_id: null,

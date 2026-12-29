@@ -67,3 +67,19 @@ export class TableViralSource implements ViralSource {
     return rankReferences(await this.loadRows(), niche, platforms, limit);
   }
 }
+
+/** Nur Beispiele der bevorzugten Plattform (D-105); findet sich keines, gilt die übliche Mischung. */
+export class PreferredViralSource implements ViralSource {
+  constructor(
+    private readonly preferred: ViralSource,
+    private readonly platform: ReferencePlatform,
+    private readonly fallback: ViralSource,
+  ) {}
+
+  async findForNiche(niche: string, platforms: string[], limit: number): Promise<ViralReference[]> {
+    const found = (await this.preferred.findForNiche(niche, [this.platform], 10))
+      .filter((r) => r.platform === this.platform)
+      .slice(0, limit);
+    return found.length ? found : this.fallback.findForNiche(niche, platforms, limit);
+  }
+}
