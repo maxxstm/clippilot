@@ -240,3 +240,27 @@ test('Ohne Zustimmung lädt nichts von Instagram, erst nach dem Tipp', async ({ 
   await page.getByTestId('reel-close').click();
   await expect(page.getByTestId('idea-card-1').locator('iframe')).toBeAttached();
 });
+
+test('Player der Plattform: Die Mitte spielt auf Heute ab, daneben bleiben Wischen und Antippen', async ({ page }) => {
+  await openToday(page, { embedOnly: true });
+  const hit = (dx: number, dy: number) =>
+    page.getByTestId('idea-card-1').evaluate(
+      (card, [fx, fy]) => {
+        const r = card.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width * fx!, r.y + r.height * fy!)?.tagName;
+      },
+      [dx, dy],
+    );
+  await expect(page.getByTestId('idea-card-1').locator('iframe')).toBeAttached();
+  expect(await hit(0.5, 0.5)).toBe('IFRAME');
+  expect(await hit(0.1, 0.5)).toBe('DIV');
+  expect(await hit(0.5, 0.85)).toBe('DIV');
+  // Nur das Reel im Bild nimmt Klicks an
+  await expect(page.getByTestId('idea-card-2').locator('iframe')).toHaveCSS('pointer-events', 'none');
+
+  const frame = await box(page, 'idea-card-1');
+  await page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  await expect(page.getByTestId('reel-viewer')).toHaveCount(0);
+  await page.mouse.click(frame.x + 15, frame.y + frame.height / 2);
+  await expect(page.getByTestId('reel-viewer')).toBeVisible();
+});

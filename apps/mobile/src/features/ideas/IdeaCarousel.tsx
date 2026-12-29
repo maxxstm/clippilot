@@ -148,6 +148,7 @@ export function IdeaCarousel({
                   offset={place * (screen.width + SLIDE_GAP) + drag}
                   animated={!drag && !jumps}
                   sound={audible}
+                  tappable={place === 0 && focused && !watching}
                   onBlocked={setBlocked}
                   onPress={() => {
                     if (swiped) return;
@@ -240,6 +241,7 @@ function Reel({
   offset,
   animated,
   sound,
+  tappable,
   onBlocked,
   onPress,
 }: {
@@ -251,6 +253,7 @@ function Reel({
   offset: number;
   animated: boolean;
   sound: boolean;
+  tappable: boolean;
   onBlocked: (blocked: boolean) => void;
   onPress: () => void;
 }) {
@@ -292,6 +295,7 @@ function Reel({
           shown={shown}
           sound={sound}
           onBlocked={onBlocked}
+          tappable={tappable}
         />
       ) : null}
     </Pressable>
