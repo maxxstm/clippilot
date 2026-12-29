@@ -40,7 +40,9 @@ export function SecretRow({ name, hint }: { name: AppSecretName; hint: string | 
           setValue('');
           setSaved(true);
         },
-        onError: () => setError(t('common.errorGeneric')),
+        // Der häufigste Fehler beim Stripe-Schlüssel braucht einen eigenen Hinweis
+        onError: (e) =>
+          setError(t(e.message === 'stripe_test_only' ? 'settings.keys.stripeTestOnly' : 'common.errorGeneric')),
       },
     );
   };
