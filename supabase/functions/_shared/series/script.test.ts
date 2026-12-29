@@ -191,3 +191,14 @@ describe('Überlastetes Hauptmodell', () => {
     expect(asked.slice(asked.indexOf('ersatz'))).toEqual(['ersatz', 'ersatz']);
   });
 });
+
+describe('Szenenliste', () => {
+  it('bietet Preisschild und Kasse nur bei einem Preis in Geld an', () => {
+    const percent = {
+      ...topic,
+      facts: topic.facts.map((f) => (f.role === 'extra' ? f : { ...f, unit: 'percent' as const })),
+    };
+    expect(buildPrompt(topic, null)).toContain('- kasse (');
+    expect(buildPrompt(percent, null)).not.toMatch(/- (kasse|preisschild) \(/);
+  });
+});

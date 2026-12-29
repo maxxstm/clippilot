@@ -522,6 +522,9 @@ export function buildPrompt(topic: Topic, lastDirection: unknown): string {
   const fact = (f: Fact) =>
     `- {${f.id}} = ${written(f.amount, f.unit, 'de')} | ${f.role} | ${f.label.de} / ${f.label.en} | ${f.claim} (${f.country}, ${f.year})`;
   const last = sequenceOf(lastDirection);
+  // Ohne Preis in Geld gibt es diese Szenen nicht; stehen sie in der Liste, nimmt die KI sie trotzdem
+  const money = topic.facts.find((f) => f.role === 'total')?.unit !== 'percent';
+  const scenes = SCENE_NAMES.filter((s) => money || (s !== 'preisschild' && s !== 'kasse'));
   return `Du schreibst eine Folge der gezeichneten Reel-Serie „Follow the Money“. Eine kleine Münze läuft durch eine gezeichnete Welt und findet heraus, wohin das Geld verschwindet. Jede Folge zerlegt einen Preis und endet mit einem Kassenbon.
 
 THEMA: ${topic.title}
@@ -544,7 +547,7 @@ ABLAUF
 5. bon: die letzten zwei bis vier Zeilen, zuletzt die Münze mit einer frechen Antwort auf die Frage „Was sollen wir als Nächstes zerlegen?“. Diese Frage fügen wir direkt vor der letzten Zeile selbst ein, schreib sie nicht.
 
 SZENEN (scene, wer spricht, was man sieht)
-${SCENE_NAMES.map((s) => `- ${s} (${SCENES[s].by}): ${SCENES[s].text}`).join('\n')}
+${scenes.map((s) => `- ${s} (${SCENES[s].by}): ${SCENES[s].text}`).join('\n')}
 Jede Szene höchstens einmal, nur gesicht und bon öfter. facts nennt die Kennungen der Zahlen, um die es in der Zeile geht, ohne Klammern.${last ? `\nDie letzte Folge hatte diese Abfolge, nimm eine andere: ${last}` : ''}
 
 ZAHLEN
