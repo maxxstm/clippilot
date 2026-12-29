@@ -191,9 +191,13 @@ describe('Kaufen', () => {
       success_url: `${RET}/subscription?done=${row.id}`,
     });
   });
+  it('braucht beim Abo keine Zustimmung, weil der Widerruf alles erstattet', async () => {
+    expect((await buy({ plan: 'creator', billing: 'yearly' }, { consent: undefined })).status).toBe(200);
+  });
   it('nimmt keinen Preis und keine fremde Rücksprungadresse vom Client an', async () => {
     expect((await buy({ coins: 51 })).status).toBe(400);
-    expect((await buy({ plan: 'creator', billing: 'yearly' }, { consent: false })).status).toBe(400);
+    expect((await buy({ coins: 50 }, { consent: false })).status).toBe(400);
+    expect((await buy({ coins: 50 }, { consent: undefined })).status).toBe(400);
     expect((await buy({ plan: 'creator', billing: 'yearly' }, { returnTo: 'https://evil.test' })).status).toBe(400);
     expect(callsTo('POST', 'checkout/sessions')).toHaveLength(0);
   });

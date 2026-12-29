@@ -306,3 +306,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Vorerst nur für den Betreiber (`admin_only`). TODO(phase-6): Aufpreis für Vorlagen.
   - Ungeprüft mit dem echten Dienst: Themenvorschläge und Probe. Die Probefolge benutzt ein von Hand geschriebenes Thema; nur die Stimmen kommen aus Gemini.
 - **D-099 Meta-Registrierung Schritt für Schritt** (Max, 2026-12-29: „ich sehe keine erste Schritte“). Der Knopf „Get Started“ fehlt, je nachdem ob man angemeldet oder schon registriert ist. Die Anleitung führt jetzt in fünf Schritten: bei Facebook anmelden, Meta-Registrierung direkt öffnen (`developers.facebook.com/async/registration`), Bedingungen, Codes, Rolle und Kontrolle unter „Meine Apps“. Jeder Schritt hat Hilfe für den Fall, dass es anders aussieht. Die Texte folgen der offiziellen Meta-Doku; die Seiten selbst lassen sich nur angemeldet ansehen und sind nicht nachgeprüft.
+
+- **D-100 Abo-Seite aufgeräumt, Abo ohne Zwischenschritt** (Max, 2026-12-29: „aktuell ist alles noch sehr durcheinander“, „komische Pop-up von unten“).
+  - Eine Karte je Abo mit Preis, darunter nur die Vorteile des gewählten Abos, dann der Vergleich als Tabelle mit Beschriftung links. Bilder und Münz-Karte sind weg.
+  - Ein Abo führt direkt zur Kasse von Stripe. Das Häkchen „Sofort loslegen“ entfällt, weil unser Widerruf immer den ganzen Betrag erstattet und wir keinen Wertersatz verlangen. Stattdessen steht „14 Tage Geld zurück“ auf der Seite. Vor dem echten Verkauf rechtlich prüfen lassen.
+  - Bei Münzen bleibt die Zustimmung, dort erstatten wir nur unbenutzte. Der Server verlangt sie nur noch dort.
+  - Einen kostenlosen Testzeitraum gibt es nicht, das wäre eine eigene Entscheidung.
