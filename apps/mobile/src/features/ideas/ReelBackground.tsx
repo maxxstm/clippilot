@@ -13,6 +13,7 @@ export function ReelBackground({
   shown?: boolean;
   sound?: boolean;
   onBlocked?: (blocked: boolean) => void;
+  tappable?: boolean;
 }) {
   if (!poster) return null;
   return (

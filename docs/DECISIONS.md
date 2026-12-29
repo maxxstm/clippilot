@@ -296,6 +296,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Spracherkennung: Gemini hört das Video direkt von Instagrams Adresse, gespeichert wird nur der Text (14 Tage, Grundlage für die Ideen, § 44b UrhG). Der Text wird nicht mehr in der App angezeigt.
   - Datenschutz: Die Player laden erst nach einer Zustimmung, widerrufbar im Profil. Bis dahin zeigt Heute das Ersatzbild zur Nische.
   - Sichtbarer Unterschied: kein Autostart, kein Ton ohne Tipp im Player, keine Wiederholung; Instagrams Player bringt eigene Leisten mit.
+  - Play direkt auf Heute (Max, 2026-12-29): Die Mitte der Karte gehört dem Player, ein Tipp spielt dort ab. Daneben öffnet ein Tipp wie bisher die große Ansicht, und Wischen blättert.
   - Offen: Die Suche selbst läuft weiter über Apify. Das widerspricht Instagrams Nutzungsbedingungen und ist mit diesem Schritt nicht gelöst.
 
 - **D-098 Zweite Vorlage „AI-Hack des Tages“** (Max, 2026-12-28: „Erledige alle 3 Optimierungsvorschläge“). Look, Stimme und Sprache sind ein Vorschlag, noch nicht von Max bestätigt.
