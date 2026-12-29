@@ -203,3 +203,24 @@ describe('Szenenliste', () => {
     expect(buildPrompt(percent, null)).not.toMatch(/- (kasse|preisschild) \(/);
   });
 });
+
+describe('Zu lange Texte', () => {
+  it('lässt die KI nachbessern statt aufzugeben', async () => {
+    const long = goodDraft();
+    long.de.stamp = 'VIEL ZU LANGER STEMPEL';
+    const bodies: string[] = [];
+    const answers = [long, goodDraft(), { problems: [] }];
+    const writer = new GeminiScriptWriter({
+      apiKey: 'k',
+      fallbacks: [],
+      sleep: async () => {},
+      fetchImpl: async (_, init) => {
+        bodies.push(String(init.body));
+        const value = answers[bodies.length - 1];
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] });
+      },
+    });
+    await writer.write({ topic, number: 2 });
+    expect(bodies[1]).toContain('de.stamp');
+  });
+});

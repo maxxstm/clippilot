@@ -563,7 +563,7 @@ REGELN
 - Höchstens zwei Regieangaben wie [gasps], nur bei der Münze.
 - Kein Rat zu Geldanlage, Gesundheit, Recht oder Politik. Keine Firmen und Marken, keine echten Personen, niemandem etwas vorwerfen.
 - highlight: das wichtigste Wort der Zeile, genau wie im Text.
-- title: kurzer Name der Folge. headline: die Preisfrage in ein oder zwei kurzen Zeilen fürs erste Bild. caption: ein bis zwei Sätze mit der Wendung und einem Emoji. stamp: ein Wort für den Stempel, zum Beispiel BESTEUERT / TAXED. Überall dort keine Zahlen.`;
+- title: kurzer Name der Folge, höchstens 60 Zeichen. headline: die Preisfrage in ein oder zwei kurzen Zeilen fürs erste Bild, je höchstens 30 Zeichen. caption: ein bis zwei Sätze mit der Wendung und einem Emoji, höchstens 300 Zeichen. stamp: ein Wort für den Stempel mit höchstens 14 Zeichen, zum Beispiel BESTEUERT / TAXED. Überall dort keine Zahlen.`;
 }
 
 const reviewSchema = z.object({ problems: z.array(z.string().max(400)).max(12) });
@@ -657,12 +657,16 @@ export class GeminiScriptWriter implements ScriptWriter {
             thinkingConfig: QUICK,
           },
         },
-        parse: (json) => draftSchema.parse(json),
+        // Die Form prüfen wir erst danach, damit die KI zu lange Texte selbst kürzen kann
+        parse: (json) => json,
       });
       ask.model = model;
-      issues = reviewDraft(draft, topic, lastDirection);
-      if (!issues.length) {
-        const episode = buildEpisode(draft, topic, number);
+      const shape = draftSchema.safeParse(draft);
+      issues = shape.success
+        ? reviewDraft(shape.data, topic, lastDirection)
+        : shape.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+      if (shape.success && !issues.length) {
+        const episode = buildEpisode(shape.data, topic, number);
         issues = await factCheck(episode, topic, ask, Math.max(8000, deadline - now()));
         if (!issues.length) return episode;
       }
