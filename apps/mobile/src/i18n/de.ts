@@ -1215,6 +1215,10 @@ export const de = {
       hint: 'Instagram und YouTube zeigen dann einen Hinweis an. Nötig bei realistischen KI-Stimmen oder KI-Bildern.',
       tiktok: 'Schalte den Hinweis in TikTok beim Posten selbst ein, unter „KI-generierter Inhalt“.',
     },
+    trial: {
+      label: 'Als Testreel posten',
+      hint: 'Nur Nicht-Follower sehen es. In der Instagram-App kannst du es später für alle freigeben.',
+    },
     share: {
       heading: 'Selbst teilen',
       body: 'Teilen kopiert die Caption und öffnet die App deiner Wahl. Danach hakst du das Video ab.',

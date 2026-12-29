@@ -1,6 +1,6 @@
 /**
  * Fertiges Video auf einer verbundenen Plattform veröffentlichen (D-055); Aufruf über die Edge Function publish-post.
- * {action:'create', projectId, platform, caption, accountId?, aiGenerated?} → Eintrag anlegen und hochladen
+ * {action:'create', projectId, platform, caption, accountId?, aiGenerated?, trial?} → Eintrag anlegen und hochladen
  * {action:'plan', …, at}      → Beitrag für später vormerken (D-065)
  * {action:'cancel', postId}   → geplanten Beitrag streichen
  * {action:'check', postId}    → Verarbeitung prüfen und Status fortschreiben
@@ -22,6 +22,7 @@ const target = {
   caption: z.string().max(2200),
   accountId: z.uuid().optional(),
   aiGenerated: z.boolean().default(false),
+  trial: z.boolean().default(false),
 };
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('create'), ...target }),
@@ -47,6 +48,7 @@ type Post = {
   user_id: string;
   social_account_id: string | null;
   ai_generated: boolean;
+  trial: boolean;
   project_id: string | null;
   platform: string;
   status: string;
@@ -58,8 +60,8 @@ type Post = {
   updated_at: string;
 };
 const POST_FIELDS =
-  'id, user_id, social_account_id, ai_generated, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
-type Video = { url: string; title: string; caption: string; aiGenerated: boolean; coverMs?: number };
+  'id, user_id, social_account_id, ai_generated, trial, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
+type Video = { url: string; title: string; caption: string; aiGenerated: boolean; trial: boolean; coverMs?: number };
 type Outcome = {
   postId: string;
   status: PublishState['status'] | 'planned';
@@ -149,6 +151,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
           videoUrl: v.url,
           caption: v.caption,
           aiGenerated: v.aiGenerated,
+          trial: v.trial,
           coverMs: v.coverMs,
         }),
         state: { status: 'processing' },
@@ -207,6 +210,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
         title: video.title,
         caption: post.caption,
         aiGenerated: post.ai_generated,
+        trial: post.trial,
         coverMs: video.coverMs,
       });
       if (containerId) {
@@ -345,6 +349,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       project_id: project.id,
       social_account_id: account.id,
       ai_generated: body.aiGenerated,
+      // Testreels gibt es nur bei Instagram
+      trial: body.platform === 'instagram' && body.trial,
       platform: body.platform,
       method: 'api',
       caption: body.caption,

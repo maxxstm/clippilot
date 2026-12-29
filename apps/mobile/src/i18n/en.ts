@@ -1201,6 +1201,10 @@ export const en: Translations = {
       hint: 'Instagram and YouTube then show a label. Required for realistic AI voices or images.',
       tiktok: 'Turn the label on yourself when posting in TikTok, under “AI-generated content”.',
     },
+    trial: {
+      label: 'Post as trial reel',
+      hint: 'Only non-followers see it. You can share it with everyone later in the Instagram app.',
+    },
     share: {
       heading: 'Share yourself',
       body: 'Sharing copies the caption and opens the app you choose. Then tick the video off.',

@@ -228,7 +228,7 @@ export class InstagramClient {
   async createReelContainer(
     igUserId: string,
     token: string,
-    reel: { videoUrl: string; caption: string; aiGenerated: boolean; coverMs?: number },
+    reel: { videoUrl: string; caption: string; aiGenerated: boolean; trial?: boolean; coverMs?: number },
   ) {
     const r = await igJson<{ id: string }>(
       await this.fetchImpl(`${this.graph}/${encodeURIComponent(igUserId)}/media`, {
@@ -238,7 +238,9 @@ export class InstagramClient {
           media_type: 'REELS',
           video_url: reel.videoUrl,
           caption: reel.caption,
-          share_to_feed: true,
+          // Ein Testreel sehen nur Nicht-Follower, es erscheint nicht im Feed. Ob es später alle sehen,
+          // entscheidet man in der Instagram-App
+          ...(reel.trial ? { trial_params: { graduation_strategy: 'MANUAL' } } : { share_to_feed: true }),
           // Stelle des Titelbilds in Millisekunden; ohne Angabe nimmt Instagram das erste Bild
           ...(reel.coverMs ? { thumb_offset: reel.coverMs } : {}),
           // Selbstauskunft gegenüber Instagram, nur setzen, wenn sie zutrifft

@@ -62,6 +62,7 @@ export default function PostScreen() {
   const [picked, setPicked] = useState<Partial<Record<PostPlatform, string>>>({});
   const [progress, setProgress] = useState<Partial<Record<PostPlatform, Progress>>>({});
   const [aiGenerated, setAiGenerated] = useState(false);
+  const [trial, setTrial] = useState(false);
   const [planning, setPlanning] = useState(false);
   const planPosts = usePlanPosts();
   const cancel = useCancelPost();
@@ -131,6 +132,7 @@ export default function PostScreen() {
       caption: textFor(platform),
       accountId,
       aiGenerated,
+      trial,
     }).catch((err: Error): PublishResult => ({
       status: 'failed',
       message:
@@ -440,6 +442,22 @@ export default function PostScreen() {
                   />
                 }
               />
+              {chosen.includes('instagram') ? (
+                <ListRow
+                  icon="flask-outline"
+                  title={t('publish.trial.label')}
+                  subtitle={t('publish.trial.hint')}
+                  right={
+                    <Toggle
+                      testID="trial-reel"
+                      label={t('publish.trial.label')}
+                      value={trial}
+                      disabled={busy}
+                      onChange={setTrial}
+                    />
+                  }
+                />
+              ) : null}
             </List>
           ) : null}
           {busy ? (
@@ -509,6 +527,7 @@ export default function PostScreen() {
                 }),
                 caption: text,
                 aiGenerated,
+                trial,
                 at: toInstant(day, time),
               },
               {

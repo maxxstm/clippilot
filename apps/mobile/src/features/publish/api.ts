@@ -82,6 +82,7 @@ export async function publishToPlatform(p: {
   caption: string;
   accountId: string;
   aiGenerated: boolean;
+  trial?: boolean;
 }): Promise<PublishResult> {
   let r = await invokeFunction<PublishResponse>('publish-post', { action: 'create', ...p });
   const postId = r.postId;
@@ -106,6 +107,7 @@ export function usePlanPosts() {
       targets: { platform: PostPlatform; accountId: string; caption?: string }[];
       caption: string;
       aiGenerated: boolean;
+      trial: boolean;
       at: Date;
     }) => {
       for (const target of p.targets)
@@ -115,6 +117,7 @@ export function usePlanPosts() {
           ...target,
           caption: target.caption ?? p.caption,
           aiGenerated: p.aiGenerated,
+          trial: p.trial,
           at: p.at.toISOString(),
         });
     },

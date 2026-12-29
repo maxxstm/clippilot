@@ -1104,6 +1104,7 @@ export type Database = {
           social_account_id: string | null;
           source: string;
           status: string;
+          trial: boolean;
           updated_at: string;
           user_id: string;
           video_path: string | null;
@@ -1129,6 +1130,7 @@ export type Database = {
           social_account_id?: string | null;
           source?: string;
           status?: string;
+          trial?: boolean;
           updated_at?: string;
           user_id: string;
           video_path?: string | null;
@@ -1153,6 +1155,7 @@ export type Database = {
           social_account_id?: string | null;
           source?: string;
           status?: string;
+          trial?: boolean;
           updated_at?: string;
           user_id?: string;
           video_path?: string | null;
@@ -2076,6 +2079,7 @@ export type Database = {
           social_account_id: string | null;
           source: string;
           status: string;
+          trial: boolean;
           updated_at: string;
           user_id: string;
           video_path: string | null;

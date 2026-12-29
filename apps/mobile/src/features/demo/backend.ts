@@ -369,6 +369,7 @@ function publish(body: AnyRow) {
     platform: body.platform,
     caption: body.caption,
     ai_generated: body.aiGenerated,
+    trial: body.platform === 'instagram' && !!body.trial,
     method: 'api',
     source: 'human',
     status: planned ? 'planned' : inbox ? 'draft' : 'published',

@@ -210,6 +210,19 @@ describe('Posten mit zwei Instagram-Konten', () => {
     expect(await create(PROJECT_EN, { accountId: uuid(99) })).toMatchObject({ status: 412 });
   });
 
+  it('postet ein Testreel nur für Nicht-Follower und nur bei Instagram', async () => {
+    await create(PROJECT_DE, { trial: true });
+    await create(PROJECT_EN);
+    expect(uploads().map((c) => c.body.trial_params)).toEqual([{ graduation_strategy: 'MANUAL' }, undefined]);
+    expect(uploads().map((c) => c.body.share_to_feed)).toEqual([undefined, true]);
+    calls = [];
+    tables.posts = [];
+    await plan(PROJECT_DE, { trial: true });
+    tables.posts[0]!.scheduled_at = '2026-01-01T00:00:00Z';
+    await cron();
+    expect(uploads()[0]?.body.trial_params).toEqual({ graduation_strategy: 'MANUAL' });
+  });
+
   it('gibt die KI-Kennzeichnung weiter, sofort und geplant', async () => {
     await create(PROJECT_DE, { aiGenerated: true });
     await create(PROJECT_EN);

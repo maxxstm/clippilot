@@ -359,6 +359,7 @@ export function createDemoDb(now = new Date()): DemoDb {
     source: 'human',
     agent_id: null,
     ai_generated: false,
+    trial: false,
     caption: '',
     container_id: null,
     error: null,
