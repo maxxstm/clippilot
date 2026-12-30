@@ -12,7 +12,7 @@ import { TextField } from '@/components/TextField';
 import { platformIcon } from '@/features/platformIcons';
 import { openReference } from '@/features/ideas/openReference';
 import { compactNumber } from '@/features/ideas/reel';
-import { useTrends } from '@/features/trends/api';
+import { useTopics, useTrends } from '@/features/trends/api';
 import { creatorStats, profileHandle, suggestedCreators, type CreatorStat } from '@/features/trends/model';
 import { useTheme } from '@/theme/useTheme';
 
@@ -38,6 +38,7 @@ export function ModelCreators({ brandId, niche }: { brandId: string; niche: stri
   const { t, i18n } = useTranslation();
   const reels = useModelReels(brandId);
   const trends = useTrends();
+  const topics = useTopics();
   const add = useAddModelReel(brandId, niche);
   const remove = useDeleteModelReel(brandId);
   const [url, setUrl] = useState('');
@@ -60,6 +61,7 @@ export function ModelCreators({ brandId, niche }: { brandId: string; niche: stri
       ? suggestedCreators(
           trends.data,
           list.map((r) => r.url),
+          topics.data,
         )
       : [];
   const stats = (s: CreatorStat) =>
@@ -134,7 +136,7 @@ export function ModelCreators({ brandId, niche }: { brandId: string; niche: stri
                 key={s.handle}
                 leading={<Initial name={s.handle} />}
                 title={`@${s.handle}`}
-                subtitle={stats(s)}
+                subtitle={found.has(s.handle.toLowerCase()) ? stats(s) : t('niche.reels.posts', { count: s.reels })}
                 right={
                   <IconButton
                     icon="add"

@@ -2,6 +2,30 @@ import type { Tables } from '@/lib/database.types';
 
 export type Trend = Tables<'trend_reels'>;
 
+export type TopicReel = {
+  url: string;
+  platform: string;
+  creator_handle: string | null;
+  title: string | null;
+  view_count: number | null;
+  like_count: number | null;
+  comment_count: number | null;
+  share_count: number | null;
+  /** Nur im Demo-Modus; echte Reels zeigt der Player der Plattform (D-097) */
+  video_url?: string | null;
+  thumbnail_url?: string | null;
+};
+export type TopicCreator = { handle: string; posts: number; views: number | null };
+export type Topic = Omit<Tables<'trend_topics'>, 'reels' | 'creators'> & {
+  reels: TopicReel[];
+  creators: TopicCreator[];
+};
+
+export function toTopic(row: Tables<'trend_topics'>): Topic {
+  const list = <T>(value: unknown) => (Array.isArray(value) ? (value as T[]) : []);
+  return { ...row, reels: list<TopicReel>(row.reels), creators: list<TopicCreator>(row.creators) };
+}
+
 /** Antworten der Function research-trends, zu denen es einen eigenen Hinweis gibt. */
 export const RESEARCH_HINTS = [
   'not_connected',
@@ -95,10 +119,32 @@ export function profileHandle(url: string): string | null {
   return handle && !['reel', 'reels', 'p'].includes(handle.toLowerCase()) ? handle : null;
 }
 
-/** Creator aus den Trends, die noch kein Vorbild sind. */
-export function suggestedCreators(trends: CreatorTrend[], savedUrls: string[], limit = 5): CreatorStat[] {
+export const MAX_SUGGESTIONS = 10;
+
+/**
+ * Creator, die noch kein Vorbild sind: zuerst die mit starken Reels, dann aufgefüllt mit weiteren
+ * aus den Themen der Suche.
+ */
+export function suggestedCreators(
+  trends: CreatorTrend[],
+  savedUrls: string[],
+  topics: Pick<Topic, 'creators'>[] = [],
+  limit = MAX_SUGGESTIONS,
+): CreatorStat[] {
+  const all = creatorStats(trends);
+  const more = new Map<string, CreatorStat>();
+  for (const c of topics.flatMap((t) => t.creators)) {
+    const key = c.handle.toLowerCase();
+    if (all.has(key)) continue;
+    const old = more.get(key);
+    more.set(key, {
+      handle: c.handle,
+      reels: (old?.reels ?? 0) + c.posts,
+      bestViews: c.views == null ? (old?.bestViews ?? null) : Math.max(c.views, old?.bestViews ?? 0),
+    });
+  }
   const saved = new Set(savedUrls.map((u) => profileHandle(u)?.toLowerCase()));
-  return [...creatorStats(trends)]
+  return [...all, ...[...more].sort(([, a], [, b]) => (b.bestViews ?? 0) - (a.bestViews ?? 0))]
     .filter(([key]) => !saved.has(key) && /^[\w.-]{1,30}$/.test(key))
     .map(([, stat]) => stat)
     .slice(0, limit);

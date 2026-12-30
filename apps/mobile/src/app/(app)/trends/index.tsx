@@ -18,9 +18,10 @@ import { CopyButton } from '@/features/ideas/CopyButton';
 import { useActiveBrand } from '@/features/profile/brands';
 import type { BrandRow } from '@/features/profile/schema';
 import { useIsAdmin } from '@/features/settings/api';
-import { useDailyResearch, useSaveTrendTags, useTrends } from '@/features/trends/api';
+import { useDailyResearch, useSaveTrendTags, useTopics, useTrends } from '@/features/trends/api';
 import { parseTags, sortTrends, topHashtags, topSounds, toResearchHint, type TrendSort } from '@/features/trends/model';
 import { HASHTAG_LIMIT } from '@/features/publish/hashtags';
+import { TopicTile } from '@/features/trends/TopicTile';
 import { TrendTile } from '@/features/trends/TrendTile';
 
 /** Trends der Nische (D-061): virale Reels des Tages, wiederkehrende Hashtags und Sounds, eigene Suchbegriffe. */
@@ -28,6 +29,7 @@ export default function TrendsScreen() {
   const { t, i18n } = useTranslation();
   const { brand, isPending } = useActiveBrand();
   const trends = useTrends();
+  const topics = useTopics();
   const admin = useIsAdmin();
   const research = useDailyResearch(!!brand);
   const [view, setView] = useState<'reels' | 'tags'>('reels');
@@ -97,7 +99,7 @@ export default function TrendsScreen() {
           value={view}
           onChange={setView}
           options={[
-            { value: 'reels', label: t('trends.tabReels', { count: list.length }) },
+            { value: 'reels', label: t('trends.tabReels') },
             { value: 'tags', label: t('trends.tabTags') },
           ]}
         />
@@ -117,11 +119,27 @@ export default function TrendsScreen() {
             onChange={setSort}
             options={(['new', 'views', 'likes'] as const).map((value) => ({ value, label: t(`trends.sort.${value}`) }))}
           />
-          <View style={styles.grid} testID="trends">
-            {sortTrends(list, sort).map((trend, i) => (
-              <TrendTile key={trend.id} trend={trend} index={i} fresh={mixed && trend.found_on === list[0]?.found_on} />
-            ))}
-          </View>
+          {sort === 'new' && topics.data?.length ? (
+            <View style={styles.topics} testID="trend-topics">
+              {topics.data.map((topic) => (
+                <TopicTile key={topic.id} topic={topic} />
+              ))}
+            </View>
+          ) : (
+            <>
+              {sort === 'new' && topics.isSuccess ? <AppText variant="muted">{t('trends.noTopics')}</AppText> : null}
+              <View style={styles.grid} testID="trends">
+                {sortTrends(list, sort).map((trend, i) => (
+                  <TrendTile
+                    key={trend.id}
+                    trend={trend}
+                    index={i}
+                    fresh={mixed && trend.found_on === list[0]?.found_on}
+                  />
+                ))}
+              </View>
+            </>
+          )}
         </>
       ) : (
         <>
@@ -205,6 +223,7 @@ function Tags({ brand }: { brand: BrandRow }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  topics: { gap: 12 },
   skeleton: { width: '48%', flexGrow: 1 },
   head: { flexDirection: 'row', alignItems: 'center' },
   tagsHead: { gap: 4 },

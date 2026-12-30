@@ -149,7 +149,13 @@ export function reelCode(url: string): string | null {
   return url.match(/instagram\.com\/(?:[\w.]+\/)?(?:reels?|p)\/([\w-]{5,40})/i)?.[1] ?? null;
 }
 
-export type TrendSearch = { items: number; reels: ViralReference[]; calls: number };
+export type TrendSearch = {
+  items: number;
+  reels: ViralReference[];
+  /** Alle Treffer, auch ohne große Reichweite: zählt für die Themen (D-107) */
+  all: ViralReference[];
+  calls: number;
+};
 
 /**
  * Trend-Suche über die offiziellen Apify-Actors (D-061, D-068): Instagrams beliebte Reels zu den Suchbegriffen
@@ -212,7 +218,7 @@ export class ApifyTrendSearch {
       viral.filter((r) => !r.postedAt || Date.parse(r.postedAt) >= now.getTime() - days * 86_400_000);
     const windows = WINDOWS_DAYS.map(within);
     const reels = windows.find((w) => w.length >= ENOUGH_REELS) ?? windows.at(-1)!;
-    return { items: raw.length, reels, calls: jobs.length };
+    return { items: raw.length, reels, all: [...byUrl.values()], calls: jobs.length };
   }
 
   /**

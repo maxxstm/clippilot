@@ -145,6 +145,12 @@ test('Trends und Vorbild-Creator: sortieren, Hashtags, Vorschlag merken', async 
   await page.getByRole('switch', { name: 'App mit Beispieldaten ansehen' }).click();
   await page.getByTestId('menu-trends').click();
   await expect(page.getByTestId('trend-search')).toContainText('ki tools');
+  await expect(page.getByTestId('topic-1')).toContainText('#1');
+  await page.getByTestId('topic-1').click();
+  await expect(page.getByTestId('topic-viewer')).toContainText('Video 1 von 3');
+  await page.getByRole('button', { name: 'Nächstes Video' }).click();
+  await expect(page.getByTestId('topic-viewer')).toContainText('Video 2 von 3');
+  await page.getByTestId('topic-viewer').getByRole('button', { name: 'Video schließen' }).click();
   await page.getByRole('tab', { name: 'Likes' }).click();
   await expect(page.getByTestId('trend-1')).toContainText('Ein Prompt');
   await page.getByRole('tab', { name: 'Hashtags und Sounds' }).click();

@@ -346,3 +346,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Vorbilder: Name statt Adresse, gefundene Reels je Creator, Profil öffnen, Vorschläge aus den eigenen Trends mit einem Tipp (ohne zusätzliche Suchkosten).
   - Pro Lauf fragt die Suche höchstens 4 Vorbilder ab. Vorher blieb jedes weitere still liegen, jetzt wechseln sie sich täglich ab (`rotateCreators`).
   - Ohne eigene Suchbegriffe entstanden bei „Why things cost what they cost“ die Begriffe „things, cost, what“. Preis-Nischen zählen jetzt zum Geld-Thema, Füllwörter fallen weg.
+
+- **D-107 Trends nach Themen** (Max, 2026-12-30: „erstmal Kacheln die Trends zusammenfassen“, Flamme, #1 bis #3, Vollbild mit Videos, bis zu 10 Creator-Vorschläge).
+  - `research-trends` bündelt nach jeder Suche alle Treffer (auch kleine) plus die gespeicherten starken Reels per Gemini (kostenlos) zu höchstens 8 Themen in `trend_topics`; ohne KI nach gemeinsamen Hashtags. Keine zusätzlichen Apify-Kosten.
+  - Videos in einem Thema haben weiter die bewiesene Reichweite (D-068); ohne ein solches Video entfällt das Thema. Kleine Treffer zählen nur für die Beitragszahl.
+  - Flamme ab 3 Beiträgen der letzten 30 Tage, Reihenfolge nach aktuellen Beiträgen. Die Zahlen beschreiben nur, was unsere Suche gefunden hat, nicht ganz Instagram.
+  - Vorschläge: zuerst Creator mit starken Reels, dann aufgefüllt aus den Treffern der Themen. Weniger als 10 sind möglich, wenn die Suche weniger Creator findet.
