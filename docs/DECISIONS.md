@@ -340,3 +340,6 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - YouTube-Vorschläge brauchen den kostenlosen Schlüssel `youtube_api_key`, sonst gibt es nur die wenigen kuratierten Links.
   - Wiedergabe: YouTube lädt erst, wenn das Reel ganz im Rahmen steht, läuft stumm von selbst und pausiert beim Wischen; ein Tipp öffnet es groß mit Ton. Instagram bleibt beim Tipp auf Play, weil der offizielle Player keinen Autostart kennt (D-097).
   - Offen: YouTubes Bedingungen verbieten Überlagerungen auf dem Player; unsere Marke „Idee 1“ liegt oben darüber.
+- **D-106 Zeitrechnung vor der Anmeldung** (Max, 2026-12-30, Vorbild BePresent). Direkt nach der Startanimation: Alter, Videos pro Woche, Zeit je Video in vier Schritten, dann die Lebenszeit in ganzen Jahren (Tag und Nacht gerechnet, bis 67) und darunter der Teil, den die App abnimmt. Danach Vorlage, Anmeldung, Setup.
+  - Die Ersparnis ist eine ungemessene Schätzung (`features/timecheck/model.ts`: Idee/Skript 80 %, Drehen 0 %, Schnitt 50 %, Posten 75 %) und wird in der App so benannt. Nach echtem Betrieb ersetzen.
+  - Alter und Zeiten bleiben auf dem Gerät; nur die Videos pro Woche füllen das Setup vor. „Ich habe schon ein Konto“ überspringt alles.

@@ -110,6 +110,31 @@ export const en: Translations = {
     finishing: 'Creating your niche …',
   },
   intro: { skip: 'Skip start animation', light: 'Lights', camera: 'Camera', action: 'Action' },
+  timeCheck: {
+    age: {
+      title: 'How old are you?',
+      body: 'We use it to work out how much of your life goes into your videos. Your answers stay on your device.',
+      label: 'Age in years',
+      error: 'Enter an age between {{min}} and {{max}}.',
+    },
+    videos: { title: 'How often do you want to post?', body: 'Count every video, on any platform.' },
+    time: { title: 'How long does one video take you?', body: 'A rough guess is fine.' },
+    parts: { idea: 'Idea and script', filming: 'Filming', editing: 'Editing and subtitles', posting: 'Posting' },
+    minutes_one: '{{count}} min',
+    minutes_other: '{{count}} min',
+    hours_one: '{{count}} hr',
+    hours_other: '{{count}} hrs',
+    cta: 'Get my time back',
+    result: {
+      lead: 'Without help, your videos will take up:',
+      of: { years: 'years of your life', months: 'months of your life', days: 'days of your life' },
+      basis: 'Day and night, without a break. That is {{hours}} hours a year, counted until you are {{age}}.',
+      saved: { years: 'About {{value}} years', months: 'About {{value}} months', days: 'About {{value}} days' },
+      savedHint: 'of that you get back with ClipPilot (estimated).',
+      method:
+        'An estimate: we assume ClipPilot saves 80% of the time on idea and script, 50% on editing and 75% on posting. You still do the filming.',
+    },
+  },
   formats: {
     label: 'Template',
     title: 'What do you want to start?',

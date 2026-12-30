@@ -113,6 +113,31 @@ export const de = {
     finishing: 'Deine Nische wird angelegt …',
   },
   intro: { skip: 'Startanimation überspringen', light: 'Licht', camera: 'Kamera', action: 'Action' },
+  timeCheck: {
+    age: {
+      title: 'Wie alt bist du?',
+      body: 'Damit rechnen wir gleich aus, wie viel Lebenszeit in deinen Videos steckt. Deine Antworten bleiben auf deinem Gerät.',
+      label: 'Alter in Jahren',
+      error: 'Gib dein Alter zwischen {{min}} und {{max}} ein.',
+    },
+    videos: { title: 'Wie oft willst du posten?', body: 'Zähl jedes Video, egal auf welcher Plattform.' },
+    time: { title: 'Wie lange brauchst du pro Video?', body: 'Grob geschätzt reicht.' },
+    parts: { idea: 'Idee und Skript', filming: 'Drehen', editing: 'Schnitt und Untertitel', posting: 'Posten' },
+    minutes_one: '{{count}} Min.',
+    minutes_other: '{{count}} Min.',
+    hours_one: '{{count}} Std.',
+    hours_other: '{{count}} Std.',
+    cta: 'Zeit zurückholen',
+    result: {
+      lead: 'Ohne Hilfe verbringst du mit deinen Videos:',
+      of: { years: 'Jahre deines Lebens', months: 'Monate deines Lebens', days: 'Tage deines Lebens' },
+      basis: 'Tag und Nacht, ohne Pause. Das sind {{hours}} Stunden pro Jahr, gerechnet bis du {{age}} bist.',
+      saved: { years: 'Rund {{value}} Jahre', months: 'Rund {{value}} Monate', days: 'Rund {{value}} Tage' },
+      savedHint: 'davon holst du dir mit ClipPilot zurück (geschätzt).',
+      method:
+        'Eine Schätzung: Wir nehmen an, dass ClipPilot bei Idee und Skript 80 %, beim Schnitt 50 % und beim Posten 75 % der Zeit spart. Drehen musst du weiter selbst.',
+    },
+  },
   formats: {
     label: 'Vorlage',
     title: 'Was willst du starten?',

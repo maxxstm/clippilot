@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { completeOnboarding, loginWithCode, MAILPIT, openLogin } from './helpers';
+import { completeOnboarding, loginWithCode, MAILPIT, openLogin, passTimeCheck } from './helpers';
 
 test('Startanimation, Auswahl und Anmeldung; danach kommt die Auswahl nicht wieder', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('intro')).toBeVisible();
   await expect(page.getByTestId('intro')).toBeHidden();
+  await passTimeCheck(page);
   await expect(page.getByRole('radio', { name: 'Follow the Money' })).toBeChecked();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 
