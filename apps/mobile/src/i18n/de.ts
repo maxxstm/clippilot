@@ -641,6 +641,25 @@ export const de = {
     toApp: 'Weiter zur App',
     error: 'Das hat gerade nicht geklappt. Versuch es bitte noch einmal.',
   },
+  trial: {
+    title: {
+      years: 'Hol dir rund {{value}} Jahre zurück',
+      months: 'Hol dir rund {{value}} Monate zurück',
+      days: 'Hol dir rund {{value}} Tage zurück',
+    },
+    subtitle: 'Teste ClipPilot mit allem, was dazugehört.',
+    free: '{{days}} Tage gratis testen',
+    paid: '{{days}} Tage testen für {{price}}',
+    startFree: '{{days}} Tage gratis testen',
+    startPaid: '{{days}} Tage für {{price}} testen',
+    terms: {
+      yearly: 'Heute {{today}}. Ab dem {{date}} {{price}} im Jahr, wenn du nicht vorher kündigst.',
+      monthly: 'Heute {{today}}. Ab dem {{date}} {{price}} im Monat, wenn du nicht vorher kündigst.',
+    },
+    afterLogin: 'Erst Konto anlegen, dann geht es zur sicheren Kasse.',
+    soon: 'Der Verkauf startet bald, bis dahin zahlst du nichts.',
+    signOut: 'Abmelden',
+  },
   billing: {
     title: 'Mein Abo',
     choose: '{{plan}} wählen',

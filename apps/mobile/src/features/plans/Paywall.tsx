@@ -168,7 +168,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
 }
 
 /** Ein Abo zur Wahl. Groß steht immer der Monatspreis, beim Jahresabo darunter, was im Jahr abgebucht wird. */
-function PlanCard({
+export function PlanCard({
   id,
   billing,
   selected,

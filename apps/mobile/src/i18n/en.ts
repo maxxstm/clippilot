@@ -636,6 +636,25 @@ export const en: Translations = {
     toApp: 'Continue to the app',
     error: 'That did not work. Please try again.',
   },
+  trial: {
+    title: {
+      years: 'Get about {{value}} years back',
+      months: 'Get about {{value}} months back',
+      days: 'Get about {{value}} days back',
+    },
+    subtitle: 'Try ClipPilot with everything included.',
+    free: '{{days}} days free',
+    paid: '{{days}}-day trial for {{price}}',
+    startFree: 'Start {{days}} days free',
+    startPaid: 'Try {{days}} days for {{price}}',
+    terms: {
+      yearly: '{{today}} today. From {{date}} {{price}} per year unless you cancel before.',
+      monthly: '{{today}} today. From {{date}} {{price}} per month unless you cancel before.',
+    },
+    afterLogin: 'Create your account first, then you go to the secure checkout.',
+    soon: 'Sales start soon, until then you pay nothing.',
+    signOut: 'Sign out',
+  },
   billing: {
     title: 'My plan',
     choose: 'Choose {{plan}}',

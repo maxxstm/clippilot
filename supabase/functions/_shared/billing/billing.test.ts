@@ -195,6 +195,35 @@ describe('Kaufen', () => {
     // Zahlarten wählt Stripe passend zum Gerät, eine feste Liste würde Apple Pay und Co. ausschließen
     expect(Object.keys(session).some((k) => k.startsWith('payment_method_types'))).toBe(false);
   });
+  it('gibt beim ersten Abo den Testzeitraum: Creator gratis, Autopilot gegen Gebühr', async () => {
+    await buy({ plan: 'creator', billing: 'yearly' });
+    const free = callsTo('POST', 'checkout/sessions')[0]!.params;
+    expect(free['subscription_data[trial_period_days]']).toBe('14');
+    expect(free['line_items[1][price]']).toBeUndefined();
+    tables.contracts = [];
+    await buy({ plan: 'autopilot', billing: 'monthly' });
+    const paid = callsTo('POST', 'checkout/sessions')[1]!.params;
+    expect(paid['subscription_data[trial_period_days]']).toBe('30');
+    expect(paid['line_items[1][quantity]']).toBe('1');
+    expect(callsTo('POST', 'prices').map((c) => c.params.unit_amount)).toContain('999');
+  });
+  it('gibt den Testzeitraum kein zweites Mal', async () => {
+    tables.contracts = [contract({ status: 'ended' })];
+    await buy({ plan: 'autopilot', billing: 'monthly' });
+    const session = callsTo('POST', 'checkout/sessions')[0]!.params;
+    expect(session['subscription_data[trial_period_days]']).toBeUndefined();
+    expect(session['line_items[1][price]']).toBeUndefined();
+  });
+  it('sagt ohne Anmeldung nur, ob ein Abo nötig ist', async () => {
+    const ask = async () =>
+      (
+        await run(new Request('https://db.test/functions/v1/billing', { method: 'POST', body: '{"action":"status"}' }))
+      ).json();
+    tables.billing_settings![0]!.limits_enforced = false;
+    expect(await ask()).toEqual({ required: false });
+    Object.assign(tables.billing_settings![0]!, { sales_open: true, limits_enforced: true });
+    expect(await ask()).toEqual({ required: true });
+  });
   it('braucht beim Abo keine Zustimmung, weil der Widerruf alles erstattet', async () => {
     expect((await buy({ plan: 'creator', billing: 'yearly' }, { consent: undefined })).status).toBe(200);
   });

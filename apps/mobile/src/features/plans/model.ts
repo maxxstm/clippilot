@@ -17,6 +17,12 @@ export const PRICES: Record<PaidPlan, Record<Billing, number>> = {
   autopilot: { monthly: 3999, yearly: 31999 },
 };
 
+/** Testzeitraum beim ersten Abo (D-107): Tage bis zur ersten Abbuchung und was sofort fällig wird, in Cent */
+export const TRIALS: Record<PaidPlan, { days: number; cents: number }> = {
+  creator: { days: 14, cents: 0 },
+  autopilot: { days: 30, cents: 999 },
+};
+
 /** Münzpakete, inklusive Mehrwertsteuer; die Kasse rechnet mit `_shared/billing/catalog.ts` */
 export const COINS = [
   { coins: 50, cents: 499 },

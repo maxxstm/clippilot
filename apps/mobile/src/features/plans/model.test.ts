@@ -1,6 +1,17 @@
+import { TRIALS as SERVER } from '../../../../../supabase/functions/_shared/billing/catalog';
 import { describe, expect, it } from 'vitest';
 
-import { canWithdraw, formatPrice, isPaywallDue, localDay, perMonth, perVideo, yearlySaving } from './model';
+import {
+  canWithdraw,
+  formatPrice,
+  isPaywallDue,
+  localDay,
+  perMonth,
+  perVideo,
+  yearlySaving,
+  TRIALS,
+  PAID_PLANS,
+} from './model';
 
 describe('Preise', () => {
   it('rechnet das Jahresabo auf den Monat um', () => {
@@ -47,5 +58,11 @@ describe('Widerruf', () => {
     expect(canWithdraw(paid, 'ended', now)).toBe(true);
     expect(canWithdraw(paid, 'withdrawn', now)).toBe(false);
     expect(canWithdraw(null, 'pending', now)).toBe(false);
+  });
+});
+
+describe('Testzeitraum', () => {
+  it('zeigt dasselbe, was die Kasse abbucht', () => {
+    for (const plan of PAID_PLANS) expect(TRIALS[plan]).toEqual({ days: SERVER[plan].days, cents: SERVER[plan].fee });
   });
 });
