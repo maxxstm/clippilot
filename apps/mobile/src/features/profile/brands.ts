@@ -128,6 +128,30 @@ export function useSetActiveBrand() {
   });
 }
 
+/** Symbol oder Bild der Nische (D-103); beides null = Anfangsbuchstabe. */
+export function useSetBrandLook() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, icon, avatar }: { id: string; icon: string | null; avatar: string | null }) => {
+      const { data, error } = await requireSupabase()
+        .from('brands')
+        .update({ icon, avatar })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (row) => {
+      queryClient.setQueryData<BrandRow[]>(brandsQueryKey(userId), (old) =>
+        (old ?? []).map((b) => (b.id === row.id ? row : b)),
+      );
+    },
+  });
+}
+
 /** Löscht eine Nische samt Inhalten und wechselt auf eine andere (oder keine) Nische. */
 export function useDeleteBrand() {
   const { session } = useAuth();

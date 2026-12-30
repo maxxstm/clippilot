@@ -319,6 +319,8 @@ function callFunction(name: string, body: AnyRow) {
       // Kein Kauf, kein Kundenportal
       return json({ error: 'sales_closed' }, 409);
     case 'social-connect':
+      // Beispielkonten haben kein Profilbild
+      if (body.action === 'avatar') return json({ image: null });
       if (body.action !== 'disconnect') break;
       (store() as Record<string, AnyRow[]>).social_accounts = rows('social_accounts').filter(
         (a) => a.id !== body.accountId,

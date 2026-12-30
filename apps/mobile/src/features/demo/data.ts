@@ -567,6 +567,7 @@ export function createDemoDb(now = new Date()): DemoDb {
       {
         user_id: USER,
         active_brand_id: DEMO_BRAND,
+        main_account_id: 'demo-account-instagram',
         demo_return_brand_id: null,
         display_name: 'Demo',
         language: 'de',
@@ -595,6 +596,8 @@ export function createDemoDb(now = new Date()): DemoDb {
         camera_style: 'both',
         content_pillars: ['KI-Tools', 'Gründeralltag', 'Schnelle Tipps'],
         style_notes: null,
+        icon: 'rocket',
+        avatar: null,
         tone: 'casual',
         extra_notes: '',
         platforms: [...PLATFORMS],

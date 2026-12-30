@@ -152,6 +152,11 @@ export class TikTokClient {
     return { ...tokens, openId: user.open_id, name: user.display_name || 'TikTok' };
   }
 
+  async avatarUrl(token: string): Promise<string | null> {
+    const { user } = await this.api<{ user: { avatar_url?: string } }>('/user/info/?fields=avatar_url', token);
+    return user.avatar_url ?? null;
+  }
+
   /** Achtung: TikTok kann dabei ein neues Refresh-Token ausgeben, das alte ist dann ungültig. */
   async refresh(refreshToken: string) {
     return this.tokens(await this.token({ grant_type: 'refresh_token', refresh_token: refreshToken }));

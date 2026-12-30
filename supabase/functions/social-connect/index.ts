@@ -5,12 +5,14 @@
 // POST {action:'token', token, accountId?}   → eigenes Instagram mit einem Token aus dem Meta-Dashboard verbinden (D-067);
 //                                              bei mehreren Konten kommt erst {choices} zurück (D-072)
 // POST {action:'disconnect', accountId}      → beim Anbieter abmelden und Konto entfernen
+// POST {action:'avatar', accountId}          → Profilbild des Kontos als {image} für die Nische (D-103)
 // GET  (Rücksprung vom Anbieter)             → zurück in die App, die mit 'finish' abschließt
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
+import { accountAvatar } from '../_shared/social/avatar.ts';
 import { ConnectError, connectErrorCode, type ConnectErrorCode } from '../_shared/social/connectError.ts';
 import { coverFolder } from '../_shared/social/insightsHandler.ts';
 import { InstagramClient } from '../_shared/social/instagram.ts';
@@ -42,6 +44,7 @@ const bodySchema = z.union([
       .optional(),
   }),
   z.object({ action: z.literal('disconnect'), accountId: z.uuid() }),
+  z.object({ action: z.literal('avatar'), accountId: z.uuid() }),
 ]);
 
 const env = (k: string) => Deno.env.get(k);
@@ -241,6 +244,17 @@ Deno.serve(async (req) => {
       if (error) throw error;
       await removeCovers(admin, account.id);
       return json({ ok: true });
+    }
+
+    if (body.action === 'avatar') {
+      const { data: account } = await admin
+        .from('social_accounts')
+        .select('id, platform, provider, external_profile_id')
+        .eq('id', body.accountId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!account) throw new ConnectError('expired');
+      return json({ image: await accountAvatar(account, { admin, env, fetchImpl: fetch }) });
     }
 
     if (body.action === 'token') {

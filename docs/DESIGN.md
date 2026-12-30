@@ -37,6 +37,7 @@ Kontraste (WCAG AA, 4.5:1) prüft `contrast.test.ts`.
 - **Gerüst:** `Screen` (tab, stack, full), `ScreenHeader`, `AppHeader`, `TabBar`, `PageHead`, `Glass`
 - **Inhalt:** `AppText`, `Card`, `List`/`ListRow`, `Icon`/`IconTile`, `Badge`, `Notice`, `Disclosure`, `Viewfinder`, `Logo`
 - **Heute:** `PhoneFrame` (feststehender iPhone-Rahmen mit Magenta-Insel, D-075), Farben `device`. Text steht nie auf dem Reel, sondern darunter.
+- **Profil** (`features/profile/ProfileMenu`): weiße Abschnittsüberschrift mit Magenta-Strich, Nischen-Funktionen als zweispaltige Kacheln, Symbole weiß auf `primaryMuted`, Rechtliches ohne Symbolfläche. Die aktive Nische ist die einzige volle Magenta-Fläche.
 - **Schalter oben rechts:** `TogglePill` („Text an“, „Demo an“), höchstens einer pro Seite.
 - **Zahlen:** `features/insights/parts` (`VideoTile`, `AccountBars`, `DayChart`): Balken nur in Magenta, die Plattform zeigt das Symbol. Unbekanntes ist ein Strich oder ein Satz, nie 0.
 - **Eingabe:** `Button`, `IconButton`, `TextField`, `ChipGroup`, `ChoiceRow`, `Segmented`, `Toggle`, `Slider`, `TimeField`

@@ -322,6 +322,17 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Einen kostenlosen Testzeitraum gibt es nicht, das wäre eine eigene Entscheidung.
   - Zahlarten (Max, 2026-12-29: Apple Pay, Google Pay, Karte, PayPal; „professioneller Checkout“): Die Kasse bleibt bei Stripe, trägt aber Name, Symbol und Farben der App (`branding_settings`). Karte, Apple Pay und Google Pay bietet sie je nach Gerät von selbst an.
   - PayPal gibt es bei Managed Payments nicht. Es geht nur mit `billing_settings.managed_payments = false` und eingeschaltetem PayPal in Stripe. Dann ist Max selbst Verkäufer und führt die Mehrwertsteuer ab. Max, 2026-12-29: „Erst ohne PayPal starten“.
+- **D-102 Profil übersichtlicher** (Max, 2026-12-29: „ist alles ein bisschen unübersichtlich“, mehr Magenta, Schwarz, Weiß, „nicht zu aufdringlich“).
+  - Weiße Abschnittsüberschriften mit Magenta-Strich, die Nischen-Funktionen als zweispaltige Kacheln statt einer langen Liste.
+  - Die aktive Nische ist die einzige volle Magenta-Fläche, sonst Symbole auf dunklem Magenta. Rechtliches tritt zurück.
+  - Keine weißen Flächen: Weiß bleibt nach D-059 den Eingabefeldern, hier nur Schrift und Anfangsbuchstabe der aktiven Nische.
+- **D-103 Bild je Nische** (Max, 2026-12-30: Icon selbst wählen, Bild hochladen oder Profilbild des Kontos).
+  - Stift unten rechts auf der Karte der aktiven Nische (Max: nicht im Bild) öffnet die Auswahl: Anfangsbuchstabe, 24 Symbole, eigenes Bild oder Profilbild eines verbundenen Kontos (Instagram, TikTok, YouTube).
+  - Gespeichert in `brands.icon` und `brands.avatar` (192 × 192 JPEG als Data-URL). Kein Bucket: das Bild verschwindet mit Nische und Konto.
+  - Das Kontobild holt der Server (`social-connect`, Aktion `avatar`) und kopiert es, weil die Adressen der Plattformen ablaufen.
+- **D-104 Main-Account** (Max, 2026-12-30: jeder User legt einen fest; bei nur einem Konto automatisch, nach jedem weiteren Häkchen).
+  - `profiles.main_account_id` (nur eigene Konten, Fremdschlüssel). Ein Trigger setzt es, solange genau ein Konto verbunden ist.
+  - Nach dem Verbinden eines weiteren Kontos steht ein Häkchen auf der Erfolgsseite. Fehlt die Wahl bei mehreren Konten, fragt ein Blatt auf Profil und Verbindungen; „Später“ verschiebt nur bis zum nächsten Öffnen.
 
 - **D-105 Plattform für Beispiele wählbar** (Max, 2026-12-29: „jeder User soll selbst auswählen, von welcher Plattform die Ideen abgespielt und vorgeschlagen werden“).
   - `profiles.example_platform` (`instagram`, `youtube` oder leer = gemischt), gewählt über den kleinen Knopf oben auf Heute. TikTok fehlt, weil es dafür keine Beispiel-Quelle gibt.

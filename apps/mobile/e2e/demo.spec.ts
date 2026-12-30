@@ -98,3 +98,44 @@ test('Posten geht nur zum Schein, Verbinden erst ohne Demo, Ausschalten bringt d
   await expect(page.getByText('KI für Gründer')).toHaveCount(0);
   await expect(page.getByTestId('demo-toggle')).not.toBeChecked();
 });
+
+test('Nische bekommt ein Symbol oder ein eigenes Bild', async ({ page }) => {
+  await openProfile(page);
+  await page.getByTestId('demo-toggle').click();
+  await expect(page.getByText('KI für Gründer').first()).toBeVisible();
+
+  await page.getByTestId('brand-look').click();
+  await page.getByTestId('brand-icon-bulb').click();
+  await expect(page.getByTestId('brand-look-sheet')).toHaveCount(0);
+  await page.getByTestId('brand-look').click();
+  await expect(page.getByTestId('brand-icon-bulb')).toHaveAttribute('aria-pressed', 'true');
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Eigenes Bild hochladen' }).click();
+  await (await chooser).setFiles('public/icons/icon-192.png');
+  await expect(page.getByTestId('brand-image')).toBeVisible();
+
+  await page.getByTestId('brand-look').click();
+  await page.getByTestId('brand-account-instagram').click();
+  await expect(page.getByText('Für dieses Konto gibt es kein Profilbild.')).toBeVisible();
+});
+
+test('Main-Account: sichtbar, umstellbar und nach dem Trennen neu gefragt', async ({ page }) => {
+  await openProfile(page);
+  await page.getByTestId('demo-toggle').click();
+  await expect(page.getByText('KI für Gründer').first()).toBeVisible();
+  await page.getByTestId('menu-connections').click();
+  await expect(page.getByTestId('connect-instagram')).toContainText('Main-Account');
+
+  await page.getByTestId('connect-youtube').click();
+  await page.getByTestId('set-main').click();
+  await expect(page.getByText('Das ist dein Main-Account.')).toBeVisible();
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.getByTestId('connect-youtube')).toContainText('Main-Account');
+
+  await page.getByTestId('connect-youtube').click();
+  await page.getByRole('button', { name: 'Trennen' }).first().click();
+  await page.getByRole('button', { name: 'Trennen' }).last().click();
+  // Die Demo-Datenbank hat keinen Fremdschlüssel: das Konto ist weg, die Wahl zeigt ins Leere
+  await expect(page.getByTestId('connect-youtube')).not.toContainText('Main-Account');
+});

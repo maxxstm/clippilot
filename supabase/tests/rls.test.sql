@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(316);
+select plan(325);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -865,6 +865,39 @@ insert into storage.objects (bucket_id, name, metadata) values ('renders', '0000
 set local role authenticated;
 select is(public.has_render_space(), false, 'danach nicht mehr');
 reset role;
+
+-- Bild der Nische (D-103)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select lives_ok($$update public.brands set icon = 'rocket', avatar = 'data:image/jpeg;base64,AAAA' where id = '60000000-0000-0000-0000-0000000000c2'$$, 'eigene Nische bekommt Symbol und Bild');
+select throws_ok($$update public.brands set avatar = 'https://example.com/a.jpg' where id = '60000000-0000-0000-0000-0000000000c2'$$, '23514', null, 'nur Data-URL, keine fremde Adresse');
+select throws_ok($$update public.brands set avatar = 'data:image/jpeg;base64,' || repeat('A', 150000) where id = '60000000-0000-0000-0000-0000000000c2'$$, '23514', null, 'Bild hat eine Höchstgröße');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+update public.brands set icon = 'skull' where id = '60000000-0000-0000-0000-0000000000c2';
+reset role;
+select is((select icon from public.brands where id = '60000000-0000-0000-0000-0000000000c2'), 'rocket', 'Fremde ändern das Bild nicht');
+
+-- Main-Account (D-104)
+delete from public.social_accounts where user_id = '00000000-0000-0000-0000-0000000000c1';
+insert into public.social_accounts (id, user_id, platform, provider, external_profile_id, display_name, status)
+  values ('70000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c1', 'instagram', 'instagram_token', 'm1', 'eins', 'connected');
+select is((select main_account_id from public.profiles where user_id = '00000000-0000-0000-0000-0000000000c1'), '70000000-0000-0000-0000-0000000000c1'::uuid, 'erstes Konto wird Main-Account');
+insert into public.social_accounts (id, user_id, platform, provider, external_profile_id, display_name, status)
+  values ('70000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c1', 'youtube', 'google', 'm2', 'zwei', 'connected');
+select is((select main_account_id from public.profiles where user_id = '00000000-0000-0000-0000-0000000000c1'), '70000000-0000-0000-0000-0000000000c1'::uuid, 'weitere Konten ändern nichts');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select lives_ok($$update public.profiles set main_account_id = '70000000-0000-0000-0000-0000000000c2' where user_id = '00000000-0000-0000-0000-0000000000c1'$$, 'Nutzer wählt selbst');
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d4', 'main@example.com');
+insert into public.social_accounts (id, user_id, platform, provider, external_profile_id, display_name, status)
+  values ('70000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000d4', 'youtube', 'google', 'mb', 'fremd', 'connected');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+select throws_ok($$update public.profiles set main_account_id = '70000000-0000-0000-0000-00000000000b' where user_id = '00000000-0000-0000-0000-0000000000c1'$$, '23503', null, 'fremdes Konto geht nicht');
+reset role;
+delete from public.social_accounts where id = '70000000-0000-0000-0000-0000000000c2';
+select is((select main_account_id from public.profiles where user_id = '00000000-0000-0000-0000-0000000000c1'), '70000000-0000-0000-0000-0000000000c1'::uuid, 'bleibt eins übrig, wird es Main-Account');
 
 select * from finish();
 rollback;

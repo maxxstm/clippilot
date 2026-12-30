@@ -99,6 +99,16 @@ export class InstagramClient {
     );
   }
 
+  /** Adresse des Profilbilds; läuft nach kurzer Zeit ab. */
+  async avatarUrl(token: string, externalId: string, host: IgHost): Promise<string | null> {
+    const me = await this.get<{ profile_picture_url?: string }>(
+      host === 'instagram' ? '/me' : `/${encodeURIComponent(externalId)}`,
+      { fields: 'profile_picture_url', access_token: token },
+      'Profilbild',
+    );
+    return me.profile_picture_url ?? null;
+  }
+
   /** Prüft App-ID und Secret ohne Anmeldung (App-Token). */
   async verifyClient(): Promise<void> {
     const res = await this.fetchImpl(

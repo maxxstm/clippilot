@@ -295,11 +295,13 @@ export type Database = {
           audience_interests: string[];
           audience_pain_points: string[];
           audience_region: string | null;
+          avatar: string | null;
           camera_style: string | null;
           content_pillars: string[];
           created_at: string;
           extra_notes: string;
           goal: string | null;
+          icon: string | null;
           id: string;
           is_demo: boolean;
           language: string;
@@ -322,11 +324,13 @@ export type Database = {
           audience_interests?: string[];
           audience_pain_points?: string[];
           audience_region?: string | null;
+          avatar?: string | null;
           camera_style?: string | null;
           content_pillars?: string[];
           created_at?: string;
           extra_notes?: string;
           goal?: string | null;
+          icon?: string | null;
           id?: string;
           is_demo?: boolean;
           language?: string;
@@ -348,11 +352,13 @@ export type Database = {
           audience_interests?: string[];
           audience_pain_points?: string[];
           audience_region?: string | null;
+          avatar?: string | null;
           camera_style?: string | null;
           content_pillars?: string[];
           created_at?: string;
           extra_notes?: string;
           goal?: string | null;
+          icon?: string | null;
           id?: string;
           is_demo?: boolean;
           language?: string;
@@ -1203,6 +1209,7 @@ export type Database = {
           display_name: string | null;
           example_platform: string | null;
           language: string;
+          main_account_id: string | null;
           onboarding_completed_at: string | null;
           plan: string;
           updated_at: string;
@@ -1216,6 +1223,7 @@ export type Database = {
           display_name?: string | null;
           example_platform?: string | null;
           language?: string;
+          main_account_id?: string | null;
           onboarding_completed_at?: string | null;
           plan?: string;
           updated_at?: string;
@@ -1228,6 +1236,7 @@ export type Database = {
           display_name?: string | null;
           example_platform?: string | null;
           language?: string;
+          main_account_id?: string | null;
           onboarding_completed_at?: string | null;
           plan?: string;
           updated_at?: string;

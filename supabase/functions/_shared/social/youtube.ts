@@ -146,6 +146,15 @@ export class YouTubeClient {
     return body.items ?? [];
   }
 
+  async avatarUrl(token: string): Promise<string | null> {
+    const [channel] = await this.list<{ snippet?: { thumbnails?: { medium?: { url?: string } } } }>(
+      'channels',
+      { part: 'snippet', mine: 'true' },
+      token,
+    );
+    return channel?.snippet?.thumbnails?.medium?.url ?? null;
+  }
+
   /**
    * Die letzten 50 öffentlichen Uploads mit Zahlen, dazu ältere über ihre bekannten IDs. Kostet drei bis vier der
    * 10.000 kostenlosen Einheiten am Tag. Wie oft geteilt wurde, verrät YouTube hier nicht.

@@ -17,6 +17,7 @@ import { StepProgress } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState, StateIcon } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
+import { MainAccountCheck } from '@/features/connect/MainAccountCheck';
 import {
   errorCode,
   useConnectionState,
@@ -558,7 +559,8 @@ function Success({ target, state }: { target: ConnectTarget; state: State }) {
   const count = POST_PLATFORMS.filter(isOn).length;
   const next = POST_PLATFORMS.find((p) => !isOn(p));
   const name = isService(target) ? SERVICE_NAMES[target] : t(`platforms.${target}`);
-  const handle = isService(target) ? null : state.account(target)?.display_name;
+  const account = isService(target) ? undefined : state.account(target);
+  const handle = account?.display_name;
   return (
     <Screen
       kind="stack"
@@ -587,6 +589,7 @@ function Success({ target, state }: { target: ConnectTarget; state: State }) {
             {t('connect.progress', { count, total: POST_PLATFORMS.length })}
           </AppText>
         </View>
+        {account ? <MainAccountCheck accountId={account.id} /> : null}
       </Appear>
     </Screen>
   );
