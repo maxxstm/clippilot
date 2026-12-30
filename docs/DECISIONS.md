@@ -352,3 +352,4 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Videos in einem Thema haben weiter die bewiesene Reichweite (D-068); ohne ein solches Video entfällt das Thema. Kleine Treffer zählen nur für die Beitragszahl.
   - Flamme ab 3 Beiträgen der letzten 30 Tage, Reihenfolge nach aktuellen Beiträgen. Die Zahlen beschreiben nur, was unsere Suche gefunden hat, nicht ganz Instagram.
   - Vorschläge: zuerst Creator mit starken Reels, dann aufgefüllt aus den Treffern der Themen. Weniger als 10 sind möglich, wenn die Suche weniger Creator findet.
+  - Kacheln (Max: „todeslangweilig“): Top 3 als Poster mit großem Rang, pulsierender Flamme, Balken und eigenen 3D-Loops (D-062), weitere Themen als Zeile. Die Loops sind Dekoration, nicht die Videos des Trends.

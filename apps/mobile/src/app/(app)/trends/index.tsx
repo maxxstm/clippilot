@@ -121,8 +121,13 @@ export default function TrendsScreen() {
           />
           {sort === 'new' && topics.data?.length ? (
             <View style={styles.topics} testID="trend-topics">
-              {topics.data.map((topic) => (
-                <TopicTile key={topic.id} topic={topic} />
+              {topics.data.map((topic, i) => (
+                <TopicTile
+                  key={topic.id}
+                  topic={topic}
+                  index={i}
+                  max={Math.max(...topics.data.map((x) => x.posts), 1)}
+                />
               ))}
             </View>
           ) : (
@@ -223,7 +228,7 @@ function Tags({ brand }: { brand: BrandRow }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  topics: { gap: 12 },
+  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   skeleton: { width: '48%', flexGrow: 1 },
   head: { flexDirection: 'row', alignItems: 'center' },
   tagsHead: { gap: 4 },
