@@ -40,7 +40,8 @@ test('Vorlage verkürzt das Setup, „Neue Nische“ öffnet das Fenster', async
   await next();
   await expect(onlyStep).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Instagram' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'Täglich' })).toBeChecked();
+  // Die Antwort aus der Zeitrechnung gilt vor dem Rhythmus der Vorlage (D-106)
+  await expect(page.getByRole('radio', { name: '5× pro Woche' })).toBeChecked();
   await page.getByRole('radio', { name: '5× pro Woche' }).click();
   await page.getByRole('button', { name: 'Meine erste Idee erstellen' }).click();
 
