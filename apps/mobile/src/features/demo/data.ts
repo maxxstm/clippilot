@@ -571,6 +571,7 @@ export function createDemoDb(now = new Date()): DemoDb {
         demo_return_brand_id: null,
         display_name: 'Demo',
         language: 'de',
+        example_platform: null,
         onboarding_completed_at: at,
         // Mit Abo, damit die Abo-Seite die Demo nicht unterbricht
         plan: 'autopilot',

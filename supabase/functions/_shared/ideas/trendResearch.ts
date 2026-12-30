@@ -7,7 +7,7 @@ import {
   rankByReach,
   reelCode,
 } from './apifySource.ts';
-import type { ReferenceInsert } from './pipeline.ts';
+import { refRow, type ReferenceInsert } from './pipeline.ts';
 import { mirrorReelMedia, type MediaStore } from './reelMedia.ts';
 import type { ViralReference } from './types.ts';
 
@@ -272,5 +272,26 @@ export function attachTrends(userId: string, ideas: IdeaRefs[], trends: TrendRow
           thumbnail_url: t.thumbnail_url,
         },
       ];
+    });
+}
+
+type PlatformRefs = { id: string; idea_references: { platform: string }[] };
+
+/**
+ * Ideen ohne Beispiel der bevorzugten Plattform bekommen je ein anderes (D-105), damit die Auswahl sofort wirkt.
+ * Wie bei `attachTrends` ist es keine Vorlage der Idee.
+ */
+export function attachExamples(
+  userId: string,
+  ideas: PlatformRefs[],
+  examples: ViralReference[],
+  platform: string,
+): ReferenceInsert[] {
+  const free = examples.filter((e) => e.platform === platform);
+  return ideas
+    .filter((i) => !i.idea_references.some((r) => r.platform === platform))
+    .flatMap((idea) => {
+      const ref = free.shift();
+      return ref ? [refRow(userId, idea.id, ref, null, false)] : [];
     });
 }

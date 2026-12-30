@@ -813,6 +813,19 @@ export const de = {
     turnOff: 'Demo ausschalten',
   },
   today: {
+    platform: {
+      title: 'Beispiele von',
+      body: 'Wähle deine wichtigste Plattform. Du kannst das jederzeit ändern.',
+      all: 'Alle',
+      allHint: 'Gemischt, wie es am besten passt',
+      instagram: 'Instagram',
+      instagramHint: 'Reels, sie starten mit einem Tipp auf Play',
+      youtube: 'YouTube',
+      youtubeHint: 'Shorts, sie laufen stumm von selbst',
+      instagramMissing: 'Heute gibt es noch kein Instagram-Beispiel zu deinen Ideen.',
+      youtubeMissing:
+        'Heute gibt es noch kein YouTube-Beispiel. Dafür braucht die App den kostenlosen YouTube-Schlüssel unter Verbindungen.',
+    },
     noNicheTitle: 'Noch keine Nische',
     noNicheBody: 'Leg deine erste Nische an, dann bekommst du jeden Morgen 3 Ideen.',
     reelTitle: 'Virales Vorbild-Reel',

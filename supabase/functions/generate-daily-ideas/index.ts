@@ -19,8 +19,8 @@ import {
 } from '../_shared/ideas/pipeline.ts';
 import type { ViralSource } from '../_shared/ideas/types.ts';
 import { FallbackVisualSource, OpenverseVisualSource, PexelsVisualSource } from '../_shared/ideas/nicheVisual.ts';
-import { trendReference, type TrendRow } from '../_shared/ideas/trendResearch.ts';
-import { TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
+import { attachExamples, trendReference, type TrendRow } from '../_shared/ideas/trendResearch.ts';
+import { PreferredViralSource, TableViralSource, type ViralRow } from '../_shared/ideas/viralSource.ts';
 import { CombinedViralSource, YouTubeShortsViralSource } from '../_shared/ideas/youtubeViralSource.ts';
 import { pruneReelMedia, reelStore } from '../_shared/reelStore.ts';
 
@@ -146,12 +146,16 @@ Deno.serve(async (req) => {
   // brands.user_id zeigt auf auth.users, daher Onboarding-Status separat laden und im Code verbinden
   let profileQuery = admin
     .from('profiles')
-    .select('user_id, onboarding_completed_at, active_brand_id')
+    .select('user_id, onboarding_completed_at, active_brand_id, example_platform')
     .not('onboarding_completed_at', 'is', null);
   if (onlyUserId) profileQuery = profileQuery.eq('user_id', onlyUserId);
   const { data: onboarded, error: profileError } = await profileQuery;
   if (profileError) return json({ error: 'profiles_failed' }, 500);
   const completedAt = new Map((onboarded ?? []).map((p) => [p.user_id as string, p.onboarding_completed_at as string]));
+  // Bevorzugte Plattform für Beispiele (D-105)
+  const platformOf = new Map(
+    (onboarded ?? []).map((p) => [p.user_id as string, p.example_platform as 'instagram' | 'youtube' | null]),
+  );
   const activeBrands = new Set((onboarded ?? []).map((p) => p.active_brand_id as string | null));
   let brands: BrandQueryRow[] = [];
   if (completedAt.size > 0) {
@@ -221,51 +225,7 @@ Deno.serve(async (req) => {
     row.own_videos = await loadOwnVideos(admin, row.user_id);
     // Beim Nachholen vor dem Zeitlimit der Function aufhören, der nächste Lauf macht weiter
     if (retry && (Date.now() - started > RETRY_BUDGET_MS || results.at(-1)?.status === 'busy')) break;
-    const table = new TableViralSource(async () => {
-      if (!viralCache) {
-        const { data, error } = await admin
-          .from('viral_references')
-          .select('niche, url, platform, creator_handle, notes, user_id')
-          .is('user_id', null);
-        if (error) throw error;
-        viralCache = (data ?? []) as ViralRow[];
-      }
-      const { data: own } = await admin
-        .from('viral_references')
-        .select('niche, url, platform, creator_handle, notes, user_id')
-        .eq('user_id', row.user_id)
-        .or(`brand_id.is.null,brand_id.eq.${row.brand_id}`);
-      return [...((own ?? []) as ViralRow[]), ...viralCache];
-    });
-    // Nachweislich erfolgreiche Reels aus der Trend-Suche (research-trends, D-061): Grundlage und Video der drei Ideen
-    const { data: trendRows } = await admin
-      .from('trend_reels')
-      .select('*')
-      .eq('brand_id', row.brand_id)
-      .or(PROVEN_FILTER)
-      // Fehlt der Lauf von heute, tragen auch die Hits der letzten Tage
-      .order('found_on', { ascending: false })
-      .order('rank')
-      .limit(3);
-    const trends = ((trendRows ?? []) as TrendRow[]).map(trendReference);
-    // Automatisch + kostenlos: bis zu 2 aktuelle virale YouTube Shorts, Rest aus der kuratierten Liste (D-031)
-    const viral: ViralSource = trends.length
-      ? new CombinedViralSource(
-          [
-            { source: { findForNiche: () => Promise.resolve(trends) }, max: 3 },
-            { source: table, max: 3 },
-          ],
-          (err) => console.warn('Trends nicht nutzbar', err),
-        )
-      : youtubeKey
-        ? new CombinedViralSource(
-            [
-              { source: new YouTubeShortsViralSource(youtubeKey), max: 2 },
-              { source: table, max: 3 },
-            ],
-            (err) => console.warn('YouTube-Suche fehlgeschlagen', err),
-          )
-        : table;
+    const viral = await viralFor(row.user_id, row.brand_id, platformOf.get(row.user_id) ?? null);
     try {
       await pruneReelMedia(admin, row.brand_id, date, copyReels);
       results.push(
@@ -291,6 +251,17 @@ Deno.serve(async (req) => {
     }
   }
 
+  // App-Aufruf: Beispiele der bevorzugten Plattform an die heutigen Ideen hängen (D-105)
+  let examples = 0;
+  const platform = onlyUserId ? platformOf.get(onlyUserId) : null;
+  if (onlyUserId && platform) {
+    try {
+      examples = await backfillExamples(onlyUserId, platform);
+    } catch (err) {
+      console.warn('Beispiele nachrüsten fehlgeschlagen', err);
+    }
+  }
+
   // App-Aufruf: heutige Ideen der aktiven Nische ohne Bild nachrüsten (z. B. nach dem DEMO-Schalter)
   let covers = 0;
   if (onlyUserId) {
@@ -302,7 +273,78 @@ Deno.serve(async (req) => {
   }
 
   const created = results.filter((r) => r.status === 'created').length;
-  return json({ date, generator: generator.id, users: results.length, created, covers });
+  return json({ date, generator: generator.id, users: results.length, created, covers, examples });
+
+  async function viralFor(userId: string, brandId: string, platform: 'instagram' | 'youtube' | null) {
+    const table = new TableViralSource(async () => {
+      if (!viralCache) {
+        const { data, error } = await admin
+          .from('viral_references')
+          .select('niche, url, platform, creator_handle, notes, user_id')
+          .is('user_id', null);
+        if (error) throw error;
+        viralCache = (data ?? []) as ViralRow[];
+      }
+      const { data: own } = await admin
+        .from('viral_references')
+        .select('niche, url, platform, creator_handle, notes, user_id')
+        .eq('user_id', userId)
+        .or(`brand_id.is.null,brand_id.eq.${brandId}`);
+      return [...((own ?? []) as ViralRow[]), ...viralCache];
+    });
+    // Nachweislich erfolgreiche Reels aus der Trend-Suche (research-trends, D-061): Grundlage und Video der drei Ideen
+    const { data: trendRows } = await admin
+      .from('trend_reels')
+      .select('*')
+      .eq('brand_id', brandId)
+      .or(PROVEN_FILTER)
+      // Fehlt der Lauf von heute, tragen auch die Hits der letzten Tage
+      .order('found_on', { ascending: false })
+      .order('rank')
+      .limit(3);
+    const trends = ((trendRows ?? []) as TrendRow[]).map(trendReference);
+    const trendSource: ViralSource = { findForNiche: () => Promise.resolve(trends) };
+    // Automatisch + kostenlos: aktuelle virale YouTube Shorts, Rest aus der kuratierten Liste (D-031)
+    const youtube = youtubeKey ? new YouTubeShortsViralSource(youtubeKey) : null;
+    const combine = (first: ViralSource | null, max: number, tableMax = 3) =>
+      first
+        ? new CombinedViralSource(
+            [
+              { source: first, max },
+              { source: table, max: tableMax },
+            ],
+            (err) => console.warn('Beispiel-Suche fehlgeschlagen', err),
+          )
+        : table;
+    const usual = trends.length ? combine(trendSource, 3) : combine(youtube, 2);
+    if (!platform) return usual;
+    const preferred =
+      platform === 'youtube' ? combine(youtube, 3, 10) : combine(trends.length ? trendSource : null, 3, 10);
+    return new PreferredViralSource(preferred, platform, usual);
+  }
+
+  async function backfillExamples(userId: string, platform: 'instagram' | 'youtube'): Promise<number> {
+    const { data: prof } = await admin.from('profiles').select('active_brand_id').eq('user_id', userId).single();
+    const brandId = prof?.active_brand_id as string | null | undefined;
+    if (!brandId) return 0;
+    const { data: brand } = await admin.from('brands').select('niche').eq('id', brandId).eq('is_demo', false).single();
+    if (!brand) return 0;
+    const { data: rows, error } = await admin
+      .from('daily_ideas')
+      .select('id, idea_references(platform)')
+      .eq('brand_id', brandId)
+      .eq('source', 'daily')
+      .eq('idea_date', date)
+      .order('position');
+    if (error) throw error;
+    const ideas = (rows ?? []) as { id: string; idea_references: { platform: string }[] }[];
+    if (ideas.every((i) => i.idea_references.some((r) => r.platform === platform))) return 0;
+    const source = await viralFor(userId, brandId, platform);
+    const found = await source.findForNiche((brand.niche as string | null) ?? '', [platform], 3);
+    const inserts = attachExamples(userId, ideas, found, platform);
+    if (inserts.length) await repo.insertReferences(inserts);
+    return inserts.length;
+  }
 
   function allowance(row: ProfileRow) {
     return {

@@ -333,3 +333,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-104 Main-Account** (Max, 2026-12-30: jeder User legt einen fest; bei nur einem Konto automatisch, nach jedem weiteren Häkchen).
   - `profiles.main_account_id` (nur eigene Konten, Fremdschlüssel). Ein Trigger setzt es, solange genau ein Konto verbunden ist.
   - Nach dem Verbinden eines weiteren Kontos steht ein Häkchen auf der Erfolgsseite. Fehlt die Wahl bei mehreren Konten, fragt ein Blatt auf Profil und Verbindungen; „Später“ verschiebt nur bis zum nächsten Öffnen.
+
+- **D-105 Plattform für Beispiele wählbar** (Max, 2026-12-29: „jeder User soll selbst auswählen, von welcher Plattform die Ideen abgespielt und vorgeschlagen werden“).
+  - `profiles.example_platform` (`instagram`, `youtube` oder leer = gemischt), gewählt über den kleinen Knopf oben auf Heute. TikTok fehlt, weil es dafür keine Beispiel-Quelle gibt.
+  - Server: Die Ideen entstehen aus Beispielen dieser Plattform; findet sich keines, gilt die übliche Mischung. Heutige Ideen ohne passendes Beispiel bekommen eines dazu (nie als Vorlage).
+  - YouTube-Vorschläge brauchen den kostenlosen Schlüssel `youtube_api_key`, sonst gibt es nur die wenigen kuratierten Links.
+  - Wiedergabe: YouTube lädt erst, wenn das Reel ganz im Rahmen steht, läuft stumm von selbst und pausiert beim Wischen; ein Tipp öffnet es groß mit Ton. Instagram bleibt beim Tipp auf Play, weil der offizielle Player keinen Autostart kennt (D-097).
+  - Offen: YouTubes Bedingungen verbieten Überlagerungen auf dem Player; unsere Marke „Idee 1“ liegt oben darüber.
