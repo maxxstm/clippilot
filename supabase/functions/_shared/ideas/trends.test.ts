@@ -12,7 +12,7 @@ import {
   type TrendRepository,
   type TrendRow,
 } from './trendResearch.ts';
-import { trendTags } from './trendTags.ts';
+import { rotateCreators, trendTags } from './trendTags.ts';
 
 const reel = (n: number) => ({
   url: `https://www.instagram.com/reel/CODE${n}x/`,
@@ -281,5 +281,20 @@ describe('attachExamples', () => {
       ['b', 'https://youtube.com/shorts/1', false],
       ['c', 'https://youtube.com/shorts/2', false],
     ]);
+  });
+});
+
+describe('Vorbild-Creator und Themen', () => {
+  it('wechselt bei mehr Vorbildern als pro Lauf täglich durch', () => {
+    const all = ['a', 'b', 'c', 'd', 'e'];
+    const seen = new Set([...rotateCreators(all, '2026-12-30', 4), ...rotateCreators(all, '2026-12-31', 4)]);
+    expect([...seen].sort()).toEqual(all);
+    expect(rotateCreators(['a'], '2026-12-30', 4)).toEqual(['a']);
+  });
+
+  it('sucht bei Preis-Nischen nach Geldthemen statt nach Füllwörtern', () => {
+    const tags = trendTags({ niche: 'Why things cost what they cost', language: 'en' });
+    expect(tags).not.toContain('things');
+    expect(tags).toContain('personal finance');
   });
 });

@@ -39,7 +39,7 @@ const TOPICS: readonly (readonly [pattern: RegExp, de: readonly string[], en: re
     ['beauty tips', 'skincare routine', 'outfit ideas', 'makeup tutorial', 'hair care', 'styling tips'],
   ],
   [
-    /finanz|geld|invest|aktie|steuer|immobil|preis/i,
+    /finanz|geld|invest|aktie|steuer|immobil|preis|\b(money|finance|costs?|prices?)\b/i,
     ['finanztipps', 'geld sparen', 'investieren', 'etf', 'steuertipps', 'passives einkommen'],
     ['personal finance', 'investing tips', 'money tips', 'budgeting', 'passive income', 'saving money'],
   ],
@@ -50,7 +50,7 @@ const TOPICS: readonly (readonly [pattern: RegExp, de: readonly string[], en: re
   ],
 ];
 const FILLER =
-  /^(und|oder|für|mit|ohne|über|beim|nicht|eine[nmrs]?|mein[enmrs]*|dein[enmrs]*|menschen|leute|content|creator|videos?|with|about|your|from|people|that|this)$/i;
+  /^(und|oder|für|mit|ohne|über|beim|nicht|eine[nmrs]?|mein[enmrs]*|dein[enmrs]*|menschen|leute|content|creator|videos?|with|about|your|from|people|that|this|what|why|how|when|where|they|them|their|things?|like|just|more|some|into)$/i;
 
 /** „#KI  Tools!" → „ki tools". Leer, wenn nichts Brauchbares übrig bleibt. */
 export function cleanTag(value: string): string {
@@ -81,4 +81,14 @@ export function trendTags(
   }
   const words = brand.niche.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !FILLER.test(w));
   return [...new Set(words.map(cleanTag))].slice(0, MAX_TREND_TAGS);
+}
+
+/**
+ * Pro Lauf werden nur wenige Vorbilder abgefragt (Kosten). Bei mehr wechseln sie sich täglich ab,
+ * damit keines still liegen bleibt.
+ */
+export function rotateCreators(creators: string[], date: string, perRun: number): string[] {
+  if (creators.length <= perRun) return creators;
+  const first = ((Date.parse(date) / 86_400_000) * perRun) % creators.length;
+  return Array.from({ length: perRun }, (_, i) => creators[(first + i) % creators.length]!);
 }

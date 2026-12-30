@@ -5,18 +5,21 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
-import { apifyTarget } from '../_shared/ideas/apifySource.ts';
+import { apifyTarget, ApifyTrendSearch, PROVEN_FILTER } from '../_shared/ideas/apifySource.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import {
   addTranscripts,
   attachTrends,
   MONTH_BUDGET_USD,
   researchTrends,
+  trendReference,
   type ClaimResult,
   type TrendRepository,
   type TrendRow,
 } from '../_shared/ideas/trendResearch.ts';
-import { trendTags } from '../_shared/ideas/trendTags.ts';
+import { rotateCreators, trendTags } from '../_shared/ideas/trendTags.ts';
+import { makeTopics } from '../_shared/ideas/trendTopics.ts';
+import type { ViralReference } from '../_shared/ideas/types.ts';
 import { GeminiTranscriber } from '../_shared/media/transcribe.ts';
 import { pruneReelMedia, reelStore } from '../_shared/reelStore.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
@@ -167,9 +170,9 @@ Deno.serve(async (req) => {
     const [apifyToken, geminiKey, models] = await Promise.all([
       getAppSecret(admin, 'apify_token', (k) => Deno.env.get(k)),
       getAppSecret(admin, 'gemini_api_key', (k) => Deno.env.get(k)),
-      admin.from('viral_references').select('url').eq('brand_id', brand.id),
+      admin.from('viral_references').select('url').eq('brand_id', brand.id).order('added_at'),
     ]);
-    const { status, rows, sources } = await researchTrends(
+    const { status, rows, sources, posts } = await researchTrends(
       {
         token: apifyToken,
         repo,
@@ -182,9 +185,11 @@ Deno.serve(async (req) => {
         brandId: brand.id,
         date,
         tags: trendTags(brand, date),
-        creators: [
-          ...new Set((models.data ?? []).map((m) => apifyTarget(m.url as string)).filter((t): t is string => !!t)),
-        ],
+        creators: rotateCreators(
+          [...new Set((models.data ?? []).map((m) => apifyTarget(m.url as string)).filter((t): t is string => !!t))],
+          date,
+          ApifyTrendSearch.MAX_CREATORS,
+        ),
       },
     );
 
@@ -199,10 +204,52 @@ Deno.serve(async (req) => {
           geminiKey,
         ),
       );
-    return json({ status, trends: rows.length, attached });
+    const topics = await saveTopics(posts, geminiKey);
+    return json({ status, trends: rows.length, attached, topics });
   } catch (err) {
     console.error('Trend-Suche fehlgeschlagen', err);
     return json({ error: 'failed' }, 502);
+  }
+
+  /** Themen neu bilden: nach jeder Suche, sonst einmalig, wenn es noch keine gibt (D-109). */
+  async function saveTopics(found: ViralReference[] | undefined, geminiKey: string | undefined): Promise<number> {
+    try {
+      if (!found) {
+        const { count } = await admin
+          .from('trend_topics')
+          .select('id', { count: 'exact', head: true })
+          .eq('brand_id', brand!.id);
+        if (count) return 0;
+      }
+      const { data } = await admin
+        .from('trend_reels')
+        .select('*')
+        .eq('brand_id', brand!.id)
+        .or(PROVEN_FILTER)
+        .order('found_on', { ascending: false })
+        .limit(40);
+      const stored = ((data ?? []) as TrendRow[]).map((r) => ({
+        ...trendReference(r),
+        hashtags: r.hashtags,
+        postedAt: r.posted_at,
+      }));
+      const topics = await makeTopics(
+        { niche: brand!.niche, date, posts: [...(found ?? []), ...stored] },
+        { apiKey: geminiKey, log: console.warn },
+      );
+      if (!topics.length) return 0;
+      const old = await admin.from('trend_topics').delete().eq('brand_id', brand!.id);
+      if (old.error) throw old.error;
+      const { error } = await admin
+        .from('trend_topics')
+        .insert(topics.map((t) => ({ ...t, user_id: brand!.user_id, brand_id: brand!.id, found_on: date })));
+      if (error) throw error;
+      return topics.length;
+    } catch (err) {
+      // Ohne Themen zeigt die App die Videos direkt
+      console.warn('Themen nicht gespeichert', err);
+      return 0;
+    }
   }
 
   async function transcribeAll(rows: TrendRow[], geminiKey: string): Promise<void> {

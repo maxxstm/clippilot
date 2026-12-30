@@ -10,6 +10,7 @@ import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { PageHead } from '@/components/PageHead';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
@@ -17,9 +18,10 @@ import { CopyButton } from '@/features/ideas/CopyButton';
 import { useActiveBrand } from '@/features/profile/brands';
 import type { BrandRow } from '@/features/profile/schema';
 import { useIsAdmin } from '@/features/settings/api';
-import { useDailyResearch, useSaveTrendTags, useTrends } from '@/features/trends/api';
-import { parseTags, topHashtags, topSounds, toResearchHint } from '@/features/trends/model';
+import { useDailyResearch, useSaveTrendTags, useTopics, useTrends } from '@/features/trends/api';
+import { parseTags, sortTrends, topHashtags, topSounds, toResearchHint, type TrendSort } from '@/features/trends/model';
 import { HASHTAG_LIMIT } from '@/features/publish/hashtags';
+import { TopicTile } from '@/features/trends/TopicTile';
 import { TrendTile } from '@/features/trends/TrendTile';
 
 /** Trends der Nische (D-061): virale Reels des Tages, wiederkehrende Hashtags und Sounds, eigene Suchbegriffe. */
@@ -27,8 +29,12 @@ export default function TrendsScreen() {
   const { t, i18n } = useTranslation();
   const { brand, isPending } = useActiveBrand();
   const trends = useTrends();
+  const topics = useTopics();
   const admin = useIsAdmin();
   const research = useDailyResearch(!!brand);
+  const [view, setView] = useState<'reels' | 'tags'>('reels');
+  const [sort, setSort] = useState<TrendSort>('new');
+  const [editing, setEditing] = useState(false);
 
   if (isPending || trends.isPending) return <LoadingState />;
   if (!brand) return <ErrorState />;
@@ -64,6 +70,9 @@ export default function TrendsScreen() {
     : null;
   const hashtags = topHashtags(list);
   const sounds = topSounds(list);
+  // „Neu“ nur, wenn es auch ältere Treffer zum Unterscheiden gibt
+  const mixed = list.some((x) => x.found_on !== list[0]?.found_on);
+  const searched = brand.trend_tags.length ? brand.trend_tags.join(', ') : t('trends.auto');
   return (
     <Screen kind="stack">
       <PageHead title={t('trends.head')} body={day ? t('trends.asOf', { day }) : t('trends.searching')} />
@@ -72,13 +81,30 @@ export default function TrendsScreen() {
           {connect ? <Button size="sm" variant="secondary" label={t('trends.connect')} onPress={connect} /> : null}
         </Notice>
       ) : null}
-      {list.length ? (
-        <View style={styles.grid} testID="trends">
-          {list.map((trend, i) => (
-            <TrendTile key={trend.id} trend={trend} index={i} />
-          ))}
-        </View>
+      {editing ? (
+        <Tags brand={brand} key={brand.id} />
       ) : (
+        <List>
+          <ListRow
+            testID="trend-search"
+            icon="search-outline"
+            title={t('trends.searchFor')}
+            subtitle={searched}
+            right={<Button size="sm" variant="ghost" label={t('trends.change')} onPress={() => setEditing(true)} />}
+          />
+        </List>
+      )}
+      {list.length ? (
+        <Segmented
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'reels', label: t('trends.tabReels') },
+            { value: 'tags', label: t('trends.tabTags') },
+          ]}
+        />
+      ) : null}
+      {!list.length ? (
         <View style={styles.grid} accessibilityRole="progressbar" accessibilityLabel={t('trends.searching')}>
           {[0, 1, 2, 3].map((i) => (
             <View key={i} style={styles.skeleton}>
@@ -86,34 +112,76 @@ export default function TrendsScreen() {
             </View>
           ))}
         </View>
+      ) : view === 'reels' ? (
+        <>
+          <Segmented
+            value={sort}
+            onChange={setSort}
+            options={(['new', 'views', 'likes'] as const).map((value) => ({ value, label: t(`trends.sort.${value}`) }))}
+          />
+          {sort === 'new' && topics.data?.length ? (
+            <View style={styles.topics} testID="trend-topics">
+              {topics.data.map((topic, i) => (
+                <TopicTile
+                  key={topic.id}
+                  topic={topic}
+                  index={i}
+                  max={Math.max(...topics.data.map((x) => x.posts), 1)}
+                />
+              ))}
+            </View>
+          ) : (
+            <>
+              {sort === 'new' && topics.isSuccess ? <AppText variant="muted">{t('trends.noTopics')}</AppText> : null}
+              <View style={styles.grid} testID="trends">
+                {sortTrends(list, sort).map((trend, i) => (
+                  <TrendTile
+                    key={trend.id}
+                    trend={trend}
+                    index={i}
+                    fresh={mixed && trend.found_on === list[0]?.found_on}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {hashtags.length ? (
+            <Card testID="trend-hashtags">
+              <View style={styles.head}>
+                <AppText variant="heading" style={styles.flex}>
+                  {t('trends.hashtags')}
+                </AppText>
+                <CopyButton size="sm" text={hashtags.slice(0, HASHTAG_LIMIT).join(' ')} />
+              </View>
+              <AppText variant="muted" selectable>
+                {hashtags.join('  ')}
+              </AppText>
+              <AppText variant="caption">{t('trends.hashtagsCopy', { max: HASHTAG_LIMIT })}</AppText>
+            </Card>
+          ) : null}
+          {sounds.length ? (
+            <List title={t('trends.sounds')} testID="trend-sounds">
+              {sounds.map((s) => (
+                <ListRow
+                  key={s.value}
+                  icon="musical-notes-outline"
+                  title={s.value}
+                  subtitle={t('trends.usedBy', { count: s.count })}
+                />
+              ))}
+            </List>
+          ) : null}
+        </>
       )}
-      {hashtags.length ? (
-        <Card testID="trend-hashtags">
-          <View style={styles.head}>
-            <AppText variant="heading" style={styles.flex}>
-              {t('trends.hashtags')}
-            </AppText>
-            <CopyButton size="sm" text={hashtags.slice(0, HASHTAG_LIMIT).join(' ')} />
-          </View>
-          <AppText variant="muted" selectable>
-            {hashtags.join('  ')}
-          </AppText>
-          <AppText variant="caption">{t('trends.hashtagsCopy', { max: HASHTAG_LIMIT })}</AppText>
-        </Card>
-      ) : null}
-      {sounds.length ? (
-        <List title={t('trends.sounds')} testID="trend-sounds">
-          {sounds.map((s) => (
-            <ListRow
-              key={s.value}
-              icon="musical-notes-outline"
-              title={s.value}
-              subtitle={t('trends.usedBy', { count: s.count })}
-            />
-          ))}
-        </List>
-      ) : null}
-      <Tags brand={brand} key={brand.id} />
+      <Button
+        variant="secondary"
+        icon="flame-outline"
+        label={t('trends.creators')}
+        onPress={() => router.push('/niche/reels')}
+      />
     </Screen>
   );
 }
@@ -160,6 +228,7 @@ function Tags({ brand }: { brand: BrandRow }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   skeleton: { width: '48%', flexGrow: 1 },
   head: { flexDirection: 'row', alignItems: 'center' },
   tagsHead: { gap: 4 },

@@ -86,7 +86,7 @@ export async function researchTrends(
     log?: (msg: string) => void;
   },
   input: { userId: string; brandId: string; date: string; tags: string[]; creators: string[] },
-): Promise<{ status: ResearchStatus; rows: TrendRow[]; sources: Map<string, string> }> {
+): Promise<{ status: ResearchStatus; rows: TrendRow[]; sources: Map<string, string>; posts?: ViralReference[] }> {
   const { tags, creators, date, brandId, userId } = input;
   const calls = ApifyTrendSearch.calls(tags, creators);
   if (!deps.token) return { status: 'not_connected', rows: [], sources: new Map() };
@@ -185,7 +185,8 @@ export async function researchTrends(
   });
   // Adressen bei Instagram, nur für diesen Aufruf (Spracherkennung); sie werden nicht gespeichert
   const sources = new Map(picked.slice(0, LOOPS_PER_DAY).flatMap((r) => (r.videoUrl ? [[r.url, r.videoUrl]] : [])));
-  return { status: rows.length ? 'done' : 'empty', rows, sources };
+  // Geprüfte Reels zuerst: Sie haben nach den Details die besseren Zahlen
+  return { status: rows.length ? 'done' : 'empty', rows, sources, posts: [...candidates, ...found.all] };
 }
 
 /**

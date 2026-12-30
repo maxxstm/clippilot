@@ -21,6 +21,7 @@ export default function AppLayout() {
       <Stack.Screen name="reminders" options={{ title: t('reminders.title') }} />
       <Stack.Screen name="keys" options={{ title: t('connect.moreKeys') }} />
       <Stack.Screen name="trends/index" options={{ title: t('trends.title') }} />
+      <Stack.Screen name="trends/topic/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="trends/[id]" options={{ title: t('trends.reel') }} />
       <Stack.Screen name="series/index" options={{ title: t('series.template') }} />
       <Stack.Screen name="series/setup" options={{ title: t('series.setup') }} />

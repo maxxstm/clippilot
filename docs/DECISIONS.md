@@ -348,3 +348,16 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Die Sperre ohne Abo gilt erst mit `sales_open` und `limits_enforced`. Bis dahin bleibt alles nutzbar und die Seite sagt das. Admins und die Store-Ausgabe sind ausgenommen.
   - Creator steht vorne und ist mit Jahresabo vorausgewählt, die Leistungen stehen direkt in beiden Karten (Max, 30.12.).
   - TODO(phase-6) vor dem Einschalten: Function `billing` ausliefern, Testkauf beider Testzeiträume, Gratis-Kontingente serverseitig auf 0, Vergleich mit Gratis auf der alten Abo-Seite entfernen, Rechtstexte zum Testzeitraum.
+
+- **D-108 Trends und Vorbild-Creator neu** (Max, 2026-12-30: „nochmal überarbeiten“).
+  - Trends: Der Einstieg (Titel) steht auf jeder Kachel, Suchbegriffe stehen oben, Sortierung nach Neueste, Aufrufe, Likes, Hashtags und Sounds auf eigenem Reiter.
+  - Vorbilder: Name statt Adresse, gefundene Reels je Creator, Profil öffnen, Vorschläge aus den eigenen Trends mit einem Tipp (ohne zusätzliche Suchkosten).
+  - Pro Lauf fragt die Suche höchstens 4 Vorbilder ab. Vorher blieb jedes weitere still liegen, jetzt wechseln sie sich täglich ab (`rotateCreators`).
+  - Ohne eigene Suchbegriffe entstanden bei „Why things cost what they cost“ die Begriffe „things, cost, what“. Preis-Nischen zählen jetzt zum Geld-Thema, Füllwörter fallen weg.
+
+- **D-109 Trends nach Themen** (Max, 2026-12-30: „erstmal Kacheln die Trends zusammenfassen“, Flamme, #1 bis #3, Vollbild mit Videos, bis zu 10 Creator-Vorschläge).
+  - `research-trends` bündelt nach jeder Suche alle Treffer (auch kleine) plus die gespeicherten starken Reels per Gemini (kostenlos) zu höchstens 8 Themen in `trend_topics`; ohne KI nach gemeinsamen Hashtags. Keine zusätzlichen Apify-Kosten.
+  - Videos in einem Thema haben weiter die bewiesene Reichweite (D-068); ohne ein solches Video entfällt das Thema. Kleine Treffer zählen nur für die Beitragszahl.
+  - Flamme ab 3 Beiträgen der letzten 30 Tage, Reihenfolge nach aktuellen Beiträgen. Die Zahlen beschreiben nur, was unsere Suche gefunden hat, nicht ganz Instagram.
+  - Vorschläge: zuerst Creator mit starken Reels, dann aufgefüllt aus den Treffern der Themen. Weniger als 10 sind möglich, wenn die Suche weniger Creator findet.
+  - Kacheln (Max: „todeslangweilig“): Top 3 als Poster mit großem Rang, pulsierender Flamme, Balken und eigenen 3D-Loops (D-062), weitere Themen als Zeile. Die Loops sind Dekoration, nicht die Videos des Trends.

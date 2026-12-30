@@ -1958,6 +1958,51 @@ export type Database = {
           },
         ];
       };
+      trend_topics: {
+        Row: {
+          brand_id: string;
+          created_at: string;
+          creators: Json;
+          found_on: string;
+          hot: boolean;
+          id: string;
+          posts: number;
+          rank: number;
+          reels: Json;
+          summary: string;
+          title: string;
+          user_id: string;
+        };
+        Insert: {
+          brand_id: string;
+          created_at?: string;
+          creators?: Json;
+          found_on: string;
+          hot?: boolean;
+          id?: string;
+          posts?: number;
+          rank: number;
+          reels?: Json;
+          summary?: string;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          brand_id?: string;
+          created_at?: string;
+          creators?: Json;
+          found_on?: string;
+          hot?: boolean;
+          id?: string;
+          posts?: number;
+          rank?: number;
+          reels?: Json;
+          summary?: string;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       usage_events: {
         Row: {
           cost_cents: number;

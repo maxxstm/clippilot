@@ -6,7 +6,7 @@ import { useActiveBrandId } from '@/features/profile/api';
 import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
-import type { Trend } from './model';
+import { toTopic, type Topic, type Trend } from './model';
 
 /** Nur bewiesene Reichweite (D-068), gleiche Grenzen wie PROVEN_FILTER in supabase/functions/_shared/ideas/apifySource.ts. */
 const PROVEN_FILTER =
@@ -49,7 +49,7 @@ export function useTrend(id: string | undefined) {
   });
 }
 
-type Research = { status: string; trends: number; attached: number };
+type Research = { status: string; trends: number; attached: number; topics?: number };
 
 /**
  * Stößt die heutige Trend-Suche an, falls sie noch nicht lief (sonst macht das der Cron um 03:30 UTC).
@@ -65,11 +65,12 @@ export function useDailyResearch(enabled = true) {
     retry: false,
     queryFn: () => invokeFunction<Research>('research-trends', {}),
   });
-  const { trends = 0, attached = 0 } = query.data ?? {};
+  const { trends = 0, attached = 0, topics = 0 } = query.data ?? {};
   useEffect(() => {
     if (trends) void queryClient.invalidateQueries({ queryKey: ['trends'] });
+    if (topics) void queryClient.invalidateQueries({ queryKey: ['trend-topics'] });
     if (attached) void queryClient.invalidateQueries({ queryKey: ['ideas'] });
-  }, [trends, attached, queryClient]);
+  }, [trends, attached, topics, queryClient]);
   return query;
 }
 
@@ -83,6 +84,24 @@ export function useSaveTrendTags(brandId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['trend-research'] });
       return queryClient.invalidateQueries({ queryKey: ['brands'] });
+    },
+  });
+}
+
+/** Die gebündelten Trends der aktiven Nische, #1 zuerst (D-109). */
+export function useTopics() {
+  const brandId = useActiveBrandId();
+  return useQuery({
+    queryKey: ['trend-topics', brandId],
+    enabled: Boolean(brandId),
+    queryFn: async (): Promise<Topic[]> => {
+      const { data, error } = await requireSupabase()
+        .from('trend_topics')
+        .select('*')
+        .eq('brand_id', brandId as string)
+        .order('rank');
+      if (error) throw error;
+      return data.map(toTopic);
     },
   });
 }

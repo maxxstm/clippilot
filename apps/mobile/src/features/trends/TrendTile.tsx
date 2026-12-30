@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Badge } from '@/components/Badge';
 import { KpiRow } from '@/features/ideas/KpiRow';
 import { embedUrl, kpis } from '@/features/ideas/reel';
 import { ReelBackground } from '@/features/ideas/ReelBackground';
@@ -14,7 +15,7 @@ import { useTheme } from '@/theme/useTheme';
 import type { Trend } from './model';
 
 /** Virales Reel als Hochkant-Kachel: Loop oder Standbild, Aufrufe und Creator. */
-export function TrendTile({ trend, index }: { trend: Trend; index: number }) {
+export function TrendTile({ trend, index, fresh }: { trend: Trend; index: number; fresh?: boolean }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const creator = trend.creator_handle ? `@${trend.creator_handle}` : t('platforms.instagram');
@@ -41,9 +42,19 @@ export function TrendTile({ trend, index }: { trend: Trend; index: number }) {
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
+      {fresh ? (
+        <View style={styles.badge}>
+          <Badge label={t('trends.new')} tone="primary" />
+        </View>
+      ) : null}
       <View style={styles.text}>
+        {trend.title ? (
+          <AppText variant="label" numberOfLines={3}>
+            {trend.title}
+          </AppText>
+        ) : null}
         <KpiRow items={kpis(trend).slice(0, 2)} />
-        <AppText variant="label" numberOfLines={1}>
+        <AppText variant="caption" numberOfLines={1}>
           {creator}
         </AppText>
       </View>
@@ -53,5 +64,6 @@ export function TrendTile({ trend, index }: { trend: Trend; index: number }) {
 
 const styles = StyleSheet.create({
   tile: { width: '48%', flexGrow: 1, maxWidth: 260, aspectRatio: 0.66, overflow: 'hidden', justifyContent: 'flex-end' },
-  text: { padding: 14, gap: 4 },
+  text: { padding: 14, gap: 6 },
+  badge: { position: 'absolute', top: 10, left: 10 },
 });
