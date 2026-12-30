@@ -146,7 +146,7 @@ test('Abo kaufen geht mit einem Tipp zur Kasse', async ({ page }) => {
   await expect(page.getByTestId('paywall-footer')).toContainText('kein echtes Geld');
   await expect(page.getByText('14 Tage Geld zurück')).toBeVisible();
   await page.getByTestId('plan-creator').click();
-  await expect(page.getByTestId('plan-details')).toContainText('Das steckt in Creator');
+  await expect(page.getByTestId('plan-creator')).toContainText('30 Videos im Monat exportieren');
   await expect(page.getByTestId('paywall-footer')).toContainText('119,99');
   await shot(page, 'abo-seite');
   await page.getByRole('button', { name: 'Creator wählen' }).click();

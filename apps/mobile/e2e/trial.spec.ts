@@ -58,9 +58,11 @@ test('Nach der Zeitrechnung kommt die Abo-Wahl mit beiden Testzeiträumen, ohne 
   await page.getByRole('button', { name: 'Zeit zurückholen' }).click();
 
   await expect(page.getByTestId('trial-offer')).toContainText('2 Jahre zurück');
+  await expect(page.getByTestId('plan-creator')).toBeChecked();
+  await expect(page.getByTestId('trial-terms')).toContainText('Heute 0,00 €');
+  await page.getByTestId('plan-autopilot').click();
   await expect(page.getByRole('button', { name: '30 Tage für 9,99 € testen' })).toBeVisible();
   await page.getByTestId('plan-creator').click();
-  await expect(page.getByTestId('trial-terms')).toContainText('Heute 0,00 €');
   await expect(page.getByText('Weiter mit Gratis')).toHaveCount(0);
   await page.getByRole('button', { name: '14 Tage gratis testen' }).click();
   await expect(page.getByRole('heading', { name: 'Was willst du starten?' })).toBeVisible();
@@ -69,9 +71,9 @@ test('Nach der Zeitrechnung kommt die Abo-Wahl mit beiden Testzeiträumen, ohne 
 test('Angemeldet ohne Abo führt nur die Kasse weiter', async ({ page }) => {
   const checkouts = await stub(page, true);
   await page.goto('/');
-  await page.getByRole('button', { name: '30 Tage für 9,99 € testen' }).click();
+  await page.getByRole('button', { name: '14 Tage gratis testen' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   expect(checkouts).toEqual([
-    expect.objectContaining({ action: 'checkout', item: { plan: 'autopilot', billing: 'yearly' } }),
+    expect.objectContaining({ action: 'checkout', item: { plan: 'creator', billing: 'yearly' } }),
   ]);
 });

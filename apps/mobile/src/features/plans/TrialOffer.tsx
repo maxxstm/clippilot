@@ -10,21 +10,9 @@ import { Segmented } from '@/components/Segmented';
 import type { Pick } from '@/features/formats/useStart';
 import { span, type TimeCheck, lifetime } from '@/features/timecheck/model';
 import { lightFor } from '@/theme/colors';
-import { useTheme } from '@/theme/useTheme';
 
-import { Checks } from './Checks';
 import { LegalLinks } from './LegalLinks';
-import {
-  AUTOPILOT_VIDEOS,
-  BILLINGS,
-  EXPORTS,
-  formatPrice,
-  PAID_PLANS,
-  PRICES,
-  TRIALS,
-  yearlySaving,
-  type Billing,
-} from './model';
+import { BILLINGS, formatPrice, PAID_PLANS, PRICES, TRIALS, yearlySaving, type Billing } from './model';
 import { PlanCard } from './Paywall';
 
 type Props = {
@@ -45,8 +33,7 @@ type Props = {
 /** Abo-Wahl ohne Gratis-Weg: direkt nach der Zeitrechnung und vor der Nutzung (D-107). */
 export function TrialOffer({ initial, check, trial, onContinue, actionLabel, note, error, loading, secondary }: Props) {
   const { t, i18n } = useTranslation();
-  const { colors, radius } = useTheme();
-  const [plan, setPlan] = useState(initial?.plan ?? 'autopilot');
+  const [plan, setPlan] = useState(initial?.plan ?? 'creator');
   const [billing, setBilling] = useState<Billing>(initial?.billing ?? 'yearly');
   const money = (cents: number) => formatPrice(cents, i18n.language);
   const { days, cents } = TRIALS[plan];
@@ -110,14 +97,6 @@ export function TrialOffer({ initial, check, trial, onContinue, actionLabel, not
           </View>
         ))}
       </View>
-      <View style={[styles.details, { backgroundColor: colors.surface, borderRadius: radius.xl }]}>
-        <AppText variant="heading">{t('plans.inside', { plan: t(`plans.${plan}.name`) })}</AppText>
-        <Checks
-          items={(['a', 'b', 'c', 'd'] as const).map((point) =>
-            t(`plans.${plan}.${point}`, { count: AUTOPILOT_VIDEOS, exports: EXPORTS[plan] }),
-          )}
-        />
-      </View>
       <LegalLinks />
     </Screen>
   );
@@ -128,5 +107,4 @@ const styles = StyleSheet.create({
   head: { gap: 6 },
   stack: { gap: 14 },
   option: { gap: 6 },
-  details: { padding: 18, gap: 16 },
 });

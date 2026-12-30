@@ -42,7 +42,6 @@ const TRUST = [
 /** Abo-Seite: zwei Abos zur Wahl, was im gewählten steckt und der Vergleich mit Gratis (D-079). */
 export function Paywall({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
-  const { colors, radius } = useTheme();
   const { width } = useWindowDimensions();
   const waitlist = useWaitlist();
   const save = useSaveWaitlist();
@@ -53,7 +52,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   const [pickedBilling, setBilling] = useState<Billing | null>(null);
 
   const joined = waitlist.data ?? null;
-  const plan = picked ?? joined?.plan ?? 'autopilot';
+  const plan = picked ?? joined?.plan ?? 'creator';
   const billing = pickedBilling ?? joined?.billing ?? 'yearly';
   const onList = joined?.plan === plan && joined.billing === billing;
   const wide = width >= layout.wide;
@@ -133,22 +132,6 @@ export function Paywall({ onClose }: { onClose: () => void }) {
           </View>
         </View>
         <View style={[styles.side, wide && styles.half]}>
-          <View
-            testID="plan-details"
-            style={[styles.details, wide && styles.fill, { backgroundColor: colors.surface, borderRadius: radius.xl }]}
-          >
-            <AppText variant="heading">{t('plans.inside', { plan: name })}</AppText>
-            <Checks
-              items={(['a', 'b', 'c', 'd'] as const).map((point) =>
-                t(`plans.${plan}.${point}`, { count: AUTOPILOT_VIDEOS, exports: EXPORTS[plan] }),
-              )}
-            />
-            {plan === 'autopilot' ? (
-              <AppText variant="muted">
-                {t('plans.perVideo', { price: formatPrice(perVideo(billing), i18n.language) })}
-              </AppText>
-            ) : null}
-          </View>
           <View style={styles.trust}>
             {TRUST.map(({ key, icon }) => (
               <View key={key} style={styles.promise}>
@@ -184,11 +167,20 @@ export function PlanCard({
   const month = formatPrice(perMonth(id, billing), i18n.language);
   const total =
     billing === 'yearly' ? `${formatPrice(PRICES[id].yearly, i18n.language)} ${t('plans.per.yearly')}` : null;
+  const points = (['a', 'b', 'c', 'd'] as const).map((point) =>
+    t(`plans.${id}.${point}`, { count: AUTOPILOT_VIDEOS, exports: EXPORTS[id], base: EXPORTS.creator }),
+  );
   return (
     <Pressable
       testID={`plan-${id}`}
       accessibilityRole="radio"
-      accessibilityLabel={[t(`plans.${id}.name`), `${month} ${t('plans.per.monthly')}`, total]
+      accessibilityLabel={[
+        t(`plans.${id}.name`),
+        `${month} ${t('plans.per.monthly')}`,
+        total,
+        id === 'autopilot' ? t('plans.allOfCreator') : null,
+        ...points,
+      ]
         .filter(Boolean)
         .join(', ')}
       aria-checked={selected}
@@ -220,7 +212,7 @@ export function PlanCard({
         <AppText variant="heading" style={styles.name}>
           {t(`plans.${id}.name`)}
         </AppText>
-        {id === 'autopilot' ? <Badge tone="primary" label={t('plans.recommended')} /> : null}
+        {id === 'creator' ? <Badge tone="primary" label={t('plans.recommended')} /> : null}
       </View>
       <AppText variant="muted">{t(`plans.${id}.tagline`)}</AppText>
       <View style={styles.price}>
@@ -229,6 +221,16 @@ export function PlanCard({
           <AppText variant="muted">{t('plans.per.monthly')}</AppText>
         </View>
         {total ? <AppText variant="label">{total}</AppText> : null}
+      </View>
+      <View style={[styles.included, { borderTopColor: colors.border }]}>
+        {id === 'autopilot' ? <AppText variant="label">{t('plans.allOfCreator')}</AppText> : null}
+        <Checks items={points} />
+        {id === 'autopilot' ? (
+          <AppText variant="caption">
+            {t('plans.perVideo', { price: formatPrice(perVideo(billing), i18n.language) })}
+          </AppText>
+        ) : null}
+        {id === 'creator' ? <AppText variant="caption">{t('plans.creator.without')}</AppText> : null}
       </View>
     </Pressable>
   );
@@ -247,10 +249,9 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   price: { gap: 2 },
+  included: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, marginTop: 4, gap: 10 },
   amount: { flexDirection: 'row', alignItems: 'baseline', columnGap: 6 },
   side: { gap: 24 },
-  fill: { flexGrow: 1 },
-  details: { padding: 18, gap: 16 },
   trust: { flexDirection: 'row', gap: 8 },
   promise: { flex: 1, alignItems: 'center', gap: 6 },
 });

@@ -346,4 +346,5 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - **D-107 Abo direkt nach der Zeitrechnung, nur noch Testzeitraum** (Max, 2026-12-30: „man kann das tool nicht for free nutzen sondern nur einen gratis testzeitraum starten“). Ersetzt den unbegrenzten Gratis-Tarif. Creator: 14 Tage gratis, Autopilot: 30 Tage für 9,99 €, danach wird der gewählte Beitrag abgebucht.
   - Nach der Zeitrechnung wird das Abo gewählt; bezahlt wird nach der Anmeldung in der Stripe-Kasse (`trial_period_days`, beim Autopilot plus einmaliger Posten). Testzeitraum nur beim ersten Abo eines Kontos.
   - Die Sperre ohne Abo gilt erst mit `sales_open` und `limits_enforced`. Bis dahin bleibt alles nutzbar und die Seite sagt das. Admins und die Store-Ausgabe sind ausgenommen.
+  - Creator steht vorne und ist mit Jahresabo vorausgewählt, die Leistungen stehen direkt in beiden Karten (Max, 30.12.).
   - TODO(phase-6) vor dem Einschalten: Function `billing` ausliefern, Testkauf beider Testzeiträume, Gratis-Kontingente serverseitig auf 0, Vergleich mit Gratis auf der alten Abo-Seite entfernen, Rechtstexte zum Testzeitraum.

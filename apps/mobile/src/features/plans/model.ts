@@ -4,7 +4,8 @@
  * Solange der Verkauf nicht offen ist, führen die Knöpfe auf die Warteliste (D-084).
  * TODO(phase-6): Kauf über die Stores in den nativen Apps.
  */
-export const PAID_PLANS = ['autopilot', 'creator'] as const;
+/** Reihenfolge der Karten; das erste ist vorausgewählt (Max, 30.12.) */
+export const PAID_PLANS = ['creator', 'autopilot'] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
 export type PlanId = 'free' | PaidPlan;
 
