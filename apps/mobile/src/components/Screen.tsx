@@ -22,13 +22,15 @@ type Props = {
   refreshControl?: ScrollViewProps['refreshControl'];
   /** Breite Fläche statt Lesespalte (Heute auf großen Displays) */
   wide?: boolean;
+  /** Enge Abstände, damit eine Auswahl auf einen Handybildschirm passt */
+  compact?: boolean;
 };
 
 /** Platz für die schwebende Navigation am unteren Rand. */
 export const TAB_BAR_SPACE = 92;
 
 /** Grundlayout: Safe Areas, Lesespalte, Lichtschein und feste Fußleiste. */
-export function Screen({ children, kind = 'full', scroll = true, footer, glow, refreshControl, wide }: Props) {
+export function Screen({ children, kind = 'full', scroll = true, footer, glow, refreshControl, wide, compact }: Props) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -50,6 +52,7 @@ export function Screen({ children, kind = 'full', scroll = true, footer, glow, r
             (floatingNav ? TAB_BAR_SPACE : 0) +
             (kind === 'tab' ? floating : 0),
         },
+        compact && { gap: 10, paddingTop: insets.top + spacing.sm, paddingBottom: spacing.sm },
       ]}
     >
       {children}

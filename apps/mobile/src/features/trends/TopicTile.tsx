@@ -25,7 +25,7 @@ const SHADES = [
   ['rgba(74,10,46,0.68)', 'rgba(29,29,32,0.72)', 'rgba(7,7,8,0.95)'],
 ] as const;
 
-/** Ein gebündelter Trend (D-107): Die Top 3 als Poster, alle weiteren als schlanke Zeile. */
+/** Ein gebündelter Trend (D-109): Die Top 3 als Poster, alle weiteren als schlanke Zeile. */
 export function TopicTile({ topic, max, index }: { topic: Topic; max: number; index: number }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();

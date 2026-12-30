@@ -88,7 +88,7 @@ export function useSaveTrendTags(brandId: string) {
   });
 }
 
-/** Die gebündelten Trends der aktiven Nische, #1 zuerst (D-107). */
+/** Die gebündelten Trends der aktiven Nische, #1 zuerst (D-109). */
 export function useTopics() {
   const brandId = useActiveBrandId();
   return useQuery({

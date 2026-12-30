@@ -211,7 +211,7 @@ Deno.serve(async (req) => {
     return json({ error: 'failed' }, 502);
   }
 
-  /** Themen neu bilden: nach jeder Suche, sonst einmalig, wenn es noch keine gibt (D-107). */
+  /** Themen neu bilden: nach jeder Suche, sonst einmalig, wenn es noch keine gibt (D-109). */
   async function saveTopics(found: ViralReference[] | undefined, geminiKey: string | undefined): Promise<number> {
     try {
       if (!found) {

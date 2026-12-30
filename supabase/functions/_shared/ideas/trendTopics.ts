@@ -1,4 +1,4 @@
-// Trends nach Themen (D-107): gefundene Posts zu wenigen Themen bündeln, mit Videos zur Inspiration.
+// Trends nach Themen (D-109): gefundene Posts zu wenigen Themen bündeln, mit Videos zur Inspiration.
 import { askGemini, GEMINI_MODEL } from '../gemini.ts';
 import { isViral } from './apifySource.ts';
 import type { ViralReference } from './types.ts';

@@ -14,6 +14,8 @@ export default function OnboardingScreen() {
     <BrandWizard
       completeOnboarding
       preset={presetValues(start.format, t('formats.presets', { returnObjects: true }), i18n.language)}
+      // Die Antwort von vor der Anmeldung steht schon drin (D-106)
+      initial={start.check ? { frequency: String(start.check.videos) } : undefined}
       onBack={() => save({ seen: true, format: null })}
     />
   );

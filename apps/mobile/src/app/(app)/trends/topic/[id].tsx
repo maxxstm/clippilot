@@ -30,7 +30,7 @@ export default function TopicScreen() {
   return <Viewer topic={topic} />;
 }
 
-/** Vollbild: die Videos eines Trends nacheinander (D-107). */
+/** Vollbild: die Videos eines Trends nacheinander (D-109). */
 function Viewer({ topic }: { topic: Topic }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();

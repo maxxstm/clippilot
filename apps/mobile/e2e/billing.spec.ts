@@ -142,11 +142,14 @@ const shot = async (page: Page, name: string) => {
 
 test('Abo kaufen geht mit einem Tipp zur Kasse', async ({ page }) => {
   const s = await openApp(page, '/plans');
+  // Vorausgewählt ist das Creator-Jahresabo (D-107)
+  await expect(page.getByTestId('paywall-footer')).toContainText('119,99 € im Jahr inkl. MwSt.');
+  await page.getByTestId('plan-autopilot').click();
   await expect(page.getByTestId('paywall-footer')).toContainText('319,99 € im Jahr inkl. MwSt.');
   await expect(page.getByTestId('paywall-footer')).toContainText('kein echtes Geld');
   await expect(page.getByText('14 Tage Geld zurück')).toBeVisible();
   await page.getByTestId('plan-creator').click();
-  await expect(page.getByTestId('plan-details')).toContainText('Das steckt in Creator');
+  await expect(page.getByTestId('plan-creator')).toContainText('30 Videos im Monat exportieren');
   await expect(page.getByTestId('paywall-footer')).toContainText('119,99');
   await shot(page, 'abo-seite');
   await page.getByRole('button', { name: 'Creator wählen' }).click();

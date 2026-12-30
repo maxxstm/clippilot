@@ -19,9 +19,21 @@ export async function latestCode(request: APIRequestContext, email: string): Pro
   return match[1];
 }
 
+/** Die Zeitrechnung vor der Vorlage (D-106) */
+export async function passTimeCheck(page: Page) {
+  await page.getByLabel('Alter in Jahren').fill('22');
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(page.getByTestId('time-result')).toBeVisible();
+  await page.getByRole('button', { name: 'Zeit zurückholen' }).click();
+  // Abo-Wahl (D-107): Solange nicht verkauft wird, geht es einfach weiter
+  await expect(page.getByTestId('trial-offer')).toBeVisible();
+  await page.getByTestId('trial-start').click();
+}
+
 /** Erstes Öffnen: Startanimation abwarten, Vorlage wählen (D-073), dann steht die Anmeldung da. */
 export async function openLogin(page: Page, format = 'Individuell') {
   await page.goto('/');
+  await passTimeCheck(page);
   await expect(page.getByRole('heading', { name: 'Was willst du starten?' })).toBeVisible();
   await page.getByRole('radio', { name: format }).click();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();

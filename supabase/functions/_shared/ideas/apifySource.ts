@@ -152,7 +152,7 @@ export function reelCode(url: string): string | null {
 export type TrendSearch = {
   items: number;
   reels: ViralReference[];
-  /** Alle Treffer, auch ohne große Reichweite: zählt für die Themen (D-107) */
+  /** Alle Treffer, auch ohne große Reichweite: zählt für die Themen (D-109) */
   all: ViralReference[];
   calls: number;
 };

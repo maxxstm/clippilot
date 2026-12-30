@@ -1,4 +1,4 @@
--- Trends nach Themen (D-107): je Nische die aktuell gebündelten Themen; geschrieben nur von research-trends.
+-- Trends nach Themen (D-109): je Nische die aktuell gebündelten Themen; geschrieben nur von research-trends.
 create table public.trend_topics (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null,
