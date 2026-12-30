@@ -75,6 +75,8 @@ type Props = {
   brand?: BrandRow;
   /** Antworten einer Vorlage (D-073); gesetzt = verkürztes Setup */
   preset?: Partial<ProfileFormValues>;
+  /** Schon bekannte Antworten, gelten vor denen der Vorlage */
+  initial?: Partial<ProfileFormValues>;
   /** Zurück vor den ersten Schritt */
   onBack?: () => void;
   onDone?: () => void;
@@ -82,7 +84,7 @@ type Props = {
   onCreated?: () => void;
 };
 
-export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone, onCreated }: Props) {
+export function BrandWizard({ completeOnboarding, brand, preset, initial, onBack, onDone, onCreated }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const create = useCreateBrand();
@@ -96,6 +98,7 @@ export function BrandWizard({ completeOnboarding, brand, preset, onBack, onDone,
           cameraStyle: 'both',
           platforms: ['instagram', 'tiktok', 'youtube'],
           ...preset,
+          ...initial,
         },
   );
   const [index, setIndex] = useState(0);

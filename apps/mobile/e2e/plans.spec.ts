@@ -69,7 +69,8 @@ test('Abos kommen beim Öffnen, „Weiter mit Gratis“ führt in die App, am se
   await openApp(page);
   await introGone(page);
   await expect(paywall(page)).toBeVisible();
-  await expect(page.getByTestId('plan-autopilot')).toBeChecked();
+  await expect(page.getByTestId('plan-creator')).toBeChecked();
+  await expect(page.getByTestId('plan-autopilot')).toContainText('Alles aus Creator');
   // Groß der Monatspreis, darunter der Jahresbetrag
   await expect(page.getByTestId('plan-autopilot')).toContainText('26,67');
   await expect(page.getByTestId('plan-autopilot')).toContainText('319,99');
@@ -101,9 +102,9 @@ test('Antwortet die Warteliste nicht, geht es ohne Abos direkt in die App', asyn
 test('Vormerken, wechseln und löschen; vorgemerkt kommt die Seite nicht mehr von selbst', async ({ page }) => {
   const db = await openApp(page);
   await introGone(page);
-  await page.getByRole('button', { name: 'Autopilot vormerken' }).click();
-  await expect(page.getByText('Autopilot ist vorgemerkt.')).toBeVisible();
-  expect(db.entry).toEqual({ plan: 'autopilot', billing: 'yearly' });
+  await page.getByRole('button', { name: 'Creator vormerken' }).click();
+  await expect(page.getByText('Creator ist vorgemerkt.')).toBeVisible();
+  expect(db.entry).toEqual({ plan: 'creator', billing: 'yearly' });
   await page.getByRole('button', { name: 'Weiter zur App' }).click();
   await expect(tab(page)).toBeVisible();
 
@@ -114,12 +115,12 @@ test('Vormerken, wechseln und löschen; vorgemerkt kommt die Seite nicht mehr vo
 
   await page.getByRole('tab', { name: 'Profil' }).click();
   await page.getByTestId('menu-plans').click();
-  await page.getByTestId('plan-creator').click();
-  await page.getByRole('button', { name: 'Zu Creator wechseln' }).click();
-  await expect(page.getByText('Creator ist vorgemerkt.')).toBeVisible();
-  expect(db.entry?.plan).toBe('creator');
+  await page.getByTestId('plan-autopilot').click();
+  await page.getByRole('button', { name: 'Zu Autopilot wechseln' }).click();
+  await expect(page.getByText('Autopilot ist vorgemerkt.')).toBeVisible();
+  expect(db.entry?.plan).toBe('autopilot');
   await page.getByRole('button', { name: 'Vormerkung löschen' }).click();
-  await expect(page.getByRole('button', { name: 'Creator vormerken' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Autopilot vormerken' })).toBeVisible();
   expect(db.entry).toBeNull();
   await page.getByRole('button', { name: 'Schließen' }).click();
   await expect(page.getByTestId('menu-plans')).toBeVisible();

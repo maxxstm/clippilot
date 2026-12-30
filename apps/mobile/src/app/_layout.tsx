@@ -16,7 +16,9 @@ import { ErrorState, LoadingState } from '@/components/StateViews';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { useStart } from '@/features/formats/useStart';
 import { Paywall } from '@/features/plans/Paywall';
+import { TrialGate } from '@/features/plans/TrialGate';
 import { usePaywall } from '@/features/plans/usePaywall';
+import { useTrialGate } from '@/features/plans/useTrialGate';
 import { useProfile } from '@/features/profile/api';
 import { isOnboarded } from '@/features/profile/schema';
 import { envResult } from '@/lib/env';
@@ -73,11 +75,15 @@ function RootNavigator() {
   // In der Store-Ausgabe gibt es keine Abo-Seite (D-087)
   const paywall = usePaywall(opened && !STORE_APP);
 
+  const gate = useTrialGate(pathname);
+
   if (startPending) return null;
-  const loading = isLoading || (Boolean(session) && profile.isPending) || paywall.isPending;
+  const loading = isLoading || (Boolean(session) && profile.isPending) || paywall.isPending || gate.isPending;
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {paywall.visible && !loading ? (
+      {gate.visible && !loading ? (
+        <TrialGate trial={gate.trial} />
+      ) : paywall.visible && !loading ? (
         <Paywall onClose={paywall.close} />
       ) : (
         <Routes loading={loading} onboarded={onboarded} seen={start.seen} />

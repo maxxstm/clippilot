@@ -53,6 +53,19 @@ export function useBilling(waitFor?: (o: Overview | undefined) => boolean) {
   });
 }
 
+/** Wird schon verkauft, also braucht man ein Abo? Auch ohne Anmeldung; ohne Antwort gilt nein. */
+export function useTrialRequired(): boolean {
+  const { data } = useQuery({
+    queryKey: ['trial-required'],
+    retry: false,
+    queryFn: async () => {
+      const { required } = await invokeFunction<{ required: boolean }>('billing', { action: 'status' });
+      return required === true;
+    },
+  });
+  return CAN_PAY && data === true;
+}
+
 export function useContracts() {
   const { session } = useAuth();
   return useQuery({

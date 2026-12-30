@@ -4,7 +4,17 @@ import { z } from 'zod';
 import { bearer, corsHeaders, json } from '../http.ts';
 import { getAppSecret } from '../secrets.ts';
 import { appOrigins, safeReturnUrl } from '../social/state.ts';
-import { COIN_PRICES, offerFor, planFromLookupKey, TAX_CODE, type CoinPack, type Item } from './catalog.ts';
+import {
+  COIN_PRICES,
+  offerFor,
+  planFromLookupKey,
+  TAX_CODE,
+  trialFeeFor,
+  TRIALS,
+  type CoinPack,
+  type Item,
+  type Offer,
+} from './catalog.ts';
 import { StripeClient, StripeError, verifySignature, type FetchLike, type Params } from './stripe.ts';
 
 /** 14 Tage; der Tag des Kaufs zählt nicht mit, der letzte zählt ganz (§ 355 BGB) */
@@ -36,6 +46,8 @@ const bodySchema = z.discriminatedUnion('action', [
     .object({ action: z.literal('checkout'), item: itemSchema, consent: z.literal(true).optional(), returnTo })
     .refine((b) => 'plan' in b.item || b.consent),
   z.object({ action: z.literal('portal'), change: z.boolean().default(false), returnTo }),
+  // Ohne Anmeldung: Braucht man schon ein Abo? (D-107)
+  z.object({ action: z.literal('status') }),
   z.object({ action: z.literal('resume') }),
   z.object({ action: z.literal('cancel'), contractId: z.uuid(), reason, ...person }),
   z.object({ action: z.literal('withdraw'), contractId: z.uuid(), ...person }),
@@ -211,6 +223,12 @@ async function clientCall(req: Request, deps: Deps): Promise<Response> {
   if (!parsed.success) return json({ error: 'invalid_body' }, 400);
   const body = parsed.data;
   if (body.action === 'notice') return publicNotice(admin, body);
+  if (body.action === 'status') {
+    const { data, error: loadError } = await admin.from('billing_settings').select('*').maybeSingle();
+    if (loadError) throw loadError;
+    // Ja erst, wenn verkauft wird und die Grenzen eingeschaltet sind
+    return json({ required: Boolean(data?.sales_open && data.limits_enforced) });
+  }
 
   const token = bearer(req);
   if (!token) return json({ error: 'unauthorized' }, 401);
@@ -462,13 +480,22 @@ async function checkout({ admin, env, stripe, settings, user, item, ret, all }: 
 
   const metadata = { contract_id: contract.id as string };
   const customer = all.find((c) => c.stripe_customer_id && c.livemode === stripe.livemode)?.stripe_customer_id;
+  // Testzeitraum nur beim allerersten Abo (D-107)
+  const trial = isPlan && !all.some((c) => c.kind === 'subscription' && c.paid_at) ? TRIALS[item.plan] : null;
+  const fee = trial && isPlan ? trialFeeFor(item.plan) : null;
   const params: Params = {
     mode: isPlan ? 'subscription' : 'payment',
-    line_items: [{ price: await ensurePrice(stripe, item), quantity: 1 }],
+    line_items: [
+      { price: await ensurePrice(stripe, offerFor(item)), quantity: 1 },
+      // Einmalige Testgebühr, Stripe bucht sie sofort ab
+      ...(fee ? [{ price: await ensurePrice(stripe, fee), quantity: 1 }] : []),
+    ],
     locale: 'auto',
     branding_settings: branding(ret),
     metadata,
-    ...(isPlan ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
+    ...(isPlan
+      ? { subscription_data: { metadata, ...(trial ? { trial_period_days: trial.days } : {}) } }
+      : { payment_intent_data: { metadata } }),
     ...(customer ? { customer } : { customer_email: user.email, ...(isPlan ? {} : { customer_creation: 'always' }) }),
     success_url: `${ret}/subscription?done=${contract.id}`,
     cancel_url: `${ret}/${isPlan ? 'plans' : 'subscription'}`,
@@ -504,8 +531,7 @@ function notFound(err: unknown): null {
 }
 
 /** Produkt und Preis einmalig in Stripe anlegen, danach über den festen Schlüssel wiederfinden. */
-async function ensurePrice(stripe: StripeClient, item: Item): Promise<string> {
-  const offer = offerFor(item);
+async function ensurePrice(stripe: StripeClient, offer: Offer): Promise<string> {
   const { data } = await stripe.get<List<{ id: string }>>('prices', {
     lookup_keys: [offer.lookupKey],
     active: true,
@@ -557,7 +583,7 @@ async function portalConfiguration(stripe: StripeClient): Promise<string> {
   const found = data.find((c) => c.metadata.app === 'clippilot' && c.metadata.version === version);
   if (found) return found.id;
   const prices: string[] = [];
-  for (const item of items) prices.push(await ensurePrice(stripe, item));
+  for (const item of items) prices.push(await ensurePrice(stripe, offerFor(item)));
   const created = await stripe.post<{ id: string }>('billing_portal/configurations', {
     metadata: { app: 'clippilot', version },
     features: {

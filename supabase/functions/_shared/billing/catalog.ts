@@ -9,6 +9,24 @@ export const PLAN_PRICES = {
 export type PlanKey = keyof typeof PLAN_PRICES;
 export type BillingKey = 'monthly' | 'yearly';
 
+/**
+ * Testzeitraum beim ersten Abo (D-107): so viele Tage bis zur ersten Abbuchung, `fee` wird sofort fällig (0 = gratis).
+ */
+export const TRIALS = { creator: { days: 14, fee: 0 }, autopilot: { days: 30, fee: 999 } } as const;
+
+/** Der einmalige Preis eines bezahlten Testzeitraums; null = gratis. */
+export function trialFeeFor(plan: PlanKey): Offer | null {
+  const { days, fee } = TRIALS[plan];
+  if (!fee) return null;
+  const name = plan === 'creator' ? 'Creator' : 'Autopilot';
+  return {
+    product: `clippilot_trial_${plan}`,
+    name: `ClipPilot ${name}: ${days} Tage testen`,
+    lookupKey: `clippilot_trial_${plan}_${fee}`,
+    amount: fee,
+  };
+}
+
 /** Münzpakete: Anzahl → Preis */
 export const COIN_PRICES = { 50: 499, 150: 1299, 400: 2999 } as const;
 export type CoinPack = keyof typeof COIN_PRICES;
