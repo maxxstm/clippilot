@@ -5,12 +5,12 @@ import { DEFAULT_MINUTES, lifetime, parseAge, parseTimeCheck, span } from './mod
 const example = { age: 22, videos: 5, minutes: DEFAULT_MINUTES };
 
 describe('Zeitrechnung', () => {
-  it('rechnet in ganzen Lebensjahren bis 67', () => {
+  it('rechnet in Jahren Vollzeitjob bis 67', () => {
     const r = lifetime(example);
     expect(r.hoursPerYear).toBe(780);
     expect(r.untilAge).toBe(67);
-    expect(span(r.years)).toEqual({ unit: 'years', value: 4 });
-    expect(span(r.savedYears)).toEqual({ unit: 'years', value: 2 });
+    expect(span(r.years)).toEqual({ unit: 'years', value: 19.1 });
+    expect(span(r.savedYears)).toEqual({ unit: 'years', value: 9.5 });
   });
 
   it('zählt Drehen nicht als gespart', () => {

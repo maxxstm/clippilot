@@ -54,10 +54,20 @@ test('Nach der Zeitrechnung kommt die Abo-Wahl mit beiden Testzeiträumen, ohne 
   await stub(page, false);
   await page.goto('/');
   await page.getByLabel('Alter in Jahren').fill('22');
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  if (process.env.SHOTS) await page.waitForTimeout(800);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/auswahl.png` });
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(page.getByTestId('time-result')).toContainText('19,1');
+  if (process.env.SHOTS) await page.waitForTimeout(2500);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/verlust.png` });
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(page.getByTestId('time-gain')).toContainText('9,5');
+  if (process.env.SHOTS) await page.waitForTimeout(2500);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/gewinn.png` });
   await page.getByRole('button', { name: 'Zeit zurückholen' }).click();
 
-  await expect(page.getByTestId('trial-offer')).toContainText('2 Jahre zurück');
+  await expect(page.getByTestId('trial-offer')).toContainText('9,5 Jahre zurück');
   await expect(page.getByTestId('plan-creator')).toBeChecked();
   await expect(page.getByTestId('trial-terms')).toContainText('Heute 0,00 €');
   await page.getByTestId('plan-autopilot').click();
