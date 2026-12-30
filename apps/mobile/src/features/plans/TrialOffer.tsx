@@ -47,6 +47,7 @@ export function TrialOffer({ initial, check, trial, onContinue, actionLabel, not
 
   return (
     <Screen
+      compact
       glow={lightFor(1).scene[0]}
       footer={
         <View style={styles.footer}>
@@ -58,10 +59,11 @@ export function TrialOffer({ initial, check, trial, onContinue, actionLabel, not
             onPress={() => onContinue({ plan, billing })}
           />
           <AppText variant="caption" center testID="trial-terms">
-            {trial
-              ? t(`trial.terms.${billing}`, { today: money(cents), date: firstCharge, price })
-              : t(`billing.terms.${billing}`, { price })}
-            {note ? `\n${note}` : ''}
+            {/* Solange nicht verkauft wird, gibt es kein Abbuchungsdatum */}
+            {note ??
+              (trial
+                ? t(`trial.terms.${billing}`, { today: money(cents), date: firstCharge, price })
+                : t(`billing.terms.${billing}`, { price }))}
           </AppText>
           <Button variant="ghost" label={secondary.label} onPress={secondary.onPress} />
         </View>
@@ -75,7 +77,6 @@ export function TrialOffer({ initial, check, trial, onContinue, actionLabel, not
               })
             : t('plans.title')}
         </AppText>
-        <AppText variant="muted">{t('trial.subtitle')}</AppText>
       </View>
       <Segmented<Billing>
         value={billing}
@@ -84,17 +85,21 @@ export function TrialOffer({ initial, check, trial, onContinue, actionLabel, not
       />
       <View accessibilityRole="radiogroup" accessibilityLabel={t('plans.label')} style={styles.stack}>
         {PAID_PLANS.map((id) => (
-          <View key={id} style={styles.option}>
-            <PlanCard id={id} billing={billing} selected={id === plan} onPress={() => setPlan(id)} />
-            {trial ? (
-              <AppText variant="label" tone="highlight" center>
-                {t(TRIALS[id].cents ? 'trial.paid' : 'trial.free', {
-                  days: TRIALS[id].days,
-                  price: money(TRIALS[id].cents),
-                })}
-              </AppText>
-            ) : null}
-          </View>
+          <PlanCard
+            key={id}
+            id={id}
+            billing={billing}
+            selected={id === plan}
+            onPress={() => setPlan(id)}
+            trial={
+              trial
+                ? t(TRIALS[id].cents ? 'trial.paid' : 'trial.free', {
+                    days: TRIALS[id].days,
+                    price: money(TRIALS[id].cents),
+                  })
+                : undefined
+            }
+          />
         ))}
       </View>
       <LegalLinks />
@@ -103,8 +108,7 @@ export function TrialOffer({ initial, check, trial, onContinue, actionLabel, not
 }
 
 const styles = StyleSheet.create({
-  footer: { gap: 6 },
+  footer: { gap: 2 },
   head: { gap: 6 },
-  stack: { gap: 14 },
-  option: { gap: 6 },
+  stack: { gap: 8 },
 });

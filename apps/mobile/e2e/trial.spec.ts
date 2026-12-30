@@ -64,6 +64,10 @@ test('Nach der Zeitrechnung kommt die Abo-Wahl mit beiden Testzeiträumen, ohne 
   await expect(page.getByRole('button', { name: '30 Tage für 9,99 € testen' })).toBeVisible();
   await page.getByTestId('plan-creator').click();
   await expect(page.getByText('Weiter mit Gratis')).toHaveCount(0);
+  // Beide Abos samt Leistungen ohne Scrollen, auch auf einem kleinen iPhone
+  await page.setViewportSize({ width: 390, height: 664 });
+  for (const id of ['creator', 'autopilot']) await expect(page.getByTestId(`plan-${id}`)).toBeInViewport({ ratio: 1 });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/abo-390.png` });
   await page.getByRole('button', { name: '14 Tage gratis testen' }).click();
   await expect(page.getByRole('heading', { name: 'Was willst du starten?' })).toBeVisible();
 });

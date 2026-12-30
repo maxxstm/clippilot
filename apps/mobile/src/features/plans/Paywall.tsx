@@ -15,7 +15,6 @@ import { useTheme } from '@/theme/useTheme';
 
 import { useSaveWaitlist, useWaitlist } from './api';
 import { useBilling, useCheckout } from './billing';
-import { Checks } from './Checks';
 import { Comparison } from './Comparison';
 import {
   AUTOPILOT_VIDEOS,
@@ -24,7 +23,6 @@ import {
   formatPrice,
   PAID_PLANS,
   perMonth,
-  perVideo,
   PRICES,
   yearlySaving,
   type Billing,
@@ -150,17 +148,20 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Ein Abo zur Wahl. Groß steht immer der Monatspreis, beim Jahresabo darunter, was im Jahr abgebucht wird. */
+/** Ein Abo zur Wahl, kompakt: Beide sollen samt Leistungen auf einen Handybildschirm passen (Max, 30.12.). */
 export function PlanCard({
   id,
   billing,
   selected,
   onPress,
+  trial,
 }: {
   id: PaidPlan;
   billing: Billing;
   selected: boolean;
   onPress: () => void;
+  /** Zeile zum Testzeitraum */
+  trial?: string;
 }) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
@@ -178,6 +179,7 @@ export function PlanCard({
         t(`plans.${id}.name`),
         `${month} ${t('plans.per.monthly')}`,
         total,
+        trial,
         id === 'autopilot' ? t('plans.allOfCreator') : null,
         ...points,
       ]
@@ -189,7 +191,7 @@ export function PlanCard({
         styles.card,
         transition,
         {
-          borderRadius: radius.xl,
+          borderRadius: radius.lg,
           borderColor: selected ? colors.primary : 'transparent',
           backgroundColor: colors.surface,
           transform: [{ scale: pressed ? 0.985 : 1 }],
@@ -207,30 +209,41 @@ export function PlanCard({
             },
           ]}
         >
-          {selected ? <Icon name="checkmark" size={14} tone="onPrimary" /> : null}
+          {selected ? <Icon name="checkmark" size={13} tone="onPrimary" /> : null}
         </View>
-        <AppText variant="heading" style={styles.name}>
-          {t(`plans.${id}.name`)}
+        <AppText variant="heading">{t(`plans.${id}.name`)}</AppText>
+        <AppText variant="caption" style={styles.name}>
+          {t(`plans.${id}.tagline`)}
         </AppText>
-        {id === 'creator' ? <Badge tone="primary" label={t('plans.recommended')} /> : null}
+        {trial ? (
+          <AppText variant="caption" tone="highlight">
+            {trial}
+          </AppText>
+        ) : id === 'creator' ? (
+          <Badge tone="primary" label={t('plans.recommended')} />
+        ) : null}
       </View>
-      <AppText variant="muted">{t(`plans.${id}.tagline`)}</AppText>
       <View style={styles.price}>
         <View style={styles.amount}>
-          <AppText variant="display">{month}</AppText>
-          <AppText variant="muted">{t('plans.per.monthly')}</AppText>
+          <AppText variant="heading">{month}</AppText>
+          <AppText variant="caption">{t('plans.per.monthly')}</AppText>
         </View>
-        {total ? <AppText variant="label">{total}</AppText> : null}
+        {total ? <AppText variant="caption">{total}</AppText> : null}
       </View>
       <View style={[styles.included, { borderTopColor: colors.border }]}>
-        {id === 'autopilot' ? <AppText variant="label">{t('plans.allOfCreator')}</AppText> : null}
-        <Checks items={points} />
         {id === 'autopilot' ? (
-          <AppText variant="caption">
-            {t('plans.perVideo', { price: formatPrice(perVideo(billing), i18n.language) })}
+          <AppText variant="caption" tone="text">
+            {t('plans.allOfCreator')}
           </AppText>
         ) : null}
-        {id === 'creator' ? <AppText variant="caption">{t('plans.creator.without')}</AppText> : null}
+        {points.map((point) => (
+          <View key={point} style={styles.point}>
+            <Icon name="checkmark" size={15} tone="highlight" />
+            <AppText variant="caption" tone="text" style={styles.name}>
+              {point}
+            </AppText>
+          </View>
+        ))}
       </View>
     </Pressable>
   );
@@ -244,12 +257,13 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: 20 },
   half: { flex: 1 },
   stack: { gap: 14 },
-  card: { borderWidth: 2, padding: 16, gap: 8 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  card: { borderWidth: 2, paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
   name: { flex: 1 },
-  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  price: { gap: 2 },
-  included: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, marginTop: 4, gap: 10 },
+  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  price: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 },
+  included: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, marginTop: 2, gap: 1 },
+  point: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   amount: { flexDirection: 'row', alignItems: 'baseline', columnGap: 6 },
   side: { gap: 24 },
   trust: { flexDirection: 'row', gap: 8 },

@@ -141,7 +141,6 @@ function Result({ check, language }: { check: TimeCheck; language: string }) {
         </AppText>
         <AppText variant="muted">{t('timeCheck.result.savedHint')}</AppText>
       </View>
-      <AppText variant="caption">{t('timeCheck.result.method')}</AppText>
     </View>
   );
 }

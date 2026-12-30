@@ -20,7 +20,7 @@ export default function WelcomeScreen() {
         check={start.check}
         trial
         actionLabel={required ? undefined : t('common.next')}
-        note={required ? t('trial.afterLogin') : t('trial.soon')}
+        note={required ? undefined : t('trial.soon')}
         onContinue={(pick) => save({ pick })}
         secondary={{ label: t('formats.haveAccount'), onPress: onLogin }}
       />
