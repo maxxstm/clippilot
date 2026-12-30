@@ -26,6 +26,8 @@ import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/pro
 import { useDevice, useReminderSettings } from '@/features/reminders/api';
 import { useEpisodes, useSeries, useSeriesTemplate } from '@/features/series/api';
 import { useSocialAccounts } from '@/features/settings/api';
+import { useTrends } from '@/features/trends/api';
+import { profileHandle } from '@/features/trends/model';
 import { STORE_APP } from '@/lib/storeApp';
 import { lightFor } from '@/theme/colors';
 
@@ -39,6 +41,7 @@ export default function SettingsScreen() {
   const accounts = useBrandAccounts(brand?.id);
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
+  const trends = useTrends();
   const social = useSocialAccounts();
   const profile = useProfile();
   const billing = useBilling();
@@ -52,6 +55,11 @@ export default function SettingsScreen() {
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
   const hasAccount = Boolean(billing.data?.subscription || billing.data?.coins);
   const waiting = (episodes.data ?? []).filter((e) => e.status === 'review').length;
+  const creators = (reels.data ?? []).flatMap((r) => profileHandle(r.url) ?? []);
+  const creatorNames = creators
+    .slice(0, 2)
+    .map((h) => `@${h}`)
+    .join(' · ');
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
 
   return (
@@ -111,14 +119,22 @@ export default function SettingsScreen() {
             <MenuTile
               icon="trending-up-outline"
               title={t('trends.title')}
-              subtitle={t('trends.teaser')}
+              subtitle={trends.data?.length ? t('trends.count', { count: trends.data.length }) : t('trends.teaser')}
               onPress={go('/trends' as Href)}
               testID="menu-trends"
             />
             <MenuTile
               icon="flame-outline"
               title={t('menu.reels')}
-              subtitle={reels.data?.length ? t('menu.reelsCount', { count: reels.data.length }) : t('menu.reelsEmpty')}
+              subtitle={
+                creatorNames
+                  ? (reels.data?.length ?? 0) > 2
+                    ? t('menu.reelsMore', { names: creatorNames, count: (reels.data?.length ?? 0) - 2 })
+                    : creatorNames
+                  : reels.data?.length
+                    ? t('menu.reelsCount', { count: reels.data.length })
+                    : t('menu.reelsEmpty')
+              }
               onPress={go('/niche/reels')}
               testID="menu-reels"
             />

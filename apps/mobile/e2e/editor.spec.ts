@@ -203,5 +203,5 @@ test('Profil: Übersicht mit Unterseiten für Konten, Formate und Vorbilder', as
   await expect(reels).toContainText('Bitte @creator');
   await reels.getByLabel('Creator oder Reel').fill('@anna.fit');
   await reels.getByRole('button', { name: 'Hinzufügen' }).click();
-  await expect(reels).toContainText('instagram.com/anna.fit/');
+  await expect(reels).toContainText('@anna.fit');
 });

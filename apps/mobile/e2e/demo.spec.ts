@@ -139,3 +139,18 @@ test('Main-Account: sichtbar, umstellbar und nach dem Trennen neu gefragt', asyn
   // Die Demo-Datenbank hat keinen Fremdschlüssel: das Konto ist weg, die Wahl zeigt ins Leere
   await expect(page.getByTestId('connect-youtube')).not.toContainText('Main-Account');
 });
+
+test('Trends und Vorbild-Creator: sortieren, Hashtags, Vorschlag merken', async ({ page }) => {
+  await openProfile(page);
+  await page.getByRole('switch', { name: 'App mit Beispieldaten ansehen' }).click();
+  await page.getByTestId('menu-trends').click();
+  await expect(page.getByTestId('trend-search')).toContainText('ki tools');
+  await page.getByRole('tab', { name: 'Likes' }).click();
+  await expect(page.getByTestId('trend-1')).toContainText('Ein Prompt');
+  await page.getByRole('tab', { name: 'Hashtags und Sounds' }).click();
+  await expect(page.getByTestId('trend-hashtags')).toContainText('#ki');
+  await page.getByRole('button', { name: 'Vorbild-Creator verwalten' }).click();
+  await page.getByRole('button', { name: '@demo-studio als Vorbild merken' }).click();
+  await expect(page.getByRole('button', { name: '@demo-studio entfernen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '@demo-studio als Vorbild merken' })).toHaveCount(0);
+});

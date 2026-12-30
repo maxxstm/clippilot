@@ -340,3 +340,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - YouTube-Vorschläge brauchen den kostenlosen Schlüssel `youtube_api_key`, sonst gibt es nur die wenigen kuratierten Links.
   - Wiedergabe: YouTube lädt erst, wenn das Reel ganz im Rahmen steht, läuft stumm von selbst und pausiert beim Wischen; ein Tipp öffnet es groß mit Ton. Instagram bleibt beim Tipp auf Play, weil der offizielle Player keinen Autostart kennt (D-097).
   - Offen: YouTubes Bedingungen verbieten Überlagerungen auf dem Player; unsere Marke „Idee 1“ liegt oben darüber.
+
+- **D-106 Trends und Vorbild-Creator neu** (Max, 2026-12-30: „nochmal überarbeiten“).
+  - Trends: Der Einstieg (Titel) steht auf jeder Kachel, Suchbegriffe stehen oben, Sortierung nach Neueste, Aufrufe, Likes, Hashtags und Sounds auf eigenem Reiter.
+  - Vorbilder: Name statt Adresse, gefundene Reels je Creator, Profil öffnen, Vorschläge aus den eigenen Trends mit einem Tipp (ohne zusätzliche Suchkosten).
+  - Pro Lauf fragt die Suche höchstens 4 Vorbilder ab. Vorher blieb jedes weitere still liegen, jetzt wechseln sie sich täglich ab (`rotateCreators`).
+  - Ohne eigene Suchbegriffe entstanden bei „Why things cost what they cost“ die Begriffe „things, cost, what“. Preis-Nischen zählen jetzt zum Geld-Thema, Füllwörter fallen weg.

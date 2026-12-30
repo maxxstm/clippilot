@@ -62,3 +62,44 @@ export function parseTags(value: string): string[] {
     .filter((t) => t.length >= 2);
   return [...new Set(tags)].slice(0, 3);
 }
+
+export type TrendSort = 'new' | 'views' | 'likes';
+
+/** „Neu“ ist die Reihenfolge vom Server; sonst nach Zahl, Unbekanntes ans Ende. */
+export function sortTrends<T extends Pick<Trend, 'view_count' | 'like_count'>>(trends: T[], sort: TrendSort): T[] {
+  if (sort === 'new') return trends;
+  const key = sort === 'views' ? 'view_count' : 'like_count';
+  return [...trends].sort((a, b) => (b[key] ?? -1) - (a[key] ?? -1));
+}
+
+export type CreatorStat = { handle: string; reels: number; bestViews: number | null };
+
+type CreatorTrend = Pick<Trend, 'creator_handle' | 'view_count'>;
+
+/** Was die Trend-Suche je Creator gefunden hat, die stärksten zuerst. Schlüssel: Name in Kleinbuchstaben. */
+export function creatorStats(trends: CreatorTrend[]): Map<string, CreatorStat> {
+  const stats = new Map<string, CreatorStat>();
+  for (const trend of trends) {
+    if (!trend.creator_handle) continue;
+    const key = trend.creator_handle.toLowerCase();
+    const old = stats.get(key) ?? { handle: trend.creator_handle, reels: 0, bestViews: null };
+    const best = Math.max(old.bestViews ?? -1, trend.view_count ?? -1);
+    stats.set(key, { ...old, reels: old.reels + 1, bestViews: best < 0 ? null : best });
+  }
+  return new Map([...stats].sort(([, a], [, b]) => (b.bestViews ?? 0) - (a.bestViews ?? 0)));
+}
+
+/** Creator-Name aus einem gespeicherten Profil-Link; Reel-Links haben keinen. */
+export function profileHandle(url: string): string | null {
+  const handle = url.match(/^https:\/\/(?:www\.)?instagram\.com\/([\w.-]{1,30})\/?$/i)?.[1];
+  return handle && !['reel', 'reels', 'p'].includes(handle.toLowerCase()) ? handle : null;
+}
+
+/** Creator aus den Trends, die noch kein Vorbild sind. */
+export function suggestedCreators(trends: CreatorTrend[], savedUrls: string[], limit = 5): CreatorStat[] {
+  const saved = new Set(savedUrls.map((u) => profileHandle(u)?.toLowerCase()));
+  return [...creatorStats(trends)]
+    .filter(([key]) => !saved.has(key) && /^[\w.-]{1,30}$/.test(key))
+    .map(([, stat]) => stat)
+    .slice(0, limit);
+}

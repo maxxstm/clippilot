@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { useActiveBrand } from '@/features/profile/brands';
-import { AccountsSection, FormatsSection, ReelsSection } from '@/features/profile/NicheDetails';
+import { ModelCreators } from '@/features/profile/ModelCreators';
+import { AccountsSection, FormatsSection } from '@/features/profile/NicheDetails';
 
 const SECTIONS = ['accounts', 'formats', 'reels'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -22,7 +23,7 @@ export default function NicheSectionScreen() {
       <Stack.Screen options={{ title: t(`menu.${valid}`) }} />
       {valid === 'accounts' ? <AccountsSection brandId={brand.id} key={brand.id} /> : null}
       {valid === 'formats' ? <FormatsSection brandId={brand.id} key={brand.id} /> : null}
-      {valid === 'reels' ? <ReelsSection brandId={brand.id} niche={brand.niche} key={brand.id} /> : null}
+      {valid === 'reels' ? <ModelCreators brandId={brand.id} niche={brand.niche} key={brand.id} /> : null}
     </Screen>
   );
 }

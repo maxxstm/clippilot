@@ -6,23 +6,17 @@ import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
 import { Button, IconButton } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { ListSkeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
-import { platformIcon } from '@/features/platformIcons';
 import { SeriesTeaser } from '@/features/series/SeriesTeaser';
 
 import {
   ACCOUNT_PLATFORMS,
-  toModelUrl,
-  useAddModelReel,
   useBrandAccounts,
   useBrandFormats,
   useDeleteFormat,
-  useDeleteModelReel,
-  useModelReels,
   useSaveBrandAccounts,
   useSaveFormat,
   useToggleFormat,
@@ -202,69 +196,6 @@ export function FormatsSection({ brandId }: { brandId: string }) {
           action={{ label: t('niche.formats.add'), onPress: () => startEdit() }}
         />
       )}
-    </View>
-  );
-}
-
-const reelHost = (url: string) => (/tiktok\.com/.test(url) ? 'tiktok' : /youtu/.test(url) ? 'youtube' : 'instagram');
-
-export function ReelsSection({ brandId, niche }: { brandId: string; niche: string }) {
-  const { t } = useTranslation();
-  const reels = useModelReels(brandId);
-  const add = useAddModelReel(brandId, niche);
-  const remove = useDeleteModelReel(brandId);
-  const [url, setUrl] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const onAdd = () => {
-    const model = toModelUrl(url);
-    if (!model) return setError(t('niche.reels.invalid'));
-    setError(null);
-    add.mutate(model, { onSuccess: () => setUrl('') });
-  };
-  if (reels.isPending) return <ListSkeleton rows={3} />;
-  const list = reels.data ?? [];
-  return (
-    <View style={styles.section} testID="niche-reels">
-      {list.length ? (
-        <AppText variant="muted">{t('niche.reels.body')}</AppText>
-      ) : (
-        <View testID="reels-empty">
-          <EmptyState icon="flame-outline" title={t('niche.reels.emptyTitle')} body={t('niche.reels.emptyBody')} />
-        </View>
-      )}
-      <TextField
-        label={t('niche.reels.label')}
-        placeholder={t('niche.reels.placeholder')}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        value={url}
-        onChangeText={setUrl}
-        onSubmitEditing={() => (url.trim() ? onAdd() : undefined)}
-        error={error ?? (add.isError ? t('common.errorGeneric') : undefined)}
-      />
-      <Button icon="add" label={t('niche.reels.add')} loading={add.isPending} onPress={onAdd} disabled={!url.trim()} />
-      {list.length ? (
-        <List>
-          {list.map((r) => (
-            <ListRow
-              key={r.id}
-              icon={platformIcon(reelHost(r.url))}
-              title={r.url.replace(/^https:\/\/(www\.)?/, '')}
-              lines={1}
-              right={
-                <IconButton
-                  plain
-                  icon="close"
-                  tone="textMuted"
-                  label={t('niche.reels.remove')}
-                  onPress={() => remove.mutate(r.id)}
-                />
-              }
-            />
-          ))}
-        </List>
-      ) : null}
     </View>
   );
 }

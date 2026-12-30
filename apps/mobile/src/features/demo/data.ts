@@ -666,7 +666,8 @@ export function createDemoDb(now = new Date()): DemoDb {
       brand_id: DEMO_BRAND,
       platform: 'instagram',
       url: REELS,
-      creator_handle: 'Demo Creator',
+      // Bindestriche gibt es in echten Instagram-Namen nicht
+      creator_handle: ['demo-creator', 'demo-studio', 'demo-buero'][i % 3]!,
       title,
       rank: i + 1,
       found_on: berlinDate(now),
