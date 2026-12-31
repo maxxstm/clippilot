@@ -18,17 +18,22 @@ export const VIDEOS_PER_WEEK = [2, 3, 5, 7] as const;
 export const AGE = { min: 13, max: 65 } as const;
 /** Gerechnet wird bis zu diesem Alter, mindestens aber über fünf Jahre */
 export const UNTIL_AGE = 67;
+/** Ein Jahr Vollzeitjob: 40 Stunden pro Woche, 46 Wochen */
+export const FULL_TIME_HOURS = 40 * 46;
+/** Schon eingetragen, damit niemand bei null anfängt */
+export const DEFAULT_AGE = 25;
+export const DEFAULT_VIDEOS = 5;
 const MIN_YEARS = 5;
 
 export type TimeCheck = { age: number; videos: number; minutes: Record<Part, number> };
 
-/** Ganze Lebenszeit, Tag und Nacht (Max, Karte 30.12.) */
+/** In Jahren Vollzeitjob, nachrechenbar aus den eigenen Angaben (D-110) */
 export function lifetime({ age, videos, minutes }: TimeCheck) {
   const horizon = Math.max(UNTIL_AGE - age, MIN_YEARS);
   const perYear = (weighted: (p: Part) => number) =>
     (PARTS.reduce((sum, p) => sum + minutes[p] * weighted(p), 0) / 60) * videos * 52;
   const hoursPerYear = perYear(() => 1);
-  const inYears = (hours: number) => (hours * horizon) / (24 * 365);
+  const inYears = (hours: number) => (hours * horizon) / FULL_TIME_HOURS;
   return {
     horizon,
     untilAge: age + horizon,

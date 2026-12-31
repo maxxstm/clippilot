@@ -24,6 +24,8 @@ export async function passTimeCheck(page: Page) {
   await page.getByLabel('Alter in Jahren').fill('22');
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await expect(page.getByTestId('time-result')).toBeVisible();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await expect(page.getByTestId('time-gain')).toBeVisible();
   await page.getByRole('button', { name: 'Zeit zurückholen' }).click();
   // Abo-Wahl (D-107): Solange nicht verkauft wird, geht es einfach weiter
   await expect(page.getByTestId('trial-offer')).toBeVisible();

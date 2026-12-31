@@ -118,7 +118,7 @@ export const en: Translations = {
       error: 'Enter an age between {{min}} and {{max}}.',
     },
     videos: { title: 'How often do you want to post?', body: 'Count every video, on any platform.' },
-    time: { title: 'How long does one video take you?', body: 'A rough guess is fine.' },
+    time: { title: 'How long does one video take you?', body: 'Typical values are already selected.' },
     parts: { idea: 'Idea and script', filming: 'Filming', editing: 'Editing and subtitles', posting: 'Posting' },
     minutes_one: '{{count}} min',
     minutes_other: '{{count}} min',
@@ -126,11 +126,14 @@ export const en: Translations = {
     hours_other: '{{count}} hrs',
     cta: 'Get my time back',
     result: {
-      lead: 'Without help, your videos will take up:',
-      of: { years: 'years of your life', months: 'months of your life', days: 'days of your life' },
-      basis: 'Day and night, without a break. That is {{hours}} hours a year, counted until you are {{age}}.',
-      saved: { years: '{{value}} years', months: '{{value}} months', days: '{{value}} days' },
-      savedHint: 'of that you get back with ClipPilot.',
+      lead: 'Without help, you work on your videos for:',
+      of: { years: 'years of work', months: 'months of work', days: 'days of work' },
+      basis:
+        'Each square is one working year at 40 hours a week. That is {{hours}} hours a year, counted until you are {{age}}.',
+    },
+    gain: {
+      lead: 'The good news. You get back:',
+      hint: 'That is how much work ClipPilot takes off your plate.',
     },
   },
   formats: {

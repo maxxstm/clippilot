@@ -121,7 +121,7 @@ export const de = {
       error: 'Gib dein Alter zwischen {{min}} und {{max}} ein.',
     },
     videos: { title: 'Wie oft willst du posten?', body: 'Zähl jedes Video, egal auf welcher Plattform.' },
-    time: { title: 'Wie lange brauchst du pro Video?', body: 'Grob geschätzt reicht.' },
+    time: { title: 'Wie lange brauchst du pro Video?', body: 'Typische Werte sind schon gewählt.' },
     parts: { idea: 'Idee und Skript', filming: 'Drehen', editing: 'Schnitt und Untertitel', posting: 'Posten' },
     minutes_one: '{{count}} Min.',
     minutes_other: '{{count}} Min.',
@@ -129,11 +129,14 @@ export const de = {
     hours_other: '{{count}} Std.',
     cta: 'Zeit zurückholen',
     result: {
-      lead: 'Ohne Hilfe verbringst du mit deinen Videos:',
-      of: { years: 'Jahre deines Lebens', months: 'Monate deines Lebens', days: 'Tage deines Lebens' },
-      basis: 'Tag und Nacht, ohne Pause. Das sind {{hours}} Stunden pro Jahr, gerechnet bis du {{age}} bist.',
-      saved: { years: '{{value}} Jahre', months: '{{value}} Monate', days: '{{value}} Tage' },
-      savedHint: 'davon holst du dir mit ClipPilot zurück.',
+      lead: 'Ohne Hilfe arbeitest du für deine Videos:',
+      of: { years: 'Jahre Arbeit', months: 'Monate Arbeit', days: 'Tage Arbeit' },
+      basis:
+        'Jedes Kästchen ist ein Arbeitsjahr mit 40 Stunden pro Woche. Das sind {{hours}} Stunden pro Jahr, gerechnet bis du {{age}} bist.',
+    },
+    gain: {
+      lead: 'Die gute Nachricht. Du holst dir zurück:',
+      hint: 'So viel Arbeit nimmt dir ClipPilot ab.',
     },
   },
   formats: {

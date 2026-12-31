@@ -15,10 +15,20 @@ type Props<T extends string> = {
   onToggle: (value: T) => void;
   multiple?: boolean;
   error?: string;
+  /** Gewähltes voll in Magenta, wo Vorausgewähltes sofort auffallen soll */
+  strong?: boolean;
 };
 
 /** Auswahl aus kurzen Optionen. Gewählt = warme Fläche mit Akzentrand, damit der Haupt-Knopf das stärkste Element bleibt. */
-export function ChipGroup<T extends string>({ label, options, selected, onToggle, multiple = true, error }: Props<T>) {
+export function ChipGroup<T extends string>({
+  label,
+  options,
+  selected,
+  onToggle,
+  multiple = true,
+  error,
+  strong,
+}: Props<T>) {
   const { colors, radius } = useTheme();
   return (
     <View style={styles.wrap} accessibilityRole={multiple ? undefined : 'radiogroup'} accessibilityLabel={label}>
@@ -41,13 +51,15 @@ export function ChipGroup<T extends string>({ label, options, selected, onToggle
                 {
                   borderRadius: radius.pill,
                   borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primarySoft : colors.surface,
+                  backgroundColor: active ? (strong ? colors.primary : colors.primarySoft) : colors.surface,
                   transform: [{ scale: pressed ? 0.96 : 1 }],
                 },
               ]}
             >
-              {o.icon ? <Icon name={o.icon} size={17} tone={active ? 'highlight' : 'textMuted'} /> : null}
-              <AppText variant="label" tone="text" style={styles.text}>
+              {o.icon ? (
+                <Icon name={o.icon} size={17} tone={active ? (strong ? 'onPrimary' : 'highlight') : 'textMuted'} />
+              ) : null}
+              <AppText variant="label" tone={active && strong ? 'onPrimary' : 'text'} style={styles.text}>
                 {o.label}
               </AppText>
             </Pressable>
