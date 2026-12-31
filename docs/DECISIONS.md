@@ -363,6 +363,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Kacheln (Max: „todeslangweilig“): Top 3 als Poster mit großem Rang, pulsierender Flamme, Balken und eigenen 3D-Loops (D-062), weitere Themen als Zeile. Die Loops sind Dekoration, nicht die Videos des Trends.
 
 - **D-110 Zeitrechnung mit stärkerem Effekt** (Max, 2026-12-30: Werte vorausgewählt und hervorgehoben, „Der Effekt muss deutlich, deutlich größer werden“). Max hat die Einheit „Jahre Vollzeitjob“ am 31.12. gewählt:
+  - In der App heißt es „Jahre Arbeit“ (Max, 31.12.: „Vollzeit“ weglassen).
   - Einheit Jahre Vollzeitjob (40 Stunden pro Woche, 46 Wochen) statt Lebensjahre Tag und Nacht. Gleiche Eingaben, gleiche Stunden, die Zahl ist rund fünfmal so groß und bleibt nachrechenbar.
   - Verlust und Gewinn auf zwei Seiten, Zahl zählt hoch, ein Kästchen je Jahr, gewonnene Kästchen grün.
   - Alter 25, 5 Videos und je Schritt 60/45/60/15 Minuten vorausgewählt, gewählte Werte voll in Magenta. Die 3 Stunden je Video liegen in der Spanne veröffentlichter Schätzungen (2 bis 4 Stunden), die Aufteilung je Schritt ist nicht gemessen, deshalb „typisch“ statt „Durchschnitt“.

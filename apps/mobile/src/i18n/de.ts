@@ -130,9 +130,9 @@ export const de = {
     cta: 'Zeit zurückholen',
     result: {
       lead: 'Ohne Hilfe arbeitest du für deine Videos:',
-      of: { years: 'Jahre in Vollzeit', months: 'Monate in Vollzeit', days: 'Tage in Vollzeit' },
+      of: { years: 'Jahre Arbeit', months: 'Monate Arbeit', days: 'Tage Arbeit' },
       basis:
-        'Jedes Kästchen ist ein Jahr Vollzeitjob, 40 Stunden pro Woche. Das sind {{hours}} Stunden pro Jahr, gerechnet bis du {{age}} bist.',
+        'Jedes Kästchen ist ein Arbeitsjahr mit 40 Stunden pro Woche. Das sind {{hours}} Stunden pro Jahr, gerechnet bis du {{age}} bist.',
     },
     gain: {
       lead: 'Die gute Nachricht. Du holst dir zurück:',

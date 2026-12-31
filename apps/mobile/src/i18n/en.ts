@@ -127,9 +127,9 @@ export const en: Translations = {
     cta: 'Get my time back',
     result: {
       lead: 'Without help, you work on your videos for:',
-      of: { years: 'full-time years', months: 'full-time months', days: 'full-time days' },
+      of: { years: 'years of work', months: 'months of work', days: 'days of work' },
       basis:
-        'Each square is one year of a full-time job, 40 hours a week. That is {{hours}} hours a year, counted until you are {{age}}.',
+        'Each square is one working year at 40 hours a week. That is {{hours}} hours a year, counted until you are {{age}}.',
     },
     gain: {
       lead: 'The good news. You get back:',
