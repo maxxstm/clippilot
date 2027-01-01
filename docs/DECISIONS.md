@@ -369,6 +369,13 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Alter 25, 5 Videos und je Schritt 60/45/60/15 Minuten vorausgewählt, gewählte Werte voll in Magenta. Die 3 Stunden je Video liegen in der Spanne veröffentlichter Schätzungen (2 bis 4 Stunden), die Aufteilung je Schritt ist nicht gemessen, deshalb „typisch“ statt „Durchschnitt“.
   - TODO(phase-6): Der gesparte Anteil (rund die Hälfte) ist weiter eine ungemessene Annahme.
 
+- **D-115 KI prüft, ob Reels zur Nische passen** (Max, 2027-01-01: über Nacht größere Aufgaben erledigen; Vorschlag vom 30.12., nicht einzeln gewählt). Die Suche trifft auch einzelne Wörter, unter den gespeicherten Treffern standen Videos ohne Bezug zum Thema.
+  - `research-trends` schickt Beschreibung, Hashtags und Konto aller Treffer mit bewiesener Reichweite in einem Aufruf an Gemini (kostenlos, kleines Modell zuerst, höchstens 15 s) zusammen mit Nische, Zielgruppe und Säulen. Aussortierte Reels werden nicht gespeichert, fehlen in den Themen und kosten keinen Detail-Abruf bei Apify.
+  - Im Zweifel bleibt ein Reel: unklare und textlose Beiträge, fremde Sprache, KI nicht erreichbar oder kein Schlüssel.
+  - Reels der selbst gewählten Vorbild-Creator werden nicht geprüft.
+  - Passt nichts, gibt es an dem Tag keine neuen Trends statt fachfremder. Schon gespeicherte Treffer bleiben, bis sie nach 14 Tagen verfallen.
+  - Nicht geprüft werden YouTube Shorts aus der Ideen-Erstellung.
+
 - **D-122 Untertitel bei überlasteter KI** (Durchgang am 01.01.2027). `transcribe` nutzt jetzt dasselbe Wiederholen und Ausweichen wie die Ideen (D-080). Sind alle Modelle belegt, sagt die App das (`ai_busy`). Die Function muss dafür neu ausgeliefert werden.
 - **D-123 Holprige Stellen aus dem Durchgang** (01.01.2027).
   - Bildschirme unter 700 px Höhe (z. B. iPhone SE, auch mit dem Konto-Hinweis): Auf Heute ist das iPhone kleiner und der Hook entfällt, damit „Zur Idee“ sichtbar bleibt. Der Hook steht weiter in der Idee.
