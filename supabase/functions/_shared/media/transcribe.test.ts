@@ -49,4 +49,23 @@ describe('GeminiTranscriber', () => {
       t.transcribe({ audioBase64: 'A', mimeType: 'audio/wav', duration: 1, language: 'de' }),
     ).rejects.toThrow('429');
   });
+
+  it('weicht bei Überlastung auf ein Ersatzmodell aus', async () => {
+    const asked: string[] = [];
+    const t = new GeminiTranscriber(
+      'key',
+      'm',
+      async (url) => {
+        asked.push(url);
+        if (url.includes('/models/m:')) return new Response('x', { status: 503 });
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"segments":[]}' }] } }] }));
+      },
+      async () => {},
+    );
+    await expect(
+      t.transcribe({ audioBase64: 'A', mimeType: 'audio/wav', duration: 1, language: 'de' }),
+    ).resolves.toEqual([]);
+    expect(asked.filter((url) => url.includes('/models/m:'))).toHaveLength(3);
+    expect(asked.at(-1)).not.toContain('/models/m:');
+  });
 });

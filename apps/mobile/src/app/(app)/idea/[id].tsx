@@ -279,7 +279,9 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
           label={t('ideas.dismiss')}
           onPress={() => {
             setStatus.mutate({ id: idea.id, status: 'dismissed' });
-            router.back();
+            // Über eine Erinnerung direkt geöffnet gibt es keine Seite davor
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
           }}
         />
       ) : status === 'dismissed' ? (

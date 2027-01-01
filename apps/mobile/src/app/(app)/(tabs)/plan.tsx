@@ -22,6 +22,7 @@ import { platformIcon } from '@/features/platformIcons';
 import { useAddToPlan, usePlan, useRemoveFromPlan, useUpdatePlan } from '@/features/plan/api';
 import { byDay, localDay, monthOf, type DayItem, type PlanEntry } from '@/features/plan/model';
 import { MonthGrid, type DayMark } from '@/features/plan/MonthGrid';
+import { FillWeek } from '@/features/plan/FillWeek';
 import { PlanSheet } from '@/features/plan/PlanSheet';
 import { useWhen } from '@/features/plan/useWhen';
 import { usePosts, useSyncPosts } from '@/features/publish/api';
@@ -130,6 +131,7 @@ function Calendar({
         {day < today ? null : (
           <Button testID="plan-add" icon="add" label={t('plan.add')} onPress={() => setAdding(true)} />
         )}
+        <FillWeek today={today} taken={new Set(days.keys())} entries={entries} />
       </View>
       {adding ? <AddSheet day={day} title={title} saved={saved} onClose={() => setAdding(false)} /> : null}
     </>

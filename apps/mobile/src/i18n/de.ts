@@ -435,6 +435,14 @@ export const de = {
     posted: 'auf {{platform}} gepostet',
     savedEmptyTitle: 'Noch nichts gemerkt',
     savedEmptyBody: 'Tippe bei einer Idee oder einem Reel auf „Merken“, dann findest du es hier wieder.',
+    fill: {
+      button: 'Freie Tage füllen',
+      done_one: '{{count}} Video eingeplant: {{days}}.',
+      done_other: '{{count}} Videos eingeplant: {{days}}.',
+      undo: 'Rückgängig',
+      full: 'Die nächsten 7 Tage sind schon so voll, wie du es wolltest.',
+      nothing: 'Gerade gibt es nichts zu verteilen. Merk dir eine Idee oder ein Reel, dann klappt es.',
+    },
   },
   series: {
     menu: 'Autopilot',
@@ -801,6 +809,7 @@ export const de = {
   niche: {
     accounts: {
       body: 'Unter welchem Namen postest du diese Nische?',
+      auto: 'Kommt aus deinem verbundenen Konto. Trag nur etwas ein, wenn diese Nische ein anderes nutzt.',
       placeholder: '@deinkonto',
       save: 'Konten speichern',
       saved: 'Konten gespeichert.',
@@ -1100,17 +1109,18 @@ export const de = {
     noPauses: 'Keine längeren Sprechpausen gefunden.',
     pausesCut: '{{seconds}} Sekunden Pause herausgeschnitten. Mit dem Pfeil nach links nimmst du es zurück.',
     pausesFailed: 'Die Pausen konnten nicht gefunden werden. Versuch es bitte noch einmal.',
-    autoDone: 'Fertig: {{seconds}} Sekunden Pause entfernt, Untertitel gesetzt. Der Pfeil nach links nimmt es zurück.',
-    autoNoCaptions:
-      '{{seconds}} Sekunden Pause entfernt. Untertitel haben nicht geklappt, versuch es unter „Untertitel“.',
+    autoCut: '{{seconds}} Sekunden Pause entfernt.',
+    autoCaptions: 'Untertitel gesetzt.',
+    autoUndo: 'Der Pfeil nach links nimmt es zurück.',
     safeZone: 'Hier verdecken Knöpfe und Beschreibung der Plattform deinen Text',
     subtitlesOn: 'Untertitel einblenden',
     autoSubtitles: 'Automatisch erkennen',
     autoSubtitlesBusy: 'Sprache wird erkannt …',
-    noTranscriber:
-      'Für automatische Untertitel fehlt noch Gemini (Profil → Konten verbinden). Du kannst sie auch selbst eintippen.',
+    noTranscriber: 'Automatische Untertitel sind noch nicht eingerichtet. Du kannst sie selbst eintippen.',
+    gone: 'Dieses Video gibt es nicht mehr.',
     transcribeLimit:
       'Für heute sind alle automatischen Untertitel verbraucht. Morgen geht es weiter, oder du tippst sie selbst.',
+    transcribeBusy: 'Die KI ist gerade überlastet. Versuch es in ein paar Minuten nochmal.',
     transcribeFailed: 'Die Erkennung hat nicht geklappt. Versuch es nochmal oder tipp die Untertitel selbst ein.',
     noSpeech: 'Keine Sprache erkannt.',
     addSubtitle: 'Zeile hinzufügen',
@@ -1230,6 +1240,18 @@ export const de = {
       expired: '{{platform}}: Die Anmeldung ist abgelaufen. Verbinde das Konto neu, dann kommen wieder Zahlen.',
       permission: '{{platform}}: Es fehlt die Erlaubnis für Statistiken. Verbinde das Konto neu und erlaube alles.',
       pending: 'Noch keine Zahlen. Sie erscheinen, sobald {{platform}} sie liefert.',
+    },
+    week: {
+      title: 'Letzte 7 Tage',
+      views: 'Neue Aufrufe',
+      published: 'Neue Videos',
+      before: 'Davor: {{value}}',
+      top: 'Top der Woche · {{value}} neue Aufrufe',
+    },
+    bestTime: {
+      title: 'Deine beste Uhrzeit',
+      range: '{{from}} bis {{to}} Uhr',
+      body: 'Dann gepostete Videos hatten {{lift}}-mal so viele Aufrufe wie deine übrigen. Aus {{count}} Videos.',
     },
     learning: {
       title: 'Daraus lernen deine Ideen',

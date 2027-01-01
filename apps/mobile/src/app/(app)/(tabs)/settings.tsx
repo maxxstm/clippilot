@@ -22,7 +22,8 @@ import { useProfile } from '@/features/profile/api';
 import { BrandSwitcher } from '@/features/profile/BrandSwitcher';
 import { MenuIcon, MenuTile, ProfileSection, TileGrid } from '@/features/profile/ProfileMenu';
 import { useActiveBrand } from '@/features/profile/brands';
-import { useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
+import { channelNames } from '@/features/profile/channels';
+import { ACCOUNT_PLATFORMS, useBrandAccounts, useBrandFormats, useModelReels } from '@/features/profile/niche';
 import { useDevice, useReminderSettings } from '@/features/reminders/api';
 import { useEpisodes, useSeries, useSeriesTemplate } from '@/features/series/api';
 import { useSocialAccounts } from '@/features/settings/api';
@@ -61,6 +62,7 @@ export default function SettingsScreen() {
     .map((h) => `@${h}`)
     .join(' · ');
   const connected = (social.data ?? []).filter((a) => a.status === 'connected');
+  const channels = channelNames(ACCOUNT_PLATFORMS, accounts.data ?? [], connected, profile.data?.main_account_id);
 
   return (
     <Screen kind="tab" glow={lightFor(1).scene[0]}>
@@ -165,9 +167,7 @@ export default function SettingsScreen() {
             <MenuTile
               icon="at-outline"
               title={t('menu.accounts')}
-              subtitle={
-                accounts.data?.length ? accounts.data.map((a) => `@${a.handle}`).join(' · ') : t('menu.accountsEmpty')
-              }
+              subtitle={channels.length ? channels.join(' · ') : t('menu.accountsEmpty')}
               onPress={go('/niche/accounts')}
               testID="menu-accounts"
             />

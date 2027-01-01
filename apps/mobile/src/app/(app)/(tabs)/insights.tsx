@@ -16,6 +16,7 @@ import { useInsights, useSyncInsights, type Insights } from '@/features/insights
 import { LearningCard } from '@/features/insights/LearningCard';
 import { byAccount, inPeriod, sum, type Metric, type Period } from '@/features/insights/model';
 import { AccountBars, VideoTile } from '@/features/insights/parts';
+import { BestTimeCard, WeekCard } from '@/features/insights/RecapCards';
 import { usePosts, useSyncPosts } from '@/features/publish/api';
 import { lightFor } from '@/theme/colors';
 
@@ -122,6 +123,8 @@ function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boole
       )}
       {syncFailed && connected ? <Notice text={t('insights.syncFailed')} /> : null}
 
+      <WeekCard tiles={data.tiles} />
+
       <Segmented
         value={period}
         onChange={setPeriod}
@@ -162,6 +165,7 @@ function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boole
         </Card>
       )}
 
+      <BestTimeCard videos={data.videos} />
       <LearningCard videos={data.videos} />
 
       {shown.length ? (

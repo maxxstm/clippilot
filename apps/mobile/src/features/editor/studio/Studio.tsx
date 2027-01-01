@@ -69,6 +69,16 @@ type Message = { text: string; tone: 'danger' | 'info' | 'success' };
 const newId = () => crypto.randomUUID();
 const ZOOMS = [16, 28, 44, 70, 110, 170];
 
+const captionError = (code: TranscribeError['code']) =>
+  (
+    ({
+      no_transcriber: 'editor.noTranscriber',
+      limit: 'editor.transcribeLimit',
+      busy: 'editor.transcribeBusy',
+      failed: 'editor.transcribeFailed',
+    }) as const
+  )[code];
+
 /** Schnitt-Studio (D-069): Livebild, Zeitleiste und Werkzeuge auf einem Bildschirm. */
 export function Studio({ project, startCamera }: { project: Project; startCamera?: boolean }) {
   const { t } = useTranslation();
@@ -242,16 +252,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
       else setMessage({ text: t('editor.noSpeech'), tone: 'info' });
     } catch (err) {
       const code = err instanceof TranscribeError ? err.code : 'failed';
-      setMessage({
-        text: t(
-          code === 'no_transcriber'
-            ? 'editor.noTranscriber'
-            : code === 'limit'
-              ? 'editor.transcribeLimit'
-              : 'editor.transcribeFailed',
-        ),
-        tone: 'danger',
-      });
+      setMessage({ text: t(captionError(code)), tone: 'danger' });
     } finally {
       setWorking(null);
     }
@@ -288,17 +289,24 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
     try {
       const cut = keepRanges(timeline, speechRanges(await speechTrack(timeline, files), 16000), newId);
       if (total - totalDuration(cut) >= 0.3) next = cut;
-      const gone = formatNumber(total - totalDuration(next));
-      const subtitles = await transcribeTimeline(next, files, brand?.language === 'en' ? 'en' : 'de').catch(() => null);
+      const cutSeconds = total - totalDuration(next);
+      let failed: TranscribeError['code'] | null = null;
+      const subtitles = await transcribeTimeline(next, files, brand?.language === 'en' ? 'en' : 'de').catch((err) => {
+        failed = err instanceof TranscribeError ? err.code : 'failed';
+        return null;
+      });
       if (subtitles?.length) next = { ...next, subtitles, subtitlesEnabled: true, captionStyle: 'word' };
       const result = next;
       // Wer währenddessen selbst weitergeschnitten hat, behält seine Fassung
       edit((tl) => (tl === timeline ? result : tl));
-      setMessage(
-        subtitles
-          ? { text: t('editor.autoDone', { seconds: gone }), tone: 'success' }
-          : { text: t('editor.autoNoCaptions', { seconds: gone }), tone: 'info' },
-      );
+      // Nur nennen, was wirklich passiert ist; ein Grund für fehlende Untertitel bleibt stehen
+      const parts = [
+        cutSeconds >= 0.3 ? t('editor.autoCut', { seconds: formatNumber(cutSeconds) }) : t('editor.noPauses'),
+      ];
+      if (failed) parts.push(t(captionError(failed)));
+      else parts.push(t(subtitles?.length ? 'editor.autoCaptions' : 'editor.noSpeech'));
+      if (next !== timeline) parts.push(t('editor.autoUndo'));
+      setMessage({ text: parts.join(' '), tone: failed ? 'danger' : subtitles?.length ? 'success' : 'info' });
     } catch (err) {
       const lost = err instanceof RenderError && err.code === 'missing_file';
       setMessage({ text: t(lost ? 'editor.reselect' : 'editor.pausesFailed'), tone: 'danger' });

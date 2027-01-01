@@ -25,11 +25,15 @@ const ARROWS = 122;
  * Größe des iPhones: Zusammen mit Kopf, Text und „Zur Idee“ soll es über die Navigation passen.
  * Ohne Text wird es größer.
  */
+/** Darunter (z. B. iPhone SE, 667 px) wird das iPhone kleiner und der Hook entfällt, damit „Zur Idee“ sichtbar bleibt. */
+export const SHORT_SCREEN = 700;
+
 export function phoneSize(screen: { width: number; height: number }, text: boolean): { width: number; height: number } {
   // Kopf (auch zweizeilig), Titel, Hook, Zahlen, Knopf und Navigation brauchen rund 470 px, ohne Text 340
   const free = screen.height - (text ? 470 : 340);
   // Lieber ein kleineres iPhone als ein Knopf hinter der Navigation
-  const byHeight = Math.min(Math.max(free, text ? 270 : 340), text ? 520 : 600);
+  const least = screen.height < SHORT_SCREEN ? 210 : text ? 270 : 340;
+  const byHeight = Math.min(Math.max(free, least), text ? 520 : 600);
   const byWidth = Math.min(screen.width, 640) - ARROWS;
   // Das Bild ist genau 9:16 in ganzen Pixeln, so passt jedes Reel ohne Beschnitt und ohne Spalt hinein
   const unit = Math.floor(Math.min((byHeight - 2 * BEZEL) / 16, (byWidth - 2 * BEZEL) / 9));
