@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -15,7 +15,8 @@ import { hasLiveCamera } from '../camera';
 import { MAX_DURATION } from '../timeline';
 
 /** Geräte mit Touch öffnen über den Dateidialog direkt die Kamera. */
-const hasCamera = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+const hasCamera = () =>
+  Platform.OS !== 'web' || (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
 
 /** Clips holen: aus der Galerie oder direkt filmen. Kommt das Projekt aus einer Idee, steht der Drehplan dabei. */
 export function AddClips({

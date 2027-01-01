@@ -1,6 +1,6 @@
 import { Image, StyleSheet } from 'react-native';
 
-// TODO(phase-9): native App spielt das Video per expo-video ab (D-049); bis dahin Vorschaubild.
+// TODO(phase-9): native App spielt den Hintergrund per expo-video ab (D-049); bis dahin Vorschaubild.
 export function ReelBackground({
   poster,
   whole = false,

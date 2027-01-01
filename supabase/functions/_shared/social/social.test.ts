@@ -23,6 +23,8 @@ describe('OAuth-State', () => {
     expect(safeReturnUrl('http://localhost:8081/settings', [])).toBe('http://localhost:8081');
     expect(safeReturnUrl('https://boese.example', ['https://clippilot.pages.dev'])).toBeNull();
     expect(safeReturnUrl('javascript:alert(1)', [])).toBeNull();
+    expect(safeReturnUrl('clippilot://', [])).toBe('clippilot:/');
+    expect(safeReturnUrl('clippilot://boese', [])).toBeNull();
     expect(safeReturnUrl('https://max.github.io/clippilot/settings', ['https://max.github.io/clippilot'])).toBe(
       'https://max.github.io/clippilot',
     );

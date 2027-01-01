@@ -13,6 +13,7 @@ import { startExport, type LimitInfo } from '@/features/plans/billing';
 import { LimitReached } from '@/features/plans/LimitReached';
 
 import { renderAndUpload, type RenderStep } from '../api';
+import { previewUrl } from '../output';
 import { RenderError } from '../renderEngine';
 import type { Timeline } from '../timeline';
 
@@ -56,7 +57,7 @@ export function ExportView({
     const lock = navigator.wakeLock?.request('screen').catch(() => null);
     renderAndUpload({ userId: session.user.id, projectId, title, caption, timeline, files, previousPath }, setStep)
       .then(({ path, blob }) => {
-        setUrl(URL.createObjectURL(blob));
+        setUrl(previewUrl(blob));
         onDone(path);
       })
       .catch((err: unknown) => {

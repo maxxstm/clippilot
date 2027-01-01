@@ -49,6 +49,7 @@ import {
   type ServiceStep,
   tokenMistake,
 } from '@/features/connect/steps';
+import { openLogin } from '@/features/connect/openLogin';
 import { ButtonLook, CopyValue, Instructions, KeyField, LinkButton } from '@/features/connect/ui';
 import { DemoGate } from '@/features/demo/DemoGate';
 import { platformIcon } from '@/features/platformIcons';
@@ -500,14 +501,18 @@ function Login({
                 {
                   onSuccess: (url) => {
                     setLeaving(true);
-                    window.location.assign(url);
+                    // Im Browser verlässt die Seite die App; auf dem iPhone kommt die Antwort hierher zurück
+                    void openLogin(url).then((back) => {
+                      setLeaving(false);
+                      if (back) router.replace(back as Href);
+                    });
                   },
                   onError: (err) => onProblem(errorCode(err)),
                 },
               )
             }
             loading={leaving || (start.isPending && !copying)}
-            disabled={Platform.OS !== 'web'}
+            disabled={Platform.OS === 'android'}
           />
           {platform === 'instagram' && isAdmin ? (
             <Button

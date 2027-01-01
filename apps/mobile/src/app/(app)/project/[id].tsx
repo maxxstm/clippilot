@@ -11,7 +11,7 @@ export default function ProjectScreen() {
   const { id, camera } = useLocalSearchParams<{ id: string; camera?: string }>();
   const project = useProject(id);
 
-  if (Platform.OS !== 'web')
+  if (Platform.OS === 'android')
     return <EmptyState icon="film-outline" title={t('editor.title')} body={t('editor.webOnly')} />;
   if (project.isPending) return <LoadingState />;
   if (project.isError) return <ErrorState onRetry={() => void project.refetch()} />;

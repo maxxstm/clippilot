@@ -7,8 +7,28 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "app.clippilot"
+      "supportsTablet": false,
+      "bundleIdentifier": "app.clippilot",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1"]
+          }
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -30,7 +50,35 @@
       "themeColor": "#070708",
       "backgroundColor": "#070708"
     },
-    "plugins": ["expo-router", "expo-localization"],
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ClipPilot nutzt die Kamera, damit du deine Videos direkt in der App aufnehmen kannst.",
+          "microphonePermission": "ClipPilot nutzt das Mikrofon für den Ton deiner Videos und für Sprachaufnahmen."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ClipPilot greift auf die Videos zu, die du zum Schneiden auswählst.",
+          "cameraPermission": "ClipPilot nutzt die Kamera, damit du deine Videos direkt in der App aufnehmen kannst.",
+          "microphonePermission": "ClipPilot nutzt das Mikrofon für den Ton deiner Videos und für Sprachaufnahmen."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "ClipPilot nutzt das Mikrofon für den Ton deiner Videos und für Sprachaufnahmen.",
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": true
+        }
+      ],
+      "expo-video",
+      "expo-web-browser"
+    ],
     "scheme": "clippilot",
     "splash": {
       "image": "./assets/splash-icon.png",

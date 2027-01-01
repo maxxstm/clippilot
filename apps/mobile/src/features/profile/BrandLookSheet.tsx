@@ -47,10 +47,10 @@ export function BrandLookSheet({ brand, onClose }: { brand: BrandRow; onClose: (
   const { colors, radius } = useTheme();
   const save = useSetBrandLook();
   const { mainId, connected } = useMainAccount();
-  // Hochladen und Verkleinern nutzen den Browser; eine native App bräuchte dafür eine eigene Bildauswahl
-  const web = Platform.OS === 'web';
+  // Web und iPhone haben eine Bildauswahl (`picture.ts`, `picture.ios.ts`), Android noch nicht
+  const canPick = Platform.OS !== 'android';
   // Main-Account zuerst
-  const accounts = web ? [...connected].sort((a, b) => Number(b.id === mainId) - Number(a.id === mainId)) : [];
+  const accounts = canPick ? [...connected].sort((a, b) => Number(b.id === mainId) - Number(a.id === mainId)) : [];
 
   const set = (icon: string | null, avatar: string | null) =>
     save.mutate({ id: brand.id, icon, avatar }, { onSuccess: onClose });
@@ -122,7 +122,7 @@ export function BrandLookSheet({ brand, onClose }: { brand: BrandRow; onClose: (
           })}
         </View>
       </View>
-      {web ? (
+      {canPick ? (
         <Button
           label={t('brands.look.upload')}
           icon="image-outline"

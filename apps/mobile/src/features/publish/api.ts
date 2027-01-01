@@ -6,6 +6,8 @@ import { useActiveBrandId } from '@/features/profile/api';
 import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
+export { shareVideo } from './shareFile';
+
 export type SharePlatform = PostPlatform | 'snapchat';
 
 export function usePosts() {
@@ -147,28 +149,4 @@ export function useSyncPosts(posts: ReturnType<typeof usePosts>['data']) {
       return true;
     },
   });
-}
-
-/** Video als Datei teilen (Web Share API Level 2) – sonst Download. */
-export async function shareVideo(url: string, fileName: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const res = await fetch(url);
-  const blob = await res.blob();
-  const file = new File([blob], fileName, { type: 'video/mp4' });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.share && nav.canShare?.({ files: [file] })) {
-    try {
-      await nav.share({ files: [file] });
-      return 'shared';
-    } catch (err) {
-      if ((err as DOMException)?.name === 'AbortError') return 'cancelled';
-    }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-  return 'downloaded';
 }

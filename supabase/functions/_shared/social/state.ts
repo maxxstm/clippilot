@@ -61,6 +61,8 @@ export function appOrigins(value: string | undefined): string[] {
 /** Rücksprung nur auf erlaubte App-Adressen (kein offener Redirect). */
 export function safeReturnUrl(candidate: string | undefined, allowedOrigins: string[]): string | null {
   if (!candidate) return null;
+  // Die iPhone-App (D-130). `clippilot:/` + `/connect/…` ergibt `clippilot://connect/…`
+  if (candidate === 'clippilot://') return 'clippilot:/';
   try {
     const u = new URL(candidate);
     const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';

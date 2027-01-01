@@ -15,9 +15,9 @@ import { openReference } from './openReference';
 import { embedUrl, profileUrl, type SourceRef } from './reel';
 import { ReelPlayer } from './ReelPlayer';
 
-/** Lässt sich das Reel hier ansehen? Nativ fehlt der Player noch (siehe ReelPlayer.tsx). */
+/** Lässt sich das Reel hier ansehen? Nur in der Android-App fehlt der Player (siehe ReelPlayer.tsx). */
 export function canPlay(reel: SourceRef): boolean {
-  return Platform.OS === 'web' && !!(reel.video_url || embedUrl(reel));
+  return Platform.OS !== 'android' && !!(reel.video_url || embedUrl(reel));
 }
 
 /** Name des Creators mit Link zum Profil. */
