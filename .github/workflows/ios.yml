@@ -1,0 +1,29 @@
+name: iOS
+
+# Baut die iPhone-App auf Apple-Rechnern von GitHub (kostenlos, weil das Repo öffentlich ist; D-127).
+on:
+  pull_request:
+    paths: ['apps/mobile/**', 'package-lock.json', '.github/workflows/ios.yml']
+  push:
+    branches: [main]
+    paths: ['apps/mobile/**', 'package-lock.json', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Videoschnitt (Swift-Tests)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Neuestes Xcode 26 wählen
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: swift test
+        working-directory: apps/mobile/modules/clip-render
