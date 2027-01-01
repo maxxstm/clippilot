@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(328);
+select plan(340);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -832,7 +832,7 @@ select is((select string_agg(proname, ' ') from pg_proc where pronamespace = 'pu
   and has_function_privilege('anon', oid, 'execute')), null, 'ohne Anmeldung ist keine Server-Function aufrufbar');
 select is((select string_agg(proname, ' ' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
   and has_function_privilege('authenticated', oid, 'execute')),
-  'billing_overview decide_episode decide_topic delete_app_secret disable_demo enable_demo has_render_space save_push_subscription save_series set_account_language set_app_secret set_series_active start_export',
+  'billing_overview create_agent_key decide_episode decide_topic delete_app_secret disable_demo enable_demo has_render_space save_push_subscription save_series set_account_language set_app_secret set_series_active start_export',
   'nur diese Functions mit Serverrechten sind für Clients gedacht');
 
 -- Fehlt der Admin-Eintrag, wird die nächste Anmeldung nicht zum Admin
@@ -903,6 +903,38 @@ select throws_ok($$update public.profiles set main_account_id = '70000000-0000-0
 reset role;
 delete from public.social_accounts where id = '70000000-0000-0000-0000-0000000000c2';
 select is((select main_account_id from public.profiles where user_id = '00000000-0000-0000-0000-0000000000c1'), '70000000-0000-0000-0000-0000000000c1'::uuid, 'bleibt eins übrig, wird es Main-Account');
+
+-- Agent-Schnittstelle (D-111 bis D-114)
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000e1', 'agent-a@test.local'),
+  ('00000000-0000-0000-0000-0000000000e2', 'agent-b@test.local');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}', true);
+select matches(public.create_agent_key('Hermes'), '^cp_[0-9a-f]{64}$', 'Schlüssel wird einmal ausgegeben');
+select is((select post_mode from public.api_keys where name = 'Hermes'), 'review', 'Vorgabe ist Freigabe');
+select lives_ok($$update public.api_keys set post_mode = 'direct' where name = 'Hermes'$$, 'Nutzer stellt auf direkt');
+select throws_ok($$update public.api_keys set scopes = '{}' where name = 'Hermes'$$, '42501', null, 'Rechte sind nicht änderbar');
+select throws_ok($$select key_hash from public.api_keys$$, '42501', null, 'Hash bleibt unlesbar');
+select throws_ok($$select public.create_agent_key('Zwei', 'alles')$$, '23514', null, 'unbekannter Modus');
+reset role;
+insert into public.projects (id, user_id, title) values
+  ('e1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000e1', 'Agent-Video');
+insert into public.agent_submissions (user_id, project_id, platform) values
+  ('00000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000001', 'instagram');
+select throws_ok(
+  $$insert into public.agent_submissions (user_id, project_id, platform) values ('00000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000001', 'instagram')$$,
+  '23505', null, 'dasselbe Video nur einmal je Plattform');
+set local role authenticated;
+select is((select count(*)::int from public.agent_submissions), 1, 'Nutzer sieht eigene Aufträge');
+select throws_ok($$update public.agent_submissions set status = 'approved'$$, '42501', null, 'Stand ändert nur der Server');
+select throws_ok(
+  $$insert into public.agent_submissions (user_id, project_id, platform) values ('00000000-0000-0000-0000-0000000000e1', 'e1000000-0000-0000-0000-000000000001', 'youtube')$$,
+  '42501', null, 'Aufträge legt nur der Server an');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e2","role":"authenticated"}', true);
+select is((select count(*)::int from public.agent_submissions), 0, 'fremde Aufträge bleiben unsichtbar');
+select is((select count(*)::int from public.api_keys), 0, 'fremde Schlüssel bleiben unsichtbar');
+reset role;
 
 select * from finish();
 rollback;

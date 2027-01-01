@@ -40,6 +40,7 @@ export function useSubmissions() {
         .limit(30);
       if (error) throw error;
       const rows = data ?? [];
+      if (!rows.length) return [];
       const ids = (pick: (r: (typeof rows)[number]) => string | null) => rows.flatMap((r) => pick(r) ?? []);
       const [projects, posts] = await Promise.all([
         db

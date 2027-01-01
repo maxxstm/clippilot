@@ -54,6 +54,7 @@ pg_cron 03:30 UTC → public.invoke_trend_research() → pg_net POST {functions_
 pg_cron jede Minute → public.invoke_due_posts() → nur wenn etwas ansteht: publish-post {action:'due'} → claim_due_posts → Upload auf posts.social_account_id (D-065, D-072)
 pg_cron alle 5 Min. → public.invoke_notifications() → nur wenn etwas fällig ist: notify {action:'due'} → claim_notifications → Web Push (D-070)
 Laptop alle 60 s → POST agent/v1/render-jobs/claim (API-Schlüssel) → claim_render_job → rendern → signierter Upload nach renders → complete → projects.status = ready (D-077)
+Eigener Agent → POST agent/v1/videos → Upload nach renders → POST agent/v1/posts → agent_submissions → (Freigabe in der App) → publishService → posts (source agent) (D-111 bis D-114)
 pg_cron alle 5 Min. → public.invoke_series() → advance_series (Zustände, Termine, geplante Beiträge) → nur wenn etwas zu vertonen oder aufzuräumen ist: series → Gemini TTS + Gegenprobe → voice-takes → render_jobs → Laptop → Freigabe → posts (planned) (D-082)
                   … derselbe Aufruf erledigt eine Arbeit am Themenvorrat: Thema suchen, Quellen nachlesen oder Skript schreiben (D-086)
 pg_cron stündlich → public.invoke_sync_insights() → nur wenn ein Konto rund 6 Std. alt ist: sync-insights → claim_insight_accounts → social_videos + social_video_days (D-078)

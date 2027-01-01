@@ -4,7 +4,7 @@
 -- Je Schlüssel: erst nach Freigabe in der App (Vorgabe) oder direkt posten
 alter table public.api_keys
   add column post_mode text not null default 'review' check (post_mode in ('review', 'direct'));
-grant update (post_mode) on public.api_keys to authenticated;
+grant select (post_mode), update (post_mode) on public.api_keys to authenticated;
 
 -- Legt einen Agent-Schlüssel an und gibt den Klartext genau einmal zurück. Gespeichert wird nur der Hash.
 create function public.create_agent_key(p_name text, p_post_mode text default 'review')

@@ -75,15 +75,17 @@ Migrationen: `supabase/migrations/`. Alle Tabellen haben `user_id` und RLS (Nutz
 | `series`, `series_*`           | Autopilot einer Vorlage (D-082): Tage, Uhrzeit, Freigabe, Sprachen, Zielkonten, Themen mit geprüften Quellen (D-086, `decide_topic`); ändern nur über `save_series`, `set_series_active`                                                  |
 | `episodes`, `episode_variants` | Folgen und ihre Sprachfassungen; Ablauf in `advance_series()`, Freigabe über `decide_episode`                                                                                                                                             |
 | `content_reports`              | Gemeldete KI-Inhalte (D-087), Bearbeitung von Hand                                                                                                                                                                                        |
+| `agent_submissions`            | Post-Aufträge der Agents samt Freigabe und verwendeten Rohdateien (D-113); schreibt nur die Function `agent`                                                                                                                              |
 | `agent_runs`                   | Audit-Log aller Agent-Aktionen; nur service_role schreibt                                                                                                                                                                                 |
 
 Integrität über Nutzergrenzen: zusammengesetzte Fremdschlüssel `(id, user_id)`.
 
-## 5. Hermes-Agent-API (Design, Umsetzung Phase 5)
+## 5. Hermes-Agent-API (D-111 bis D-114)
 
-Supabase Edge Functions unter `/agent/v1`, `Authorization: Bearer <api_key>`, jede Aktion → `agent_runs`.
-`GET /footage`, `POST /projects`, `POST /renders`, `GET /renders/:id`, `POST /posts`, `GET /posts`, `GET /ideas/today`.
-Scopes: `footage:read`, `projects:write`, `renders:write`, `posts:write`, `posts:read`, `ideas:read`. Idempotency-Keys für POST. Danach OpenAPI + optional MCP-Server.
+Edge Function `agent`, `Authorization: Bearer <api_key>`, jede Aktion → `agent_runs`.
+REST unter `/agent/v1`: `GET /accounts`, `GET /ideas/today`, `GET /footage`, `POST /videos` (Upload-Link), `POST /posts`, `GET /posts`, `GET /posts/:id`, `DELETE /posts/:id`; dazu `/render-jobs/*` für den Render-Dienst (D-077). Dieselben Werkzeuge als MCP unter `/agent/mcp`.
+Scopes: `footage:read`, `projects:write`, `posts:write`, `posts:read`, `ideas:read`, `renders:work`. Je Schlüssel „Freigabe nötig“ (Vorgabe) oder „direkt posten“; Freigabe in der App unter Profil → Agents.
+Schnitt-Werkzeug, Hermes-Skill und Anleitung: `tools/hermes/`. Offen: OpenAPI.
 
 ## 6. Phasenplan
 
@@ -93,7 +95,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
 3. **Editor** ✅ – Studio wie CapCut (D-069): Livebild, Zeitleiste, Teilen, Tempo, Ausschnitt, Filter, Text, Untertitel (manuell + automatisch per Gemini), Musik, Sprachaufnahme, Pausen entfernen. Clips bleiben auf dem Gerät, Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
 4. **Veröffentlichen & Tracking** ✅ – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Insights mit Zahlen je Video und Plattform (D-078); App-Schlüssel in den Einstellungen (D-035). Planen mit Kalender und automatischem Posten (D-064, D-065). Offen: TikTok-Audit, Freigaben für Kundenkonten.
-5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
+5. **Hermes-API** – Endpunkte, Key-Verwaltung, Freigabe, Audit-Log, MCP ✅; OpenAPI offen.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
 
 ## 7. Arbeitsregeln
@@ -143,17 +145,18 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile, contract (Kündigen und Widerrufen, ohne Anmeldung), delete-account (Konto löschen, ohne Anmeldung)
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-082), connect/ (geführtes Verbinden), demo/ (Beispieldaten statt Server, D-083), publish/, insights/ (Zahlen je Video, D-078; woraus die Ideen lernen, D-096), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079; Kauf, Limits, D-084), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-082), connect/ (geführtes Verbinden), demo/ (Beispieldaten statt Server, D-083), publish/, insights/ (Zahlen je Video, D-078; woraus die Ideen lernen, D-096), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079; Kauf, Limits, D-084), settings/, trends/, agents/ (Schlüssel und Freigaben, D-113)
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
   public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), demo/ (Titelbilder für den Demo-Modus), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
 stores/android/         Android-App für Google Play (Trusted Web Activity, D-087), Workflow android.yml
+tools/hermes/           Werkzeug und Skill für eigene Agents (D-112)
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
   functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup), post-assistant/ (Caption je Plattform, Hooks, D-085),
-                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-086), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
+                        transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-086), agent/ (Render-Dienst D-077, eigene Agents D-111), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
                         _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/series (Themen, Quellenprüfung, Skripte; hack/ = Vorlage AI-Hack mit Probe, D-098), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts, delete-account/ (Konto löschen, D-087)
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
 .github/workflows/      ci.yml, deploy.yml
