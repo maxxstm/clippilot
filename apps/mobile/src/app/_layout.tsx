@@ -1,3 +1,4 @@
+import '@/lib/polyfills';
 import '@/i18n';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

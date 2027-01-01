@@ -10,6 +10,7 @@ import type { Json } from '@/lib/database.types';
 import { requireSupabase } from '@/lib/supabase';
 
 import { forgetFiles } from './fileStore';
+import { uploadBody } from './output';
 import { BrowserRenderEngine, RenderError, speechTrack, type RenderProgress } from './renderEngine';
 import { normalizeLocal } from './subtitles';
 import { totalDuration, type Subtitle, type Timeline } from './timeline';
@@ -157,7 +158,9 @@ export async function renderAndUpload(
     if (blob.size > MAX_UPLOAD_BYTES) throw new RenderError('failed');
     onProgress({ phase: 'upload', ratio: 0 });
     const path = `${args.userId}/${args.projectId}/${Date.now()}.mp4`;
-    const { error: upError } = await db.storage.from('renders').upload(path, blob, { contentType: 'video/mp4' });
+    const { error: upError } = await db.storage
+      .from('renders')
+      .upload(path, await uploadBody(blob), { contentType: 'video/mp4' });
     if (upError) throw upError;
     const { error } = await db
       .from('projects')

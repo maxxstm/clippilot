@@ -27,3 +27,53 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
       - run: swift test
         working-directory: apps/mobile/modules/clip-render
+
+  app:
+    name: App für den Simulator bauen und starten
+    runs-on: macos-26
+    needs: core
+    timeout-minutes: 60
+    env:
+      # Nur öffentliche Werte; ohne sie zeigt die App den Hinweis zur Einrichtung
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://mzivmfnscntoktlbmkpu.supabase.co' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_-bXXamcPqnHhX7w3rODvaQ_l4GSULwY' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Neuestes Xcode 26 wählen
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Natives Projekt erzeugen
+        run: npx expo prebuild --platform ios
+        working-directory: apps/mobile
+      - name: Bauen
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          workspace=$(ls -d *.xcworkspace | head -1)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build \
+            | tee xcodebuild.log | grep -E '^(error|warning: .*clip|\*\* )|error:' || { tail -50 xcodebuild.log; exit 1; }
+      - name: Im Simulator starten und fotografieren
+        working-directory: apps/mobile/ios
+        run: |
+          app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          device=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" app.clippilot
+          sleep 25
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/start.png"
+          # Läuft die App noch?
+          xcrun simctl spawn "$device" launchctl list | grep app.clippilot
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ios-start
+          path: ${{ runner.temp }}/start.png
+          if-no-files-found: ignore

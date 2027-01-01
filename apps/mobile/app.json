@@ -30,7 +30,34 @@
       "themeColor": "#070708",
       "backgroundColor": "#070708"
     },
-    "plugins": ["expo-router", "expo-localization"],
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ClipPilot nutzt die Kamera, damit du deine Videos direkt in der App aufnehmen kannst.",
+          "microphonePermission": "ClipPilot nutzt das Mikrofon für den Ton deiner Videos und für Sprachaufnahmen."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ClipPilot greift auf die Videos zu, die du zum Schneiden auswählst.",
+          "cameraPermission": "ClipPilot nutzt die Kamera, damit du deine Videos direkt in der App aufnehmen kannst.",
+          "microphonePermission": "ClipPilot nutzt das Mikrofon für den Ton deiner Videos und für Sprachaufnahmen."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "ClipPilot nutzt das Mikrofon für den Ton deiner Videos und für Sprachaufnahmen.",
+          "enableBackgroundPlayback": false,
+          "recordAudioAndroid": true
+        }
+      ],
+      "expo-video"
+    ],
     "scheme": "clippilot",
     "splash": {
       "image": "./assets/splash-icon.png",

@@ -1,7 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Appear } from '@/components/Appear';
 import { AppText } from '@/components/AppText';
@@ -149,7 +149,7 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
     shoot: (
       <>
         <AppText variant="muted">{t('ideas.shootBody')}</AppText>
-        {Platform.OS === 'web' && hasLiveCamera() ? (
+        {hasLiveCamera() ? (
           <Button
             testID="film-idea"
             variant="secondary"
