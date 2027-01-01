@@ -7,13 +7,14 @@ import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
 import { Intro } from '@/components/Intro';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
+import { AiConsentGate } from '@/features/account/AiConsentGate';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { useStart } from '@/features/formats/useStart';
 import { Paywall } from '@/features/plans/Paywall';
@@ -80,9 +81,12 @@ function RootNavigator() {
 
   if (startPending) return null;
   const loading = isLoading || (Boolean(session) && profile.isPending) || paywall.isPending || gate.isPending;
+  const needsAiConsent = Platform.OS !== 'web' && Boolean(session) && !session?.user.user_metadata?.ai_consent_at;
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {gate.visible && !loading ? (
+      {needsAiConsent && !loading ? (
+        <AiConsentGate />
+      ) : gate.visible && !loading ? (
         <TrialGate trial={gate.trial} />
       ) : paywall.visible && !loading ? (
         <Paywall onClose={paywall.close} />

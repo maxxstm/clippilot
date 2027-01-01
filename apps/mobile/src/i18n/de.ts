@@ -3,6 +3,15 @@
  * nie direkt in Komponenten hartcodieren. Andere Sprachen sind gegen diese Struktur typisiert.
  */
 export const de = {
+  aiConsent: {
+    title: 'Darf ClipPilot KI nutzen?',
+    intro: 'Ideen, Skripte, Captions und Untertitel erstellt ein KI-Dienst eines anderen Anbieters: Google Gemini.',
+    data: 'Dafür schicken wir Google deine Angaben zu Nische und Zielgruppe, deine Texte und, wenn du Untertitel erzeugst, die Tonspur deines Videos. Deine Rohclips bleiben auf dem Gerät.',
+    use: 'Ohne diese Zustimmung kann ClipPilot keine Ideen erstellen.',
+    privacy: 'Datenschutz lesen',
+    agree: 'Einverstanden',
+    decline: 'Nicht zustimmen und abmelden',
+  },
   common: {
     close: 'Schließen',
     done: 'Fertig',

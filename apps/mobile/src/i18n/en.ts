@@ -2,6 +2,15 @@ import type { Translations } from './de';
 
 /** Englische Texte – Grundgerüst für i18n. Struktur muss de.ts entsprechen (vom Typsystem erzwungen). */
 export const en: Translations = {
+  aiConsent: {
+    title: 'May ClipPilot use AI?',
+    intro: 'Ideas, scripts, captions and subtitles are created by a third-party AI service: Google Gemini.',
+    data: 'For this we send Google your niche and audience details, your texts and, if you generate subtitles, the audio of your video. Your raw clips stay on your device.',
+    use: 'Without this consent ClipPilot cannot create ideas.',
+    privacy: 'Read privacy policy',
+    agree: 'I agree',
+    decline: 'Decline and sign out',
+  },
   common: {
     close: 'Close',
     done: 'Done',

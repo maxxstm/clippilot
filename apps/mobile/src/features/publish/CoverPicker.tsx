@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
@@ -13,7 +13,6 @@ export function CoverPicker({ src, value, onChange }: { src: string; value: numb
   const { colors, radius } = useTheme();
   const [frames, setFrames] = useState<CoverFrame[]>([]);
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
     let alive = true;
     coverFrames(src)
       .then((f) => alive && setFrames(f))

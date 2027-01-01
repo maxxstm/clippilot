@@ -55,8 +55,9 @@ export class Player {
   readonly report = (state: PreviewState) => {
     this.boxes = new Map(Object.entries(state.boxes).map(([id, [x, y, w, h]]) => [id, { x, y, w, h }]));
     this.size = state.width ? { width: state.width, height: state.height } : null;
+    // Auch die letzte Meldung nach dem Abspielen zählt, sonst bliebe die Zeit kurz vor dem Ende stehen
+    if (state.playing || this.playing) this.time = state.time;
     this.playing = state.playing;
-    if (state.playing) this.time = state.time;
     this.emit();
   };
 

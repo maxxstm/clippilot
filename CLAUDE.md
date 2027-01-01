@@ -31,7 +31,7 @@ Zielmarkt D-A-CH, UI Deutsch (i18n-fähig).
 | i18n            | i18next + react-i18next + expo-localization; Texte in `apps/mobile/src/i18n/de.ts`                                                                                                                     |
 | Backend         | Supabase (Auth, Postgres 17, Storage, Edge Functions, Cron) – lokal per Supabase CLI                                                                                                                   |
 | Web-Hosting     | Cloudflare Pages (Deploy per GitHub Actions + Wrangler)                                                                                                                                                |
-| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), später Server-Worker                                                                                 |
+| Video-Rendering | `RenderEngine`-Adapter; heute `BrowserRenderEngine` (WebCodecs via mediabunny, kostenlos, D-034), auf dem iPhone AVFoundation (D-126), später Server-Worker                                            |
 | Ideen           | `IdeaGenerator`-Adapter (Gemini Free Tier oder Claude mit Mini-Budget) per Edge Function + Cron (ab Phase 2)                                                                                           |
 | Beispielvideos  | `ViralSource`-Adapter: YouTube Shorts per Data API (automatisch, kostenlos) + Tabelle `viral_references` (D-031), Instagram-Reels per Apify (`research-trends`, D-061, nur bewiesene Reichweite D-068) |
 | Veröffentlichen | eigene Anbindungen (Edge Functions): Instagram + YouTube direkt, TikTok als Entwurf, Snapchat per Teilen-Menü (D-055, D-057)                                                                           |
@@ -149,6 +149,7 @@ apps/mobile/            Expo-App
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung
   e2e/                  Playwright-Tests
   public/               PWA-Manifest, Icons, loops/ (eigene 3D-Loops der Anmeldeseite, D-062), demo/ (Titelbilder für den Demo-Modus), Cloudflare _headers, Datenschutz und Nutzungsbedingungen (statisch), sw.js (nur Erinnerungen)
+apps/mobile/modules/    clip-render/ (Videoschnitt der iPhone-App in Swift, D-126); iPhone-Fassungen liegen als *.ios.ts(x) neben den Web-Dateien (D-128)
 stores/android/         Android-App für Google Play (Trusted Web Activity, D-087), Workflow android.yml
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
@@ -156,5 +157,5 @@ supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E
                         transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-086), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
                         _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/series (Themen, Quellenprüfung, Skripte; hack/ = Vorlage AI-Hack mit Probe, D-098), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts, delete-account/ (Konto löschen, D-087)
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
-.github/workflows/      ci.yml, deploy.yml
+.github/workflows/      ci.yml, deploy.yml, ios.yml (iPhone-App auf GitHubs Macs, D-127)
 ```

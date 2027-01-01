@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { ContentLanguage } from '@/features/profile/schema';
 import { useAppSecrets, useIsAdmin, useSocialAccounts, type AppSecretName } from '@/features/settings/api';
-import { webAppUrl } from '@/lib/basePath';
+import { loginReturnUrl } from './openLogin';
 import { FunctionError, invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
@@ -32,7 +32,7 @@ export function useStartConnect() {
       const r = await invokeFunction<{ url: string }>('social-connect', {
         action: 'start',
         platform,
-        returnTo: webAppUrl(),
+        returnTo: loginReturnUrl(),
         // Link für einen anderen Browser, in dem niemand bei ClipPilot angemeldet ist (nur Betreiber, D-100)
         ...(handoff ? { handoff } : {}),
       });
