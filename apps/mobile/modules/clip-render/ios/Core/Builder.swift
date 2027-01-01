@@ -114,11 +114,14 @@ public enum Builder {
     // Plattformen erwarten eine Tonspur. Ist nichts zu hören, kommt Stille ins Video (wie im Web).
     if !clipsOnly && composition.tracks(withMediaType: .audio).isEmpty {
       let silence = try Silence.file(seconds: total)
-      if let source = try await AVURLAsset(url: silence).loadTracks(withMediaType: .audio).first,
+      // Die Spur hält ihre Datei nicht selbst fest, deshalb bleibt `asset` bis zum Einfügen erhalten
+      let asset = AVURLAsset(url: silence)
+      if let source = try await asset.loadTracks(withMediaType: .audio).first,
         let track = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
         let available = try await source.load(.timeRange)
         try track.insertTimeRange(
           CMTimeRange(start: .zero, duration: cursor).intersection(available), of: source, at: .zero)
+        _ = asset
       }
     }
 
