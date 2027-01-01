@@ -157,5 +157,5 @@ supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E
                         transcribe/, dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-086), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
                         _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/series (Themen, Quellenprüfung, Skripte; hack/ = Vorlage AI-Hack mit Probe, D-098), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts, delete-account/ (Konto löschen, D-087)
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
-.github/workflows/      ci.yml, deploy.yml, ios.yml (iPhone-App auf GitHubs Macs, D-127)
+.github/workflows/      ci.yml, deploy.yml, ios.yml (iPhone-App auf GitHubs Macs, D-127), testflight.yml (Upload zu TestFlight, D-131)
 ```
