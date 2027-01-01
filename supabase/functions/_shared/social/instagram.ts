@@ -5,6 +5,7 @@
  * Doku: developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started
  */
 import { ConnectError } from './connectError.ts';
+import { redactErrors } from '../redact.ts';
 import { count, NO_STATS, type PlatformVideo } from './insights.ts';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -71,12 +72,15 @@ async function igJson<T>(res: Response, what: string): Promise<T> {
 
 export class InstagramClient {
   private readonly graph: string;
+  private readonly fetchImpl: FetchLike;
   constructor(
     private readonly cfg: IgConfig,
-    private readonly fetchImpl: FetchLike = fetch,
+    fetchImpl: FetchLike = fetch,
     host: IgHost = 'facebook',
   ) {
     this.graph = `https://graph.${host}.com/${VERSION}`;
+    // Meta erwartet Token und App-Geheimnis in der Adresse; Fehlermeldungen dürfen sie nicht mitschleppen
+    this.fetchImpl = redactErrors(fetchImpl);
   }
 
   authorizeUrl(state: string): string {
@@ -229,7 +233,7 @@ export class InstagramClient {
   static async refreshToken(token: string, fetchImpl: FetchLike = fetch) {
     const q = new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token });
     const r = await igJson<{ access_token: string; expires_in: number }>(
-      await fetchImpl(`https://graph.instagram.com/refresh_access_token?${q}`),
+      await redactErrors(fetchImpl)(`https://graph.instagram.com/refresh_access_token?${q}`),
       'Verlängern',
     );
     return { accessToken: r.access_token, expiresIn: r.expires_in };

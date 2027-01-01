@@ -13,6 +13,12 @@ test-results/
 !.env.example
 *.pem
 *.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+*service-account*.json
 
 # Supabase lokal
 supabase/.temp/

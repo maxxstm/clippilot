@@ -389,3 +389,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Bildschirme unter 700 px Höhe (z. B. iPhone SE, auch mit dem Konto-Hinweis): Auf Heute ist das iPhone kleiner und der Hook entfällt, damit „Zur Idee“ sichtbar bleibt. Der Hook steht weiter in der Idee.
   - Auto-Schnitt meldet nur, was passiert ist. Warum Untertitel fehlen, steht in derselben Meldung und bleibt stehen.
   - Direkt geöffnete Seiten (z. B. aus einer Erinnerung) führen nach „Verwerfen“, Löschen oder Schließen zur Übersicht, statt stehen zu bleiben.
+
+## D-140: Zugangsdaten weiter abgesichert
+
+- Deploy läuft nur noch nach einem eigenen Push auf `main` oder von Hand auf `main`. Jeder Job prüft das selbst.
+- Zugangsdaten hängen nur an den Schritten, die sie brauchen. Fremde Actions sind auf einen Commit festgelegt, CLI-Versionen fest.
+- Token und Schlüssel stehen nicht mehr in Fehlermeldungen: YouTube per Kopfzeile bzw. Formular, Instagram (Meta verlangt die Adresse) wird gekürzt.

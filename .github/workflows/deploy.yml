@@ -19,22 +19,26 @@ permissions:
 jobs:
   migrate:
     name: Supabase-Migrationen
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # Nur eigene Pushes auf main bekommen Zugangsdaten. Der Filter "branches: [main]" allein reicht nicht:
+    # er passt auch auf einen Pull Request aus einem Fork, dessen Branch main heißt (D-140).
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      HAS_SUPABASE_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN != '' }}
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'mzivmfnscntoktlbmkpu' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: supabase/setup-cli@v3
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
-          version: latest
+          # Feste Version wie in package-lock.json: dieser Schritt bekommt die Zugangsdaten
+          version: 3.6.0
       - name: Migrationen + Edge Functions
-        if: ${{ env.SUPABASE_ACCESS_TOKEN != '' && env.SUPABASE_PROJECT_REF != '' }}
+        if: ${{ env.HAS_SUPABASE_TOKEN == 'true' && env.SUPABASE_PROJECT_REF != '' }}
         env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           APP_URL: ${{ vars.APP_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
@@ -58,14 +62,14 @@ jobs:
             supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" YOUTUBE_API_KEY="$YOUTUBE_API_KEY"
           fi
       - name: Hinweis bei fehlender Konfiguration
-        if: ${{ env.SUPABASE_ACCESS_TOKEN == '' || env.SUPABASE_PROJECT_REF == '' }}
+        if: ${{ env.HAS_SUPABASE_TOKEN != 'true' || env.SUPABASE_PROJECT_REF == '' }}
         run: echo "::warning::SUPABASE_ACCESS_TOKEN oder SUPABASE_PROJECT_REF fehlt – Migrationen übersprungen."
 
   web:
     name: GitHub Pages
     # Läuft auch, wenn die Supabase-Schritte mangels Token übersprungen wurden
     needs: migrate
-    if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,49 +85,54 @@ jobs:
       # Projekt-Seite liegt unter https://<owner>.github.io/<repo>/ (D-051)
       EXPO_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run build:web
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: apps/mobile/dist
       - id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
   cloudflare:
     name: Cloudflare Pages
     # Neue Heimat der Web-App (D-087): GitHub Pages erlaubt keinen Verkauf, und Android braucht eine eigene Domain.
     # Läuft, sobald die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID hinterlegt sind.
     needs: migrate
-    if: ${{ always() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       CF_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'clippilot' }}
       EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://mzivmfnscntoktlbmkpu.supabase.co' }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_-bXXamcPqnHhX7w3rODvaQ_l4GSULwY' }}
       ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
     steps:
-      - uses: actions/checkout@v7
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ env.HAS_CLOUDFLARE == 'true' }}
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - uses: actions/setup-node@v7
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        if: ${{ env.HAS_CLOUDFLARE == 'true' }}
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Bauen und hochladen
-        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+      - name: Bauen
+        if: ${{ env.HAS_CLOUDFLARE == 'true' }}
         run: |
           npm ci
           npm run build:web
-          npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || true
-          npx --yes wrangler@4 pages deploy apps/mobile/dist --project-name "$CF_PROJECT" --branch main
+      - name: Hochladen
+        if: ${{ env.HAS_CLOUDFLARE == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.177.0 pages project create "$CF_PROJECT" --production-branch main || true
+          npx --yes wrangler@4.177.0 pages deploy apps/mobile/dist --project-name "$CF_PROJECT" --branch main

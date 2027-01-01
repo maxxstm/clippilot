@@ -43,9 +43,11 @@ export class YouTubeShortsViralSource implements ViralSource {
       regionCode: 'DE',
       relevanceLanguage: 'de',
       maxResults: String(Math.min(Math.max(limit, 1), 10)),
-      key: this.apiKey,
     });
-    const res = await this.fetchImpl(`https://www.googleapis.com/youtube/v3/search?${params.toString()}`);
+    // Schlüssel als Kopfzeile: In der Adresse stünde er bei einem Netzfehler in der Fehlermeldung
+    const res = await this.fetchImpl(`https://www.googleapis.com/youtube/v3/search?${params.toString()}`, {
+      headers: { 'X-goog-api-key': this.apiKey },
+    });
     if (!res.ok) throw new Error(`YouTube HTTP ${res.status}`);
     const body = (await res.json()) as SearchResponse;
     return (body.items ?? [])

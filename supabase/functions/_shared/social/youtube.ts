@@ -133,7 +133,11 @@ export class YouTubeClient {
   }
 
   async revoke(token: string): Promise<void> {
-    await this.fetchImpl(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' });
+    await this.fetchImpl('https://oauth2.googleapis.com/revoke', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token }).toString(),
+    });
   }
 
   private async list<T>(resource: string, params: Record<string, string>, token: string): Promise<T[]> {
