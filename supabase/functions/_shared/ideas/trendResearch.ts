@@ -76,12 +76,21 @@ export interface TrendRepository {
   known(): Promise<Set<string>>;
 }
 
+/** Reels der selbst gewählten Vorbild-Creator bleiben, auch wenn ihr Thema abweicht (D-115) */
+function fromCreator(reel: ViralReference, creators: string[]): boolean {
+  const handle = reel.creatorHandle?.toLowerCase();
+  const code = reelCode(reel.url);
+  return creators.some((c) => c.toLowerCase() === handle || (code !== null && reelCode(c) === code));
+}
+
 /** Ein Suchlauf für eine Nische: suchen, auswählen, Medien sichern, speichern. */
 export async function researchTrends(
   deps: {
     token: string | undefined;
     repo: TrendRepository;
     media?: MediaStore;
+    /** Adressen der Reels, die nicht zur Nische passen (D-115) */
+    offTopic?: (reels: ViralReference[]) => Promise<Set<string>>;
     fetchImpl?: FetchLike;
     log?: (msg: string) => void;
   },
@@ -114,7 +123,10 @@ export async function researchTrends(
 
   // Beliebte Reels bleiben es oft wochenlang: Neues zuerst, sonst sähen die Tagesideen jeden Tag gleich aus
   const known = await deps.repo.known();
-  const ranked = rankByReach(found.reels, Infinity);
+  // Vor den Details: Aussortierte Reels kosten dann nichts mehr und machen Platz für passende
+  const viral = rankByReach(found.reels, Infinity);
+  const off = (await deps.offTopic?.(viral.filter((r) => !fromCreator(r, creators)))) ?? new Set<string>();
+  const ranked = viral.filter((r) => !off.has(r.url));
   const fresh = ranked.filter((r) => !known.has(r.url));
   const repeats = ranked.filter((r) => known.has(r.url)).slice(0, Math.max(0, MIN_TRENDS - fresh.length));
   let candidates = [...fresh, ...repeats].slice(0, TRENDS_PER_DAY);
@@ -186,7 +198,12 @@ export async function researchTrends(
   // Adressen bei Instagram, nur für diesen Aufruf (Spracherkennung); sie werden nicht gespeichert
   const sources = new Map(picked.slice(0, LOOPS_PER_DAY).flatMap((r) => (r.videoUrl ? [[r.url, r.videoUrl]] : [])));
   // Geprüfte Reels zuerst: Sie haben nach den Details die besseren Zahlen
-  return { status: rows.length ? 'done' : 'empty', rows, sources, posts: [...candidates, ...found.all] };
+  return {
+    status: rows.length ? 'done' : 'empty',
+    rows,
+    sources,
+    posts: [...candidates, ...found.all.filter((r) => !off.has(r.url))],
+  };
 }
 
 /**
