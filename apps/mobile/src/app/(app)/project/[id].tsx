@@ -15,7 +15,7 @@ export default function ProjectScreen() {
     return <EmptyState icon="film-outline" title={t('editor.title')} body={t('editor.webOnly')} />;
   if (project.isPending) return <LoadingState />;
   if (project.isError) return <ErrorState onRetry={() => void project.refetch()} />;
-  if (!project.data) return <ErrorState message={t('ideas.notFound')} />;
+  if (!project.data) return <ErrorState message={t('editor.gone')} />;
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />

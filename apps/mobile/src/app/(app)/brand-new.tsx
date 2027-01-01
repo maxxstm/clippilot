@@ -14,7 +14,7 @@ export default function NewBrandScreen() {
   return (
     <BrandWizard
       preset={presetValues(parseFormat(format), t('formats.presets', { returnObjects: true }), i18n.language)}
-      onDone={() => router.back()}
+      onDone={() => (router.canGoBack() ? router.back() : router.replace('/settings'))}
       onCreated={autopilot ? () => router.replace('/series' as Href) : undefined}
     />
   );

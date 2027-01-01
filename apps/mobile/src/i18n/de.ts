@@ -1091,15 +1091,15 @@ export const de = {
     noPauses: 'Keine längeren Sprechpausen gefunden.',
     pausesCut: '{{seconds}} Sekunden Pause herausgeschnitten. Mit dem Pfeil nach links nimmst du es zurück.',
     pausesFailed: 'Die Pausen konnten nicht gefunden werden. Versuch es bitte noch einmal.',
-    autoDone: 'Fertig: {{seconds}} Sekunden Pause entfernt, Untertitel gesetzt. Der Pfeil nach links nimmt es zurück.',
-    autoNoCaptions:
-      '{{seconds}} Sekunden Pause entfernt. Untertitel haben nicht geklappt, versuch es unter „Untertitel“.',
+    autoCut: '{{seconds}} Sekunden Pause entfernt.',
+    autoCaptions: 'Untertitel gesetzt.',
+    autoUndo: 'Der Pfeil nach links nimmt es zurück.',
     safeZone: 'Hier verdecken Knöpfe und Beschreibung der Plattform deinen Text',
     subtitlesOn: 'Untertitel einblenden',
     autoSubtitles: 'Automatisch erkennen',
     autoSubtitlesBusy: 'Sprache wird erkannt …',
-    noTranscriber:
-      'Für automatische Untertitel fehlt noch Gemini (Profil → Konten verbinden). Du kannst sie auch selbst eintippen.',
+    noTranscriber: 'Automatische Untertitel sind noch nicht eingerichtet. Du kannst sie selbst eintippen.',
+    gone: 'Dieses Video gibt es nicht mehr.',
     transcribeLimit:
       'Für heute sind alle automatischen Untertitel verbraucht. Morgen geht es weiter, oder du tippst sie selbst.',
     transcribeBusy: 'Die KI ist gerade überlastet. Versuch es in ein paar Minuten nochmal.',

@@ -368,3 +368,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Verlust und Gewinn auf zwei Seiten, Zahl zählt hoch, ein Kästchen je Jahr, gewonnene Kästchen grün.
   - Alter 25, 5 Videos und je Schritt 60/45/60/15 Minuten vorausgewählt, gewählte Werte voll in Magenta. Die 3 Stunden je Video liegen in der Spanne veröffentlichter Schätzungen (2 bis 4 Stunden), die Aufteilung je Schritt ist nicht gemessen, deshalb „typisch“ statt „Durchschnitt“.
   - TODO(phase-6): Der gesparte Anteil (rund die Hälfte) ist weiter eine ungemessene Annahme.
+
+- **D-122 Untertitel bei überlasteter KI** (Durchgang am 01.01.2027). `transcribe` nutzt jetzt dasselbe Wiederholen und Ausweichen wie die Ideen (D-080). Sind alle Modelle belegt, sagt die App das (`ai_busy`). Die Function muss dafür neu ausgeliefert werden.
+- **D-123 Holprige Stellen aus dem Durchgang** (01.01.2027).
+  - Bildschirme unter 700 px Höhe (z. B. iPhone SE, auch mit dem Konto-Hinweis): Auf Heute ist das iPhone kleiner und der Hook entfällt, damit „Zur Idee“ sichtbar bleibt. Der Hook steht weiter in der Idee.
+  - Auto-Schnitt meldet nur, was passiert ist. Warum Untertitel fehlen, steht in derselben Meldung und bleibt stehen.
+  - Direkt geöffnete Seiten (z. B. aus einer Erinnerung) führen nach „Verwerfen“, Löschen oder Schließen zur Übersicht, statt stehen zu bleiben.
