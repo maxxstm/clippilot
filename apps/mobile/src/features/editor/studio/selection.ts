@@ -3,6 +3,7 @@ export type Selection =
   | { kind: 'clip'; id: string }
   | { kind: 'text'; id: string }
   | { kind: 'audio'; id: string }
+  | { kind: 'broll'; id: string }
   | { kind: 'caption'; index: number }
   | null;
 

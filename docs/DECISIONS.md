@@ -395,3 +395,15 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 - Deploy läuft nur noch nach einem eigenen Push auf `main` oder von Hand auf `main`. Jeder Job prüft das selbst.
 - Zugangsdaten hängen nur an den Schritten, die sie brauchen. Fremde Actions sind auf einen Commit festgelegt, CLI-Versionen fest.
 - Token und Schlüssel stehen nicht mehr in Fehlermeldungen: YouTube per Kopfzeile bzw. Formular, Instagram (Meta verlangt die Adresse) wird gekürzt.
+
+## D-141: Autocut in vier Schritten
+
+Max, 2027-01-01: „Cut the dead space, add captions, add B-roll, and add music“, im Studio dunkelgrün hervorgehoben.
+
+- **Ein Tipp:** Pausen raus (jeder zweite Schnitt rückt 12 % näher), Untertitel Wort für Wort, B-Roll, Musik. Alles landet in einem Bearbeitungsschritt, „Rückgängig“ nimmt es zurück. Fällt ein Schritt aus, laufen die anderen, und die Meldung sagt warum.
+- **B-Roll** ist eine eigene Spur (`timeline.broll`): stumm und bildfüllend über dem Schnitt. Nicht in den ersten 3 und letzten 1,5 Sekunden, je 2,5 Sekunden, höchstens 6. Max' Wahl: zuerst eigene Zusatzclips, Lücken füllt Pexels.
+- **Stockvideos:** neue Function `broll` (Suchbegriff je Stelle per Gemini, Treffer von Pexels, 30 Aufrufe je Nutzer und Tag). Braucht den Schlüssel `pexels_api_key`. Die Datei lädt der Browser selbst, dafür steht `videos.pexels.com` in der Content-Security-Policy. Die API verlangt einen sichtbaren Verweis auf Pexels, er steht im B-Roll-Feld.
+- **Musik:** vier Stücke von HoliznaCC0 (CC0, `public/music/CREDITS.txt`), leiser, solange gesprochen wird. CC0 erlaubt Weitergabe in der App und monetarisierte Videos. Dass ein Dritter ein CC0-Stück bei Content ID anmeldet, lässt sich nicht ausschließen. Pixabay hat keine Musik-API, Mixkit und Meta/YouTube-Bibliotheken dürfen nicht in einer App weitergegeben bzw. nur auf der eigenen Plattform genutzt werden; bezahlte Bibliotheken (Epidemic Sound u. a.) erst mit Max' Okay.
+- **Virale Sounds** dürfen nicht mitgeliefert werden. Instagram bietet dafür eine Audio-API beim Posten (nur Facebook-Login). TODO(phase-4): Sound-Auswahl beim Posten, sobald ein Instagram-Konto zum Testen verbunden ist. Bei TikTok kommt der Sound im Entwurf in der TikTok-App dazu.
+- **Farbe:** `autocut` (#0F5B3A) ist die einzige Ausnahme von „Magenta zeigt, was man tun kann“ (D-058).
+- Der native iPhone-Schnitt (PR 49) kennt B-Roll und Ducking noch nicht.

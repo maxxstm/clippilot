@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button, IconButton } from '@/components/Button';
@@ -25,9 +25,10 @@ import {
   type TextItem,
   type Timeline,
 } from '../timeline';
+import { TRACKS, type TrackName } from '../music';
 import { Panel } from './Panel';
 
-export type PanelName = 'speed' | 'volume' | 'crop' | 'filter' | 'text' | 'captions';
+export type PanelName = 'speed' | 'volume' | 'crop' | 'filter' | 'text' | 'captions' | 'broll' | 'music';
 type Edit = (next: (t: Timeline) => Timeline, key?: string | null) => void;
 const CAPTION_SPOTS = { top: 0.2, middle: 0.5, bottom: 0.7 } as const;
 type Spot = keyof typeof CAPTION_SPOTS;
@@ -48,6 +49,10 @@ export function ToolPanel({
   onAddCaption,
   onSelectCaption,
   onRemoveCaption,
+  onAddCutaway,
+  onAddPool,
+  onTrack,
+  onOwnMusic,
   onClose,
 }: {
   name: PanelName;
@@ -65,6 +70,10 @@ export function ToolPanel({
   onAddCaption: () => void;
   onSelectCaption: (index: number) => void;
   onRemoveCaption: (index: number) => void;
+  onAddCutaway: () => void;
+  onAddPool: () => void;
+  onTrack: (track: TrackName) => void;
+  onOwnMusic: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -191,6 +200,83 @@ export function ToolPanel({
           onChange={(size) => set({ size }, `size-${text.id}`)}
         />
         <AppText variant="muted">{t('editor.textHint')}</AppText>
+      </Panel>
+    );
+  }
+
+  if (name === 'broll')
+    return (
+      <Panel {...panel}>
+        <AppText variant="muted">{t('editor.brollHint')}</AppText>
+        <View style={styles.row}>
+          <Button size="sm" variant="secondary" icon="add" label={t('editor.brollHere')} onPress={onAddCutaway} />
+          <Button size="sm" variant="secondary" icon="film-outline" label={t('editor.brollPool')} onPress={onAddPool} />
+        </View>
+        {timeline.brollPool.length ? (
+          <>
+            <AppText>{t('editor.brollPoolCount', { count: timeline.brollPool.length })}</AppText>
+            <Button
+              size="sm"
+              variant="ghost"
+              label={t('editor.brollPoolClear')}
+              onPress={() => edit((tl) => ({ ...tl, brollPool: [] }))}
+            />
+          </>
+        ) : null}
+        {timeline.broll.some((b) => b.credit) ? (
+          <AppText variant="muted">{[...new Set(timeline.broll.flatMap((b) => b.credit ?? []))].join(', ')}</AppText>
+        ) : null}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon="open-outline"
+          label={t('editor.pexels')}
+          onPress={() => void Linking.openURL('https://www.pexels.com')}
+        />
+      </Panel>
+    );
+
+  if (name === 'music') {
+    const current = timeline.audio.find((a) => a.kind === 'music');
+    const track = TRACKS.find((k) => current?.name === t(`editor.tracks.${k}`));
+    return (
+      <Panel {...panel}>
+        <Choices<string>
+          label={panel.title}
+          options={TRACKS.map((k) => ({ value: k, label: t(`editor.tracks.${k}`) }))}
+          value={track ?? ''}
+          onChange={(k) => onTrack(k as TrackName)}
+        />
+        <Button
+          size="sm"
+          variant="secondary"
+          icon="folder-open-outline"
+          label={t('editor.ownMusic')}
+          onPress={onOwnMusic}
+        />
+        {current ? (
+          <>
+            <Slider
+              testID="music-volume"
+              label={t('editor.tool.volume')}
+              min={0}
+              max={1}
+              value={current.volume}
+              display={percent(current.volume)}
+              onChange={(volume) => edit((tl) => updateAudio(tl, current.id, { volume }), `volume-${current.id}`)}
+            />
+            <View style={styles.toggle}>
+              <AppText variant="label" style={styles.fill}>
+                {t('editor.duck')}
+              </AppText>
+              <Toggle
+                label={t('editor.duck')}
+                value={current.duck}
+                onChange={(duck) => edit((tl) => updateAudio(tl, current.id, { duck }))}
+              />
+            </View>
+          </>
+        ) : null}
       </Panel>
     );
   }

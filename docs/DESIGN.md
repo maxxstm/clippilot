@@ -7,6 +7,7 @@ Begründung: D-056 in `DECISIONS.md`. Quelle aller Werte: `apps/mobile/src/theme
 ClipPilot führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle Bühne, auf der Licht zeigt, worauf es ankommt.
 
 - **Schwarz, Weiß, Magenta** (D-058): Schwarz trägt die Flächen, Weiß die Schrift, Magenta zeigt, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `highlight` (heller) für Schrift und Symbole auf Dunkel, `primaryMuted` für zweitrangige Knöpfe, `accent` (Weiß) für Verweise. Hinweise sind neutral grau.
+- **Dunkelgrün** (`autocut`) gehört allein dem Autocut im Studio (D-141).
 - **Weiß als Fläche** gibt es nur bei Eingabefeldern (`TextField`, D-059): Weiß heißt „hier ausfüllen“.
 - **Drei Lichter** gehören zu den drei Ideen des Tages: Magenta, Graphit, Silber.
 - **Sucher-Ecken** sind das Erkennungszeichen: Logo, App-Symbol, leere Zustände, Erfolg und Fehler.

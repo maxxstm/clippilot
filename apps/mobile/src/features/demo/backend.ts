@@ -315,6 +315,8 @@ function callFunction(name: string, body: AnyRow) {
       return json({ status: 'done', trends: 0, attached: 0 });
     case 'transcribe':
       return json({ segments: demoSegments() });
+    case 'broll':
+      return json({ items: [] });
     case 'billing':
       // Kein Kauf, kein Kundenportal
       return json({ error: 'sales_closed' }, 409);
