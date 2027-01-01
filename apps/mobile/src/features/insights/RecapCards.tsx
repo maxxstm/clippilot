@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
-import { List, ListRow } from '@/components/List';
+import { ListRow } from '@/components/List';
 
 import { useRecentDays } from './api';
 import type { Tile, Video } from './model';
@@ -38,7 +38,7 @@ export function WeekCard({ tiles }: { tiles: Tile[] }) {
         ))}
       </View>
       {week.top ? (
-        <List>
+        <View style={styles.row}>
           <ListRow
             testID="insights-week-top"
             icon="trophy-outline"
@@ -46,7 +46,7 @@ export function WeekCard({ tiles }: { tiles: Tile[] }) {
             subtitle={t('insights.week.top', { value: number(week.top.views) })}
             onPress={() => router.push({ pathname: '/insight/[id]', params: { id: week.top!.tileId } })}
           />
-        </List>
+        </View>
       ) : null}
     </Card>
   );
@@ -76,4 +76,6 @@ export function BestTimeCard({ videos }: { videos: Video[] }) {
 const styles = StyleSheet.create({
   figures: { flexDirection: 'row', gap: 12 },
   figure: { flex: 1 },
+  // Die Zeile bringt eigenen Innenabstand mit
+  row: { marginHorizontal: -16, marginBottom: -8 },
 });

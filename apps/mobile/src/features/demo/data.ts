@@ -604,7 +604,7 @@ export function createDemoDb(now = new Date()): DemoDb {
         tone: 'casual',
         extra_notes: '',
         platforms: [...PLATFORMS],
-        posting_frequency_per_week: 5,
+        posting_frequency_per_week: 7,
         language: 'de',
         trend_tags: ['ki tools', 'gründer', 'produktivität'],
         is_demo: false,

@@ -46,3 +46,24 @@ test('Planer: eintragen, abhaken, verschieben, merken und löschen', async ({ pa
   await page.getByTestId('entry-delete').click();
   await expect(page.getByTestId('plan-day')).toContainText('Noch nichts geplant.');
 });
+
+test('Planer: freie Tage mit einem Tipp füllen und zurücknehmen', async ({ page, request }) => {
+  await loginWithCode(page, request, `e2e-fill-${Date.now()}@example.com`);
+  await completeOnboarding(page);
+  await page.getByRole('tab', { name: 'Planer' }).click();
+
+  // Etwas Gemerktes ohne Termin anlegen
+  await page.getByTestId('plan-add').click();
+  await page.getByLabel('Titel').fill('Kundenfrage beantworten');
+  await page.getByTestId('add-save').click();
+  await page.getByTestId('plan-entry').click();
+  await page.getByRole('button', { name: 'Nur merken, ohne Termin' }).click();
+  await expect(page.getByRole('tab', { name: 'Gemerkt (1)' })).toBeVisible();
+
+  await page.getByTestId('plan-fill').click();
+  await expect(page.getByText(/Videos? eingeplant:/)).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Gemerkt', exact: true })).toBeVisible();
+
+  await page.getByTestId('plan-fill-undo').click();
+  await expect(page.getByRole('tab', { name: 'Gemerkt (1)' })).toBeVisible();
+});

@@ -21,7 +21,7 @@ describe('bestTime', () => {
   });
 
   it('schweigt bei zu wenigen Videos oder ohne klaren Unterschied', () => {
-    expect(bestTime([...evening, ...noon.slice(1)], now)).toBeNull();
+    expect(bestTime([...evening.slice(1), ...noon.slice(2)], now)).toBeNull();
     expect(bestTime([...evening, ...noon.map((v) => ({ ...v, views: 2000 }))], now)).toBeNull();
   });
 

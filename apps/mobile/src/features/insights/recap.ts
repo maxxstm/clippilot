@@ -16,7 +16,7 @@ const SLOTS = [
   [21, 24],
 ] as const;
 /** Darunter ist ein Unterschied Zufall */
-const MIN_VIDEOS = 8;
+const MIN_VIDEOS = 6;
 const MIN_PER_SIDE = 3;
 const MIN_LIFT = 1.2;
 /** Jüngere Videos haben ihre Aufrufe noch vor sich */
