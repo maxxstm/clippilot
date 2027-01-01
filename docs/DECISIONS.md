@@ -369,6 +369,14 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Alter 25, 5 Videos und je Schritt 60/45/60/15 Minuten vorausgewählt, gewählte Werte voll in Magenta. Die 3 Stunden je Video liegen in der Spanne veröffentlichter Schätzungen (2 bis 4 Stunden), die Aufteilung je Schritt ist nicht gemessen, deshalb „typisch“ statt „Durchschnitt“.
   - TODO(phase-6): Der gesparte Anteil (rund die Hälfte) ist weiter eine ungemessene Annahme.
 
+- **D-118 Freie Tage mit einem Tipp füllen** (Vorschlag vom 30.12., gebaut am 2027-01-01 nach Max' Auftrag, über Nacht größere Aufgaben zu erledigen).
+  - Nächste 7 Tage ab morgen, bis zur Wunschzahl der Nische pro Woche, gleichmäßig verteilt. Zuerst Gemerktes (am längsten wartend), dann Ideen der letzten 7 Tage (angenommene vor neuen). Kein neuer KI-Aufruf.
+  - Uhrzeit: beste Uhrzeit aus den eigenen Zahlen (D-119), sonst die der Idee, sonst 18:00. Es entsteht nur ein Kalendereintrag, gepostet wird dadurch nichts. „Rückgängig“ nimmt alles zurück.
+- **D-119 Wochenrückblick und beste Uhrzeit** in Insights, berechnet in der App aus vorhandenen Zahlen.
+  - Rückblick: die letzten 7 Tage gegen die 7 davor. Neue Aufrufe = Unterschied zu den Tagesständen; fehlt für ein altes Video der Vergleichsstand, zählt es nicht mit.
+  - Beste Uhrzeit: 3-Stunden-Fenster von 6 bis 24 Uhr, Aufrufe im Verhältnis zum Üblichen der Plattform. Erst ab 6 Videos (je 3 innen und außen) und ab dem 1,2-Fachen, sonst erscheint nichts. Bei so wenigen Videos bleibt das ein Hinweis, keine gesicherte Aussage.
+- **D-120 Kanalnamen aus den verbundenen Konten.** Wo für eine Nische nichts eingetragen ist, gilt der Name des verbundenen Kontos (Main-Account zuerst). Er wird nur angezeigt, nicht gespeichert; Eingetragenes geht vor. Snapchat bleibt von Hand.
+
 - **D-115 KI prüft, ob Reels zur Nische passen** (Max, 2027-01-01: über Nacht größere Aufgaben erledigen; Vorschlag vom 30.12., nicht einzeln gewählt). Die Suche trifft auch einzelne Wörter, unter den gespeicherten Treffern standen Videos ohne Bezug zum Thema.
   - `research-trends` schickt Beschreibung, Hashtags und Konto aller Treffer mit bewiesener Reichweite in einem Aufruf an Gemini (kostenlos, kleines Modell zuerst, höchstens 15 s) zusammen mit Nische, Zielgruppe und Säulen. Aussortierte Reels werden nicht gespeichert, fehlen in den Themen und kosten keinen Detail-Abruf bei Apify.
   - Im Zweifel bleibt ein Reel: unklare und textlose Beiträge, fremde Sprache, KI nicht erreichbar oder kein Schlüssel.

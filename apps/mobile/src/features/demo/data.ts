@@ -121,6 +121,9 @@ const VIDEOS: VideoSeed[] = [
   },
 ];
 
+/** Uhrzeiten der Veröffentlichung, damit auch die beste Uhrzeit etwas zu zeigen hat (D-119) */
+const HOURS: Record<string, number> = { woche: 12, setup: 12, fehler: 12, abos: 12 };
+
 const IDEAS = [
   {
     id: 'demo-idea-1',
@@ -391,7 +394,7 @@ export function createDemoDb(now = new Date()): DemoDb {
 
   const posts: Row<'posts'>[] = VIDEOS.flatMap((v) =>
     PLATFORMS.map((platform, i) => {
-      const published = when(-v.ago, 17, 30 + i * 5).toISOString();
+      const published = when(-v.ago, HOURS[v.id] ?? 18, 30 + i * 5).toISOString();
       return post(v.id, platform, { caption: v.caption, published_at: published, created_at: published });
     }),
   );
@@ -405,7 +408,7 @@ export function createDemoDb(now = new Date()): DemoDb {
   const videos = VIDEOS.flatMap((v) =>
     PLATFORMS.map((platform, i): Row<'social_videos'> => {
       const views = v.views[platform];
-      const published = when(-v.ago, 17, 30 + i * 5).toISOString();
+      const published = when(-v.ago, HOURS[v.id] ?? 18, 30 + i * 5).toISOString();
       const youtube = platform === 'youtube';
       return {
         id: `demo-video-${v.id}-${platform}`,
@@ -601,7 +604,7 @@ export function createDemoDb(now = new Date()): DemoDb {
         tone: 'casual',
         extra_notes: '',
         platforms: [...PLATFORMS],
-        posting_frequency_per_week: 5,
+        posting_frequency_per_week: 7,
         language: 'de',
         trend_tags: ['ki tools', 'gründer', 'produktivität'],
         is_demo: false,

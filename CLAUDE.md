@@ -143,7 +143,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 apps/mobile/            Expo-App
   src/app/              Routen (Expo Router): welcome (Auswahl der Vorlage), (auth)/login, auth/callback, onboarding, (app)/(tabs)/…, (app)/profile, contract (Kündigen und Widerrufen, ohne Anmeldung), delete-account (Konto löschen, ohne Anmeldung)
   src/components/       UI-Bausteine (Screen, Button, List, TextField, Notice, StateViews …), Regeln in docs/DESIGN.md
-  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-082), connect/ (geführtes Verbinden), demo/ (Beispieldaten statt Server, D-083), publish/, insights/ (Zahlen je Video, D-078; woraus die Ideen lernen, D-096), plan/ (Kalender, Gemerktes), plans/ (Abo-Seite, Preise, D-079; Kauf, Limits, D-084), settings/, trends/
+  src/features/         auth/, formats/ (Vorlagen, D-073), profile/, ideas/, editor/ (Timeline, Player, RenderEngine, studio/), reminders/ (Web Push), series/ (Autopilot, D-082), connect/ (geführtes Verbinden), demo/ (Beispieldaten statt Server, D-083), publish/, insights/ (Zahlen je Video, D-078; woraus die Ideen lernen, D-096; Wochenrückblick, beste Uhrzeit, D-119), plan/ (Kalender, Gemerktes, freie Tage füllen, D-118), plans/ (Abo-Seite, Preise, D-079; Kauf, Limits, D-084), settings/, trends/
   src/i18n/             de.ts (Quelle), en.ts, Setup
   src/lib/              supabase-Client, env-Validierung, generierte DB-Typen
   src/theme/            Design-Tokens: Farben (WCAG-geprüft), Schrift, Maße, Bewegung

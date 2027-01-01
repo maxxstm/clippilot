@@ -426,6 +426,14 @@ export const de = {
     posted: 'auf {{platform}} gepostet',
     savedEmptyTitle: 'Noch nichts gemerkt',
     savedEmptyBody: 'Tippe bei einer Idee oder einem Reel auf „Merken“, dann findest du es hier wieder.',
+    fill: {
+      button: 'Freie Tage füllen',
+      done_one: '{{count}} Video eingeplant: {{days}}.',
+      done_other: '{{count}} Videos eingeplant: {{days}}.',
+      undo: 'Rückgängig',
+      full: 'Die nächsten 7 Tage sind schon so voll, wie du es wolltest.',
+      nothing: 'Gerade gibt es nichts zu verteilen. Merk dir eine Idee oder ein Reel, dann klappt es.',
+    },
   },
   series: {
     menu: 'Autopilot',
@@ -792,6 +800,7 @@ export const de = {
   niche: {
     accounts: {
       body: 'Unter welchem Namen postest du diese Nische?',
+      auto: 'Kommt aus deinem verbundenen Konto. Trag nur etwas ein, wenn diese Nische ein anderes nutzt.',
       placeholder: '@deinkonto',
       save: 'Konten speichern',
       saved: 'Konten gespeichert.',
@@ -1222,6 +1231,18 @@ export const de = {
       expired: '{{platform}}: Die Anmeldung ist abgelaufen. Verbinde das Konto neu, dann kommen wieder Zahlen.',
       permission: '{{platform}}: Es fehlt die Erlaubnis für Statistiken. Verbinde das Konto neu und erlaube alles.',
       pending: 'Noch keine Zahlen. Sie erscheinen, sobald {{platform}} sie liefert.',
+    },
+    week: {
+      title: 'Letzte 7 Tage',
+      views: 'Neue Aufrufe',
+      published: 'Neue Videos',
+      before: 'Davor: {{value}}',
+      top: 'Top der Woche · {{value}} neue Aufrufe',
+    },
+    bestTime: {
+      title: 'Deine beste Uhrzeit',
+      range: '{{from}} bis {{to}} Uhr',
+      body: 'Dann gepostete Videos hatten {{lift}}-mal so viele Aufrufe wie deine übrigen. Aus {{count}} Videos.',
     },
     learning: {
       title: 'Daraus lernen deine Ideen',

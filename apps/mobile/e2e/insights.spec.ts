@@ -71,6 +71,9 @@ test('Insights: eine Kachel pro Video, Zahlen je Plattform', async ({ page, requ
   await expect(tiles.first()).toHaveAttribute('aria-label', /1\.200 Aufrufe, Instagram, YouTube/);
   await expect(page.getByTestId('insights-total')).toContainText('1.200');
   await expect(page.getByTestId('insights-learning')).toContainText('Videos mit Zahlen');
+  // Wochenrückblick: neue Aufrufe seit der Veröffentlichung vor vier Tagen
+  await expect(page.getByTestId('insights-week')).toContainText('900');
+  await expect(page.getByTestId('insights-week-top')).toContainText('900 neue Aufrufe');
   await expect(page.getByText(/TikTok \(max-tiktok\): Die Anmeldung ist abgelaufen/)).toBeVisible();
 
   await page.getByRole('tab', { name: 'Alle' }).click();
