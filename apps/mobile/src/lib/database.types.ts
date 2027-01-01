@@ -20,6 +20,30 @@ export type Database = {
   };
   public: {
     Tables: {
+      agent_submissions: {
+        Row: {
+          account_id: string | null;
+          ai_generated: boolean;
+          api_key_id: string | null;
+          caption: string;
+          created_at: string;
+          decided_at: string | null;
+          error: string | null;
+          footage: string[];
+          id: string;
+          idempotency_key: string | null;
+          platform: string;
+          post_id: string | null;
+          project_id: string;
+          publish_at: string | null;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       agent_runs: {
         Row: {
           action: string;
@@ -89,6 +113,7 @@ export type Database = {
           key_prefix: string;
           last_used_at: string | null;
           name: string;
+          post_mode: string;
           revoked_at: string | null;
           scopes: string[];
           user_id: string;
@@ -103,6 +128,7 @@ export type Database = {
           key_prefix: string;
           last_used_at?: string | null;
           name: string;
+          post_mode?: string;
           revoked_at?: string | null;
           scopes?: string[];
           user_id: string;
@@ -116,6 +142,7 @@ export type Database = {
           key_prefix?: string;
           last_used_at?: string | null;
           name?: string;
+          post_mode?: string;
           revoked_at?: string | null;
           scopes?: string[];
           user_id?: string;
@@ -2091,6 +2118,7 @@ export type Database = {
     };
     Functions: {
       advance_series: { Args: Record<PropertyKey, never>; Returns: undefined };
+      create_agent_key: { Args: { p_name: string; p_post_mode?: string }; Returns: string };
       apply_coin_purchase: {
         Args: { p_contract: string; p_customer: string; p_livemode: boolean; p_payment_intent: string };
         Returns: undefined;

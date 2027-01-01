@@ -10,6 +10,7 @@ import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useSubmissions } from '@/features/agents/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { signOut } from '@/features/auth/authApi';
 import { DemoToggle } from '@/features/demo/DemoToggle';
@@ -47,11 +48,13 @@ export default function SettingsScreen() {
   const billing = useBilling();
   const device = useDevice();
   const reminders = useReminderSettings();
+  const agentPosts = useSubmissions();
   const template = useSeriesTemplate();
   const series = useSeries();
   const episodes = useEpisodes(series.data?.id);
 
   const go = (href: Href) => () => router.push(href);
+  const toApprove = (agentPosts.data ?? []).filter((s) => s.status === 'pending').length;
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
   const hasAccount = Boolean(billing.data?.subscription || billing.data?.coins);
   const waiting = (episodes.data ?? []).filter((e) => e.status === 'review').length;
@@ -81,6 +84,13 @@ export default function SettingsScreen() {
             }
             onPress={go('/connections')}
             testID="menu-connections"
+          />
+          <ListRow
+            leading={<MenuIcon name="hardware-chip-outline" />}
+            title={t('agents.title')}
+            subtitle={toApprove ? t('agents.waiting', { count: toApprove }) : t('agents.menu')}
+            onPress={go('/agents' as Href)}
+            testID="menu-agents"
           />
           {reminders.isSuccess ? (
             <ListRow
