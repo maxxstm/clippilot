@@ -1087,6 +1087,7 @@ export const en: Translations = {
     autoSubtitlesBusy: 'Recognising speech …',
     noTranscriber: 'Automatic subtitles need Gemini (Profile → Connect accounts). You can also type them yourself.',
     transcribeLimit: 'You have used all automatic captions for today. Try again tomorrow or type them yourself.',
+    transcribeBusy: 'The AI is overloaded right now. Try again in a few minutes.',
     transcribeFailed: 'Recognition failed. Try again or type the subtitles yourself.',
     noSpeech: 'No speech detected.',
     addSubtitle: 'Add line',

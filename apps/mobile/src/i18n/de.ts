@@ -1102,6 +1102,7 @@ export const de = {
       'Für automatische Untertitel fehlt noch Gemini (Profil → Konten verbinden). Du kannst sie auch selbst eintippen.',
     transcribeLimit:
       'Für heute sind alle automatischen Untertitel verbraucht. Morgen geht es weiter, oder du tippst sie selbst.',
+    transcribeBusy: 'Die KI ist gerade überlastet. Versuch es in ein paar Minuten nochmal.',
     transcribeFailed: 'Die Erkennung hat nicht geklappt. Versuch es nochmal oder tipp die Untertitel selbst ein.',
     noSpeech: 'Keine Sprache erkannt.',
     addSubtitle: 'Zeile hinzufügen',

@@ -248,7 +248,9 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
             ? 'editor.noTranscriber'
             : code === 'limit'
               ? 'editor.transcribeLimit'
-              : 'editor.transcribeFailed',
+              : code === 'busy'
+                ? 'editor.transcribeBusy'
+                : 'editor.transcribeFailed',
         ),
         tone: 'danger',
       });
