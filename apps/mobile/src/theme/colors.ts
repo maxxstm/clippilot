@@ -26,6 +26,8 @@ export const palette = {
   onFieldMuted: '#5C5C66',
   /** Zweitrangige Knöpfe: dunkles Magenta */
   primaryMuted: '#4A0A2E',
+  /** Dunkelgrün, nur für Autocut (Max, D-141) */
+  autocut: '#0F5B3A',
   /** Helles Magenta für Schrift und Symbole: gewählt oder erreicht */
   highlight: '#FF5CB3',
   /** Verweise und Symbole ohne eigene Fläche */

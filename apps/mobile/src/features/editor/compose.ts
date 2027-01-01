@@ -152,7 +152,7 @@ const CAPTION_LOOK: Record<CaptionStyle, TextStyle> = {
 };
 
 /**
- * Ein Bild an der Stelle `time`. Gibt die Flächen der sichtbaren Texte zurück (Tippen und Verschieben in der Vorschau).
+ * Ein Bild an der Stelle `time`; `cover` ist das Bild der B-Roll, die gerade darüber liegt. Gibt die Flächen der sichtbaren Texte zurück (Tippen und Verschieben in der Vorschau).
  */
 export function drawFrame(
   ctx: Ctx,
@@ -160,6 +160,7 @@ export function drawFrame(
   clip: Clip | undefined,
   t: Timeline,
   time: number,
+  cover: Frame | null = null,
 ): Map<string, Box> {
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
@@ -176,6 +177,10 @@ export function drawFrame(
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
+  }
+  if (cover && cover.width && cover.height) {
+    const box = placeFrame({ zoom: 1, x: 0, y: 0 }, cover.width, cover.height);
+    ctx.drawImage(cover.image, box.x, box.y, box.w, box.h);
   }
   const boxes = new Map<string, Box>();
   for (const x of t.texts) {

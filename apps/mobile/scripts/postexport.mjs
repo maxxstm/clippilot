@@ -36,7 +36,8 @@ const policy = [
   "font-src 'self' data:",
   `img-src 'self' https: data: blob: ${server}`,
   `media-src 'self' https: data: blob: ${server}`,
-  `connect-src 'self' data: blob: ${server}`,
+  // videos.pexels.com: Autocut lädt die B-Roll auf das Gerät (D-141)
+  `connect-src 'self' data: blob: ${server} https://videos.pexels.com`,
   'frame-src https://www.instagram.com https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com',
   "object-src 'none'",
   "base-uri 'none'",

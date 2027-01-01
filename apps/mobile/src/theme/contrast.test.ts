@@ -16,6 +16,7 @@ const pairs: [keyof Palette, keyof Palette][] = [
   ['onField', 'field'],
   ['onFieldMuted', 'field'],
   ['onPrimary', 'primaryMuted'],
+  ['text', 'autocut'],
   ['danger', 'dangerSoft'],
   ['text', 'dangerSoft'],
   ['success', 'successSoft'],

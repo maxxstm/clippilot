@@ -212,6 +212,25 @@ export function Tracks({
             ))}
           </div>
 
+          {timeline.broll.length ? (
+            <Row>
+              {timeline.broll.map((b) => (
+                <Block
+                  key={b.id}
+                  testID="track-broll"
+                  icon="film-outline"
+                  label="B-Roll"
+                  start={b.start}
+                  end={b.end}
+                  zoom={zoom}
+                  color="#1D4560"
+                  selected={isSelected(selection, { kind: 'broll', id: b.id })}
+                  onSelect={() => onSelect({ kind: 'broll', id: b.id })}
+                  onShift={(part, by, gesture) => onShift({ kind: 'broll', id: b.id }, part, by, gesture)}
+                />
+              ))}
+            </Row>
+          ) : null}
           {timeline.texts.length ? (
             <Row>
               {timeline.texts.map((x) => (

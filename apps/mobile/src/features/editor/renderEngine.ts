@@ -17,11 +17,13 @@ import {
   Output,
   canEncodeAudio,
   getFirstEncodableVideoCodec,
+  type WrappedCanvas,
 } from 'mediabunny';
 
-import { drawFrame, OUT_H, OUT_W } from './compose';
+import { DUCKED, speechSpans } from './autocut';
+import { drawFrame, OUT_H, OUT_W, type Frame } from './compose';
 import { stretch } from './stretch';
-import { audioLength, clipLength, sourceOf, totalDuration, type Timeline } from './timeline';
+import { audioLength, brollAt, clipLength, sourceOf, totalDuration, type Broll, type Timeline } from './timeline';
 
 export const FPS = 30;
 const VIDEO_BITRATE = 4_000_000;
@@ -128,7 +130,7 @@ export async function mixAudio(
 ): Promise<AudioBuffer> {
   const total = Math.max(totalDuration(t), 0.1);
   const ctx = new OfflineAudioContext(channels, Math.ceil(total * sampleRate), sampleRate);
-  const add = (buffer: AudioBuffer, at: number, len: number, volume: number, fadeOut = 0) => {
+  const add = (buffer: AudioBuffer, at: number, len: number, volume: number, fadeOut = 0, duck = false) => {
     const src = ctx.createBufferSource();
     const gain = ctx.createGain();
     src.buffer = buffer;
@@ -137,7 +139,20 @@ export async function mixAudio(
       gain.gain.setValueAtTime(volume, at + len - fadeOut);
       gain.gain.linearRampToValueAtTime(0, at + len);
     }
-    src.connect(gain).connect(ctx.destination);
+    let out: AudioNode = src.connect(gain);
+    if (duck) {
+      // Leiser, solange gesprochen wird, mit weichen Übergängen
+      const dip = ctx.createGain();
+      dip.gain.setValueAtTime(1, 0);
+      for (const s of speechSpans(t.subtitles)) {
+        dip.gain.setValueAtTime(1, Math.max(0, s.start - 0.15));
+        dip.gain.linearRampToValueAtTime(DUCKED, s.start);
+        dip.gain.setValueAtTime(DUCKED, s.end);
+        dip.gain.linearRampToValueAtTime(1, s.end + 0.25);
+      }
+      out = out.connect(dip);
+    }
+    out.connect(ctx.destination);
     src.start(at);
     src.stop(at + len);
   };
@@ -156,7 +171,7 @@ export async function mixAudio(
       if (len <= 0 || a.volume === 0) continue;
       const buffer = await decodeAudio(fileFor(files, a.id), 0, len, sampleRate, channels);
       // Musik klingt am Ende aus, statt hart abzubrechen
-      if (buffer) add(buffer, a.at, len, a.volume, a.kind === 'music' ? Math.min(1, len / 2) : 0);
+      if (buffer) add(buffer, a.at, len, a.volume, a.kind === 'music' ? Math.min(1, len / 2) : 0, a.duck);
     }
   return ctx.startRendering();
 }
@@ -168,6 +183,7 @@ export class BrowserRenderEngine implements RenderEngine {
     if (!(await canRenderInBrowser())) throw new RenderError('unsupported');
     for (const c of t.clips) fileFor(files, sourceOf(c));
     for (const a of t.audio) fileFor(files, a.id);
+    for (const b of t.broll) fileFor(files, b.src);
     // Schriften müssen geladen sein, bevor Text ins Bild kommt
     await document.fonts.ready;
 
@@ -195,6 +211,7 @@ export class BrowserRenderEngine implements RenderEngine {
       t.clips.reduce((n, c) => n + Math.round(clipLength(c) * FPS), 0),
     );
     let frame = 0;
+    const cover = brollFrames(t.broll, files);
     for (const clip of t.clips) {
       const input = new Input({ source: new BlobSource(fileFor(files, sourceOf(clip))), formats: ALL_FORMATS });
       try {
@@ -210,7 +227,7 @@ export class BrowserRenderEngine implements RenderEngine {
             width: wrapped.canvas.width,
             height: wrapped.canvas.height,
           };
-          drawFrame(ctx, image, clip, t, time);
+          drawFrame(ctx, image, clip, t, time, await cover.at(time));
           await videoSource.add(time, 1 / FPS);
           frame++;
           if (frame % 15 === 0) onProgress({ phase: 'video', ratio: frame / totalFrames });
@@ -219,12 +236,40 @@ export class BrowserRenderEngine implements RenderEngine {
         input.dispose();
       }
     }
+    cover.dispose();
     videoSource.close();
     onProgress({ phase: 'finalize', ratio: 1 });
     await output.finalize();
     if (!target.buffer) throw new RenderError('failed');
     return new Blob([target.buffer], { type: 'video/mp4' });
   }
+}
+
+/** Liefert zu jeder Bildzeit (nur vorwärts) das Bild der B-Roll, die dort liegt. */
+function brollFrames(broll: Broll[], files: Map<string, File>) {
+  let open: { item: Broll; input: Input; frames: AsyncGenerator<WrappedCanvas | null> } | null = null;
+  const dispose = () => {
+    open?.input.dispose();
+    open = null;
+  };
+  return {
+    dispose,
+    async at(time: number): Promise<Frame | null> {
+      const item = brollAt({ broll }, time);
+      if (!item) return null;
+      if (open?.item !== item) {
+        dispose();
+        const input = new Input({ source: new BlobSource(fileFor(files, item.src)), formats: ALL_FORMATS });
+        const track = await input.getPrimaryVideoTrack();
+        if (!track) throw new RenderError('no_video');
+        const count = Math.ceil((item.end - time) * FPS) + 1;
+        const stamps = Array.from({ length: count }, (_, i) => item.from + time - item.start + i / FPS);
+        open = { item, input, frames: new CanvasSink(track, { poolSize: 2 }).canvasesAtTimestamps(stamps) };
+      }
+      const { value } = await open.frames.next();
+      return value ? { image: value.canvas, width: value.canvas.width, height: value.canvas.height } : null;
+    },
+  };
 }
 
 /** Mono-16-kHz-Spur des Schnitts für die automatische Untertitelung. */

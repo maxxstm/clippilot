@@ -18,6 +18,8 @@ import { useActiveBrand } from '@/features/profile/brands';
 import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { addTrack as addOwnTrack, runAutocut, type AutocutResult, type AutocutStep } from '../autocutRun';
+import type { TrackName } from '../music';
 import { TranscribeError, transcribeTimeline, useArchiveProject, useSaveProject, type useProject } from '../api';
 import { filesFor, keepFile, pickFiles, pruneFiles, restoreFiles } from '../fileStore';
 import { fitZoom } from '../compose';
@@ -27,6 +29,7 @@ import { speechRanges } from '../silence';
 import { spokenText } from '../teleprompter';
 import {
   addAudio,
+  addBroll,
   addClip,
   addSubtitle,
   addText,
@@ -38,9 +41,11 @@ import {
   moveClip,
   parseTimeline,
   removeAudio,
+  removeBroll,
   removeClip,
   removeSubtitle,
   removeText,
+  shiftBroll,
   shiftSpan,
   sourcesOf,
   splitAt,
@@ -106,6 +111,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
   const [sheet, setSheet] = useState<'add' | 'details' | 'script' | 'delete' | null>(null);
   const [exporting, setExporting] = useState(false);
   const [working, setWorking] = useState<'captions' | 'pauses' | 'auto' | null>(null);
+  const [step, setStep] = useState<AutocutStep>('cut');
   const [message, setMessage] = useState<Message | null>(null);
   const [zoom, setZoom] = useState(2);
   const [camera, setCamera] = useState(!!startCamera);
@@ -279,40 +285,74 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
     }
   };
 
-  /** Ein Tipp: Pausen raus, dann Untertitel Wort für Wort auf den gekürzten Schnitt. Beides lässt sich zurücknehmen. */
+  /** Ein Tipp: Pausen raus, Untertitel, B-Roll, Musik. Ein Schritt zurück nimmt alles zurück. */
   const onAuto = async () => {
     setMessage(null);
     setWorking('auto');
+    setStep('cut');
     setSelection(null);
     setPanel(null);
-    let next = timeline;
+    player?.pause();
     try {
-      const cut = keepRanges(timeline, speechRanges(await speechTrack(timeline, files), 16000), newId);
-      if (total - totalDuration(cut) >= 0.3) next = cut;
-      const cutSeconds = total - totalDuration(next);
-      let failed: TranscribeError['code'] | null = null;
-      const subtitles = await transcribeTimeline(next, files, brand?.language === 'en' ? 'en' : 'de').catch((err) => {
-        failed = err instanceof TranscribeError ? err.code : 'failed';
-        return null;
+      const done = await runAutocut({
+        projectId: project.id,
+        timeline,
+        files,
+        language: brand?.language === 'en' ? 'en' : 'de',
+        topic: brand?.niche || title,
+        musicLabel: t('editor.tracks.warm'),
+        onStep: setStep,
       });
-      if (subtitles?.length) next = { ...next, subtitles, subtitlesEnabled: true, captionStyle: 'word' };
-      const result = next;
-      // Wer währenddessen selbst weitergeschnitten hat, behält seine Fassung
-      edit((tl) => (tl === timeline ? result : tl));
-      // Nur nennen, was wirklich passiert ist; ein Grund für fehlende Untertitel bleibt stehen
-      const parts = [
-        cutSeconds >= 0.3 ? t('editor.autoCut', { seconds: formatNumber(cutSeconds) }) : t('editor.noPauses'),
-      ];
-      if (failed) parts.push(t(captionError(failed)));
-      else parts.push(t(subtitles?.length ? 'editor.autoCaptions' : 'editor.noSpeech'));
-      if (next !== timeline) parts.push(t('editor.autoUndo'));
-      setMessage({ text: parts.join(' '), tone: failed ? 'danger' : subtitles?.length ? 'success' : 'info' });
+      edit((tl) => (tl === timeline ? done.timeline : tl));
+      setFilesVersion((v) => v + 1);
+      setMessage(autocutMessage(done));
     } catch (err) {
       const lost = err instanceof RenderError && err.code === 'missing_file';
-      setMessage({ text: t(lost ? 'editor.reselect' : 'editor.pausesFailed'), tone: 'danger' });
+      setMessage({ text: t(lost ? 'editor.reselect' : 'editor.autoFailed'), tone: 'danger' });
     } finally {
       setWorking(null);
     }
+  };
+
+  /** Nur nennen, was wirklich passiert ist; warum etwas fehlt, steht dabei und bleibt stehen. */
+  const autocutMessage = (done: AutocutResult): Message => {
+    const parts = [
+      done.cutSeconds >= 0.3 ? t('editor.autoCut', { seconds: formatNumber(done.cutSeconds) }) : t('editor.noPauses'),
+    ];
+    if (done.captions === 'no_speech') parts.push(t('editor.noSpeech'));
+    else parts.push(done.captions ? t(captionError(done.captions)) : t('editor.autoCaptions'));
+    if (done.broll) parts.push(t('editor.autoBroll', { count: done.broll }));
+    if (done.brollError) parts.push(t(`editor.stockError.${done.brollError}`));
+    if (done.music) parts.push(t('editor.autoMusic'));
+    parts.push(t('editor.autoUndo'));
+    const failed = done.brollError || (done.captions && done.captions !== 'no_speech');
+    return { text: parts.join(' '), tone: failed ? 'danger' : 'success' };
+  };
+
+  /** Eigene Zusatzclips: direkt an die Stelle unter dem Abspielkopf oder in den Vorrat für Autocut. */
+  const addCutaways = async (place: boolean) => {
+    const picked = await pickFiles('video');
+    const at = player?.time ?? 0;
+    for (const file of place ? picked.slice(0, 1) : picked) {
+      try {
+        const duration = await probeDuration(file);
+        const src = newId();
+        const source = { src, name: file.name, size: file.size, duration };
+        await keepFile(project.id, src, file);
+        edit((tl) =>
+          place ? addBroll(tl, { ...source, id: newId() }, at) : { ...tl, brollPool: [...tl.brollPool, source] },
+        );
+      } catch {
+        setMessage({ text: t('editor.unreadable', { name: file.name }), tone: 'danger' });
+      }
+    }
+    setFilesVersion((v) => v + 1);
+  };
+
+  const chooseTrack = async (track: TrackName) => {
+    const next = await addOwnTrack(project.id, timeline, track, t(`editor.tracks.${track}`));
+    edit((tl) => (tl === timeline ? next : tl));
+    setFilesVersion((v) => v + 1);
   };
 
   const select = (next: Selection) => {
@@ -349,6 +389,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
   const clip = selection?.kind === 'clip' ? timeline.clips.find((c) => c.id === selection.id) : undefined;
   const text = selection?.kind === 'text' ? timeline.texts.find((x) => x.id === selection.id) : undefined;
   const audio = selection?.kind === 'audio' ? timeline.audio.find((a) => a.id === selection.id) : undefined;
+  const cutaway = selection?.kind === 'broll' ? timeline.broll.find((b) => b.id === selection.id) : undefined;
   const clipIndex = clip ? timeline.clips.indexOf(clip) : -1;
   const blocked = empty || missing.length > 0;
 
@@ -405,6 +446,16 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
         onPress: () => remove((tl) => removeText(tl, text.id)),
       },
     ];
+  else if (cutaway)
+    tools = [
+      {
+        id: 'delete',
+        icon: 'trash-outline',
+        label: t('editor.tool.delete'),
+        danger: true,
+        onPress: () => remove((tl) => removeBroll(tl, cutaway.id)),
+      },
+    ];
   else if (audio)
     tools = [
       { id: 'volume', icon: 'volume-high-outline', label: t('editor.tool.volume'), onPress: open('volume') },
@@ -420,8 +471,9 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
     tools = [
       {
         id: 'auto',
-        icon: 'flash-outline',
-        label: t(working === 'auto' ? 'editor.tool.working' : 'editor.tool.auto'),
+        icon: 'flash',
+        highlight: true,
+        label: t('editor.tool.auto'),
         disabled: blocked || !!working,
         busy: working === 'auto',
         onPress: () => void onAuto(),
@@ -446,8 +498,9 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
         icon: 'musical-notes-outline',
         label: t('editor.tool.music'),
         disabled: empty,
-        onPress: () => void pickFiles('audio').then(([file]) => file && addTrack(file, 'music')),
+        onPress: open('music'),
       },
+      { id: 'broll', icon: 'film-outline', label: 'B-Roll', disabled: empty, onPress: open('broll') },
       {
         id: 'voice',
         icon: voice.recording ? 'stop-circle-outline' : 'mic-outline',
@@ -650,6 +703,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
                     const item = base.audio.find((a) => a.id === s.id);
                     return item ? updateAudio(base, s.id, { at: within(item.at + by, 0, length - 0.2) }) : base;
                   }
+                  if (s.kind === 'broll') return shiftBroll(base, s.id, part, by);
                   return base;
                 })
               }
@@ -685,6 +739,10 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
                 edit((tl) => removeSubtitle(tl, index));
                 setSelection(null);
               }}
+              onAddCutaway={() => void addCutaways(true)}
+              onAddPool={() => void addCutaways(false)}
+              onTrack={(track) => void chooseTrack(track)}
+              onOwnMusic={() => void pickFiles('audio').then(([file]) => file && addTrack(file, 'music'))}
               onClose={() => {
                 setPanel(null);
                 // Leer gebliebene Texte nicht stehen lassen
@@ -697,6 +755,16 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
           )}
         </View>
       )}
+
+      {working === 'auto' ? (
+        <View style={styles.busy} testID="autocut-busy" role="status">
+          <View style={[styles.busyCard, { backgroundColor: colors.autocut }]}>
+            <Icon name="flash" size={28} />
+            <AppText variant="heading">{t('editor.autoRunning')}</AppText>
+            <AppText>{t(`editor.autoStep.${step}`)}</AppText>
+          </View>
+        </View>
+      ) : null}
 
       {camera && !restoring && !(project.idea_id && idea.isPending) ? (
         <CameraRecorder
@@ -846,6 +914,18 @@ const styles = StyleSheet.create({
   message: { width: '100%', maxWidth: layout.column, alignSelf: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   stage: { flex: 1, minHeight: 0, paddingHorizontal: 12, paddingBottom: 4 },
   canvas: { flex: 1, minHeight: 0 },
+  busy: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(3, 3, 4, 0.7)',
+  },
+  busyCard: { alignItems: 'center', gap: 8, paddingVertical: 24, paddingHorizontal: 32, borderRadius: 20 },
   hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   transport: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 8 },
   side: { flex: 1, flexDirection: 'row' },

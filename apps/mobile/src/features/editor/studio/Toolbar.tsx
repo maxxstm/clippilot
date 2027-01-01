@@ -14,6 +14,8 @@ export type Tool = {
   disabled?: boolean;
   busy?: boolean;
   danger?: boolean;
+  /** Autocut ist als einziges Werkzeug farbig hervorgehoben */
+  highlight?: boolean;
 };
 
 /** Werkzeuge unter der Zeitleiste: ohne Auswahl die für das ganze Video, sonst die für den gewählten Block. */
@@ -56,10 +58,11 @@ export function Toolbar({ tools, onBack }: { tools: Tool[]; onBack?: () => void 
             style={({ pressed }) => [
               styles.tool,
               transition,
+              tool.highlight && styles.highlight,
               {
                 borderRadius: radius.md,
-                backgroundColor: pressed ? colors.surfaceRaised : 'transparent',
-                opacity: tool.disabled || tool.busy ? 0.4 : 1,
+                backgroundColor: tool.highlight ? colors.autocut : pressed ? colors.surfaceRaised : 'transparent',
+                opacity: tool.disabled || tool.busy ? 0.4 : pressed && tool.highlight ? 0.85 : 1,
               },
             ]}
           >
@@ -79,5 +82,6 @@ const styles = StyleSheet.create({
   back: { width: 34, height: 52, alignItems: 'center', justifyContent: 'center' },
   tools: { flexGrow: 1, justifyContent: 'center', paddingRight: 8 },
   tool: { minWidth: 70, height: 62, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  highlight: { minWidth: 84, marginRight: 6 },
   label: { fontSize: 12, lineHeight: 15 },
 });

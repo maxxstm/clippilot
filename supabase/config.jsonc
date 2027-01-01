@@ -515,6 +515,9 @@
     "transcribe": {
       "verify_jwt": false,
     },
+    "broll": {
+      "verify_jwt": false,
+    },
     "social-connect": {
       "verify_jwt": false,
     },

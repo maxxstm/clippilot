@@ -1,6 +1,8 @@
+import { duckAt } from './autocut';
 import { drawFrame, OUT_H, OUT_W, type Box, type Frame } from './compose';
 import {
   audioLength,
+  brollAt,
   clipLength,
   clipOffset,
   locate,
@@ -39,6 +41,8 @@ export class Player {
   private slots: [Slot, Slot];
   private active = 0;
   private audio = new Map<string, HTMLAudioElement>();
+  /** Eigenes, stummes Element für die B-Roll über dem Schnitt */
+  private cover: Slot;
   private listeners = new Set<() => void>();
   private raf = 0;
   private dead = false;
@@ -54,6 +58,8 @@ export class Player {
     this.ctx = canvas.getContext('2d');
     this.ctx?.scale(0.5, 0.5);
     this.slots = [this.slot(), this.slot()];
+    this.cover = this.slot();
+    this.cover.el.muted = true;
   }
 
   private slot(): Slot {
@@ -143,6 +149,7 @@ export class Player {
       if (ready >= 0) this.active = ready;
       this.load(this.slots[this.active] as Slot, clip, sourceTime);
     }
+    this.syncCover();
     this.draw();
     this.emit();
   }
@@ -164,6 +171,7 @@ export class Player {
     const other = this.slots[1 - this.active] as Slot;
     if (other.clipId) void other.el.play().then(() => other !== this.slots[this.active] && other.el.pause(), noop);
     void slot.el.play().catch(noop);
+    this.syncCover();
     this.syncAudio();
     this.emit();
     this.raf = requestAnimationFrame(this.tick);
@@ -174,6 +182,7 @@ export class Player {
     this.playing = false;
     cancelAnimationFrame(this.raf);
     this.slots.forEach((s) => s.el.pause());
+    this.cover.el.pause();
     this.audio.forEach((el) => el.pause());
     this.emit();
   }
@@ -208,11 +217,38 @@ export class Player {
     } else {
       this.time = clipOffset(this.t, index) + Math.min(clipLength(clip), Math.max(0, at - clip.start) / clip.speed);
     }
+    this.syncCover();
     this.draw();
     this.syncAudio();
     this.emit();
     this.raf = requestAnimationFrame(this.tick);
   };
+
+  /** Hält die B-Roll zur Stelle passend; vorher lädt schon die nächste. */
+  private syncCover() {
+    const now = brollAt(this.t, this.time);
+    const item = now ?? this.t.broll.find((b) => b.start > this.time);
+    const file = item && this.files.get(item.src);
+    const { cover } = this;
+    if (!item || !file) {
+      cover.clipId = null;
+      cover.el.pause();
+      return;
+    }
+    const url = urlOf(file);
+    if (cover.src !== url) {
+      cover.el.src = url;
+      cover.src = url;
+    }
+    const at = item.from + (now ? this.time - item.start : 0);
+    // Beim Abspielen läuft das Element selbst, nachgestellt wird nur bei echtem Versatz
+    if (cover.clipId !== item.id || Math.abs(cover.el.currentTime - at) > (this.playing ? 0.3 : 0.01))
+      cover.el.currentTime = at;
+    cover.clipId = item.id;
+    if (now && this.playing) {
+      if (cover.el.paused) void cover.el.play().catch(noop);
+    } else cover.el.pause();
+  }
 
   private syncAudio() {
     for (const a of this.t.audio) {
@@ -223,7 +259,7 @@ export class Player {
         el = new Audio(urlOf(file));
         this.audio.set(a.id, el);
       }
-      el.volume = a.volume;
+      el.volume = a.volume * (a.duck ? duckAt(this.t, this.time) : 1);
       const at = this.time - a.at;
       if (at < 0 || at >= audioLength(this.t, a)) {
         el.pause();
@@ -243,7 +279,14 @@ export class Player {
     // Beim Springen steht kurz kein Bild bereit: altes Bild stehen lassen statt schwarz zu blitzen
     if (clip && !ok && this.files.has(sourceOf(clip))) return;
     const frame: Frame | null = ok ? { image: el, width: el.videoWidth, height: el.videoHeight } : null;
-    this.boxes = drawFrame(this.ctx, frame, clip, this.t, shown?.time ?? this.time);
+    const time = shown?.time ?? this.time;
+    const over = this.edge ? undefined : brollAt(this.t, time);
+    const { el: cover, clipId } = this.cover;
+    const above =
+      over && clipId === over.id && cover.readyState >= 2
+        ? { image: cover, width: cover.videoWidth, height: cover.videoHeight }
+        : null;
+    this.boxes = drawFrame(this.ctx, frame, clip, this.t, time, above);
   }
 
   /** Größe des Quellbilds unter dem Abspielkopf. */
@@ -255,7 +298,7 @@ export class Player {
   destroy() {
     this.pause();
     this.dead = true;
-    this.slots.forEach((s) => {
+    [...this.slots, this.cover].forEach((s) => {
       s.el.removeAttribute('src');
       s.el.load();
     });

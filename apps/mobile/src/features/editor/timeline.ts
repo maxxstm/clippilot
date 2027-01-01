@@ -60,8 +60,35 @@ export const audioSchema = z.object({
   /** Beginn im fertigen Video */
   at: z.number().min(0).default(0),
   volume: fraction(1),
+  /** Wird leiser, solange laut Untertiteln gesprochen wird */
+  duck: z.boolean().default(false),
 });
 export type AudioItem = z.infer<typeof audioSchema>;
+
+const fileFields = {
+  src: z.string(),
+  name: z.string(),
+  size: z.number().nonnegative(),
+  duration: z.number().positive(),
+};
+/** Zusatzclip, aus dem Autocut B-Roll schneiden darf. */
+export const brollSourceSchema = z.object(fileFields);
+export type BrollSource = z.infer<typeof brollSourceSchema>;
+
+/** B-Roll: liegt stumm und bildfüllend über dem Schnitt, der Ton darunter läuft weiter (D-141). */
+export const brollSchema = z.object({
+  ...fileFields,
+  id: z.string(),
+  start: z.number().min(0),
+  end: z.number().positive(),
+  /** Startstelle in der Quelle */
+  from: z.number().min(0).default(0),
+  /** Von Autocut gesetzt: ein neuer Lauf ersetzt sie, selbst gesetzte bleiben */
+  auto: z.boolean().default(false),
+  /** Urheber bei Stockvideos */
+  credit: z.string().optional(),
+});
+export type Broll = z.infer<typeof brollSchema>;
 
 export const timelineSchema = z.object({
   clips: z.array(clipSchema).default([]),
@@ -71,6 +98,8 @@ export const timelineSchema = z.object({
   captionY: fraction(0.7),
   texts: z.array(textSchema).default([]),
   audio: z.array(audioSchema).default([]),
+  broll: z.array(brollSchema).default([]),
+  brollPool: z.array(brollSourceSchema).default([]),
   /** Das fertige Video entspricht genau diesem Stand */
   exported: z.boolean().default(false),
   /** Kleines Standbild für die Übersicht */
@@ -161,6 +190,10 @@ function withClips(t: Timeline, clips: Clip[]): Timeline {
     if (moved) return moved;
     const start = clamp(x.start, 0, Math.max(0, total - 1));
     return { ...x, start: round(start), end: round(Math.min(total, start + x.end - x.start)) };
+  });
+  next.broll = t.broll.flatMap((b) => {
+    const moved = mapSpan(t, next, b);
+    return moved ? { ...moved, end: round(Math.min(moved.end, moved.start + b.duration - b.from)) } : [];
   });
   next.audio = t.audio.map((a) => (a.at > total - 0.1 ? { ...a, at: Math.max(0, round(total - 1)) } : a));
   return next;
@@ -312,7 +345,7 @@ export function shiftSpan<T extends { start: number; end: number }>(
 }
 
 /** Musik gibt es einmal (neue ersetzt alte), eigene Sprachaufnahmen beliebig oft. */
-export function addAudio(t: Timeline, item: Omit<AudioItem, 'volume' | 'at'> & { at?: number }): Timeline {
+export function addAudio(t: Timeline, item: Omit<AudioItem, 'volume' | 'at' | 'duck'> & { at?: number }): Timeline {
   const added = audioSchema.parse({ volume: item.kind === 'music' ? 0.25 : 1, ...item });
   const rest = item.kind === 'music' ? t.audio.filter((a) => a.kind !== 'music') : t.audio;
   return { ...t, audio: [...rest, added] };
@@ -326,6 +359,39 @@ export function removeAudio(t: Timeline, id: string): Timeline {
   return { ...t, audio: t.audio.filter((a) => a.id !== id) };
 }
 
+export const BROLL_LENGTH = 2.5;
+
+/** Setzt B-Roll ab `start`; sie ersetzt, was an dieser Stelle schon liegt. */
+export function addBroll(t: Timeline, item: BrollSource & { id: string; credit?: string }, time: number): Timeline {
+  const total = totalDuration(t);
+  const length = Math.min(BROLL_LENGTH, item.duration, total);
+  const start = round(clamp(time, 0, Math.max(0, total - length)));
+  const added = brollSchema.parse({ ...item, start, end: round(start + length) });
+  const rest = t.broll.filter((b) => b.end <= added.start || b.start >= added.end);
+  return { ...t, broll: [...rest, added].sort((a, b) => a.start - b.start) };
+}
+
+/** Verschiebt oder kürzt B-Roll, ohne über das Ende ihrer Datei hinauszugehen. */
+export function shiftBroll(t: Timeline, id: string, part: 'start' | 'end' | 'move', by: number): Timeline {
+  const total = totalDuration(t);
+  return {
+    ...t,
+    broll: t.broll.map((b) => {
+      if (b.id !== id) return b;
+      const next = { ...shiftSpan(b, part, by, total), auto: false };
+      return { ...next, end: round(Math.min(next.end, next.start + b.duration - b.from)) };
+    }),
+  };
+}
+
+export function removeBroll(t: Timeline, id: string): Timeline {
+  return { ...t, broll: t.broll.filter((b) => b.id !== id) };
+}
+
+export function brollAt(t: Pick<Timeline, 'broll'>, time: number): Broll | undefined {
+  return t.broll.find((b) => time >= b.start && time < b.end);
+}
+
 /** Hörbare Länge einer Tonspur: bis zu ihrem Ende oder bis zum Ende des Videos. */
 export function audioLength(t: Timeline, a: AudioItem): number {
   return Math.max(0, Math.min(a.duration, totalDuration(t) - a.at));
@@ -333,7 +399,11 @@ export function audioLength(t: Timeline, a: AudioItem): number {
 
 /** Alle Dateien, die das Projekt zum Abspielen und Erstellen braucht. */
 export function sourcesOf(t: Timeline): { id: string; name: string; size: number }[] {
-  const all = [...t.clips.map((c) => ({ id: sourceOf(c), name: c.name, size: c.size })), ...t.audio];
+  const all = [
+    ...t.clips.map((c) => ({ id: sourceOf(c), name: c.name, size: c.size })),
+    ...t.audio,
+    ...[...t.broll, ...t.brollPool].map((b) => ({ id: b.src, name: b.name, size: b.size })),
+  ];
   return [...new Map(all.map((x) => [x.id, { id: x.id, name: x.name, size: x.size }])).values()];
 }
 
