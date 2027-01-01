@@ -91,10 +91,18 @@ export const isOwnFile = (userId: string, path: string) => path.startsWith(`${us
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 type Deps = { admin: SupabaseClient; env: (key: string) => string | undefined; fetchImpl?: FetchLike };
 
-export async function handlePublish(req: Request, { admin, env, fetchImpl = fetch }: Deps): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+export type PublishRequest = {
+  projectId: string;
+  platform: 'instagram' | 'tiktok' | 'youtube';
+  caption: string;
+  accountId?: string;
+  aiGenerated: boolean;
+} & ({ action: 'create' } | { action: 'plan'; at: string });
+/** Herkunft eines Beitrags, wenn er nicht vom Menschen in der App kommt (D-111). */
+export type PostOrigin = { source: 'agent'; agent_id: string | null };
 
+/** Posten, Planen, Streichen und Nachfragen, unabhängig davon, wer fragt (App, Cron oder Agent). */
+export function publishService({ admin, env, fetchImpl = fetch }: Deps) {
   const deps = { admin, env, fetchImpl };
 
   /** Das am Beitrag festgelegte Konto; null = getrennt oder abgelaufen. */
@@ -253,49 +261,11 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     return data;
   };
 
-  const cronSecret = req.headers.get('x-cron-secret');
-  if (cronSecret) {
-    const { data: valid, error } = await admin.rpc('verify_cron_secret', { candidate: cronSecret });
-    if (error || valid !== true) return json({ error: 'unauthorized' }, 401);
-    // Erst offene Uploads abschließen, dann neue starten
-    const { data: open } = await admin
-      .from('posts')
-      .select(POST_FIELDS)
-      .eq('status', 'scheduled')
-      .eq('method', 'api')
-      .not('scheduled_at', 'is', null)
-      .order('scheduled_at')
-      .limit(PER_RUN);
-    const checked = await Promise.all(((open ?? []) as Post[]).map(check));
-    const { data: due, error: dueError } = await admin.rpc('claim_due_posts', { p_limit: PER_RUN });
-    if (dueError) throw dueError;
-    const started = await Promise.all(
-      ((due ?? []) as Post[]).map(async (post) => {
-        const project = await findProject(post.user_id, post.project_id);
-        const path = project?.output_path ?? post.video_path;
-        const account = await postAccount(post);
-        if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
-        if (!path) return settle(post.id, { status: 'failed', message: 'Das fertige Video wurde nicht gefunden' });
-        return upload(post, { path, title: project?.title ?? '', coverMs: coverMs(project?.timeline_json) }, account);
-      }),
-    );
-    return json({ checked: checked.length, started: started.length });
-  }
-
-  const token = bearer(req);
-  if (!token) return json({ error: 'unauthorized' }, 401);
-  const { data: auth, error: authError } = await admin.auth.getUser(token);
-  if (authError || !auth.user) return json({ error: 'unauthorized' }, 401);
-  const userId = auth.user.id;
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return json({ error: 'invalid_body' }, 400);
-  const body = parsed.data;
-
-  if (body.action === 'cancel') {
+  const cancel = async (userId: string, postId: string): Promise<Response> => {
     const { data: gone, error } = await admin
       .from('posts')
       .delete()
-      .eq('id', body.postId)
+      .eq('id', postId)
       .eq('user_id', userId)
       .eq('status', 'planned')
       .select('project_id')
@@ -314,9 +284,9 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       if (!rest) await admin.rpc('refund_usage', { uid: userId, p_kind: 'post', p_ref: gone.project_id });
     }
     return json({ ok: true });
-  }
+  };
 
-  if (body.action === 'create' || body.action === 'plan') {
+  const publish = async (userId: string, body: PublishRequest, origin?: PostOrigin): Promise<Response> => {
     const project = await findProject(userId, body.projectId);
     if (!project?.output_path || !isOwnFile(userId, project.output_path)) return json({ error: 'no_video' }, 409);
     const { data: accounts, error: accountsError } = await admin
@@ -349,6 +319,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       method: 'api',
       caption: body.caption,
       video_path: project.output_path,
+      ...origin,
     };
     const { data: planned } = await posts().eq('status', 'planned').maybeSingle();
 
@@ -390,13 +361,65 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     }
     const { data: post, error } = await admin
       .from('posts')
-      .insert({ ...values, status: 'scheduled' })
+      // Beiträge von Agents bekommen gleich eine Zeit, damit der Cron sie ohne offene App abschließt
+      .insert({ ...values, status: 'scheduled', ...(origin && { scheduled_at: new Date().toISOString() }) })
       .select(POST_FIELDS)
       .single();
     if (error || !post) return json({ error: 'not_saved' }, 500);
     const video = { path: project.output_path, title: project.title, coverMs: coverMs(project.timeline_json) };
     return json(await upload(post as Post, video, account));
+  };
+
+  return { publish, cancel, check, upload, settle, postAccount, findProject };
+}
+
+export async function handlePublish(req: Request, deps: Deps): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+
+  const { admin } = deps;
+  const { publish, cancel, check, upload, settle, postAccount, findProject } = publishService(deps);
+
+  const cronSecret = req.headers.get('x-cron-secret');
+  if (cronSecret) {
+    const { data: valid, error } = await admin.rpc('verify_cron_secret', { candidate: cronSecret });
+    if (error || valid !== true) return json({ error: 'unauthorized' }, 401);
+    // Erst offene Uploads abschließen, dann neue starten
+    const { data: open } = await admin
+      .from('posts')
+      .select(POST_FIELDS)
+      .eq('status', 'scheduled')
+      .eq('method', 'api')
+      .not('scheduled_at', 'is', null)
+      .order('scheduled_at')
+      .limit(PER_RUN);
+    const checked = await Promise.all(((open ?? []) as Post[]).map(check));
+    const { data: due, error: dueError } = await admin.rpc('claim_due_posts', { p_limit: PER_RUN });
+    if (dueError) throw dueError;
+    const started = await Promise.all(
+      ((due ?? []) as Post[]).map(async (post) => {
+        const project = await findProject(post.user_id, post.project_id);
+        const path = project?.output_path ?? post.video_path;
+        const account = await postAccount(post);
+        if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
+        if (!path) return settle(post.id, { status: 'failed', message: 'Das fertige Video wurde nicht gefunden' });
+        return upload(post, { path, title: project?.title ?? '', coverMs: coverMs(project?.timeline_json) }, account);
+      }),
+    );
+    return json({ checked: checked.length, started: started.length });
   }
+
+  const token = bearer(req);
+  if (!token) return json({ error: 'unauthorized' }, 401);
+  const { data: auth, error: authError } = await admin.auth.getUser(token);
+  if (authError || !auth.user) return json({ error: 'unauthorized' }, 401);
+  const userId = auth.user.id;
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: 'invalid_body' }, 400);
+  const body = parsed.data;
+
+  if (body.action === 'cancel') return cancel(userId, body.postId);
+  if (body.action === 'create' || body.action === 'plan') return publish(userId, body);
 
   const { data: post } = await admin
     .from('posts')

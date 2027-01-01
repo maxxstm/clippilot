@@ -8,7 +8,7 @@ let nextId = 0;
 /** Kleine Datenbank im Speicher für Tests: kann genau die Abfragen, die publishHandler und insightsHandler stellen. */
 export function fakeAdmin(
   tables: Record<string, Row[]>,
-  o: { userId: string; rpc: Record<string, (args: Row) => unknown> },
+  o: { userId: string; rpc: Record<string, (args: Row) => unknown>; files?: Record<string, number> },
 ) {
   const from = (table: string) => {
     const rows = (tables[table] ??= []);
@@ -81,6 +81,11 @@ export function fakeAdmin(
         upload: async () => ({ data: null, error: null }),
         getPublicUrl: (path: string) => ({ data: { publicUrl: `https://files.test/${path}` } }),
         createSignedUrl: async (path: string) => ({ data: { signedUrl: `https://files.test/${path}` }, error: null }),
+        createSignedUploadUrl: async (path: string) => ({
+          data: { signedUrl: `https://upload.test/${path}` },
+          error: null,
+        }),
+        info: async (path: string) => ({ data: o.files?.[path] ? { size: o.files[path] } : null, error: null }),
       }),
     },
   } as unknown as SupabaseClient;
