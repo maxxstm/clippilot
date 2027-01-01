@@ -423,6 +423,14 @@ export const en: Translations = {
     posted: 'posted on {{platform}}',
     savedEmptyTitle: 'Nothing saved yet',
     savedEmptyBody: 'Tap “Save” on an idea or a reel and you will find it here.',
+    fill: {
+      button: 'Fill free days',
+      done_one: '{{count}} video planned: {{days}}.',
+      done_other: '{{count}} videos planned: {{days}}.',
+      undo: 'Undo',
+      full: 'The next 7 days are already as full as you wanted.',
+      nothing: 'There is nothing to plan right now. Save an idea or a reel first.',
+    },
   },
   series: {
     menu: 'Autopilot',
@@ -786,6 +794,7 @@ export const en: Translations = {
   niche: {
     accounts: {
       body: 'Which handles do you use for this niche?',
+      auto: 'Taken from your connected account. Only fill this in if this niche uses another one.',
       placeholder: '@youraccount',
       save: 'Save accounts',
       saved: 'Accounts saved.',
@@ -1206,6 +1215,18 @@ export const en: Translations = {
       expired: '{{platform}}: Your sign-in has expired. Reconnect the account to get numbers again.',
       permission: '{{platform}}: Permission for statistics is missing. Reconnect the account and allow everything.',
       pending: 'No numbers yet. They appear as soon as {{platform}} provides them.',
+    },
+    week: {
+      title: 'Last 7 days',
+      views: 'New views',
+      published: 'New videos',
+      before: 'Before: {{value}}',
+      top: 'Top of the week · {{value}} new views',
+    },
+    bestTime: {
+      title: 'Your best time',
+      range: '{{from}}:00 to {{to}}:00',
+      body: 'Videos posted then had {{lift}}× as many views as your others. Based on {{count}} videos.',
     },
     learning: {
       title: 'What your ideas learn from',

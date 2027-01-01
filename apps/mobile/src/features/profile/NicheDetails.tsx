@@ -10,7 +10,10 @@ import { Notice } from '@/components/Notice';
 import { ListSkeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
+import { useMainAccount } from '@/features/connect/mainAccount';
 import { SeriesTeaser } from '@/features/series/SeriesTeaser';
+
+import { connectedName } from './channels';
 
 import {
   ACCOUNT_PLATFORMS,
@@ -38,23 +41,28 @@ function AccountsForm({ brandId, accounts }: { brandId: string; accounts: BrandA
     Object.fromEntries(accounts.map((a) => [a.platform, a.handle])),
   );
   const [saved, setSaved] = useState(false);
+  const { mainId, connected } = useMainAccount();
   return (
     <View style={styles.section} testID="niche-accounts">
       <AppText variant="muted">{t('niche.accounts.body')}</AppText>
-      {ACCOUNT_PLATFORMS.map((p) => (
-        <TextField
-          key={p}
-          label={t(`platforms.${p}`)}
-          placeholder={t('niche.accounts.placeholder')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={handles[p] ?? ''}
-          onChangeText={(v) => {
-            setSaved(false);
-            setHandles((h) => ({ ...h, [p]: v }));
-          }}
-        />
-      ))}
+      {ACCOUNT_PLATFORMS.map((p) => {
+        const auto = connectedName(connected, p, mainId);
+        return (
+          <TextField
+            key={p}
+            label={t(`platforms.${p}`)}
+            placeholder={auto ?? t('niche.accounts.placeholder')}
+            hint={auto && !handles[p] ? t('niche.accounts.auto') : undefined}
+            autoCapitalize="none"
+            autoCorrect={false}
+            value={handles[p] ?? ''}
+            onChangeText={(v) => {
+              setSaved(false);
+              setHandles((h) => ({ ...h, [p]: v }));
+            }}
+          />
+        );
+      })}
       <View accessibilityLiveRegion="polite">
         {save.isError ? <Notice tone="danger" text={t('common.errorGeneric')} /> : null}
         {saved ? <Notice tone="success" text={t('niche.accounts.saved')} /> : null}

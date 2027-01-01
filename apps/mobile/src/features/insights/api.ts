@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
-import { buildTiles, type Account, type InsightPost, type Tile, type Video } from './model';
+import { buildTiles, type Account, type Day, type InsightPost, type Tile, type Video } from './model';
 
 const VIDEO_FIELDS =
   'id, post_id, group_id, social_account_id, platform, title, caption, permalink, cover_url, published_at, synced_at, views, likes, comments, shares, saves, reach, avg_watch_ms';
@@ -79,6 +79,28 @@ export function useVideoDays(videoIds: string[]) {
         .limit(200);
       if (error) throw error;
       return data ?? [];
+    },
+  });
+}
+
+/** Tagesstände aller Videos der letzten drei Wochen für den Wochenrückblick (D-119). */
+export function useRecentDays() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  return useQuery({
+    queryKey: ['insights', 'recent-days', userId],
+    enabled: Boolean(userId),
+    queryFn: async (): Promise<Day[]> => {
+      const since = new Date(Date.now() - 21 * 86_400_000).toISOString().slice(0, 10);
+      // Neueste zuerst: Liefert der Server weniger als alles, fehlt nur die Vorwoche
+      const { data, error } = await requireSupabase()
+        .from('social_video_days')
+        .select('video_id, day, views')
+        .gte('day', since)
+        .order('day', { ascending: false })
+        .limit(1000);
+      if (error) throw error;
+      return data;
     },
   });
 }
