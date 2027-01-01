@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
+import { GeminiBusyError } from '../_shared/gemini.ts';
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { GeminiTranscriber } from '../_shared/media/transcribe.ts';
 import { getAppSecret } from '../_shared/secrets.ts';
@@ -47,6 +48,6 @@ Deno.serve(async (req) => {
     return json({ segments, transcriber: transcriber.id });
   } catch (err) {
     console.error('Transkription fehlgeschlagen', err);
-    return json({ error: 'transcription_failed' }, 502);
+    return json({ error: err instanceof GeminiBusyError ? 'ai_busy' : 'transcription_failed' }, 502);
   }
 });

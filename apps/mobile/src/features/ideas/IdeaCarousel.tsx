@@ -17,7 +17,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { useIdeaProjects } from './api';
 import { useExamplePlatform } from './ExamplePlatform';
-import { nextIndex, phoneSize, slidePlace, swipeStep } from './carousel';
+import { nextIndex, phoneSize, SHORT_SCREEN, slidePlace, swipeStep } from './carousel';
 import { KpiRow } from './KpiRow';
 import type { Idea } from './model';
 import { ideaProgress, latestProjectByIdea, type IdeaProject } from './progress';
@@ -324,6 +324,7 @@ function IdeaText({
 }) {
   const { t } = useTranslation();
   const consent = useEmbedConsent();
+  const short = useWindowDimensions().height - useFloatingSpace() < SHORT_SCREEN;
   const { loop, cover, kpiRef } = reelOf(idea, consent, platform);
   const progress = ideaProgress(idea, project);
   const status =
@@ -347,9 +348,11 @@ function IdeaText({
       >
         {idea.title}
       </AppText>
-      <AppText variant="muted" center numberOfLines={2}>
-        „{idea.hook}“
-      </AppText>
+      {short ? null : (
+        <AppText variant="muted" center numberOfLines={2}>
+          „{idea.hook}“
+        </AppText>
+      )}
       {kpiRef ? <KpiRow items={kpis(kpiRef)} testID="idea-kpis" /> : null}
       {status ? (
         <AppText variant="caption" tone="highlight" testID="idea-status">

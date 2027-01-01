@@ -111,7 +111,8 @@ function ProfileForm({ row }: { row: BrandRow }) {
           remove.mutate(row.id, {
             onSuccess: () => {
               setConfirmDelete(false);
-              router.back();
+              if (router.canGoBack()) router.back();
+              else router.replace('/settings');
             },
           })
         }

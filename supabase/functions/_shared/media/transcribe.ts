@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { askGemini, GEMINI_MODEL } from '../gemini.ts';
+
 /** Ein Untertitel-Abschnitt in Sekunden relativ zum fertigen Video. */
 export const segmentSchema = z.object({
   start: z.number().min(0),
@@ -54,12 +56,14 @@ export interface Transcriber {
 
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
+/** Wiederholt bei Überlastung und weicht auf Ersatzmodelle aus (D-080, D-122). */
 export class GeminiTranscriber implements Transcriber {
   readonly id: string;
   constructor(
     private readonly apiKey: string,
-    private readonly model = 'gemini-3.8-flash',
+    private readonly model = GEMINI_MODEL,
     private readonly fetchImpl: FetchLike = fetch,
+    private readonly sleep?: (ms: number) => Promise<void>,
   ) {
     this.id = `gemini:${model}`;
   }
@@ -68,26 +72,23 @@ export class GeminiTranscriber implements Transcriber {
     const lang = language === 'en' ? 'Englisch' : 'Deutsch';
     const prompt = `Transkribiere die Sprache in dieser Audiodatei (${duration.toFixed(1)} Sekunden, Sprache: ${lang}) als Untertitel für ein Hochformat-Kurzvideo.
 Regeln: kurze Abschnitte mit höchstens 6 Wörtern, start/end in Sekunden ab Dateibeginn, exakt der gesprochene Wortlaut mit korrekter Rechtschreibung und Satzzeichen, keine Beschreibungen von Geräuschen. Ohne Sprache: leere Liste.`;
-    const res = await this.fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
-        body: JSON.stringify({
-          contents: [
-            { role: 'user', parts: [{ inline_data: { mime_type: mimeType, data: audioBase64 } }, { text: prompt }] },
-          ],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: 'application/json',
-            responseJsonSchema: transcriptJsonSchema,
-          },
-        }),
+    const { value } = await askGemini({
+      apiKey: this.apiKey,
+      model: this.model,
+      fetchImpl: this.fetchImpl,
+      sleep: this.sleep,
+      request: {
+        contents: [
+          { role: 'user', parts: [{ inline_data: { mime_type: mimeType, data: audioBase64 } }, { text: prompt }] },
+        ],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: 'application/json',
+          responseJsonSchema: transcriptJsonSchema,
+        },
       },
-    );
-    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-    const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
-    return normalizeSegments(transcriptSchema.parse(JSON.parse(text)).segments, duration);
+      parse: (json) => transcriptSchema.parse(json).segments,
+    });
+    return normalizeSegments(value, duration);
   }
 }

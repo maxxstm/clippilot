@@ -383,3 +383,9 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Reels der selbst gewählten Vorbild-Creator werden nicht geprüft.
   - Passt nichts, gibt es an dem Tag keine neuen Trends statt fachfremder. Schon gespeicherte Treffer bleiben, bis sie nach 14 Tagen verfallen.
   - Nicht geprüft werden YouTube Shorts aus der Ideen-Erstellung.
+
+- **D-122 Untertitel bei überlasteter KI** (Durchgang am 01.01.2027). `transcribe` nutzt jetzt dasselbe Wiederholen und Ausweichen wie die Ideen (D-080). Sind alle Modelle belegt, sagt die App das (`ai_busy`). Die Function muss dafür neu ausgeliefert werden.
+- **D-123 Holprige Stellen aus dem Durchgang** (01.01.2027).
+  - Bildschirme unter 700 px Höhe (z. B. iPhone SE, auch mit dem Konto-Hinweis): Auf Heute ist das iPhone kleiner und der Hook entfällt, damit „Zur Idee“ sichtbar bleibt. Der Hook steht weiter in der Idee.
+  - Auto-Schnitt meldet nur, was passiert ist. Warum Untertitel fehlen, steht in derselben Meldung und bleibt stehen.
+  - Direkt geöffnete Seiten (z. B. aus einer Erinnerung) führen nach „Verwerfen“, Löschen oder Schließen zur Übersicht, statt stehen zu bleiben.
