@@ -376,3 +376,10 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Rückblick: die letzten 7 Tage gegen die 7 davor. Neue Aufrufe = Unterschied zu den Tagesständen; fehlt für ein altes Video der Vergleichsstand, zählt es nicht mit.
   - Beste Uhrzeit: 3-Stunden-Fenster von 6 bis 24 Uhr, Aufrufe im Verhältnis zum Üblichen der Plattform. Erst ab 6 Videos (je 3 innen und außen) und ab dem 1,2-Fachen, sonst erscheint nichts. Bei so wenigen Videos bleibt das ein Hinweis, keine gesicherte Aussage.
 - **D-120 Kanalnamen aus den verbundenen Konten.** Wo für eine Nische nichts eingetragen ist, gilt der Name des verbundenen Kontos (Main-Account zuerst). Er wird nur angezeigt, nicht gespeichert; Eingetragenes geht vor. Snapchat bleibt von Hand.
+
+- **D-115 KI prüft, ob Reels zur Nische passen** (Max, 2027-01-01: über Nacht größere Aufgaben erledigen; Vorschlag vom 30.12., nicht einzeln gewählt). Die Suche trifft auch einzelne Wörter, unter den gespeicherten Treffern standen Videos ohne Bezug zum Thema.
+  - `research-trends` schickt Beschreibung, Hashtags und Konto aller Treffer mit bewiesener Reichweite in einem Aufruf an Gemini (kostenlos, kleines Modell zuerst, höchstens 15 s) zusammen mit Nische, Zielgruppe und Säulen. Aussortierte Reels werden nicht gespeichert, fehlen in den Themen und kosten keinen Detail-Abruf bei Apify.
+  - Im Zweifel bleibt ein Reel: unklare und textlose Beiträge, fremde Sprache, KI nicht erreichbar oder kein Schlüssel.
+  - Reels der selbst gewählten Vorbild-Creator werden nicht geprüft.
+  - Passt nichts, gibt es an dem Tag keine neuen Trends statt fachfremder. Schon gespeicherte Treffer bleiben, bis sie nach 14 Tagen verfallen.
+  - Nicht geprüft werden YouTube Shorts aus der Ideen-Erstellung.
