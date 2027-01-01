@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
 import { apifyTarget, ApifyTrendSearch, PROVEN_FILTER } from '../_shared/ideas/apifySource.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
+import { offTopicReels } from '../_shared/ideas/nicheFit.ts';
 import {
   addTranscripts,
   attachTrends,
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
 
   let brandQuery = admin
     .from('brands')
-    .select('id, user_id, niche, language, trend_tags')
+    .select('id, user_id, niche, audience_description, content_pillars, language, trend_tags')
     .eq('id', brandId)
     .eq('is_demo', false);
   if (onlyUserId) brandQuery = brandQuery.eq('user_id', onlyUserId);
@@ -178,6 +179,12 @@ Deno.serve(async (req) => {
         repo,
         // Fremde Videos werden nicht kopiert, außer REEL_LOOPS=on (D-097)
         media: copyReels ? reelStore(admin) : undefined,
+        offTopic: (reels) =>
+          offTopicReels(
+            { niche: brand.niche, audience: brand.audience_description, pillars: brand.content_pillars },
+            reels,
+            { apiKey: geminiKey, log: console.warn },
+          ),
         log: console.warn,
       },
       {
