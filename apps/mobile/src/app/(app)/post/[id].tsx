@@ -83,7 +83,7 @@ export default function PostScreen() {
 
   if (project.isPending || accounts.isPending || brands.isPending) return <LoadingState />;
   if (project.isError) return <ErrorState onRetry={() => void project.refetch()} />;
-  if (!project.data) return <ErrorState message={t('ideas.notFound')} />;
+  if (!project.data) return <ErrorState message={t('editor.gone')} />;
   const p = project.data;
   if (!p.output_path) return <ErrorState message={t('publish.noVideo')} />;
 
