@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { Icon } from '@/components/Icon';
 import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { Skeleton } from '@/components/Skeleton';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { TextField } from '@/components/TextField';
@@ -57,7 +58,8 @@ export default function PostScreen() {
   const save = useSaveProject();
   const markPosted = useMarkPosted();
   const [caption, setCaption] = useState<string | null>(null);
-  const [url, setUrl] = useState<string | null>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [shown, setShown] = useState<string | null>(null);
   const [choice, setChoice] = useState<Partial<Record<PostPlatform, boolean>>>({});
   const [picked, setPicked] = useState<Partial<Record<PostPlatform, string>>>({});
   const [progress, setProgress] = useState<Partial<Record<PostPlatform, Progress>>>({});
@@ -65,21 +67,35 @@ export default function PostScreen() {
   const [planning, setPlanning] = useState(false);
   const planPosts = usePlanPosts();
   const cancel = useCancelPost();
-  const adapted = useAdaptedCaptions();
+  const versions = useMemo(
+    () => (project.data ? parseTimeline(project.data.timeline_json).versions : undefined),
+    [project.data],
+  );
+  const adapted = useAdaptedCaptions(
+    Object.fromEntries(
+      POST_PLATFORMS.flatMap((x) =>
+        versions?.[x]?.on && versions[x].caption.trim() ? [[x, versions[x].caption]] : [],
+      ),
+    ),
+  );
   const when = useWhen();
   const [shareInfo, setShareInfo] = useState<Partial<Record<SharePlatform, string>>>({});
 
   const outputPath = project.data?.output_path ?? null;
+  /** Eigene Fassung der Plattform, sonst das gemeinsame Video; der Server wählt genauso (D-146) */
+  const pathFor = (platform: SharePlatform) =>
+    (platform !== 'snapchat' && versions?.[platform]?.on && versions[platform].path) || outputPath;
+  const allPaths = outputPath && [...new Set([outputPath, ...POST_PLATFORMS.map(pathFor)])].join('|');
   useEffect(() => {
     let alive = true;
-    if (outputPath)
-      signedVideoUrl(outputPath)
-        .then((u) => alive && setUrl(u))
+    for (const path of allPaths ? allPaths.split('|') : [])
+      signedVideoUrl(path)
+        .then((u) => alive && setUrls((s) => ({ ...s, [path]: u })))
         .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [outputPath]);
+  }, [allPaths]);
 
   if (project.isPending || accounts.isPending || brands.isPending) return <LoadingState />;
   if (project.isError) return <ErrorState onRetry={() => void project.refetch()} />;
@@ -87,6 +103,15 @@ export default function PostScreen() {
   const p = project.data;
   if (!p.output_path) return <ErrorState message={t('publish.noVideo')} />;
 
+  const urlFor = (platform: SharePlatform) => urls[pathFor(platform) ?? ''] ?? null;
+  /** Je Fassung ein Eintrag, damit man vor dem Posten jede ansehen kann */
+  const videos = (allPaths ?? '').split('|').map((path) => ({
+    value: path,
+    label: POST_PLATFORMS.filter((x) => pathFor(x) === path)
+      .map((x) => t(`platforms.${x}`))
+      .join(' + '),
+  }));
+  const url = urls[shown ?? p.output_path] ?? null;
   const text = caption ?? p.caption;
   const language = brands.data?.find((b) => b.id === p.brand_id)?.language ?? null;
   const connectedTo = (platform: PostPlatform) =>
@@ -152,16 +177,17 @@ export default function PostScreen() {
   };
 
   const onShare = async (platform: SharePlatform) => {
-    if (!url) return;
+    const own = urlFor(platform);
+    if (!own) return;
     persistCaption();
     await Clipboard.setStringAsync(textFor(platform));
-    const r = await shareVideo(url, `${(p.title || 'clippilot').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.mp4`);
+    const r = await shareVideo(own, `${(p.title || 'clippilot').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40)}.mp4`);
     if (r === 'downloaded') setShareInfo((s) => ({ ...s, [platform]: t('publish.share.downloaded') }));
   };
 
   const onMarked = (platform: SharePlatform) =>
     markPosted.mutate(
-      { projectId: p.id, platform, caption: textFor(platform), videoPath: p.output_path },
+      { projectId: p.id, platform, caption: textFor(platform), videoPath: pathFor(platform) },
       { onSuccess: () => setShareInfo((s) => ({ ...s, [platform]: t('publish.share.marked') })) },
     );
 
@@ -205,6 +231,7 @@ export default function PostScreen() {
     }
   };
   const timeline = parseTimeline(p.timeline_json);
+  const instagramUrl = urlFor('instagram');
   const pickCover = (coverMs: number) =>
     save.mutate({ id: p.id, title: p.title, caption: text, timeline: { ...timeline, coverMs } });
   return (
@@ -244,16 +271,23 @@ export default function PostScreen() {
       }
     >
       <Stack.Screen options={{ title: p.title || t('editor.untitled') }} />
+      {videos.length > 1 ? (
+        <Segmented
+          value={shown ?? p.output_path}
+          onChange={setShown}
+          options={videos.map((v) => ({ ...v, label: v.label || t('platforms.snapchat') }))}
+        />
+      ) : null}
       {url ? (
-        <VideoPreview src={url} label={p.title} />
+        <VideoPreview key={url} src={url} label={p.title} />
       ) : (
         <View accessibilityRole="progressbar" accessibilityLabel={t('publish.loadingVideo')} style={styles.loading}>
           <Skeleton width={216} height={384} radius={20} />
         </View>
       )}
 
-      {url && direct.includes('instagram') && !isSettled('instagram') ? (
-        <CoverPicker src={url} value={timeline.coverMs ?? 0} onChange={pickCover} />
+      {instagramUrl && direct.includes('instagram') && !isSettled('instagram') ? (
+        <CoverPicker src={instagramUrl} value={timeline.coverMs ?? 0} onChange={pickCover} />
       ) : null}
 
       <View style={styles.section}>
@@ -479,7 +513,7 @@ export default function PostScreen() {
                     icon="share-outline"
                     label={t('publish.share.button')}
                     onPress={() => void onShare(platform)}
-                    disabled={!url}
+                    disabled={!urlFor(platform)}
                   />
                 </View>
               }

@@ -101,3 +101,40 @@ export async function routeLocalFunctions(page: Page) {
     return route.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
   });
 }
+
+const SUPABASE = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const USER = '11111111-1111-4111-8111-111111111111';
+const BRAND = '22222222-2222-4222-8222-222222222222';
+
+/** Angemeldet mit Beispieldaten, ohne lokalen Stack */
+export async function startDemo(page: Page) {
+  await page.addInitScript(
+    ({ key, user }) => {
+      const session = {
+        access_token: 'test',
+        refresh_token: 'test',
+        token_type: 'bearer',
+        expires_in: 86_400,
+        expires_at: Math.floor(Date.now() / 1000) + 86_400,
+        user: { id: user, aud: 'authenticated', email: 'test@example.com', app_metadata: {}, user_metadata: {} },
+      };
+      localStorage.setItem(key, JSON.stringify(session));
+    },
+    { key: `sb-${new URL(SUPABASE).hostname.split('.')[0]}-auth-token`, user: USER },
+  );
+  await page.route(`${SUPABASE}/**`, (route) => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    const table = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    const rows: Record<string, unknown> = {
+      profiles: [
+        { user_id: USER, active_brand_id: BRAND, onboarding_completed_at: '2026-01-01T00:00:00Z', plan: 'free' },
+      ],
+      brands: [{ id: BRAND, user_id: USER, name: 'Mein Profil', niche: 'Test', is_demo: false }],
+    };
+    return route.fulfill({ status: 200, headers, json: rows[table] ?? [] });
+  });
+  await page.goto('/settings');
+  await page.getByTestId('demo-toggle').click();
+  await expect(page.getByText('KI für Gründer').first()).toBeVisible();
+}

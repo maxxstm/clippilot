@@ -92,7 +92,7 @@ Seit 2026-12-15 (Max): nicht mehr pro Phase auf „weiter" warten, sondern durch
 
 1. **Fundament** ✅ – Monorepo, Expo-App, Supabase-Schema + RLS, Auth (Magic Link + Code), Onboarding, Profil, Tabs-Platzhalter, PWA, CI/Deploy, Doku.
 2. **Tägliche Ideen** ✅ – IdeaGenerator (Gemini + Demo-Fallback) + Edge Function `generate-daily-ideas` + Cron 04:00 UTC (≤ 06:00 dt. Zeit), ViralSource (YouTube Shorts automatisch + kuratierte Tabelle), dunkles Design, gehostet in Supabase `mzivmfnscntoktlbmkpu` (Frankfurt), Deep Links, Ideen-Screen mit Detail, Kopieren, Annehmen/Verwerfen.
-3. **Editor** ✅ – Studio wie CapCut (D-069): Livebild, Zeitleiste, Teilen, Tempo, Ausschnitt, Filter, Text, Untertitel (manuell + automatisch per Gemini), Musik, Sprachaufnahme, Pausen entfernen. Autocut (D-141): Pausen, Untertitel, B-Roll, Musik in einem Tipp. Soundeffekte aus Code (D-142). Clips bleiben auf dem Gerät, Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
+3. **Editor** ✅ – Studio wie CapCut (D-069): Livebild, Zeitleiste, Teilen, Tempo, Ausschnitt, Filter, Text, Untertitel (manuell + automatisch per Gemini), Musik, Sprachaufnahme, Pausen entfernen. Autocut (D-141): Pausen, Untertitel, B-Roll, Musik in einem Tipp. Soundeffekte aus Code (D-142). Eigene Fassung je Plattform (D-146): ein Schnitt, je Plattform eigener Einstieg, Länge und Caption. Clips bleiben auf dem Gerät, Rendern im Browser (1080×1920, H.264/AAC), Upload nur des fertigen Videos.
 4. **Veröffentlichen & Tracking** ✅ – geführtes Verbinden, Posten auf Instagram und YouTube, TikTok als Entwurf im Posteingang (D-055), Insights mit Zahlen je Video und Plattform (D-078); App-Schlüssel in den Einstellungen (D-035). Planen mit Kalender und automatischem Posten (D-064, D-065). Offen: TikTok-Audit, Freigaben für Kundenkonten.
 5. **Hermes-API** – Endpunkte, Key-Verwaltung, Audit-Log, OpenAPI, optional MCP.
 6. **Store-Launch** – EAS, TestFlight/Play Internal, Rechtstexte-Gerüst, Abo (RevenueCat prüfen), Store-Assets.
@@ -153,7 +153,7 @@ apps/mobile/            Expo-App
 stores/android/         Android-App für Google Play (Trusted Web Activity, D-087), Workflow android.yml
 services/render-worker/ Platzhalter (Server-Rendering später, D-034)
 supabase/               config.jsonc, migrations/, tests/ (pgTAP), templates/ (E-Mails), seed.sql (lokal)
-  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup), post-assistant/ (Caption je Plattform, Hooks, D-085),
+  functions/            generate-daily-ideas/, research-trends/ (Apify, D-061), create-custom-idea/, setup-assistant/ (KI-Hilfe im Setup), post-assistant/ (Caption je Plattform, Hooks, D-085; Fassungen, D-146),
                         transcribe/, broll/ (Stockvideos für Autocut, D-141), analyze-video/ (Vorbild Shot für Shot, D-143), dialogue-voice/ (Dialogstimmen, D-074), series/ (Autopilot, D-082, Themen und Skripte D-086), agent/ (Schnittstelle für den Render-Dienst, D-077), social-connect/ (Verbinden), publish-post/ (Posten), sync-insights/ (Zahlen, D-078), notify/ (Erinnerungen, D-070), billing/ (Stripe, D-084),
                         _shared/ideas, _shared/billing, _shared/setup, _shared/media (Transcriber), _shared/push (Web Push), _shared/series (Themen, Quellenprüfung, Skripte; hack/ = Vorlage AI-Hack mit Probe, D-098), _shared/social (Instagram, TikTok, YouTube, OAuth-State), secrets.ts, delete-account/ (Konto löschen, D-087)
 docs/                   ARCHITECTURE.md, DECISIONS.md, DESIGN.md
