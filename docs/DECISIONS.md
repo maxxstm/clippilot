@@ -407,3 +407,14 @@ Max, 2027-01-01: „Cut the dead space, add captions, add B-roll, and add music�
 - **Virale Sounds** dürfen nicht mitgeliefert werden. Instagram bietet dafür eine Audio-API beim Posten (nur Facebook-Login). TODO(phase-4): Sound-Auswahl beim Posten, sobald ein Instagram-Konto zum Testen verbunden ist. Bei TikTok kommt der Sound im Entwurf in der TikTok-App dazu.
 - **Farbe:** `autocut` (#0F5B3A) ist die einzige Ausnahme von „Magenta zeigt, was man tun kann“ (D-058).
 - Der native iPhone-Schnitt (PR 49) kennt B-Roll und Ducking noch nicht.
+
+## D-145: Treue-Münzen für Abonnenten
+
+Max, 2027-01-02: Jedes Abo bekommt direkt nach der Abbuchung Münzen, je länger, desto mehr; am Anfang deutlich steigend.
+
+- **Staffel je bezahltem Monat:** Creator 60, 100, 140, dann je 5 mehr bis 200 ab Monat 15. Autopilot 160, 260, 360, dann je 10 mehr bis 480 ab Monat 15. Sie liegt in `billing_settings.loyalty_coins`, die App spiegelt sie (`LOYALTY`, ein Test hält beide gleich).
+- **Kosten:** Ein Vorlagen-Video für 10 Münzen kostet geschätzt 10 bis 20 Cent, also höchstens 2 Cent je Münze. Auch bei voller Staffel und vollem Verbrauch bleibt beim Jahresabo etwas übrig (Creator rund 1 €, Autopilot rund 3,50 € im Monat). Schätzung mit angenommenen Token-Mengen, nach echtem Betrieb prüfen.
+- **Die festen Kontingente bleiben.** Die Münzen kommen dazu.
+- **Wann:** erst bei bezahlter Rechnung (`contracts.paid_up`), nicht im Testzeitraum. Jahresabo: Monat für Monat per Cron, damit ein Widerruf nicht zwölf Monate Münzen trifft.
+- **Abo-Ende:** Geschenkte Münzen verfallen, die Stufe fängt neu an (Empfehlung, Max gefragt). Gekaufte verfallen nie. Ausgegeben werden geschenkte zuerst, und der Widerruf eines Münzpakets erstattet nur gekaufte.
+- Vor echtem Verkauf rechtlich prüfen lassen (Verfall und Staffel in den Nutzungsbedingungen).

@@ -29,7 +29,10 @@ const WEBHOOK_EVENTS = [
   'customer.subscription.updated',
   'customer.subscription.deleted',
   'charge.refunded',
+  'invoice.paid',
 ];
+/** Die letzte Rechnung mitladen: Erst wenn sie bezahlt ist, gibt es Münzen (D-145) */
+const WITH_INVOICE = { expand: ['latest_invoice'] };
 
 const coinPacks = Object.keys(COIN_PRICES).map(Number) as CoinPack[];
 const itemSchema = z.union([
@@ -93,11 +96,14 @@ type Subscription = {
   cancel_at: number | null;
   cancel_at_period_end: boolean;
   schedule: string | null;
+  /** Nur mit expand ein Objekt, sonst die Kennung */
+  latest_invoice?: string | { status: string } | null;
   metadata: Record<string, string> | null;
   items: {
     data: { current_period_end: number; price: { lookup_key: string | null; unit_amount: number | null } }[];
   };
 };
+type Invoice = { parent: { subscription_details: { subscription: string } | null } | null };
 type List<T> = { data: T[] };
 
 type Deps = { admin: SupabaseClient; env: (key: string) => string | undefined; fetchImpl?: FetchLike };
@@ -162,7 +168,14 @@ async function applySubscription(admin: SupabaseClient, stripe: StripeClient, su
     p_period_end: new Date(item.current_period_end * 1000).toISOString(),
     p_cancel: sub.cancel_at_period_end || sub.cancel_at !== null,
     p_livemode: stripe.livemode,
+    p_paid_up: paidUp(sub),
   });
+}
+
+/** Ist der laufende Zeitraum bezahlt? null = ohne Rechnung nicht zu sagen, dann bleibt der Stand. */
+function paidUp(sub: Subscription): boolean | null {
+  if (sub.status !== 'active') return false;
+  return typeof sub.latest_invoice === 'object' && sub.latest_invoice ? sub.latest_invoice.status === 'paid' : null;
 }
 
 async function applySession(admin: SupabaseClient, stripe: StripeClient, session: Session): Promise<void> {
@@ -170,7 +183,11 @@ async function applySession(admin: SupabaseClient, stripe: StripeClient, session
   if (!contract) return;
   if (session.mode === 'subscription') {
     if (session.subscription)
-      await applySubscription(admin, stripe, await stripe.get<Subscription>(`subscriptions/${session.subscription}`));
+      await applySubscription(
+        admin,
+        stripe,
+        await stripe.get<Subscription>(`subscriptions/${session.subscription}`, WITH_INVOICE),
+      );
   } else if (session.payment_status === 'paid') {
     await call(admin, 'apply_coin_purchase', {
       p_contract: contract,
@@ -195,8 +212,13 @@ async function webhook(req: Request, signature: string, deps: Deps): Promise<Res
     if (event.type.startsWith('checkout.session.'))
       await applySession(admin, stripe, await stripe.get<Session>(`checkout/sessions/${id}`));
     else if (event.type.startsWith('customer.subscription.'))
-      await applySubscription(admin, stripe, await stripe.get<Subscription>(`subscriptions/${id}`));
-    else if (event.type === 'charge.refunded') {
+      await applySubscription(admin, stripe, await stripe.get<Subscription>(`subscriptions/${id}`, WITH_INVOICE));
+    else if (event.type === 'invoice.paid') {
+      const invoice = await stripe.get<Invoice>(`invoices/${id}`);
+      const sub = invoice.parent?.subscription_details?.subscription;
+      if (sub)
+        await applySubscription(admin, stripe, await stripe.get<Subscription>(`subscriptions/${sub}`, WITH_INVOICE));
+    } else if (event.type === 'charge.refunded') {
       const charge = event.data.object as unknown as { refunded: boolean; payment_intent: string | null };
       if (charge.refunded && charge.payment_intent) {
         const { data } = await admin
@@ -263,6 +285,7 @@ async function clientCall(req: Request, deps: Deps): Promise<Response> {
     const sub = activeSubscription(all);
     const customer = sub?.stripe_customer_id ?? all.find((c) => c.stripe_customer_id)?.stripe_customer_id;
     if (!customer) throw new BillingError('no_contract', 409);
+    await ensureWebhook(admin, env, stripe);
     const session = await stripe.post<{ url: string }>('billing_portal/sessions', {
       customer,
       configuration: await portalConfiguration(stripe),
@@ -551,13 +574,22 @@ async function ensurePrice(stripe: StripeClient, offer: Offer): Promise<string> 
   return price.id;
 }
 
-/** Stripe-Meldungen an diese Function einrichten, falls das noch nicht geschehen ist. */
+/** Stripe-Meldungen an diese Function einrichten und um später dazugekommene Ereignisse ergänzen. */
 async function ensureWebhook(admin: SupabaseClient, env: Deps['env'], stripe: StripeClient): Promise<void> {
-  if (await getAppSecret(admin, 'stripe_webhook_secret', env)) return;
   const url = `${env('SUPABASE_URL')}/functions/v1/billing`;
+  const known = await getAppSecret(admin, 'stripe_webhook_secret', env);
+  const { data } = await stripe.get<List<{ id: string; url: string; enabled_events?: string[] }>>('webhook_endpoints', {
+    limit: 100,
+  });
+  const own = data.filter((e) => e.url === url);
+  if (known) {
+    for (const e of own)
+      if (WEBHOOK_EVENTS.some((type) => !e.enabled_events?.includes(type)))
+        await stripe.post(`webhook_endpoints/${e.id}`, { enabled_events: WEBHOOK_EVENTS });
+    return;
+  }
   // Das Geheimnis zeigt Stripe nur beim Anlegen; ein alter eigener Eintrag ist ohne es wertlos
-  const { data } = await stripe.get<List<{ id: string; url: string }>>('webhook_endpoints', { limit: 100 });
-  for (const old of data.filter((e) => e.url === url)) await stripe.delete(`webhook_endpoints/${old.id}`);
+  for (const old of own) await stripe.delete(`webhook_endpoints/${old.id}`);
   const created = await stripe.post<{ secret: string }>('webhook_endpoints', {
     url,
     enabled_events: WEBHOOK_EVENTS,

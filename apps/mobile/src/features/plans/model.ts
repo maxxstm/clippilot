@@ -31,6 +31,19 @@ export const COINS = [
   { coins: 400, cents: 2999 },
 ] as const;
 
+/** Treue-Münzen (D-145): Münzen im 1., 2., 3. … bezahlten Monat, der letzte Wert gilt danach weiter */
+export const LOYALTY: Record<PaidPlan, readonly number[]> = {
+  creator: [60, 100, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200],
+  autopilot: [160, 260, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, 470, 480],
+};
+/** Monate, die die Abo-Seite aus der Staffel zeigt; der letzte steht für „ab dann“ */
+export const LOYALTY_MILESTONES = [1, 2, 3, 6, 12, 15] as const;
+
+export function loyaltyCoins(plan: PaidPlan, month: number): number {
+  const steps = LOYALTY[plan];
+  return steps[Math.min(month, steps.length) - 1] ?? 0;
+}
+
 export const EXPORTS = { creator: 30, autopilot: 60 } as const;
 export const AUTOPILOT_VIDEOS = 30;
 
@@ -41,7 +54,7 @@ export const COMPARISON = [
   { key: 'exports', free: 'exportsFree', creator: 'exportsCreator', autopilot: 'exportsAutopilot' },
   { key: 'posting', free: 'tries', creator: true, autopilot: true },
   { key: 'videos', free: 'tries', creator: 'withCoins', autopilot: 'videosAutopilot' },
-  { key: 'coins', free: false, creator: true, autopilot: true },
+  { key: 'coins', free: false, creator: 'coinsCreator', autopilot: 'coinsAutopilot' },
 ] as const;
 
 /** Was ein Abo auf den Monat gerechnet kostet, in Cent. */

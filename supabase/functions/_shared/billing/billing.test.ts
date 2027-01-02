@@ -309,6 +309,31 @@ describe('Meldungen von Stripe', () => {
     expect((await event('customer.subscription.updated', subscription())).status).toBe(200);
     expect(rpcs.at(-1)).toMatchObject({ name: 'apply_subscription', args: { p_active: false, p_contract: SUB } });
   });
+  it('meldet einen Zeitraum erst als bezahlt, wenn die Rechnung bezahlt ist', async () => {
+    const paidUp = async (values: object) => {
+      stripe['GET subscriptions/sub_1'] = subscription(values);
+      await event('customer.subscription.updated', { id: 'sub_1' });
+      return rpcs.at(-1)!.args.p_paid_up;
+    };
+    expect(await paidUp({ latest_invoice: { status: 'paid' } })).toBe(true);
+    expect(await paidUp({ latest_invoice: { status: 'open' } })).toBe(false);
+    expect(await paidUp({ status: 'trialing', latest_invoice: { status: 'paid' } })).toBe(false);
+    expect(await paidUp({ latest_invoice: 'in_1' })).toBeNull();
+    expect(callsTo('GET', 'subscriptions/sub_1')[0]!.params).toEqual({ 'expand[0]': 'latest_invoice' });
+  });
+  it('übernimmt das Abo, sobald seine Rechnung bezahlt ist', async () => {
+    stripe['GET invoices/in_1'] = { parent: { subscription_details: { subscription: 'sub_1' } } };
+    stripe['GET subscriptions/sub_1'] = subscription({ latest_invoice: { status: 'paid' } });
+    await event('invoice.paid', { id: 'in_1' });
+    expect(rpcs.at(-1)).toMatchObject({ name: 'apply_subscription', args: { p_paid_up: true } });
+  });
+  it('ergänzt neue Ereignisse an einem schon eingerichteten Webhook', async () => {
+    stripe['GET webhook_endpoints'] = {
+      data: [{ id: 'we_1', url: 'https://db.test/functions/v1/billing', enabled_events: ['charge.refunded'] }],
+    };
+    await buy({ plan: 'creator', billing: 'monthly' });
+    expect(Object.values(callsTo('POST', 'webhook_endpoints/we_1')[0]!.params)).toContain('invoice.paid');
+  });
   it('schreibt Münzen erst gut, wenn bezahlt ist', async () => {
     const session = { id: 'cs_1', mode: 'payment', metadata: { contract_id: PACK }, payment_intent: 'pi_1' };
     stripe['GET checkout/sessions/cs_1'] = { ...session, payment_status: 'unpaid' };

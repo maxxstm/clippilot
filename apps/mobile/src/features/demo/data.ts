@@ -222,6 +222,7 @@ export function demoBilling(now: Date): Overview {
     canBuy: false,
     test: false,
     coins: 120,
+    loyalty: { level: 4, nextAt: new Date(now.getTime() + 18 * DAY).toISOString(), nextCoins: 380 },
     usage: {
       export: { used: 24, limit: EXPORTS.autopilot, period: 'month', resetsAt },
       post: { used: 27, limit: null, period: null, resetsAt: null },

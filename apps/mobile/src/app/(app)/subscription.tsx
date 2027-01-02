@@ -14,6 +14,7 @@ import { ErrorState, LoadingState } from '@/components/StateViews';
 import { USAGE_KINDS, useBilling, useContracts, usePortal, useResume } from '@/features/plans/billing';
 import { CoinSheet } from '@/features/plans/CoinSheet';
 import { canWithdraw, COINS, formatPrice } from '@/features/plans/model';
+import { LoyaltyList } from '@/features/plans/LoyaltyList';
 import { useBillingError } from '@/features/plans/useBillingError';
 import { STORE_APP } from '@/lib/storeApp';
 import { useTheme } from '@/theme/useTheme';
@@ -125,6 +126,8 @@ function SubscriptionScreen() {
           })}
         </List>
       ) : null}
+
+      {sub && b.loyalty ? <LoyaltyList plan={sub.plan} loyalty={b.loyalty} cancels={sub.cancels} /> : null}
 
       {sub || b.coins > 0 ? (
         <View style={styles.coins}>
