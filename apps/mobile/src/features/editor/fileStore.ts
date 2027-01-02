@@ -104,12 +104,13 @@ export async function pruneFiles(now = Date.now()): Promise<void> {
 }
 
 /** Öffnet den Dateidialog oder direkt die Kamera (nur Web). Muss aus einem Tipp heraus aufgerufen werden. */
-export function pickFiles(kind: 'video' | 'audio', camera = false): Promise<File[]> {
+export function pickFiles(kind: 'video' | 'audio' | 'image', camera = false): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = `${kind}/*`;
-    input.multiple = kind === 'video' && !camera;
+    // Bilder nur in Formaten, die jeder Browser öffnen kann
+    input.accept = kind === 'image' ? 'image/png,image/jpeg,image/webp' : `${kind}/*`;
+    input.multiple = kind !== 'audio' && !camera;
     if (camera) input.setAttribute('capture', 'environment');
     input.style.display = 'none';
     input.onchange = () => {

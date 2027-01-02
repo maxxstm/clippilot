@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Badge } from '@/components/Badge';
@@ -36,6 +36,15 @@ export default function EditorScreen() {
   return (
     <Screen kind="tab" glow={lightFor(2).scene[0]}>
       <ScreenHeader title={t('tabs.editor')} subtitle={t('editor.subtitle')} />
+      {Platform.OS === 'web' ? (
+        <Button
+          testID="new-film"
+          variant="secondary"
+          icon="sparkles-outline"
+          label={t('film.title')}
+          onPress={() => router.push('/product-film')}
+        />
+      ) : null}
       {projects.isPending ? (
         <ListSkeleton />
       ) : projects.isError ? (

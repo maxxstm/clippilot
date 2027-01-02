@@ -422,3 +422,13 @@ Max, 2027-01-02: nützliche GitHub-Tools aus einem Reel für die App nachbauen, 
 - Nur YouTube: Instagram und TikTok geben ihre Videos nicht an Dritte heraus.
 - Die Beschreibung ist in eigenen Worten, gesprochener Text wird nicht abgeschrieben.
 - Das Ergebnis wird nicht gespeichert. Googles Annahme von YouTube-Links ist als Vorschau gekennzeichnet und kann sich ändern; im freien Kontingent gelten 8 Stunden Video pro Tag für die ganze App.
+
+## D-144: Produktfilm aus Screenshots
+
+Max, 2027-01-02: „Video Shotcraft bringt viel, bitte einbauen“.
+
+- Eigene Umsetzung der Idee, ohne Code, Rezeptkarten, Klänge oder Remotion aus dem Original. Das Original ist eine Anleitung für Coding-Agents auf dem eigenen Rechner und läuft so nicht in einer App; Remotion kostet Firmen ab 4 Personen Geld.
+- Der Browser rendert 1080×1920 aus bis zu 8 Screenshots (`features/productFilm/`): Auftakt, je Bild eine Kamerafahrt (gekippt, scrollen, Detail), Abspann mit Schluss-Satz. Schnitte liegen auf dem Takt des gewählten Musikstücks, Effekte aus D-142.
+- Ergebnis ist ein normales Studio-Projekt (ein Clip, Musik, Effekte). Texte im Film ändern heißt neu erstellen.
+- Die Adresse der Website einzugeben statt Screenshots bräuchte einen Server mit Browser. Nicht gebaut.
+- `shots.ts` hängt nur von Zeit, Bild und Text ab, damit die B-Roll-Vorlagen die Bewegungen nutzen können.
