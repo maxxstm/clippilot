@@ -1,11 +1,14 @@
 import { encodeWav } from '@/features/editor/wav';
 import { webAppUrl } from '@/lib/basePath';
 
-/** Rohclips der Demo-Projekte: die eigenen Loops der Anmeldeseite (D-062), dazu ein selbst erzeugter Klangteppich. */
+/**
+ * Rohclips der Demo-Projekte: echte Aufnahmen aus public/demo (D-147), dazu ein selbst erzeugter Klangteppich.
+ * `use`: so viele Sekunden nimmt der Demo-Schnitt.
+ */
 export const DEMO_CLIPS = [
-  { id: 'demo-clip-studio', name: 'studio.mp4', size: 127707, duration: 3 },
-  { id: 'demo-clip-cut', name: 'cut.mp4', size: 282989, duration: 4 },
-  { id: 'demo-clip-post', name: 'post.mp4', size: 197784, duration: 3 },
+  { id: 'demo-clip-woche', name: 'woche.mp4', size: 212481, duration: 5, use: 3 },
+  { id: 'demo-clip-tage30', name: 'tage30.mp4', size: 575662, duration: 5, use: 4 },
+  { id: 'demo-clip-hook', name: 'hook.mp4', size: 465391, duration: 5, use: 3 },
 ] as const;
 export const DEMO_MUSIC = { id: 'demo-music', seconds: 10 } as const;
 
@@ -32,7 +35,7 @@ export async function loadDemoFiles(files: Map<string, File>): Promise<void> {
   await Promise.all(
     DEMO_CLIPS.map(async ({ id, name }) => {
       if (files.has(id)) return;
-      const res = await fetch(webAppUrl(`/loops/${name}`));
+      const res = await fetch(webAppUrl(`/demo/${name}`));
       if (res.ok) files.set(id, new File([await res.blob()], name, { type: 'video/mp4' }));
     }),
   );

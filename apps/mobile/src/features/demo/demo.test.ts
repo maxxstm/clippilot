@@ -163,7 +163,7 @@ describe('Demo-Modus', () => {
   });
 
   it('spielt ein selbst erstelltes Video wieder ab', async () => {
-    expect(demoVideoUrl('demo/tools.mp4')).toContain('/loops/');
+    expect(demoVideoUrl('demo/tools.mp4')).toContain('/demo/tools.mp4');
     expect(demoVideoUrl('u/p/1.mp4')).toBeNull();
     await client()
       .storage.from('renders')
