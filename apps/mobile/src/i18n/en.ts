@@ -1026,6 +1026,7 @@ export const en: Translations = {
     trimStart: 'Trim start',
     trimEnd: 'Trim end',
     tool: {
+      sfx: 'Sounds',
       split: 'Split',
       speed: 'Speed',
       volume: 'Volume',
@@ -1046,6 +1047,7 @@ export const en: Translations = {
       working: 'Working …',
     },
     panel: {
+      sfx: 'Sound effects',
       broll: 'B-roll',
       music: 'Music',
       speed: 'Speed',
@@ -1116,6 +1118,8 @@ export const en: Translations = {
     brollPoolClear: 'Remove extra clips',
     pexels: 'Stock videos by Pexels',
     tracks: { calm: 'Calm', warm: 'Warm', bright: 'Light', drive: 'Drive' },
+    sounds: { whoosh: 'Whoosh', pop: 'Pop', ding: 'Ding', riser: 'Riser', boom: 'Boom' },
+    soundHint: 'Tap an effect: it lands where the playhead is.',
     ownMusic: 'Own file',
     duck: 'Quieter while speaking',
     autoUndo: 'The left arrow undoes it.',

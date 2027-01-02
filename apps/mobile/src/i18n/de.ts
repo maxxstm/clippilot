@@ -1038,6 +1038,7 @@ export const de = {
     trimStart: 'Anfang kürzen',
     trimEnd: 'Ende kürzen',
     tool: {
+      sfx: 'Effekte',
       split: 'Teilen',
       speed: 'Tempo',
       volume: 'Lautstärke',
@@ -1058,6 +1059,7 @@ export const de = {
       working: 'Moment …',
     },
     panel: {
+      sfx: 'Soundeffekte',
       broll: 'B-Roll',
       music: 'Musik',
       speed: 'Tempo',
@@ -1128,6 +1130,8 @@ export const de = {
     brollPoolClear: 'Zusatzclips entfernen',
     pexels: 'Stockvideos von Pexels',
     tracks: { calm: 'Ruhig', warm: 'Warm', bright: 'Locker', drive: 'Antrieb' },
+    sounds: { whoosh: 'Wusch', pop: 'Plopp', ding: 'Pling', riser: 'Aufbau', boom: 'Bumm' },
+    soundHint: 'Tipp auf einen Effekt: Er landet an der Stelle unter dem Abspielkopf.',
     ownMusic: 'Eigene Datei',
     duck: 'Leiser beim Sprechen',
     autoUndo: 'Der Pfeil nach links nimmt es zurück.',

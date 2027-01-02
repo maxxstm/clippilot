@@ -19,6 +19,7 @@ import { layout } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { addTrack as addOwnTrack, runAutocut, type AutocutResult, type AutocutStep } from '../autocutRun';
+import { soundFile, type SoundName } from '../sfx';
 import type { TrackName } from '../music';
 import { TranscribeError, transcribeTimeline, useArchiveProject, useSaveProject, type useProject } from '../api';
 import { filesFor, keepFile, pickFiles, pruneFiles, restoreFiles } from '../fileStore';
@@ -231,6 +232,20 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
     } catch {
       setMessage({ text: t('editor.unreadable', { name: file.name }), tone: 'danger' });
     }
+  };
+  /** Legt den Effekt an die Stelle unter dem Abspielkopf und spielt ihn einmal zum Anhören. */
+  const addSound = async (sound: SoundName) => {
+    const at = player?.time ?? 0;
+    const label = t(`editor.sounds.${sound}`);
+    const { file, duration } = soundFile(sound, label);
+    const url = URL.createObjectURL(file);
+    const preview = new Audio(url);
+    preview.onended = () => URL.revokeObjectURL(url);
+    void preview.play().catch(() => URL.revokeObjectURL(url));
+    const id = newId();
+    await keepFile(project.id, id, file);
+    edit((tl) => addAudio(tl, { id, kind: 'sfx', name: label, size: file.size, duration, at }));
+    setFilesVersion((v) => v + 1);
   };
   const voiceAt = useRef(0);
   const voice = useVoice(
@@ -500,6 +515,13 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
         disabled: empty,
         onPress: open('music'),
       },
+      {
+        id: 'sfx',
+        icon: 'notifications-outline',
+        label: t('editor.tool.sfx'),
+        disabled: empty,
+        onPress: open('sfx'),
+      },
       { id: 'broll', icon: 'film-outline', label: 'B-Roll', disabled: empty, onPress: open('broll') },
       {
         id: 'voice',
@@ -743,6 +765,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
               onAddPool={() => void addCutaways(false)}
               onTrack={(track) => void chooseTrack(track)}
               onOwnMusic={() => void pickFiles('audio').then(([file]) => file && addTrack(file, 'music'))}
+              onSound={(sound) => void addSound(sound)}
               onClose={() => {
                 setPanel(null);
                 // Leer gebliebene Texte nicht stehen lassen
