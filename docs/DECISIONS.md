@@ -416,5 +416,5 @@ Max, 2027-01-02: Jedes Abo bekommt direkt nach der Abbuchung Münzen, je länger
 - **Kosten:** Ein Vorlagen-Video für 10 Münzen kostet geschätzt 10 bis 20 Cent, also höchstens 2 Cent je Münze. Auch bei voller Staffel und vollem Verbrauch bleibt beim Jahresabo etwas übrig (Creator rund 1 €, Autopilot rund 3,50 € im Monat). Schätzung mit angenommenen Token-Mengen, nach echtem Betrieb prüfen.
 - **Die festen Kontingente bleiben.** Die Münzen kommen dazu.
 - **Wann:** erst bei bezahlter Rechnung (`contracts.paid_up`), nicht im Testzeitraum. Jahresabo: Monat für Monat per Cron, damit ein Widerruf nicht zwölf Monate Münzen trifft.
-- **Abo-Ende:** Geschenkte Münzen verfallen, die Stufe fängt neu an (Empfehlung, Max gefragt). Gekaufte verfallen nie. Ausgegeben werden geschenkte zuerst, und der Widerruf eines Münzpakets erstattet nur gekaufte.
+- **Abo-Ende:** Geschenkte Münzen verfallen, die Stufe fängt neu an (Max, 2027-01-02). Gekaufte verfallen nie. Ausgegeben werden geschenkte zuerst, und der Widerruf eines Münzpakets erstattet nur gekaufte.
 - Vor echtem Verkauf rechtlich prüfen lassen (Verfall und Staffel in den Nutzungsbedingungen).
