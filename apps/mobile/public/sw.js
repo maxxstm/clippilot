@@ -10,7 +10,7 @@ self.addEventListener('push', (event) => {
     // Unlesbare Nachricht: trotzdem etwas anzeigen, sonst entzieht der Browser die Erlaubnis
   }
   event.waitUntil(
-    self.registration.showNotification(message.title || 'Max Media AI', {
+    self.registration.showNotification(message.title || 'Maxpost AI', {
       body: message.body || '',
       tag: message.tag,
       icon: 'icons/icon-192.png',

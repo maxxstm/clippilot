@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Max Media AI",
+    "name": "Maxpost AI",
     "slug": "clippilot",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,8 +24,8 @@
       "favicon": "./assets/favicon.png",
       "output": "single",
       "bundler": "metro",
-      "name": "Max Media AI",
-      "shortName": "Max Media AI",
+      "name": "Maxpost AI",
+      "shortName": "Maxpost AI",
       "lang": "de",
       "themeColor": "#070708",
       "backgroundColor": "#070708"

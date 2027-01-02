@@ -24,7 +24,7 @@ const TEXTS = {
     topicsBody: (name: string, n: number) =>
       `${name}: noch ${n} geprüfte${n === 1 ? 's Thema' : ' Themen'}. Schau dir die Vorschläge an.`,
     test: 'Erinnerungen sind an',
-    testBody: 'So meldet sich Max Media AI ab jetzt bei dir.',
+    testBody: 'So meldet sich Maxpost AI ab jetzt bei dir.',
     untitled: 'Dein Video',
   },
   en: {
@@ -45,7 +45,7 @@ const TEXTS = {
     topicsBody: (name: string, n: number) =>
       `${name}: ${n} checked topic${n === 1 ? '' : 's'} left. Take a look at the suggestions.`,
     test: 'Reminders are on',
-    testBody: 'This is how Max Media AI will reach you.',
+    testBody: 'This is how Maxpost AI will reach you.',
     untitled: 'Your video',
   },
 };

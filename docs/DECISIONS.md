@@ -460,10 +460,11 @@ Max, 2026-12-29: Testreels aus der App posten (PR 39, hier übernommen). Max, 20
 - **Lernen:** Testreels zählen nicht bei „woraus die Ideen lernen“ und der besten Uhrzeit (`social_videos.trial`), sie erreichen ja nur Nicht-Follower. Das gilt auch nach dem Freigeben, denn das meldet Instagram nicht.
 - **Ungeklärt bis zum ersten echten Test:** ob Instagram zwei fast gleiche Testreels in der Reichweite bremst (die Hilfe warnt laut Drittseiten davor) und ob das Konto zugelassen ist (laut Drittseiten ab 200 Followern). Nur mit nachgebauten Antworten getestet.
 
-## D-149: Die App heißt Max Media AI
+## D-149: Die App heißt Maxpost AI
 
-- Max hat den Namen am 02.01.2027 festgelegt.
-- Bekanntes Risiko, von Max in Kauf genommen: In der EU ist „Max Media“ als Marke eingetragen (018184130, Klassen 9, 35, 42), im Play Store gibt es eine App „Max Media“. Vor dem Launch anwaltlich prüfen lassen.
+- Max hat den Namen am 02.01.2027 per Karte festgelegt. Kurz stand „Max Media AI“ im Raum; verworfen, weil „Max Media“ in der EU als Marke eingetragen ist (018184130, Klassen 9, 35, 42).
+- „ClipPilot“ war belegt (Play-Store-App, US-Markenanmeldung).
+- Geprüft: kein gleichnamiger Treffer in App Store, Play Store und TMview (nur eine Anmeldung „MAXPOSTO“ in Brasilien), `maxpostai.com/.de/.app` waren frei. Klangähnliche Marken, Social-Handles und anwaltliche Prüfung sind offen.
 - Umbenannt ist alles Sichtbare. Technische Kennungen bleiben `clippilot`: Repo, Web-Pfad, Supabase-Namen, Geräte-Speicher, Stripe-Schlüssel, URL-Schema. Ein Wechsel würde Anmeldung, gespeicherte Daten und Deploy brechen.
 - Die Paket-ID `app.clippilot` (Android, iOS) ist nicht sichtbar, lässt sich aber nach der ersten Store-Veröffentlichung nicht mehr ändern. Vorher entscheiden.
 - Ältere Einträge hier nennen noch „ClipPilot“.

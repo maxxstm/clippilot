@@ -100,8 +100,8 @@ export type Link = { postId: string | null; groupId: string };
 
 /**
  * Ordnet frisch geladene Videos eines Kontos zu.
- * postId: der Max-Media-AI-Beitrag, sicher über die ID der Plattform, sonst über Text und Zeit.
- * groupId: alle Plattformen desselben Videos. Bei Max-Media-AI-Videos das Projekt, sonst ein Video mit gleichem Text.
+ * postId: der Maxpost-AI-Beitrag, sicher über die ID der Plattform, sonst über Text und Zeit.
+ * groupId: alle Plattformen desselben Videos. Bei Maxpost-AI-Videos das Projekt, sonst ein Video mit gleichem Text.
  * Im Zweifel bleibt ein Video allein, denn falsch addierte Zahlen sind schlimmer als zwei Kacheln.
  */
 export function linkVideos(
@@ -137,7 +137,7 @@ export function linkVideos(
   }
 
   const links = new Map<string, Link>();
-  /** Je Gruppe höchstens ein Video pro Plattform, außer Max Media AI hat es selbst auf zwei Konten gepostet */
+  /** Je Gruppe höchstens ein Video pro Plattform, außer Maxpost AI hat es selbst auf zwei Konten gepostet */
   const used = new Set(known.filter((k) => k.platform === account.platform).map((k) => k.groupId));
   for (const v of fetched) {
     const post = postOf.get(v.externalId);

@@ -297,7 +297,7 @@ export class InstagramClient {
   /**
    * Videos des Kontos mit Zahlen. Likes und Kommentare stehen am Beitrag selbst; Aufrufe, Reichweite, Shares und
    * Gespeichert brauchen die Berechtigung „manage_insights“. Fehlt sie, kommen die Videos ohne diese Zahlen zurück.
-   * trialIds: Testreels aus Max Media AI. Ob Instagram sie in der Liste nennt, ist nicht dokumentiert, deshalb einzeln.
+   * trialIds: Testreels aus Maxpost AI. Ob Instagram sie in der Liste nennt, ist nicht dokumentiert, deshalb einzeln.
    */
   async videos(
     igUserId: string,

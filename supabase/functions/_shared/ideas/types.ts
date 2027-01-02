@@ -35,7 +35,7 @@ export type OwnVideo = {
   views: number;
   /** Womit das Video auffiel */
   strength: 'saves' | 'shares' | 'comments' | null;
-  /** Hook der Idee, aus der es entstanden ist (nur bei Videos aus Max Media AI) */
+  /** Hook der Idee, aus der es entstanden ist (nur bei Videos aus Maxpost AI) */
   hook: string | null;
 };
 export type OwnVideos = { ownBest: OwnVideo[]; ownWeak: OwnVideo[] };

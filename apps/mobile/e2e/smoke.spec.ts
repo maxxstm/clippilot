@@ -4,7 +4,7 @@ import { openLogin } from './helpers';
 
 test('Login-Seite lädt auf Deutsch', async ({ page }) => {
   await openLogin(page);
-  await expect(page.getByRole('heading', { name: 'Willkommen bei Max Media AI' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Willkommen bei Maxpost AI' })).toBeVisible();
   await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Login-Link senden' })).toBeVisible();
 });

@@ -1,4 +1,4 @@
-# CLAUDE.md – Max Media AI
+# CLAUDE.md – Maxpost AI
 
 > Einzige Quelle der Wahrheit für dieses Repo. Bei jeder Architekturänderung aktualisieren.
 > Entscheidungen mit Begründung: `docs/DECISIONS.md`. Aufbau: `docs/ARCHITECTURE.md`. Design-System: `docs/DESIGN.md`.

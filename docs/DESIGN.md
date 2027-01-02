@@ -4,7 +4,7 @@ Begründung: D-056 in `DECISIONS.md`. Quelle aller Werte: `apps/mobile/src/theme
 
 ## Idee
 
-Max Media AI führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle Bühne, auf der Licht zeigt, worauf es ankommt.
+Maxpost AI führt durch einen Drehtag, deshalb ist die Oberfläche eine dunkle Bühne, auf der Licht zeigt, worauf es ankommt.
 
 - **Schwarz, Weiß, Magenta** (D-058): Schwarz trägt die Flächen, Weiß die Schrift, Magenta zeigt, was man tun kann oder gewählt hat. `primary` ist für Flächen, Rahmen und Linien, `highlight` (heller) für Schrift und Symbole auf Dunkel, `primaryMuted` für zweitrangige Knöpfe, `accent` (Weiß) für Verweise. Hinweise sind neutral grau.
 - **Dunkelgrün** (`autocut`) gehört allein dem Autocut im Studio (D-141).
