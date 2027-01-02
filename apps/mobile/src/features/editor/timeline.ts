@@ -62,6 +62,10 @@ export const audioSchema = z.object({
   volume: fraction(1),
   /** Wird leiser, solange laut Untertiteln gesprochen wird */
   duck: z.boolean().default(false),
+  /** Kennung der Datei, falls sie von `id` abweicht: Fassungen zerlegen eine Aufnahme in mehrere Stücke (D-145) */
+  src: z.string().optional(),
+  /** Startstelle in der Datei; `duration` zählt immer ab Dateianfang */
+  from: z.number().min(0).optional(),
 });
 export type AudioItem = z.infer<typeof audioSchema>;
 
@@ -90,6 +94,32 @@ export const brollSchema = z.object({
 });
 export type Broll = z.infer<typeof brollSchema>;
 
+export const VERSION_PLATFORMS = ['instagram', 'tiktok', 'youtube'] as const;
+export type VersionPlatform = (typeof VERSION_PLATFORMS)[number];
+const rangeSchema = z.object({ start: z.number().min(0), end: z.number().min(0) });
+export type Range = z.infer<typeof rangeSchema>;
+
+/** Fassung für eine Plattform: nur die Abweichungen vom Schnitt, `versions.ts` baut daraus das Video (D-145). */
+export const versionSchema = z.object({
+  on: z.boolean().default(true),
+  /** Text im Bild während der ersten Sekunden */
+  hook: z.string().max(120).default(''),
+  /** Starke Stelle, die zusätzlich ganz vorn läuft */
+  opening: rangeSchema.nullable().default(null),
+  useOpening: z.boolean().default(true),
+  /** Abschnitte der gekürzten Fassung, leer = nichts zu kürzen */
+  keep: z.array(rangeSchema).default([]),
+  shorten: z.boolean().default(true),
+  caption: z.string().max(2200).default(''),
+  /** Der Schnitt hat sich seitdem geändert, `opening` und `keep` passen nicht mehr */
+  stale: z.boolean().default(false),
+  /** Fertiges Video dieser Fassung und seine Länge in Sekunden */
+  path: z.string().max(500).optional(),
+  seconds: z.number().min(0).optional(),
+});
+export type Version = z.infer<typeof versionSchema>;
+export type Versions = Partial<Record<VersionPlatform, Version>>;
+
 export const timelineSchema = z.object({
   clips: z.array(clipSchema).default([]),
   subtitles: z.array(subtitleSchema).default([]),
@@ -106,6 +136,13 @@ export const timelineSchema = z.object({
   cover: z.string().max(60_000).optional(),
   /** Stelle im fertigen Video, die auf Instagram das Titelbild wird (D-088) */
   coverMs: z.number().int().min(0).optional(),
+  versions: z
+    .object({
+      instagram: versionSchema.optional(),
+      tiktok: versionSchema.optional(),
+      youtube: versionSchema.optional(),
+    })
+    .optional(),
 });
 export type Timeline = z.infer<typeof timelineSchema>;
 
@@ -120,6 +157,7 @@ export function parseTimeline(value: unknown): Timeline {
 const round = (n: number) => Math.round(n * 100) / 100;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const sourceOf = (c: Clip) => c.src ?? c.id;
+export const audioSourceOf = (a: AudioItem) => a.src ?? a.id;
 
 /** Länge im fertigen Video, also nach dem Tempo. */
 export function clipLength(c: Clip): number {
@@ -394,14 +432,14 @@ export function brollAt(t: Pick<Timeline, 'broll'>, time: number): Broll | undef
 
 /** Hörbare Länge einer Tonspur: bis zu ihrem Ende oder bis zum Ende des Videos. */
 export function audioLength(t: Timeline, a: AudioItem): number {
-  return Math.max(0, Math.min(a.duration, totalDuration(t) - a.at));
+  return Math.max(0, Math.min(a.duration - (a.from ?? 0), totalDuration(t) - a.at));
 }
 
 /** Alle Dateien, die das Projekt zum Abspielen und Erstellen braucht. */
 export function sourcesOf(t: Timeline): { id: string; name: string; size: number }[] {
   const all = [
     ...t.clips.map((c) => ({ id: sourceOf(c), name: c.name, size: c.size })),
-    ...t.audio,
+    ...t.audio.map((a) => ({ id: audioSourceOf(a), name: a.name, size: a.size })),
     ...[...t.broll, ...t.brollPool].map((b) => ({ id: b.src, name: b.name, size: b.size })),
   ];
   return [...new Map(all.map((x) => [x.id, { id: x.id, name: x.name, size: x.size }])).values()];

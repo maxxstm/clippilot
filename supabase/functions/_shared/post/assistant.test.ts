@@ -37,6 +37,27 @@ describe('Helfer rund ums Posten', () => {
     await expect(ai.captions({ caption: 'a', platforms: ['instagram', 'tiktok'], language: 'en' })).rejects.toThrow();
   });
 
+  it('schlägt Fassungen vor und nimmt nur vorhandene Zeilen', async () => {
+    const one = { hook: 'Hook', openingFrom: 1, openingTo: 9, drop: [1, 1, 7, -2], caption: 'Text #a #b #c #d #e #f' };
+    const { ai } = assistant({ tiktok: one, youtube: { ...one, openingTo: 1, drop: null } });
+    const input = {
+      language: 'de' as const,
+      seconds: 9,
+      title: '',
+      hook: '',
+      caption: '',
+      niche: '',
+      audience: '',
+      tone: '',
+      lines: [0, 1, 2].map((i) => ({ start: i * 3, end: i * 3 + 3, text: `Zeile ${i}` })),
+    };
+    await expect(ai.versions({ ...input, platforms: ['tiktok', 'youtube'] })).resolves.toEqual({
+      tiktok: { hook: 'Hook', opening: null, drop: [1], caption: 'Text #a #b #c #d #e' },
+      youtube: { hook: 'Hook', opening: { from: 1, to: 1 }, drop: [], caption: 'Text #a #b #c' },
+    });
+    await expect(ai.versions({ ...input, platforms: ['instagram'] })).rejects.toThrow();
+  });
+
   it('gibt genau drei Hooks zurück', async () => {
     const { ai } = assistant({ hooks: ['Eins!', 'Zwei!', 'Drei!', 'Vier!'] });
     await expect(ai.hooks({ title: 't', hook: 'h', script: 's', language: 'de' })).resolves.toHaveLength(3);

@@ -407,3 +407,15 @@ Max, 2027-01-01: „Cut the dead space, add captions, add B-roll, and add music�
 - **Virale Sounds** dürfen nicht mitgeliefert werden. Instagram bietet dafür eine Audio-API beim Posten (nur Facebook-Login). TODO(phase-4): Sound-Auswahl beim Posten, sobald ein Instagram-Konto zum Testen verbunden ist. Bei TikTok kommt der Sound im Entwurf in der TikTok-App dazu.
 - **Farbe:** `autocut` (#0F5B3A) ist die einzige Ausnahme von „Magenta zeigt, was man tun kann“ (D-058).
 - Der native iPhone-Schnitt (PR 49) kennt B-Roll und Ducking noch nicht.
+
+## D-145: Eigene Fassung je Plattform
+
+Max, 2027-01-02: Distribution ist wichtiger als die Erstellung, jede Plattform soll ein zugeschnittenes Video bekommen. Gewählt: „Eigene Fassung plus Hook-Test“. Dies ist Stufe 1, der Hook-Test folgt mit den Instagram-Testreels (PR 39).
+
+- **Ein Schnitt, mehrere Videos:** Gespeichert werden in `timeline_json.versions` nur die Abweichungen (Einstieg im Bild, vorangestellte Stelle, behaltene Abschnitte, Caption). `buildVersion` macht daraus die Zeitleiste für Vorschau und Export. Keine Migration.
+- **Vorschlag per KI:** `post-assistant`, Aktion `versions`, im selben Tageslimit wie die Captions. Die KI nennt nur Zeilen der Untertitel, geschnitten wird also nie mitten im Satz. Nie mehr als die Hälfte und nie unter 8 Sekunden. Ohne Untertitel oder KI bleibt der Einstieg von Hand.
+- **Randbereiche:** Texte rücken aus den Flächen, die Instagram, TikTok und YouTube mit eigenen Bedienelementen verdecken. Die Maße sind Richtwerte aus einem Leitfaden Dritter, keine Angaben der Plattformen.
+- **Ändert sich der Schnitt**, verfallen gemerkte Stellen, Einstieg und Caption bleiben. Der Export zeigt die Fassungen dann zuerst.
+- **Posten:** `publish-post` nimmt je Plattform die eigene Datei (`videoFor`) und prüft den Ordner wie bisher. Plattformen ohne Fassung und Snapchat bekommen `output_path`, die zuerst erstellte Fassung. Geplante Beiträge ebenso.
+- **Kosten:** Alle Fassungen eines Exports zählen als ein Video im Limit. Jede ist aber eine eigene Datei im kostenlosen Speicher (bis zu dreimal so viel Platz), gleiche Fassungen werden nur einmal erstellt.
+- Serien im Autopilot haben noch keine eigenen Fassungen. Eine Zuordnung zum Abo ist noch nicht entschieden.

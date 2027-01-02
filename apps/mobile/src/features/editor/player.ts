@@ -2,6 +2,7 @@ import { duckAt } from './autocut';
 import { drawFrame, OUT_H, OUT_W, type Box, type Frame } from './compose';
 import {
   audioLength,
+  audioSourceOf,
   brollAt,
   clipLength,
   clipOffset,
@@ -252,7 +253,7 @@ export class Player {
 
   private syncAudio() {
     for (const a of this.t.audio) {
-      const file = this.files.get(a.id);
+      const file = this.files.get(audioSourceOf(a));
       if (!file) continue;
       let el = this.audio.get(a.id);
       if (!el) {
@@ -260,8 +261,9 @@ export class Player {
         this.audio.set(a.id, el);
       }
       el.volume = a.volume * (a.duck ? duckAt(this.t, this.time) : 1);
-      const at = this.time - a.at;
-      if (at < 0 || at >= audioLength(this.t, a)) {
+      const since = this.time - a.at;
+      const at = since + (a.from ?? 0);
+      if (since < 0 || since >= audioLength(this.t, a)) {
         el.pause();
         continue;
       }

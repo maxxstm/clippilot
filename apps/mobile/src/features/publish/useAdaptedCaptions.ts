@@ -7,18 +7,20 @@ export type CaptionPlatform = 'instagram' | 'tiktok' | 'youtube' | 'snapchat';
 export type Captions = Partial<Record<CaptionPlatform, string>>;
 
 /** Caption je Plattform (D-085): die KI schlägt vor, der Nutzer ändert, gepostet wird genau dieser Text. */
-export function useAdaptedCaptions() {
-  const [captions, setCaptions] = useState<Captions>({});
+export function useAdaptedCaptions(initial: Captions = {}) {
+  // Captions der eigenen Fassungen (D-145) gelten, bis hier etwas geändert wird
+  const [changed, setChanged] = useState<Captions | null>(null);
+  const captions = changed ?? initial;
   const adapt = useMutation({
     mutationFn: (input: { caption: string; platforms: CaptionPlatform[]; language: 'de' | 'en' }) =>
       invokeFunction<{ captions: Captions }>('post-assistant', { action: 'captions', ...input }),
-    onSuccess: (data) => setCaptions(data.captions),
+    onSuccess: (data) => setChanged(data.captions),
   });
   return {
     captions,
     adapt,
-    change: (platform: CaptionPlatform, text: string) => setCaptions((c) => ({ ...c, [platform]: text })),
-    reset: () => setCaptions({}),
+    change: (platform: CaptionPlatform, text: string) => setChanged((c) => ({ ...(c ?? initial), [platform]: text })),
+    reset: () => setChanged({}),
   };
 }
 

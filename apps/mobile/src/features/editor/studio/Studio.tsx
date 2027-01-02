@@ -27,6 +27,7 @@ import { commit, redo, startHistory, undo } from '../history';
 import { coverImage, probeDuration, RenderError, speechTrack } from '../renderEngine';
 import { speechRanges } from '../silence';
 import { spokenText } from '../teleprompter';
+import { activeVersions, keepVersions, versionPaths } from '../versions';
 import {
   addAudio,
   addBroll,
@@ -66,6 +67,7 @@ import type { Selection } from './selection';
 import { Toolbar, type Tool } from './Toolbar';
 import { Tracks } from './Tracks';
 import { usePlayer, usePlayerTime, usePlaying } from './usePlayer';
+import { VersionsView } from './VersionsView';
 import { useVoice } from './useVoice';
 
 type Project = NonNullable<ReturnType<typeof useProject>['data']>;
@@ -110,6 +112,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [sheet, setSheet] = useState<'add' | 'details' | 'script' | 'delete' | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [versioning, setVersioning] = useState(false);
   const [working, setWorking] = useState<'captions' | 'pauses' | 'auto' | null>(null);
   const [step, setStep] = useState<AutocutStep>('cut');
   const [message, setMessage] = useState<Message | null>(null);
@@ -129,7 +132,7 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
   const edit = useCallback((next: (current: Timeline) => Timeline, key: string | null = null) => {
     setHistory((h) => {
       const changed = next(h.present);
-      return changed === h.present ? h : commit(h, { ...changed, exported: false }, key);
+      return changed === h.present ? h : commit(h, { ...keepVersions(h.present, changed), exported: false }, key);
     });
   }, []);
   /** Ziehen: immer vom Stand beim Anfassen aus rechnen, sonst summieren sich Rundungen. */
@@ -485,6 +488,17 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
         disabled: empty || playing,
         onPress: () => void split(),
       },
+      {
+        id: 'versions',
+        icon: 'phone-portrait-outline',
+        label: t('editor.tool.versions'),
+        disabled: blocked || tooLong || !!working,
+        onPress: () => {
+          player?.pause();
+          setPanel(null);
+          setVersioning(true);
+        },
+      },
       { id: 'text', icon: 'text-outline', label: t('editor.tool.text'), disabled: empty, onPress: newText },
       {
         id: 'captions',
@@ -540,17 +554,35 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
         caption={caption}
         timeline={timeline}
         files={files}
-        previousPath={outputPath}
+        previousPaths={[...new Set([...(outputPath ? [outputPath] : []), ...versionPaths(timeline)])]}
         onBack={() => setExporting(false)}
         onPost={toPost}
-        onDone={(path) => {
+        onDone={(path, done) => {
           setOutputPath(path);
           // Der Export hat den Stand schon gespeichert
-          const done = { ...timeline, exported: true };
           saved.current = { title, caption, timeline: done };
           setHistory((h) => ({ ...h, present: done }));
           void queryClient.invalidateQueries({ queryKey: ['project', project.id] });
           void queryClient.invalidateQueries({ queryKey: ['projects'] });
+        }}
+      />
+    );
+
+  if (versioning)
+    return (
+      <VersionsView
+        projectId={project.id}
+        title={title}
+        caption={caption}
+        hook={idea.data?.hook ?? ''}
+        wanted={brand?.platforms ?? []}
+        timeline={timeline}
+        files={files}
+        onChange={(versions, base) => edit((tl) => (tl.clips === base.clips ? { ...tl, versions } : tl), 'versions')}
+        onBack={() => setVersioning(false)}
+        onExport={() => {
+          setVersioning(false);
+          setExporting(true);
         }}
       />
     );
@@ -584,7 +616,9 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
             disabled={blocked || tooLong || !!working || voice.recording}
             onPress={() => {
               player?.pause();
-              setExporting(true);
+              // Passen gemerkte Stellen nicht mehr, erst dorthin statt etwas anderes als gezeigt zu erstellen
+              if (activeVersions(timeline).some((p) => timeline.versions?.[p]?.stale)) setVersioning(true);
+              else setExporting(true);
             }}
           />
         )}

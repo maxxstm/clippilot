@@ -23,7 +23,16 @@ import {
 import { DUCKED, speechSpans } from './autocut';
 import { drawFrame, OUT_H, OUT_W, type Frame } from './compose';
 import { stretch } from './stretch';
-import { audioLength, brollAt, clipLength, sourceOf, totalDuration, type Broll, type Timeline } from './timeline';
+import {
+  audioLength,
+  audioSourceOf,
+  brollAt,
+  clipLength,
+  sourceOf,
+  totalDuration,
+  type Broll,
+  type Timeline,
+} from './timeline';
 
 export const FPS = 30;
 const VIDEO_BITRATE = 4_000_000;
@@ -169,7 +178,8 @@ export async function mixAudio(
     for (const a of t.audio) {
       const len = audioLength(t, a);
       if (len <= 0 || a.volume === 0) continue;
-      const buffer = await decodeAudio(fileFor(files, a.id), 0, len, sampleRate, channels);
+      const from = a.from ?? 0;
+      const buffer = await decodeAudio(fileFor(files, audioSourceOf(a)), from, from + len, sampleRate, channels);
       // Musik klingt am Ende aus, statt hart abzubrechen
       if (buffer) add(buffer, a.at, len, a.volume, a.kind === 'music' ? Math.min(1, len / 2) : 0, a.duck);
     }
@@ -182,7 +192,7 @@ export class BrowserRenderEngine implements RenderEngine {
   async render(t: Timeline, files: Map<string, File>, onProgress: (p: RenderProgress) => void): Promise<Blob> {
     if (!(await canRenderInBrowser())) throw new RenderError('unsupported');
     for (const c of t.clips) fileFor(files, sourceOf(c));
-    for (const a of t.audio) fileFor(files, a.id);
+    for (const a of t.audio) fileFor(files, audioSourceOf(a));
     for (const b of t.broll) fileFor(files, b.src);
     // Schriften müssen geladen sein, bevor Text ins Bild kommt
     await document.fonts.ready;

@@ -298,6 +298,27 @@ function callFunction(name: string, body: AnyRow) {
             'Erst das Ergebnis, dann der Trick.',
           ],
         });
+      if (body.action === 'versions') {
+        const lines = body.lines as unknown[];
+        const hooks = {
+          instagram: 'Das spart dir jeden Tag 10 Minuten',
+          tiktok: 'Warum macht das keiner?',
+          youtube: 'Wie geht das schneller?',
+        };
+        return json({
+          versions: Object.fromEntries(
+            (body.platforms as (keyof typeof hooks)[]).map((p) => [
+              p,
+              {
+                hook: hooks[p],
+                opening: p === 'tiktok' && lines.length > 2 ? { from: 2, to: 2 } : null,
+                drop: p === 'tiktok' && lines.length > 3 ? [1] : [],
+                caption: String(body.caption) || String(body.title),
+              },
+            ]),
+          ),
+        });
+      }
       const caption = String(body.caption);
       const first = caption.split('\n')[0] ?? caption;
       return json({

@@ -7,12 +7,14 @@ import { isDemoOn } from '@/features/demo/state';
 import { captionWithHashtags } from '@/features/ideas/model';
 import { useActiveBrandId } from '@/features/profile/api';
 import type { Json } from '@/lib/database.types';
+import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
 import { forgetFiles } from './fileStore';
 import { BrowserRenderEngine, RenderError, speechTrack, type RenderProgress } from './renderEngine';
 import { normalizeLocal } from './subtitles';
-import { totalDuration, type Subtitle, type Timeline } from './timeline';
+import { totalDuration, type Subtitle, type Timeline, type VersionPlatform } from './timeline';
+import { outputsOf, withPaths, type Proposal } from './versions';
 import { encodeWav, toBase64 } from './wav';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -126,9 +128,10 @@ export function useArchiveProject() {
   });
 }
 
-export type RenderStep = RenderProgress | { phase: 'upload'; ratio: number };
+export type RenderStep = (RenderProgress | { phase: 'upload'; ratio: number }) & { part: number; parts: number };
+export type Rendered = { platforms: VersionPlatform[]; path: string; seconds: number; blob: Blob };
 
-/** Rendert im Browser, lädt das fertige Video hoch und protokolliert den Job. */
+/** Rendert im Browser, lädt die fertigen Videos hoch (je Fassung eins, D-145) und protokolliert den Job. */
 export async function renderAndUpload(
   args: {
     userId: string;
@@ -137,10 +140,10 @@ export async function renderAndUpload(
     caption: string;
     timeline: Timeline;
     files: Map<string, File>;
-    previousPath: string | null;
+    previousPaths: string[];
   },
   onProgress: (p: RenderStep) => void,
-): Promise<{ path: string; blob: Blob }> {
+): Promise<{ timeline: Timeline; videos: Rendered[] }> {
   const db = requireSupabase();
   const { data: job } = await db
     .from('render_jobs')
@@ -152,13 +155,23 @@ export async function renderAndUpload(
   };
   await setJob({ status: 'processing' });
   await db.from('projects').update({ status: 'rendering' }).eq('id', args.projectId);
+  const videos: Rendered[] = [];
   try {
-    const blob = await new BrowserRenderEngine().render(args.timeline, args.files, onProgress);
-    if (blob.size > MAX_UPLOAD_BYTES) throw new RenderError('failed');
-    onProgress({ phase: 'upload', ratio: 0 });
-    const path = `${args.userId}/${args.projectId}/${Date.now()}.mp4`;
-    const { error: upError } = await db.storage.from('renders').upload(path, blob, { contentType: 'video/mp4' });
-    if (upError) throw upError;
+    const outputs = outputsOf(args.timeline);
+    for (const [i, { platforms, timeline }] of outputs.entries()) {
+      const progress = (p: RenderProgress | { phase: 'upload'; ratio: number }) =>
+        onProgress({ ...p, part: i + 1, parts: outputs.length });
+      const blob = await new BrowserRenderEngine().render(timeline, args.files, progress);
+      if (blob.size > MAX_UPLOAD_BYTES) throw new RenderError('failed');
+      progress({ phase: 'upload', ratio: 0 });
+      const path = `${args.userId}/${args.projectId}/${Date.now()}.mp4`;
+      const { error: upError } = await db.storage.from('renders').upload(path, blob, { contentType: 'video/mp4' });
+      if (upError) throw upError;
+      videos.push({ platforms, path, seconds: totalDuration(timeline), blob });
+    }
+    const timeline = { ...withPaths(args.timeline, videos), exported: true };
+    // Das erste Video gilt zugleich für alles ohne eigene Fassung, z. B. Snapchat; ein weiteres würde nur Platz kosten
+    const path = (videos[0] as Rendered).path;
     const { error } = await db
       .from('projects')
       .update({
@@ -167,21 +180,50 @@ export async function renderAndUpload(
         rendered_at: new Date().toISOString(),
         title: args.title,
         caption: args.caption,
-        timeline_json: { ...args.timeline, exported: true } as unknown as NonNullable<Json>,
+        timeline_json: timeline as unknown as NonNullable<Json>,
       })
       .eq('id', args.projectId);
     if (error) throw error;
     await setJob({ status: 'done', progress: 100, output_path: path });
-    if (args.previousPath) await db.storage.from('renders').remove([args.previousPath]);
-    return { path, blob };
+    if (args.previousPaths.length) await db.storage.from('renders').remove(args.previousPaths);
+    return { timeline, videos };
   } catch (err) {
+    // Halb fertige Fassungen nicht liegen lassen, die bisherigen Videos gelten weiter
+    if (videos.length)
+      await db.storage
+        .from('renders')
+        .remove(videos.map((v) => v.path))
+        .catch(() => undefined);
     await setJob({ status: 'failed', error: String((err as Error)?.message ?? err).slice(0, 500) });
     await db
       .from('projects')
-      .update({ status: args.previousPath ? 'ready' : 'draft' })
+      .update({ status: args.previousPaths.length ? 'ready' : 'draft' })
       .eq('id', args.projectId);
     throw err;
   }
+}
+
+/** Vorschlag der KI für die eigene Fassung jeder Plattform (D-145). */
+export async function proposeVersions(p: {
+  projectId: string;
+  platforms: VersionPlatform[];
+  title: string;
+  caption: string;
+  timeline: Timeline;
+}): Promise<Partial<Record<VersionPlatform, Proposal>>> {
+  const { versions } = await invokeFunction<{ versions: Partial<Record<VersionPlatform, Proposal>> }>(
+    'post-assistant',
+    {
+      action: 'versions',
+      projectId: p.projectId,
+      platforms: p.platforms,
+      seconds: totalDuration(p.timeline),
+      title: p.title,
+      caption: p.caption,
+      lines: p.timeline.subtitles.slice(0, 200).map((s) => ({ ...s, text: s.text.slice(0, 300) })),
+    },
+  );
+  return versions;
 }
 
 export class TranscribeError extends Error {

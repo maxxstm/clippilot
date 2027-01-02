@@ -85,6 +85,26 @@ export function coverMs(timeline: unknown): number | undefined {
   return at > 0 ? at : undefined;
 }
 
+/** Eigene Fassung der Plattform (D-145), sonst das gemeinsame Video. */
+const versionsSchema = z.object({
+  versions: z.record(
+    z.string(),
+    z.object({ on: z.boolean(), path: z.string().optional(), seconds: z.number().optional() }).optional(),
+  ),
+});
+type Project = { title: string; output_path: string | null; timeline_json: unknown };
+export function videoFor(project: Project, platform: string): { path: string | null; title: string; coverMs?: number } {
+  const parsed = versionsSchema.safeParse(project.timeline_json);
+  const own = parsed.success ? parsed.data.versions[platform] : undefined;
+  const { title } = project;
+  // Ohne fertiges gemeinsames Video gilt das Projekt als nicht erstellt, auch wenn noch ein alter Verweis da ist
+  if (!own?.on || !own.path || !project.output_path)
+    return { path: project.output_path, title, coverMs: coverMs(project.timeline_json) };
+  const chosen = z.object({ coverMs: z.number().int().positive() }).safeParse(project.timeline_json);
+  const at = chosen.success ? Math.min(chosen.data.coverMs, Math.floor((own.seconds ?? 0) * 1000) - 100) : 0;
+  return { path: own.path, title, coverMs: at > 0 ? at : undefined };
+}
+
 /** Der Server gibt für das Video einen Link heraus, deshalb nur aus dem eigenen Ordner (D-100). */
 export const isOwnFile = (userId: string, path: string) => path.startsWith(`${userId}/`) && !path.includes('..');
 
@@ -272,11 +292,12 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     const started = await Promise.all(
       ((due ?? []) as Post[]).map(async (post) => {
         const project = await findProject(post.user_id, post.project_id);
-        const path = project?.output_path ?? post.video_path;
+        const video = project ? videoFor(project, post.platform) : null;
+        const path = video?.path ?? post.video_path;
         const account = await postAccount(post);
         if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
         if (!path) return settle(post.id, { status: 'failed', message: 'Das fertige Video wurde nicht gefunden' });
-        return upload(post, { path, title: project?.title ?? '', coverMs: coverMs(project?.timeline_json) }, account);
+        return upload(post, { path, title: video?.title ?? '', coverMs: video?.coverMs }, account);
       }),
     );
     return json({ checked: checked.length, started: started.length });
@@ -318,7 +339,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
 
   if (body.action === 'create' || body.action === 'plan') {
     const project = await findProject(userId, body.projectId);
-    if (!project?.output_path || !isOwnFile(userId, project.output_path)) return json({ error: 'no_video' }, 409);
+    const video = project && videoFor(project, body.platform);
+    if (!project || !video?.path || !isOwnFile(userId, video.path)) return json({ error: 'no_video' }, 409);
     const { data: accounts, error: accountsError } = await admin
       .from('social_accounts')
       .select(ACCOUNT_FIELDS)
@@ -348,7 +370,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       platform: body.platform,
       method: 'api',
       caption: body.caption,
-      video_path: project.output_path,
+      video_path: video.path,
     };
     const { data: planned } = await posts().eq('status', 'planned').maybeSingle();
 
@@ -394,8 +416,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       .select(POST_FIELDS)
       .single();
     if (error || !post) return json({ error: 'not_saved' }, 500);
-    const video = { path: project.output_path, title: project.title, coverMs: coverMs(project.timeline_json) };
-    return json(await upload(post as Post, video, account));
+    return json(await upload(post as Post, { ...video, path: video.path }, account));
   }
 
   const { data: post } = await admin
