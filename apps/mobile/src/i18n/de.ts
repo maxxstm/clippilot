@@ -1010,25 +1010,6 @@ export const de = {
     loopSource: 'Vorlage: @{{creator}}',
     loopExample: 'Virales Beispiel: @{{creator}}',
   },
-  film: {
-    title: 'Produktfilm',
-    intro:
-      'Lade bis zu {{max}} Screenshots deiner Website oder App hoch. Daraus wird ein Werbefilm mit Kamerafahrten, Musik und Effekten, den du im Studio weiter schneiden kannst.',
-    name: 'Name deines Produkts',
-    screenshot: 'Screenshot {{n}}',
-    line: 'Text zu Bild {{n}} (freiwillig)',
-    remove: 'Bild {{n}} entfernen',
-    add: 'Screenshots hinzufügen',
-    cta: 'Schluss-Satz',
-    ctaExample: 'z. B. Jetzt kostenlos testen',
-    create: 'Film erstellen',
-    busy: 'Film entsteht … {{percent}} %',
-    clip: 'Produktfilm',
-    errors: {
-      unsupported: 'Dein Browser kann keine Videos erzeugen. Nimm Chrome, Edge oder ein aktuelles Safari.',
-      failed: 'Der Film ließ sich nicht erstellen. Versuch es mit anderen Bildern noch einmal.',
-    },
-  },
   editor: {
     title: 'Studio',
     subtitle: 'Schneiden, Text, Untertitel und Musik.',

@@ -998,25 +998,6 @@ export const en: Translations = {
     loopSource: 'Based on: @{{creator}}',
     loopExample: 'Viral example: @{{creator}}',
   },
-  film: {
-    title: 'Product film',
-    intro:
-      'Upload up to {{max}} screenshots of your website or app. They become a promo film with camera moves, music and sound effects that you can keep editing in the studio.',
-    name: 'Name of your product',
-    screenshot: 'Screenshot {{n}}',
-    line: 'Text for image {{n}} (optional)',
-    remove: 'Remove image {{n}}',
-    add: 'Add screenshots',
-    cta: 'Closing line',
-    ctaExample: 'e.g. Try it free',
-    create: 'Create film',
-    busy: 'Creating your film … {{percent}} %',
-    clip: 'Product film',
-    errors: {
-      unsupported: 'Your browser cannot create videos. Use Chrome, Edge or a recent Safari.',
-      failed: 'The film could not be created. Try again with other images.',
-    },
-  },
   editor: {
     title: 'Studio',
     subtitle: 'Cutting, text, subtitles and music.',
