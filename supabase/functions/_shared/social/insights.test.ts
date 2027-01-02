@@ -86,7 +86,7 @@ describe('linkVideos', () => {
     expect(linkVideos(IG, v, [], [post('p1', { accountId: 'ig-2' })], neu).get('m1')?.postId).toBeNull();
     expect(linkVideos(IG, v, [], [post('p1', { at: '2026-11-20T10:00:00Z' })], neu).get('m1')?.groupId).toBe('neu');
   });
-  it('legt ein außerhalb gepostetes Video zur Kachel des Maxpost-AI-Videos', () => {
+  it('legt ein außerhalb gepostetes Video zur Kachel des MaxPost-AI-Videos', () => {
     const links = linkVideos(TT, [video('t1', post('p1').caption)], [], [post('p1')], neu);
     expect(links.get('t1')).toEqual({ postId: null, groupId: 'projekt-p1' });
   });

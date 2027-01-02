@@ -80,7 +80,7 @@ export const de = {
     signIn: 'Anmelden',
     usePassword: 'Mit Passwort anmelden',
     useCode: 'Login-Link per E-Mail',
-    title: 'Willkommen bei Maxpost AI',
+    title: 'Willkommen bei MaxPost AI',
     subtitle: 'Jeden Tag drei Video-Ideen, der Schnitt und das Posten. Alles in einer App.',
     emailLabel: 'E-Mail-Adresse',
     emailPlaceholder: 'du@beispiel.de',
@@ -136,7 +136,7 @@ export const de = {
     },
     gain: {
       lead: 'Die gute Nachricht. Du holst dir zurück:',
-      hint: 'So viel Arbeit nimmt dir Maxpost AI ab.',
+      hint: 'So viel Arbeit nimmt dir MaxPost AI ab.',
     },
   },
   formats: {
@@ -586,10 +586,10 @@ export const de = {
   },
   plans: {
     menu: 'Abo',
-    menuFree: 'Du nutzt Maxpost AI gratis',
+    menuFree: 'Du nutzt MaxPost AI gratis',
     menuPaid: 'Dein Abo ist aktiv',
     title: 'Mehr posten, weniger\u00a0Arbeit',
-    subtitle: 'Wie viel soll Maxpost AI dir abnehmen?',
+    subtitle: 'Wie viel soll MaxPost AI dir abnehmen?',
     close: 'Schließen',
     label: 'Abo wählen',
     yearly: 'Jährlich, {{percent}} % sparen',
@@ -741,7 +741,7 @@ export const de = {
     since: 'seit {{date}}',
     name: 'Vor- und Nachname',
     email: 'E-Mail',
-    emailHint: 'Die Adresse, mit der du Maxpost AI nutzt',
+    emailHint: 'Die Adresse, mit der du MaxPost AI nutzt',
     emailInvalid: 'Bitte gib eine gültige E-Mail-Adresse ein.',
     required: 'Bitte ausfüllen.',
     reasonOpen: 'Aus wichtigem Grund sofort kündigen',
@@ -1248,7 +1248,7 @@ export const de = {
     on: 'Auf diesem Gerät an',
     off: 'Auf diesem Gerät aus',
     intro: 'Bleib dran, ohne daran denken zu müssen',
-    introBody: 'Maxpost AI meldet sich auf deinem Handy, auch wenn die App zu ist.',
+    introBody: 'MaxPost AI meldet sich auf deinem Handy, auch wenn die App zu ist.',
     enable: 'Erinnerungen einschalten',
     disable: 'Auf diesem Gerät ausschalten',
     test: 'Probe schicken',
@@ -1259,7 +1259,7 @@ export const de = {
     denied:
       'Dein Browser blockiert Benachrichtigungen. Tipp oben neben der Adresse auf das Symbol, dann auf Berechtigungen, und erlaube sie dort.',
     installBody:
-      'Auf dem iPhone gehen Erinnerungen nur in der App auf dem Startbildschirm. Tipp in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne Maxpost AI danach von dort.',
+      'Auf dem iPhone gehen Erinnerungen nur in der App auf dem Startbildschirm. Tipp in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Öffne MaxPost AI danach von dort.',
     unsupported: 'Dieser Browser kann keine Benachrichtigungen zeigen. Nimm Chrome, Edge oder Safari.',
     what: 'Woran wir dich erinnern',
     ideas: 'Neue Ideen am Morgen',
@@ -1368,7 +1368,7 @@ export const de = {
     plan: {
       button: 'Später automatisch posten',
       title: 'Wann soll es online gehen?',
-      body: 'Maxpost AI postet auf {{platforms}}, auch wenn die App zu ist.',
+      body: 'MaxPost AI postet auf {{platforms}}, auch wenn die App zu ist.',
       save: 'Beitrag planen',
       at: 'Geplant: {{when}}',
       cancel: 'Termin streichen',
@@ -1492,7 +1492,7 @@ export const de = {
     },
     disconnect: 'Trennen',
     disconnectTitle: '{{platform}} trennen?',
-    disconnectBody: 'Maxpost AI kann dann dort nicht mehr posten. Deine bisherigen Beiträge bleiben online.',
+    disconnectBody: 'MaxPost AI kann dann dort nicht mehr posten. Deine bisherigen Beiträge bleiben online.',
     paste: 'Einfügen',
     pasteHere: 'Hier einfügen',
     pasteBody: 'Wir prüfen den Schlüssel sofort.',
@@ -1550,9 +1550,9 @@ export const de = {
         s3Help:
           'Bietet Meta kein Portfolio an, lege es auf business.facebook.com mit deinem Namen an. Geh danach hier wieder auf die Seite und lade sie neu.',
         title: 'App bei Meta anlegen',
-        body: 'Sie verbindet Maxpost AI mit deinem Instagram.',
+        body: 'Sie verbindet MaxPost AI mit deinem Instagram.',
         s1: 'App erstellen',
-        s1Body: 'Gib einen Namen und deine E-Mail ein, zum Beispiel „Mein Maxpost AI“. Dann „Weiter“ (Next).',
+        s1Body: 'Gib einen Namen und deine E-Mail ein, zum Beispiel „Mein MaxPost AI“. Dann „Weiter“ (Next).',
         s2: 'Instagram auswählen',
         s2Body:
           'Wähle den Anwendungsfall „Nachrichten und Inhalte auf Instagram verwalten“ (Manage messaging & content on Instagram).',
@@ -1661,8 +1661,8 @@ export const de = {
       name: 'Deinen Kontonamen anzeigen',
       password: 'Dein Passwort sehen wir nie',
       go: 'Weiter zu {{platform}}',
-      youtubeNote: 'Setze bei Google alle Häkchen, sonst darf Maxpost AI keine Videos hochladen.',
-      tiktokNote: 'Maxpost AI legt dein Video fertig in deinen TikTok-Posteingang. Dort tippst du nur noch auf Posten.',
+      youtubeNote: 'Setze bei Google alle Häkchen, sonst darf MaxPost AI keine Videos hochladen.',
+      tiktokNote: 'MaxPost AI legt dein Video fertig in deinen TikTok-Posteingang. Dort tippst du nur noch auf Posten.',
       copyLink: 'Anmelde-Link kopieren',
       linkCopied: 'Kopiert, jetzt im Browser einfügen',
       instagramNote:
@@ -1718,7 +1718,7 @@ export const de = {
         invalid_key:
           'Meta erkennt diesen Schlüssel nicht. Tippe dort noch einmal auf „Generate token“ und kopiere den neuen.',
         missing_permission:
-          'Mit diesem Schlüssel darf Maxpost AI noch nicht posten. Erzeuge ihn neu und lass bei der Anmeldung alle Häkchen an.',
+          'Mit diesem Schlüssel darf MaxPost AI noch nicht posten. Erzeuge ihn neu und lass bei der Anmeldung alle Häkchen an.',
         no_instagram:
           'Zu diesem Schlüssel gehört kein Instagram-Konto. Erzeuge ihn bei „Generate access tokens“ direkt neben deinem Instagram-Namen.',
       },
@@ -1730,7 +1730,7 @@ export const de = {
     linkHelp:
       'Kommt eine Fehlerseite oder öffnet sich die Facebook-App? Kopiere den Link und füge ihn oben in deinem Browser ein.',
     desktopHint:
-      'Am Computer geht die Einrichtung leichter. Melde dich dort mit derselben E-Mail bei Maxpost AI an. Am Handy klappt es auch, wir merken uns deine Stelle.',
+      'Am Computer geht die Einrichtung leichter. Melde dich dort mit derselben E-Mail bei MaxPost AI an. Am Handy klappt es auch, wir merken uns deine Stelle.',
     copy: {
       redirect: 'Adresse kopieren',
       site: 'Web-Adresse kopieren',
@@ -1749,7 +1749,7 @@ export const de = {
       s2Body:
         'Bei „Personal API tokens“ auf „Create a new token“ tippen und den Token sofort kopieren. Apify zeigt ihn nur einmal.',
       openToken: 'Token-Seite öffnen',
-      note: 'Maxpost AI sucht einmal am Tag und stoppt bei 4,50 $ im Monat, also vor dem Ende des Guthabens.',
+      note: 'MaxPost AI sucht einmal am Tag und stoppt bei 4,50 $ im Monat, also vor dem Ende des Guthabens.',
     },
   },
   settings: {
@@ -1853,7 +1853,7 @@ export const de = {
     tagsPlaceholder: 'ki tools, programmieren lernen',
     tagsSaved: 'Gespeichert, gilt ab der nächsten Suche.',
     hints: {
-      not_connected: 'Verbinde Apify einmal, dann findet Maxpost AI jeden Tag virale Reels zu deiner Nische.',
+      not_connected: 'Verbinde Apify einmal, dann findet MaxPost AI jeden Tag virale Reels zu deiner Nische.',
       locked: 'Die Trend-Suche ist noch nicht freigeschaltet.',
       budget:
         'Das kostenlose Guthaben für diesen Monat ist fast aufgebraucht. Neue Trends gibt es ab dem Monatsersten.',

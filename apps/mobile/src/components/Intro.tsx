@@ -12,7 +12,7 @@ import { AppText } from './AppText';
 import { Icon } from './Icon';
 
 // Geschütztes Leerzeichen: ein normales fällt als einzelner Buchstabe im Web weg
-const NAME = [...'Maxpost\u00a0AI'];
+const NAME = [...'MaxPost\u00a0AI'];
 const CUES = ['light', 'camera', 'action'] as const;
 /** Halbe Breite und Höhe des Suchers im fertigen Logo */
 const MARK = { x: 40, y: 54 };

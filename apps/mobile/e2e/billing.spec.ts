@@ -208,7 +208,7 @@ test('Kündigen: Angaben, bestätigen, Beleg', async ({ page }) => {
     answers: { cancel: [200, { id: 'v-1', receivedAt: '2026-12-27T21:00:00Z', endsAt: '2027-01-26T12:00:00Z' }] },
   });
   await page.getByTestId('cancel-contract').click();
-  await expect(page.getByRole('radio', { name: 'Maxpost AI Autopilot' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'MaxPost AI Autopilot' })).toBeChecked();
   await page.getByTestId('contract-next').click();
   await expect(page.getByText('Bitte ausfüllen.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Vor- und Nachname' }).fill('Kim Beispiel');

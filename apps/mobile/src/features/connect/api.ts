@@ -33,7 +33,7 @@ export function useStartConnect() {
         action: 'start',
         platform,
         returnTo: webAppUrl(),
-        // Link für einen anderen Browser, in dem niemand bei Maxpost AI angemeldet ist (nur Betreiber, D-100)
+        // Link für einen anderen Browser, in dem niemand bei MaxPost AI angemeldet ist (nur Betreiber, D-100)
         ...(handoff ? { handoff } : {}),
       });
       return r.url;

@@ -1,4 +1,4 @@
-# Maxpost AI
+# MaxPost AI
 
 Mobile App (iOS, Android, PWA) für Creator: täglich 3 Video-Ideen für die eigene Zielgruppe, automatischer Schnitt,
 Posting auf mehreren Plattformen, Tracking und eine API für Hermes-Agents. Details: [CLAUDE.md](CLAUDE.md).

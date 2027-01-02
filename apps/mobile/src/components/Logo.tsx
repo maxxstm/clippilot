@@ -14,7 +14,7 @@ export function Logo() {
       <Viewfinder color={colors.primary} size={9} stroke={2.5} round={5} style={styles.mark}>
         <Icon name="play" size={13} tone="highlight" />
       </Viewfinder>
-      <AppText variant="heading">Maxpost AI</AppText>
+      <AppText variant="heading">MaxPost AI</AppText>
     </View>
   );
 }

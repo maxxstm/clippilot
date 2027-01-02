@@ -1,5 +1,5 @@
 /**
- * Farbpalette (D-058): Schwarz, Weiß und Magenta. Maxpost AI ist immer dunkel (D-030).
+ * Farbpalette (D-058): Schwarz, Weiß und Magenta. MaxPost AI ist immer dunkel (D-030).
  * Alle Text/Hintergrund-Kombinationen erfüllen WCAG AA (≥ 4.5:1), geprüft in contrast.test.ts.
  */
 export const palette = {

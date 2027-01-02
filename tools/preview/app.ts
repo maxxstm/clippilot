@@ -1,4 +1,4 @@
-// Maxpost-AI-Vorschau: läuft komplett im Browser (ohne Login/Server), für die Handy-Demo als Artifact.
+// MaxPost-AI-Vorschau: läuft komplett im Browser (ohne Login/Server), für die Handy-Demo als Artifact.
 // Nutzt dieselbe Logik wie die App: Demo-Ideen-Generator, Timeline, Browser-Rendering.
 import { DemoIdeaGenerator } from '../../supabase/functions/_shared/ideas/demoGenerator.ts';
 import type { GeneratedIdea } from '../../supabase/functions/_shared/ideas/types.ts';
@@ -563,7 +563,7 @@ function viewProject(id: string) {
   <label class="btn wide">Clips hinzufügen<input type="file" accept="video/*" multiple data-pick hidden></label>
   ${t.clips.length ? `<p class="${problem === 'too_long' ? 'err' : 'mute'}">${problem === 'too_long' ? `Zu lang: bitte auf ${MAX_DURATION} Sekunden kürzen.` : `Gesamt ${formatSeconds(total)} von max. ${formatSeconds(MAX_DURATION)}`}</p>` : ''}</section>
   <section><h3>Untertitel</h3><label class="check"><input type="checkbox" data-subs-on ${t.subtitlesEnabled ? 'checked' : ''}> Untertitel einblenden</label>
-  <p class="mute">In der echten App erkennt Maxpost AI die Sprache automatisch. Hier tippst du sie selbst ein.</p>
+  <p class="mute">In der echten App erkennt MaxPost AI die Sprache automatisch. Hier tippst du sie selbst ein.</p>
   ${subRows}<button class="sm" data-sub-add>+ Zeile hinzufügen</button></section>
   <label>Caption<textarea data-field="caption" rows="5" maxlength="2200">${esc(p.caption)}</textarea></label>
   <section>${message ? `<p class="${message.error ? 'err' : 'okt'}" role="status">${esc(message.text)}</p>` : ''}
@@ -678,7 +678,7 @@ function viewProfileSub(sub: string) {
       `<div class="card static"><div class="row between"><b>${name}</b><span class="badge mute">Nicht hinterlegt</span></div><p class="mute small">${help}</p><input type="password" placeholder="Schlüssel einfügen" disabled></div>`;
     return `${backTo()}<header><h1>Verbindungen</h1></header>
   <div class="card static"><b>Instagram</b><p class="mute">Nicht verbunden. Nur Creator- oder Business-Konten können automatisch posten.</p><button class="wide" disabled>Instagram verbinden</button></div>
-  <div class="card static"><b>TikTok und YouTube</b><p class="mute">Bis TikTok und YouTube Maxpost AI fürs direkte Posten freigeben, postest du über das Teilen-Menü deines Handys.</p></div>
+  <div class="card static"><b>TikTok und YouTube</b><p class="mute">Bis TikTok und YouTube MaxPost AI fürs direkte Posten freigeben, postest du über das Teilen-Menü deines Handys.</p></div>
   <h3>App-Schlüssel</h3><p class="mute small">In der echten App trägst du sie hier ein. In der Vorschau ist das deaktiviert.</p>
   ${key('Apify-API-Token', 'Für virale Instagram-Reels mit Aufrufen, Likes, Kommentaren und Shares. apify.com → Settings → API & Integrations.')}
   ${key('Gemini API-Key', 'Für KI-Ideen und automatische Untertitel. Kostenlos in Google AI Studio.')}`;

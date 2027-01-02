@@ -72,7 +72,7 @@ export class OpenverseVisualSource implements VisualSource {
     if (!q) return [];
     const res = await this.fetchImpl(
       `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&aspect_ratio=tall&license=cc0,pdm&category=photograph&mature=false&page_size=10`,
-      { headers: { 'User-Agent': 'Maxpost AI/1.0' } },
+      { headers: { 'User-Agent': 'MaxPost AI/1.0' } },
     );
     if (!res.ok) throw new Error(`Openverse HTTP ${res.status}`);
     const body = (await res.json()) as {
