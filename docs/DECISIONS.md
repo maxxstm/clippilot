@@ -408,6 +408,25 @@ Max, 2027-01-01: „Cut the dead space, add captions, add B-roll, and add music�
 - **Farbe:** `autocut` (#0F5B3A) ist die einzige Ausnahme von „Magenta zeigt, was man tun kann“ (D-058).
 - Der native iPhone-Schnitt (PR 49) kennt B-Roll und Ducking noch nicht.
 
+## D-142: Soundeffekte aus Code
+
+Max, 2027-01-02: nützliche GitHub-Tools aus einem Reel für die App nachbauen, ohne von fremden Repos abzuhängen.
+
+- Vorbild Earshot (MIT). Übernommen ist nur die Idee: `features/editor/sfx.ts` berechnet fünf Effekte selbst (keine Aufnahmen, keine Abhängigkeit, keine Lizenzfrage).
+- Neue Tonspur-Art `sfx` in der Timeline, beliebig oft, an der Stelle unter dem Abspielkopf.
+- Nicht übernommen: Lemo-Opuscar (Stil-Texte CC BY-NC), Video Shotcraft (Werbefilme für Webseiten, kein Creator-Nutzen), HyperFrames (braucht Render-Server), GSAP (nicht nötig, Titel zeichnet der Canvas), Voicebox (Desktop-Programm, Binärdateien GPL-3.0; Stimme klonen bräuchte einen Server).
+
+## D-143: Vorbild Shot für Shot
+
+- Vorbild REA Video (Apache-2.0), eigene Umsetzung: Function `analyze-video`, Gemini sieht sich ein öffentliches YouTube-Video selbst an (höchstens 90 Sekunden, 8 Aufrufe je Nutzer und Tag). Die App lädt und speichert kein Video (D-097).
+- Nur YouTube: Instagram und TikTok geben ihre Videos nicht an Dritte heraus.
+- Die Beschreibung ist in eigenen Worten, gesprochener Text wird nicht abgeschrieben.
+- Das Ergebnis wird nicht gespeichert. Googles Annahme von YouTube-Links ist als Vorschau gekennzeichnet und kann sich ändern; im freien Kontingent gelten 8 Stunden Video pro Tag für die ganze App.
+
+## D-144: Produktfilm verschoben
+
+Max, 2027-01-02: Ein Produktfilm ergibt nur Sinn, wenn man auch eine Webadresse eingeben kann. Das braucht einen Server. Bis zur Veröffentlichung der App zurückgestellt, dann Feature und Server-Frage erneut vorlegen. Die Screenshot-Variante steht in der Git-Historie (`feat(productFilm)`).
+
 ## D-145: Treue-Münzen für Abonnenten
 
 Max, 2027-01-02: Jedes Abo bekommt direkt nach der Abbuchung Münzen, je länger, desto mehr; am Anfang deutlich steigend.

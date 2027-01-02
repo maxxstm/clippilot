@@ -25,6 +25,7 @@ import {
   type IdeaStep,
 } from '@/features/ideas/progress';
 import { ReferenceLink } from '@/features/ideas/ReferenceLink';
+import { VideoBreakdown } from '@/features/ideas/VideoBreakdown';
 import { parseTime } from '@/features/plan/model';
 import { PlanActions } from '@/features/plan/PlanActions';
 import { platformIcon } from '@/features/platformIcons';
@@ -141,6 +142,14 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
             ) : (
               <AppText variant="muted">{t('ideas.referencesEmpty')}</AppText>
             )}
+          </Disclosure>
+          <Disclosure title={t('ideas.breakdown.heading')} testID="idea-breakdown">
+            <VideoBreakdown
+              ideaId={idea.id}
+              links={references
+                .filter((r) => r.platform === 'youtube')
+                .map((r) => ({ url: r.url, title: r.title ?? r.creator_handle ?? 'YouTube' }))}
+            />
           </Disclosure>
         </View>
         {idea.cover_credit ? <CoverCredit credit={idea.cover_credit} /> : null}

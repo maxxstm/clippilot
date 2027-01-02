@@ -53,7 +53,7 @@ export type TextItem = z.infer<typeof textSchema>;
 
 export const audioSchema = z.object({
   id: z.string(),
-  kind: z.enum(['music', 'voice']),
+  kind: z.enum(['music', 'voice', 'sfx']),
   name: z.string(),
   size: z.number().nonnegative(),
   duration: z.number().positive(),
@@ -344,9 +344,9 @@ export function shiftSpan<T extends { start: number; end: number }>(
   return { ...span, start: round(start), end: round(start + len) };
 }
 
-/** Musik gibt es einmal (neue ersetzt alte), eigene Sprachaufnahmen beliebig oft. */
+/** Musik gibt es einmal (neue ersetzt alte), Sprachaufnahmen und Soundeffekte beliebig oft. */
 export function addAudio(t: Timeline, item: Omit<AudioItem, 'volume' | 'at' | 'duck'> & { at?: number }): Timeline {
-  const added = audioSchema.parse({ volume: item.kind === 'music' ? 0.25 : 1, ...item });
+  const added = audioSchema.parse({ volume: item.kind === 'music' ? 0.25 : item.kind === 'sfx' ? 0.7 : 1, ...item });
   const rest = item.kind === 'music' ? t.audio.filter((a) => a.kind !== 'music') : t.audio;
   return { ...t, audio: [...rest, added] };
 }

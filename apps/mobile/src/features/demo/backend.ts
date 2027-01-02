@@ -309,6 +309,32 @@ function callFunction(name: string, body: AnyRow) {
         ),
       });
     }
+    case 'analyze-video':
+      return json({
+        breakdown: {
+          hook: 'Das Ergebnis ist zuerst zu sehen, dann erst die Erklärung.',
+          why: 'Man will wissen, wie es dazu kam. Schnelle Schnitte halten das Tempo.',
+          shots: [
+            {
+              from: 0,
+              to: 2,
+              picture: 'Fertiges Ergebnis groß im Bild',
+              camera: 'Nah, ruhig',
+              onScreen: 'Große Überschrift',
+              audio: 'Sprache und Musik',
+            },
+            {
+              from: 2,
+              to: 8,
+              picture: 'Creator erklärt den ersten Schritt',
+              camera: 'Halbnah, auf Augenhöhe',
+              onScreen: 'Untertitel',
+              audio: 'Sprache',
+            },
+          ],
+          remake: ['Zeig zuerst dein Ergebnis.', 'Erklär dann in drei kurzen Schritten.'],
+        },
+      });
     case 'sync-insights':
       return json({ synced: rows('social_accounts').length, failed: 0 });
     case 'research-trends':
