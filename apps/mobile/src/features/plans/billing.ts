@@ -21,6 +21,8 @@ export type Overview = {
   test: boolean;
   coins: number;
   usage: Partial<Record<UsageKind, Usage>>;
+  /** Treue-Münzen (D-145); level 0 = noch nichts abgebucht */
+  loyalty: { level: number; nextAt: string; nextCoins: number } | null;
   subscription: {
     id: string;
     plan: PaidPlan;

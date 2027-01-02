@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(331);
+select plan(345);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -760,6 +760,58 @@ select throws_ok($$select public.set_app_secret('gemini_api_key', 'abcdef')$$, '
 reset role;
 set local role anon;
 select throws_ok($$select public.billing_overview()$$, '42501', null, 'anon sieht keine Abrechnung');
+reset role;
+
+-- Treue-Münzen (D-145)
+select set_config('request.jwt.claims', '', true);
+delete from public.contracts where user_id = '00000000-0000-0000-0000-00000000000b';
+select public.sync_plan('00000000-0000-0000-0000-00000000000b');
+delete from public.coin_ledger where user_id = '00000000-0000-0000-0000-00000000000b';
+insert into public.contracts (id, user_id, kind, plan, billing, amount_cents) values
+  ('80000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-00000000000b', 'subscription', 'creator', 'monthly', 1499);
+create function pg_temp.bill(p_paid boolean, p_days integer, p_active boolean default true) returns void language sql as
+  $$select public.apply_subscription('80000000-0000-0000-0000-000000000004', 'sub_04', 'cus_b', p_active, 'creator', 'monthly', 1499, now() + make_interval(days => p_days), false, false, p_paid)$$;
+create function pg_temp.coins() returns integer language sql as
+  $$select public.coin_balance('00000000-0000-0000-0000-00000000000b')$$;
+
+select pg_temp.bill(false, 14);
+select is(pg_temp.coins(), 0, 'im Testzeitraum gibt es noch keine Münzen');
+select pg_temp.bill(true, 30), pg_temp.bill(true, 30);
+select is(pg_temp.coins(), 60, 'erste Abbuchung: Monat 1, auch bei doppelter Meldung nur einmal');
+select pg_temp.bill(false, 60);
+select is(pg_temp.coins(), 60, 'offene Rechnung: nichts');
+select pg_temp.bill(true, 60);
+select is(pg_temp.coins(), 160, 'nächste Abbuchung: Monat 2');
+select pg_temp.bill(true, 90);
+select is(pg_temp.coins(), 300, 'Monat 3');
+
+insert into public.contracts (id, user_id, kind, coins, amount_cents) values
+  ('80000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-00000000000b', 'coins', 50, 499);
+select public.apply_coin_purchase('80000000-0000-0000-0000-000000000005', 'pi_5', 'cus_b', false);
+update public.billing_settings set limits_enforced = true;
+select pg_temp.use('preset_video', 'treue', true);
+select is(public.gift_coins('00000000-0000-0000-0000-00000000000b'), 280, 'geschenkte Münzen gehen zuerst raus');
+select public.refund_usage('00000000-0000-0000-0000-00000000000b', 'preset_video', 'treue');
+select is(public.gift_coins('00000000-0000-0000-0000-00000000000b'), 300, 'und kommen als geschenkte zurück');
+
+select pg_temp.bill(false, 90, false);
+select is(pg_temp.coins(), 50, 'Abo zu Ende: Geschenk verfällt, Gekauftes bleibt');
+select is((select count(*)::int from public.loyalty), 0, 'die Treue fängt neu an');
+select is(public.close_contract('80000000-0000-0000-0000-000000000005', 'withdrawn'), 50, 'der Widerruf erstattet die gekauften');
+
+-- Jahresabo: eine Abbuchung, Gutschrift trotzdem jeden Monat
+insert into public.contracts (id, user_id, kind, plan, billing, amount_cents, status, paid_at, paid_up, current_period_end) values
+  ('80000000-0000-0000-0000-000000000006', '00000000-0000-0000-0000-00000000000b', 'subscription', 'autopilot', 'yearly', 31999, 'paid', now(), true, now() + interval '1 year');
+select public.grant_all_due_coins(), public.grant_all_due_coins();
+select is(pg_temp.coins(), 160, 'Jahresabo: Monat 1 sofort, nicht doppelt');
+update public.loyalty set started_at = started_at - interval '3 months', next_at = next_at - interval '3 months';
+select public.grant_all_due_coins(), public.grant_all_due_coins();
+select is(pg_temp.coins(), 420, 'fällig: Monat 2, Versäumtes wird nicht nachgeholt');
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is(public.billing_overview() #>> '{loyalty,nextCoins}', '360', 'die App sieht den nächsten Schritt');
+select throws_ok($$select public.grant_due_coins('00000000-0000-0000-0000-00000000000b')$$, '42501', null, 'Clients schenken sich nichts');
 reset role;
 
 -- Übrige Kontingente (D-089). Grenzen sind noch an, B ist Gratis.

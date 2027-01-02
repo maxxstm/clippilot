@@ -1,4 +1,5 @@
 import { TRIALS as SERVER } from '../../../../../supabase/functions/_shared/billing/catalog';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,6 +12,8 @@ import {
   yearlySaving,
   TRIALS,
   PAID_PLANS,
+  LOYALTY,
+  loyaltyCoins,
 } from './model';
 
 describe('Preise', () => {
@@ -64,5 +67,24 @@ describe('Widerruf', () => {
 describe('Testzeitraum', () => {
   it('zeigt dasselbe, was die Kasse abbucht', () => {
     for (const plan of PAID_PLANS) expect(TRIALS[plan]).toEqual({ days: SERVER[plan].days, cents: SERVER[plan].fee });
+  });
+});
+
+describe('Treue-Münzen', () => {
+  it('zeigt dieselbe Staffel, die die Datenbank gutschreibt', () => {
+    const sql = readFileSync(
+      new URL('../../../../../supabase/migrations/20270102140000_loyalty_coins.sql', import.meta.url),
+      'utf8',
+    );
+    expect(JSON.parse(/loyalty_coins jsonb not null default '([^']+)'/.exec(sql)![1]!)).toEqual(LOYALTY);
+  });
+  it('wächst jeden Monat, am Anfang am stärksten, und bleibt dann oben', () => {
+    for (const plan of PAID_PLANS) {
+      const rises = LOYALTY[plan].slice(1).map((n, i) => n - LOYALTY[plan][i]!);
+      expect(Math.min(...rises)).toBeGreaterThan(0);
+      expect(Math.min(rises[0]!, rises[1]!)).toBeGreaterThan(Math.max(...rises.slice(2)));
+    }
+    expect(loyaltyCoins('creator', 1)).toBe(60);
+    expect(loyaltyCoins('creator', 40)).toBe(200);
   });
 });

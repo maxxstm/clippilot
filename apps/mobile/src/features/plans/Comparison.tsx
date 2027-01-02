@@ -5,7 +5,7 @@ import { AppText } from '@/components/AppText';
 import { Icon } from '@/components/Icon';
 import { useTheme } from '@/theme/useTheme';
 
-import { AUTOPILOT_VIDEOS, COMPARISON, EXPORTS, type PaidPlan, type PlanId } from './model';
+import { AUTOPILOT_VIDEOS, COMPARISON, EXPORTS, LOYALTY, type PaidPlan, type PlanId } from './model';
 
 const COLUMNS: PlanId[] = ['free', 'creator', 'autopilot'];
 
@@ -13,7 +13,15 @@ const COLUMNS: PlanId[] = ['free', 'creator', 'autopilot'];
 export function Comparison({ plan }: { plan: PaidPlan }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
-  const values = { creator: EXPORTS.creator, autopilot: EXPORTS.autopilot, videos: AUTOPILOT_VIDEOS };
+  const values = {
+    creator: EXPORTS.creator,
+    autopilot: EXPORTS.autopilot,
+    videos: AUTOPILOT_VIDEOS,
+    creatorFrom: LOYALTY.creator[0],
+    creatorTo: LOYALTY.creator.at(-1),
+    autopilotFrom: LOYALTY.autopilot[0],
+    autopilotTo: LOYALTY.autopilot.at(-1),
+  };
   const line = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border };
   const tint = (id: PlanId) => id === plan && { backgroundColor: colors.surfaceRaised };
   return (

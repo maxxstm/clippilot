@@ -427,6 +427,17 @@ Max, 2027-01-02: nützliche GitHub-Tools aus einem Reel für die App nachbauen, 
 
 Max, 2027-01-02: Ein Produktfilm ergibt nur Sinn, wenn man auch eine Webadresse eingeben kann. Das braucht einen Server. Bis zur Veröffentlichung der App zurückgestellt, dann Feature und Server-Frage erneut vorlegen. Die Screenshot-Variante steht in der Git-Historie (`feat(productFilm)`).
 
+## D-145: Treue-Münzen für Abonnenten
+
+Max, 2027-01-02: Jedes Abo bekommt direkt nach der Abbuchung Münzen, je länger, desto mehr; am Anfang deutlich steigend.
+
+- **Staffel je bezahltem Monat:** Creator 60, 100, 140, dann je 5 mehr bis 200 ab Monat 15. Autopilot 160, 260, 360, dann je 10 mehr bis 480 ab Monat 15. Sie liegt in `billing_settings.loyalty_coins`, die App spiegelt sie (`LOYALTY`, ein Test hält beide gleich).
+- **Kosten:** Ein Vorlagen-Video für 10 Münzen kostet geschätzt 10 bis 20 Cent, also höchstens 2 Cent je Münze. Auch bei voller Staffel und vollem Verbrauch bleibt beim Jahresabo etwas übrig (Creator rund 1 €, Autopilot rund 3,50 € im Monat). Schätzung mit angenommenen Token-Mengen, nach echtem Betrieb prüfen.
+- **Die festen Kontingente bleiben.** Die Münzen kommen dazu.
+- **Wann:** erst bei bezahlter Rechnung (`contracts.paid_up`), nicht im Testzeitraum. Jahresabo: Monat für Monat per Cron, damit ein Widerruf nicht zwölf Monate Münzen trifft.
+- **Abo-Ende:** Geschenkte Münzen verfallen, die Stufe fängt neu an (Max, 2027-01-02). Gekaufte verfallen nie. Ausgegeben werden geschenkte zuerst, und der Widerruf eines Münzpakets erstattet nur gekaufte.
+- Vor echtem Verkauf rechtlich prüfen lassen (Verfall und Staffel in den Nutzungsbedingungen).
+
 ## D-146: Eigene Fassung je Plattform
 
 Max, 2027-01-02: Distribution ist wichtiger als die Erstellung, jede Plattform soll ein zugeschnittenes Video bekommen. Gewählt: „Eigene Fassung plus Hook-Test“. Dies ist Stufe 1, der Hook-Test folgt mit den Instagram-Testreels (PR 39).

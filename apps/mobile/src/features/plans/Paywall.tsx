@@ -169,7 +169,11 @@ export function PlanCard({
   const total =
     billing === 'yearly' ? `${formatPrice(PRICES[id].yearly, i18n.language)} ${t('plans.per.yearly')}` : null;
   const points = (['a', 'b', 'c', 'd'] as const).map((point) =>
-    t(`plans.${id}.${point}`, { count: AUTOPILOT_VIDEOS, exports: EXPORTS[id], base: EXPORTS.creator }),
+    t(`plans.${id}.${point}`, {
+      count: AUTOPILOT_VIDEOS,
+      exports: EXPORTS[id],
+      base: EXPORTS.creator,
+    }),
   );
   return (
     <Pressable
