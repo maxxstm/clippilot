@@ -1,7 +1,7 @@
 import { Platform, type ViewStyle } from 'react-native';
 
 /**
- * Zentrale Design-Tokens von ClipPilot (D-056). Leitidee „Licht“: Schwarz als Bühne, Magenta (D-058)
+ * Zentrale Design-Tokens von MaxPost AI (D-056). Leitidee „Licht“: Schwarz als Bühne, Magenta (D-058)
  * als einziger Akzent für Handlungen, und drei Lichter für die drei Ideen des Tages.
  * Farben mit Kontrastpflicht stehen in colors.ts und werden in contrast.test.ts geprüft.
  */

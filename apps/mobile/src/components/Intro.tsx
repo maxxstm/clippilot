@@ -11,7 +11,8 @@ import { useTheme } from '@/theme/useTheme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 
-const NAME = [...'ClipPilot'];
+// Geschütztes Leerzeichen: ein normales fällt als einzelner Buchstabe im Web weg
+const NAME = [...'MaxPost\u00a0AI'];
 const CUES = ['light', 'camera', 'action'] as const;
 /** Halbe Breite und Höhe des Suchers im fertigen Logo */
 const MARK = { x: 40, y: 54 };

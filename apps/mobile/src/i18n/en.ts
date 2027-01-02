@@ -77,7 +77,7 @@ export const en: Translations = {
     signIn: 'Sign in',
     usePassword: 'Sign in with password',
     useCode: 'Email me a sign-in link',
-    title: 'Welcome to ClipPilot',
+    title: 'Welcome to MaxPost AI',
     subtitle: 'Three video ideas a day, editing and posting. All in one app.',
     emailLabel: 'Email address',
     emailPlaceholder: 'you@example.com',
@@ -133,7 +133,7 @@ export const en: Translations = {
     },
     gain: {
       lead: 'The good news. You get back:',
-      hint: 'That is how much work ClipPilot takes off your plate.',
+      hint: 'That is how much work MaxPost AI takes off your plate.',
     },
   },
   formats: {
@@ -581,10 +581,10 @@ export const en: Translations = {
   },
   plans: {
     menu: 'Subscription',
-    menuFree: 'You are using ClipPilot for free',
+    menuFree: 'You are using MaxPost AI for free',
     menuPaid: 'Your subscription is active',
     title: 'Post more, work less',
-    subtitle: 'How much should ClipPilot take off your plate?',
+    subtitle: 'How much should MaxPost AI take off your plate?',
     close: 'Close',
     label: 'Choose a plan',
     yearly: 'Yearly, save {{percent}}%',
@@ -736,7 +736,7 @@ export const en: Translations = {
     since: 'since {{date}}',
     name: 'First and last name',
     email: 'Email',
-    emailHint: 'The address you use for ClipPilot',
+    emailHint: 'The address you use for MaxPost AI',
     emailInvalid: 'Please enter a valid email address.',
     required: 'Please fill this in.',
     reasonOpen: 'Cancel immediately for good cause',
@@ -1234,7 +1234,7 @@ export const en: Translations = {
     on: 'On for this device',
     off: 'Off for this device',
     intro: 'Stay on track without thinking about it',
-    introBody: 'ClipPilot reaches you on your phone, even when the app is closed.',
+    introBody: 'MaxPost AI reaches you on your phone, even when the app is closed.',
     enable: 'Turn on reminders',
     disable: 'Turn off on this device',
     test: 'Send a test',
@@ -1245,7 +1245,7 @@ export const en: Translations = {
     denied:
       'Your browser blocks notifications. Tap the icon next to the address, then Permissions, and allow them there.',
     installBody:
-      'On iPhone, reminders only work in the home screen app. Tap Share in Safari, then “Add to Home Screen”. After that, open ClipPilot from there.',
+      'On iPhone, reminders only work in the home screen app. Tap Share in Safari, then “Add to Home Screen”. After that, open MaxPost AI from there.',
     unsupported: 'This browser cannot show notifications. Use Chrome, Edge or Safari.',
     what: 'What we remind you of',
     ideas: 'New ideas in the morning',
@@ -1353,7 +1353,7 @@ export const en: Translations = {
     plan: {
       button: 'Post automatically later',
       title: 'When should it go live?',
-      body: 'ClipPilot posts on {{platforms}}, even while the app is closed.',
+      body: 'MaxPost AI posts on {{platforms}}, even while the app is closed.',
       save: 'Plan post',
       at: 'Planned: {{when}}',
       cancel: 'Cancel date',
@@ -1477,7 +1477,7 @@ export const en: Translations = {
     },
     disconnect: 'Disconnect',
     disconnectTitle: 'Disconnect {{platform}}?',
-    disconnectBody: 'ClipPilot can no longer post there. Your existing posts stay online.',
+    disconnectBody: 'MaxPost AI can no longer post there. Your existing posts stay online.',
     paste: 'Paste',
     pasteHere: 'Paste it here',
     pasteBody: 'We check the key right away.',
@@ -1532,9 +1532,9 @@ export const en: Translations = {
         s3Help:
           'If Meta offers no portfolio, create one with your name at business.facebook.com. Then come back to this page and reload it.',
         title: 'Create an app at Meta',
-        body: 'It connects ClipPilot to your Instagram.',
+        body: 'It connects MaxPost AI to your Instagram.',
         s1: 'Create an app',
-        s1Body: 'Enter a name and your email, for example “My ClipPilot”. Then “Next”.',
+        s1Body: 'Enter a name and your email, for example “My MaxPost AI”. Then “Next”.',
         s2: 'Choose Instagram',
         s2Body: 'Choose the use case “Manage messaging & content on Instagram”.',
         s3: 'Connect a business portfolio',
@@ -1640,8 +1640,8 @@ export const en: Translations = {
       name: 'Show your account name',
       password: 'We never see your password',
       go: 'Continue to {{platform}}',
-      youtubeNote: 'Tick all boxes at Google, otherwise ClipPilot can’t upload videos.',
-      tiktokNote: 'ClipPilot puts the finished video in your TikTok inbox. There you only tap Post.',
+      youtubeNote: 'Tick all boxes at Google, otherwise MaxPost AI can’t upload videos.',
+      tiktokNote: 'MaxPost AI puts the finished video in your TikTok inbox. There you only tap Post.',
       copyLink: 'Copy sign-in link',
       linkCopied: 'Copied, now paste it in your browser',
       instagramNote:
@@ -1694,7 +1694,7 @@ export const en: Translations = {
       errors: {
         invalid_key: 'Meta doesn’t recognise this key. Tap “Generate token” there again and copy the new one.',
         missing_permission:
-          'ClipPilot can’t post with this key yet. Create it again and keep all boxes ticked when you sign in.',
+          'MaxPost AI can’t post with this key yet. Create it again and keep all boxes ticked when you sign in.',
         no_instagram:
           'No Instagram account belongs to this key. Create it under “Generate access tokens”, right next to your Instagram name.',
       },
@@ -1705,7 +1705,7 @@ export const en: Translations = {
     copyLink: 'Copy link',
     linkHelp: 'Error page or did the Facebook app open? Copy the link and paste it into your browser’s address bar.',
     desktopHint:
-      'Setup is easier on a computer. Sign in to ClipPilot there with the same email. It also works on your phone, we remember your place.',
+      'Setup is easier on a computer. Sign in to MaxPost AI there with the same email. It also works on your phone, we remember your place.',
     copy: {
       redirect: 'Copy address',
       site: 'Copy website URL',
@@ -1723,7 +1723,7 @@ export const en: Translations = {
       s2: 'Create a token',
       s2Body: 'Under “Personal API tokens” tap “Create a new token” and copy it right away. Apify shows it only once.',
       openToken: 'Open token page',
-      note: 'ClipPilot searches once a day and stops at $4.50 per month, before the credit runs out.',
+      note: 'MaxPost AI searches once a day and stops at $4.50 per month, before the credit runs out.',
     },
   },
   settings: {
@@ -1826,7 +1826,7 @@ export const en: Translations = {
     tagsPlaceholder: 'ai tools, learn to code',
     tagsSaved: 'Saved, used from the next search on.',
     hints: {
-      not_connected: 'Connect Apify once and ClipPilot finds viral reels in your niche every day.',
+      not_connected: 'Connect Apify once and MaxPost AI finds viral reels in your niche every day.',
       locked: 'Trend search is not available yet.',
       budget: "This month's free credit is almost used up. New trends start on the first of next month.",
       limit: 'You have used your trend searches for now. With a plan you search twice a week.',

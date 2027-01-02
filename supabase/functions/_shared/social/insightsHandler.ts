@@ -2,7 +2,7 @@
  * Zahlen der Videos von den verbundenen Konten holen (D-078); Aufruf über die Edge Function sync-insights.
  * POST mit Anmeldung        → die eigenen Konten, jedes höchstens alle zehn Minuten
  * Cron (x-cron-secret)      → alle Konten, deren letzter Abgleich rund sechs Stunden her ist
- * Geladen werden alle öffentlichen Videos der Konten, auch solche, die nicht über ClipPilot gepostet wurden.
+ * Geladen werden alle öffentlichen Videos der Konten, auch solche, die nicht über MaxPost AI gepostet wurden.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 

@@ -4,7 +4,7 @@ import { learn, LEARNING_ROWS, type LearningRow } from './learning.ts';
 import type { OwnVideos } from './types.ts';
 
 /**
- * Stärkste und schwächste eigene Videos aus den Insights (D-096). Bei Videos aus ClipPilot kommt der Hook der
+ * Stärkste und schwächste eigene Videos aus den Insights (D-096). Bei Videos aus MaxPost AI kommt der Hook der
  * ursprünglichen Idee dazu. Fehler (z. B. Tabelle fehlt noch) heißt: Ideen ohne diesen Hinweis.
  */
 export async function loadOwnVideos(admin: SupabaseClient, userId: string): Promise<OwnVideos> {
@@ -21,7 +21,7 @@ export async function loadOwnVideos(admin: SupabaseClient, userId: string): Prom
   const ids = [...best, ...weak].map((v) => v.groupId);
   const hooks = new Map<string, string>();
   if (ids.length) {
-    // Bei Videos aus ClipPilot ist die Gruppe das Projekt
+    // Bei Videos aus MaxPost AI ist die Gruppe das Projekt
     const { data: projects } = await admin
       .from('projects')
       .select('id, daily_ideas(hook)')

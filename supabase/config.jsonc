@@ -291,11 +291,11 @@
       // Für das gehostete Projekt den Inhalt im Dashboard unter Authentication → Emails einfügen.
       "template": {
         "magic_link": {
-          "subject": "Dein ClipPilot-Login",
+          "subject": "Dein MaxPost-AI-Login",
           "content_path": "./supabase/templates/magic_link.html",
         },
         "confirmation": {
-          "subject": "Dein ClipPilot-Login",
+          "subject": "Dein MaxPost-AI-Login",
           "content_path": "./supabase/templates/confirmation.html",
         },
       },

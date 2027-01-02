@@ -205,8 +205,8 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - Vorerst nur für den Betreiber sichtbar (`admin_only`). Skripte, Regeln und Folgen liegen nie in diesem öffentlichen Repo. Die Themen- und Skript-Erzeugung folgt; bis dahin legt der Server Folgen mit `create_episode()` an.
   - Erinnerungen (Folge wartet, Termin fällt aus) liegen in einer eigenen Migration, weil sie die Push-Tabellen aus D-070 voraussetzen.
 - **D-078 Insights statt Posten** (Max, 2026-12-27). Der Tab „Posten“ leitete nur weiter. Gepostet wird aus dem Studio, Geplantes steht im Planer, und Insights zeigt, wie die Videos laufen. `/publish` leitet auf `/insights` um, weil die Adresse in verschickten Erinnerungen steht.
-  - `sync-insights` lädt die öffentlichen Videos der verbundenen Konten: beim Öffnen (je Konto höchstens alle zehn Minuten) und per Cron rund alle sechs Stunden. Auch außerhalb von ClipPilot gepostete Videos sind dabei. So hat Max es am 27.12.2026 gewählt.
-  - Eine Kachel pro Video: ClipPilot-Beiträge erkennt der Server an der ID der Plattform, alles andere an gleichem Text innerhalb von drei Tagen, höchstens ein Video je Plattform. Im Zweifel bleiben es zwei Kacheln, denn falsch addierte Zahlen wären schlimmer (`linkVideos`).
+  - `sync-insights` lädt die öffentlichen Videos der verbundenen Konten: beim Öffnen (je Konto höchstens alle zehn Minuten) und per Cron rund alle sechs Stunden. Auch außerhalb von MaxPost AI gepostete Videos sind dabei. So hat Max es am 27.12.2026 gewählt.
+  - Eine Kachel pro Video: MaxPost-AI-Beiträge erkennt der Server an der ID der Plattform, alles andere an gleichem Text innerhalb von drei Tagen, höchstens ein Video je Plattform. Im Zweifel bleiben es zwei Kacheln, denn falsch addierte Zahlen wären schlimmer (`linkVideos`).
   - Unbekannt ist nie 0: Fehlt eine Zahl, steht der Grund da. Snapchat gibt keine Zahlen heraus, YouTube nennt in der Data API weder Shares noch Wiedergabezeit.
   - Instagram braucht zusätzlich „manage_insights“, sonst kommen nur Likes und Kommentare. TikTok braucht `video.list`; die Einrichtung nennt den Scope. Ob ihn die Sandbox freigibt, sagt TikToks Doku nicht, das zeigt erst der echte Test.
   - Trennt man ein Konto, werden seine geladenen Videos, Zahlen und Vorschaubilder gelöscht.
@@ -287,7 +287,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
 
 - **D-096 Ideen lernen aus den eigenen Zahlen** (Max, 2026-12-28: Optimierungsvorschläge erledigen; baut auf D-085 auf, das nur die drei Titel mit den meisten Aufrufen weitergab).
   - Gemessen wird je Plattform am eigenen Median: Aufrufe, durch Reaktionen (Speichern und Teilen dreifach, Kommentare doppelt) zwischen 70 % und 130 % gewichtet. Dasselbe Video auf mehreren Plattformen zählt einmal.
-  - Videos jünger als 48 Stunden zählen noch nicht. Ab fünf Videos gehen die drei stärksten in den Prompt, ab acht zusätzlich bis zu zwei mit deutlich weniger Aufrufen (unter 70 % des Üblichen). Bei Videos aus ClipPilot kommt der Hook der Idee dazu.
+  - Videos jünger als 48 Stunden zählen noch nicht. Ab fünf Videos gehen die drei stärksten in den Prompt, ab acht zusätzlich bis zu zwei mit deutlich weniger Aufrufen (unter 70 % des Üblichen). Bei Videos aus MaxPost AI kommt der Hook der Idee dazu.
   - Insights zeigt dieselbe Auswahl. Die Bewertung liegt einmal in `supabase/functions/_shared/ideas/learning.ts`; die App importiert sie (`metro.config.js`).
   - Die Gewichte sind gesetzt, nicht an echten Zahlen geprüft.
 
@@ -459,3 +459,12 @@ Max, 2026-12-29: Testreels aus der App posten (PR 39, hier übernommen). Max, 20
 - **Abruf:** Ob Instagram Testreels in der Beitragsliste nennt, ist nicht dokumentiert. Fehlende holt `sync-insights` 30 Tage lang einzeln über ihre ID.
 - **Lernen:** Testreels zählen nicht bei „woraus die Ideen lernen“ und der besten Uhrzeit (`social_videos.trial`), sie erreichen ja nur Nicht-Follower. Das gilt auch nach dem Freigeben, denn das meldet Instagram nicht.
 - **Ungeklärt bis zum ersten echten Test:** ob Instagram zwei fast gleiche Testreels in der Reichweite bremst (die Hilfe warnt laut Drittseiten davor) und ob das Konto zugelassen ist (laut Drittseiten ab 200 Followern). Nur mit nachgebauten Antworten getestet.
+
+## D-149: Die App heißt MaxPost AI
+
+- Max hat den Namen am 02.01.2027 per Karte festgelegt. Kurz stand „Max Media AI“ im Raum; verworfen, weil „Max Media“ in der EU als Marke eingetragen ist (018184130, Klassen 9, 35, 42).
+- „ClipPilot“ war belegt (Play-Store-App, US-Markenanmeldung).
+- Geprüft: kein gleichnamiger Treffer in App Store, Play Store und TMview (nur eine Anmeldung „MAXPOSTO“ in Brasilien), `maxpostai.com/.de/.app` waren frei. Klangähnliche Marken, Social-Handles und anwaltliche Prüfung sind offen.
+- Umbenannt ist alles Sichtbare. Technische Kennungen bleiben `clippilot`: Repo, Web-Pfad, Supabase-Namen, Geräte-Speicher, Stripe-Schlüssel, URL-Schema. Ein Wechsel würde Anmeldung, gespeicherte Daten und Deploy brechen.
+- Die Paket-ID `app.clippilot` (Android, iOS) ist nicht sichtbar, lässt sich aber nach der ersten Store-Veröffentlichung nicht mehr ändern. Vorher entscheiden.
+- Schreibweise: „MaxPost AI“. Auch ältere Einträge hier nennen auf Wunsch von Max den neuen Namen. Die Kommentare in bereits ausgeführten Migrationen bleiben unverändert.

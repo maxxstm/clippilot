@@ -21,7 +21,7 @@ export function trialFeeFor(plan: PlanKey): Offer | null {
   const name = plan === 'creator' ? 'Creator' : 'Autopilot';
   return {
     product: `clippilot_trial_${plan}`,
-    name: `ClipPilot ${name}: ${days} Tage testen`,
+    name: `MaxPost AI ${name}: ${days} Tage testen`,
     lookupKey: `clippilot_trial_${plan}_${fee}`,
     amount: fee,
   };
@@ -41,12 +41,12 @@ export function offerFor(item: Item): Offer {
   if ('coins' in item) {
     const amount = COIN_PRICES[item.coins];
     const product = `clippilot_coins_${item.coins}`;
-    return { product, name: `ClipPilot ${item.coins} Münzen`, lookupKey: `${product}_${amount}`, amount };
+    return { product, name: `MaxPost AI ${item.coins} Münzen`, lookupKey: `${product}_${amount}`, amount };
   }
   const amount = PLAN_PRICES[item.plan][item.billing];
   return {
     product: `clippilot_${item.plan}`,
-    name: item.plan === 'creator' ? 'ClipPilot Creator' : 'ClipPilot Autopilot',
+    name: item.plan === 'creator' ? 'MaxPost AI Creator' : 'MaxPost AI Autopilot',
     // Der Betrag steckt im Schlüssel: Neue Preise bekommen einen neuen Eintrag, laufende Abos behalten ihren
     lookupKey: `clippilot_${item.plan}_${item.billing}_${amount}`,
     amount,
@@ -54,7 +54,7 @@ export function offerFor(item: Item): Offer {
   };
 }
 
-/** Welches Abo hinter einem Stripe-Preis steckt; null = gehört nicht zu ClipPilot. */
+/** Welches Abo hinter einem Stripe-Preis steckt; null = gehört nicht zu MaxPost AI. */
 export function planFromLookupKey(key: string | null | undefined): { plan: PlanKey; billing: BillingKey } | null {
   const m = /^clippilot_(creator|autopilot)_(monthly|yearly)_\d+$/.exec(key ?? '');
   return m ? { plan: m[1] as PlanKey, billing: m[2] as BillingKey } : null;
