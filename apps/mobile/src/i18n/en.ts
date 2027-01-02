@@ -921,6 +921,23 @@ export const en: Translations = {
     igBannerAction: 'Connect Instagram',
   },
   ideas: {
+    breakdown: {
+      heading: 'Example shot by shot',
+      title: 'How was this video made?',
+      of: 'Break down “{{title}}”',
+      link: 'Paste a YouTube link',
+      start: 'The opening',
+      run: 'Break down',
+      busy: 'The AI is watching the video. This can take a minute.',
+      remake: 'How to shoot your version',
+      errors: {
+        not_youtube: 'Please paste the link to a YouTube video or Short.',
+        no_ai: 'The Gemini key is missing (settings).',
+        limit_reached: 'You have used all breakdowns for today.',
+        ai_busy: 'The AI is busy right now. Try again in a moment.',
+        failed: 'The video could not be analysed. Is it public?',
+      },
+    },
     embedHint:
       'This reel comes straight from {{platform}}. Loading it tells {{platform}} things like your IP address and lets it set cookies. Your choice applies to all reels and can be changed in your profile.',
     embedLoad: 'Load reels',
