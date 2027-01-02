@@ -189,7 +189,7 @@ describe('Kaufen', () => {
       'managed_payments[enabled]': 'true',
       'subscription_data[metadata][contract_id]': row.id,
       success_url: `${RET}/subscription?done=${row.id}`,
-      'branding_settings[display_name]': 'ClipPilot',
+      'branding_settings[display_name]': 'Max Media AI',
       'branding_settings[icon][url]': `${RET}/icons/icon-512.png`,
     });
     // Zahlarten wählt Stripe passend zum Gerät, eine feste Liste würde Apple Pay und Co. ausschließen

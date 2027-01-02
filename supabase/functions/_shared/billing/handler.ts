@@ -438,7 +438,7 @@ type CheckoutArgs = {
 
 /** Kasse von Stripe im Look der App. Das Symbol holt Stripe selbst ab, von einem lokalen Server ginge das nicht. */
 const branding = (ret: string): Params => ({
-  display_name: 'ClipPilot',
+  display_name: 'Max Media AI',
   background_color: '#070708',
   button_color: '#E5007D',
   border_style: 'pill',
@@ -561,7 +561,7 @@ async function ensureWebhook(admin: SupabaseClient, env: Deps['env'], stripe: St
   const created = await stripe.post<{ secret: string }>('webhook_endpoints', {
     url,
     enabled_events: WEBHOOK_EVENTS,
-    description: 'ClipPilot',
+    description: 'Max Media AI',
   });
   await call(admin, 'set_app_secret', { secret_name: 'stripe_webhook_secret', secret_value: created.secret });
 }

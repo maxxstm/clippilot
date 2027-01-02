@@ -12,9 +12,9 @@ const origin = new URL(appUrl).origin;
 const body = {
   site_url: origin,
   uri_allow_list: [`${origin}/**`, 'http://localhost:8081/**', 'clippilot://auth/callback'].join(','),
-  mailer_subjects_magic_link: 'Dein ClipPilot-Login',
+  mailer_subjects_magic_link: 'Dein Max-Media-AI-Login',
   mailer_templates_magic_link_content: readFileSync('supabase/templates/magic_link.html', 'utf8'),
-  mailer_subjects_confirmation: 'Dein ClipPilot-Login',
+  mailer_subjects_confirmation: 'Dein Max-Media-AI-Login',
   mailer_templates_confirmation_content: readFileSync('supabase/templates/confirmation.html', 'utf8'),
 };
 const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {

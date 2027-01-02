@@ -448,3 +448,11 @@ Wunsch Max: keine gezeichneten Personen, Striche und Kreise mehr in der Demo.
 - Eigene Reels von Max können dieselben Dateinamen ersetzen. Dann in `features/demo/files.ts` die Dateigrößen anpassen.
 - Die 3D-Loops bleiben auf der Anmeldeseite und bei den Trend-Themen außerhalb der Demo.
 - Auch die drei Bilder der Vorlagen-Auswahl sind jetzt Standbilder aus diesen Clips statt Zeichnungen. Sie gelten für die ganze App, nicht nur die Demo.
+
+## D-149: Die App heißt Max Media AI
+
+- Max hat den Namen am 02.01.2027 festgelegt.
+- Bekanntes Risiko, von Max in Kauf genommen: In der EU ist „Max Media“ als Marke eingetragen (018184130, Klassen 9, 35, 42), im Play Store gibt es eine App „Max Media“. Vor dem Launch anwaltlich prüfen lassen.
+- Umbenannt ist alles Sichtbare. Technische Kennungen bleiben `clippilot`: Repo, Web-Pfad, Supabase-Namen, Geräte-Speicher, Stripe-Schlüssel, URL-Schema. Ein Wechsel würde Anmeldung, gespeicherte Daten und Deploy brechen.
+- Die Paket-ID `app.clippilot` (Android, iOS) ist nicht sichtbar, lässt sich aber nach der ersten Store-Veröffentlichung nicht mehr ändern. Vorher entscheiden.
+- Ältere Einträge hier nennen noch „ClipPilot“.

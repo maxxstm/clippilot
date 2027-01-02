@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 /**
- * Sucherrahmen: vier offene Ecken. Das Erkennungszeichen von ClipPilot, genutzt im Logo, in leeren Zuständen
+ * Sucherrahmen: vier offene Ecken. Das Erkennungszeichen von Max Media AI, genutzt im Logo, in leeren Zuständen
  * und auf den Ideenkarten.
  */
 export function Viewfinder({

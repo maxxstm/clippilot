@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ClipPilot",
+    "name": "Max Media AI",
     "slug": "clippilot",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -24,8 +24,8 @@
       "favicon": "./assets/favicon.png",
       "output": "single",
       "bundler": "metro",
-      "name": "ClipPilot",
-      "shortName": "ClipPilot",
+      "name": "Max Media AI",
+      "shortName": "Max Media AI",
       "lang": "de",
       "themeColor": "#070708",
       "backgroundColor": "#070708"

@@ -70,10 +70,10 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
 
   // Text und Untertitel
   await page.getByTestId('tool-text').click();
-  await page.getByLabel('Text im Bild').fill('Hallo aus ClipPilot');
+  await page.getByLabel('Text im Bild').fill('Hallo aus Max Media AI');
   await page.getByRole('radio', { name: 'Magenta' }).click();
   await page.getByTestId('panel-done').click();
-  await expect(page.getByTestId('track-text')).toContainText('Hallo aus ClipPilot');
+  await expect(page.getByTestId('track-text')).toContainText('Hallo aus Max Media AI');
   await page.getByTestId('tool-back').click();
   await page.getByTestId('tool-captions').click();
   await page.getByTestId('add-caption').click();
@@ -85,7 +85,7 @@ test('Video schneiden, rendern und als gepostet eintragen', async ({ page, reque
   await page.waitForTimeout(1500);
   await page.reload();
   await expect(page.getByTestId('clip-2')).toBeVisible();
-  await expect(page.getByTestId('track-text')).toContainText('Hallo aus ClipPilot');
+  await expect(page.getByTestId('track-text')).toContainText('Hallo aus Max Media AI');
   await expect(page.getByText('Einige Dateien liegen nicht mehr')).toHaveCount(0);
 
   await page.getByTestId('export').click();

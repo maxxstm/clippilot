@@ -62,7 +62,7 @@ function ContractForm() {
   const label = (c: Contract) =>
     c.kind === 'coins'
       ? t('billing.coins', { count: c.coins ?? 0 })
-      : `ClipPilot ${t(`plans.${c.plan as 'creator'}.name`)}`;
+      : `Max Media AI ${t(`plans.${c.plan as 'creator'}.name`)}`;
 
   const errors = {
     ref: !contract && !ref.trim(),

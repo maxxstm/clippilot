@@ -3,7 +3,7 @@ import { radius, spacing } from './tokens';
 
 export type Theme = { colors: Palette; spacing: typeof spacing; radius: typeof radius };
 
-/** ClipPilot nutzt immer das dunkle Design (D-030, D-056). */
+/** Max Media AI nutzt immer das dunkle Design (D-030, D-056). */
 const theme: Theme = { colors: palette, spacing, radius };
 
 export function useTheme(): Theme {

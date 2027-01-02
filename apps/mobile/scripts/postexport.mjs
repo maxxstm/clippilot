@@ -59,7 +59,7 @@ if (!html.includes(MARKER)) {
     `<link rel="apple-touch-icon" href="${base}/icons/apple-touch-icon.png" />`,
     '<meta name="apple-mobile-web-app-capable" content="yes" />',
     '<meta name="mobile-web-app-capable" content="yes" />',
-    '<meta name="apple-mobile-web-app-title" content="ClipPilot" />',
+    '<meta name="apple-mobile-web-app-title" content="Max Media AI" />',
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
     `<style>${css}</style>`,
   ].join('\n    ');
@@ -71,7 +71,7 @@ if (!html.includes(MARKER)) {
   html = html.replace('</head>', `    ${tags}\n  </head>`);
   html = html.replace(
     /<noscript>[\s\S]*?<\/noscript>/,
-    '<noscript>Bitte aktiviere JavaScript, um ClipPilot zu nutzen.</noscript>',
+    '<noscript>Bitte aktiviere JavaScript, um Max Media AI zu nutzen.</noscript>',
   );
   html = html.replace('<meta httpEquiv="X-UA-Compatible"', '<meta http-equiv="X-UA-Compatible"');
   html = html.replace('initial-scale=1, shrink-to-fit=no', 'initial-scale=1, viewport-fit=cover');
