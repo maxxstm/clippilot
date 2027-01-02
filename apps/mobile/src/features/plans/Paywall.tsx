@@ -21,7 +21,6 @@ import {
   BILLINGS,
   EXPORTS,
   formatPrice,
-  loyaltyCoins,
   PAID_PLANS,
   perMonth,
   PRICES,
@@ -169,12 +168,11 @@ export function PlanCard({
   const month = formatPrice(perMonth(id, billing), i18n.language);
   const total =
     billing === 'yearly' ? `${formatPrice(PRICES[id].yearly, i18n.language)} ${t('plans.per.yearly')}` : null;
-  const points = (['a', 'b', 'c', 'd', 'e'] as const).map((point) =>
+  const points = (['a', 'b', 'c', 'd'] as const).map((point) =>
     t(`plans.${id}.${point}`, {
       count: AUTOPILOT_VIDEOS,
       exports: EXPORTS[id],
       base: EXPORTS.creator,
-      coins: loyaltyCoins(id, 1),
     }),
   );
   return (

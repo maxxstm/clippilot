@@ -601,7 +601,6 @@ export const en: Translations = {
       b: 'Automatic posting on schedule',
       c: 'Export {{exports}} videos a month',
       d: 'New viral examples twice a week',
-      e: 'More coins every month, from {{coins}}',
     },
     autopilot: {
       name: 'Autopilot',
@@ -610,10 +609,10 @@ export const en: Translations = {
       b: 'No camera, no editing, no face',
       c: 'Posts to Instagram and YouTube itself',
       d: '{{exports}} instead of {{base}} exports a month',
-      e: 'More coins every month, from {{coins}}',
     },
     compare: 'Compare everything',
-    compareNote: 'Finished videos cover one template in one language.',
+    compareNote:
+      'Finished videos cover one template in one language. Coins arrive every month, more the longer you stay.',
     feature: 'Feature',
     included: 'Included',
     missing: 'Not included',

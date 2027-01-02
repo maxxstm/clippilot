@@ -606,7 +606,6 @@ export const de = {
       b: 'Automatisch posten nach Plan',
       c: '{{exports}} Videos im Monat exportieren',
       d: 'Neue virale Beispiele 2× pro Woche',
-      e: 'Jeden Monat mehr Münzen, ab {{coins}}',
     },
     autopilot: {
       name: 'Autopilot',
@@ -615,10 +614,10 @@ export const de = {
       b: 'Ohne Kamera, Schnitt und Gesicht',
       c: 'Postet selbst auf Instagram und YouTube',
       d: '{{exports}} statt {{base}} Exporte im Monat',
-      e: 'Jeden Monat mehr Münzen, ab {{coins}}',
     },
     compare: 'Alles im Vergleich',
-    compareNote: 'Fertige Videos gelten für eine Vorlage in einer Sprache.',
+    compareNote:
+      'Fertige Videos gelten für eine Vorlage in einer Sprache. Münzen gibt es jeden Monat, je länger du dabei bleibst, desto mehr.',
     feature: 'Funktion',
     included: 'Enthalten',
     missing: 'Nicht enthalten',
