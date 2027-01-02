@@ -95,7 +95,7 @@ begin
   amount := public.loyalty_amount(sub.plan, state.level);
   if coalesce(amount, 0) <= 0 then return 0; end if;
   insert into public.coin_ledger (user_id, delta, reason, ref)
-    values (uid, amount, 'loyalty', md5(uid::text || state.started_at::text || state.level)::uuid);
+    values (uid, amount, 'loyalty', gen_random_uuid());
   return amount;
 end;
 $$;
