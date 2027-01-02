@@ -53,7 +53,7 @@ export type TextItem = z.infer<typeof textSchema>;
 
 export const audioSchema = z.object({
   id: z.string(),
-  kind: z.enum(['music', 'voice']),
+  kind: z.enum(['music', 'voice', 'sfx']),
   name: z.string(),
   size: z.number().nonnegative(),
   duration: z.number().positive(),
@@ -62,7 +62,7 @@ export const audioSchema = z.object({
   volume: fraction(1),
   /** Wird leiser, solange laut Untertiteln gesprochen wird */
   duck: z.boolean().default(false),
-  /** Kennung der Datei, falls sie von `id` abweicht: Fassungen zerlegen eine Aufnahme in mehrere Stücke (D-145) */
+  /** Kennung der Datei, falls sie von `id` abweicht: Fassungen zerlegen eine Aufnahme in mehrere Stücke (D-146) */
   src: z.string().optional(),
   /** Startstelle in der Datei; `duration` zählt immer ab Dateianfang */
   from: z.number().min(0).optional(),
@@ -99,7 +99,7 @@ export type VersionPlatform = (typeof VERSION_PLATFORMS)[number];
 const rangeSchema = z.object({ start: z.number().min(0), end: z.number().min(0) });
 export type Range = z.infer<typeof rangeSchema>;
 
-/** Fassung für eine Plattform: nur die Abweichungen vom Schnitt, `versions.ts` baut daraus das Video (D-145). */
+/** Fassung für eine Plattform: nur die Abweichungen vom Schnitt, `versions.ts` baut daraus das Video (D-146). */
 export const versionSchema = z.object({
   on: z.boolean().default(true),
   /** Text im Bild während der ersten Sekunden */
@@ -382,9 +382,9 @@ export function shiftSpan<T extends { start: number; end: number }>(
   return { ...span, start: round(start), end: round(start + len) };
 }
 
-/** Musik gibt es einmal (neue ersetzt alte), eigene Sprachaufnahmen beliebig oft. */
+/** Musik gibt es einmal (neue ersetzt alte), Sprachaufnahmen und Soundeffekte beliebig oft. */
 export function addAudio(t: Timeline, item: Omit<AudioItem, 'volume' | 'at' | 'duck'> & { at?: number }): Timeline {
-  const added = audioSchema.parse({ volume: item.kind === 'music' ? 0.25 : 1, ...item });
+  const added = audioSchema.parse({ volume: item.kind === 'music' ? 0.25 : item.kind === 'sfx' ? 0.7 : 1, ...item });
   const rest = item.kind === 'music' ? t.audio.filter((a) => a.kind !== 'music') : t.audio;
   return { ...t, audio: [...rest, added] };
 }

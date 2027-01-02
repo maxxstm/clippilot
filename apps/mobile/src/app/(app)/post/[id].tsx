@@ -82,7 +82,7 @@ export default function PostScreen() {
   const [shareInfo, setShareInfo] = useState<Partial<Record<SharePlatform, string>>>({});
 
   const outputPath = project.data?.output_path ?? null;
-  /** Eigene Fassung der Plattform, sonst das gemeinsame Video; der Server wählt genauso (D-145) */
+  /** Eigene Fassung der Plattform, sonst das gemeinsame Video; der Server wählt genauso (D-146) */
   const pathFor = (platform: SharePlatform) =>
     (platform !== 'snapchat' && versions?.[platform]?.on && versions[platform].path) || outputPath;
   const allPaths = outputPath && [...new Set([outputPath, ...POST_PLATFORMS.map(pathFor)])].join('|');

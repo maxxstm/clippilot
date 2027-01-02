@@ -1,5 +1,5 @@
 /**
- * Eigene Fassung je Plattform (D-145): aus einem Schnitt und wenigen Abweichungen entsteht der fertige Schnitt
+ * Eigene Fassung je Plattform (D-146): aus einem Schnitt und wenigen Abweichungen entsteht der fertige Schnitt
  * einer Plattform. Reine Rechnung ohne Browser, Vorschau und Export nutzen dasselbe Ergebnis.
  */
 import { OUT_H } from './compose';

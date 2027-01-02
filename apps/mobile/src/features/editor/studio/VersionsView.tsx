@@ -29,7 +29,7 @@ import {
 import { activeVersions, buildVersion, fromProposal, plainVersion, TIKTOK_PAID_FROM, withoutStale } from '../versions';
 import { usePlayer, usePlayerTime, usePlaying } from './usePlayer';
 
-/** Aus einem Schnitt für jede Plattform eine eigene Fassung machen (D-145). */
+/** Aus einem Schnitt für jede Plattform eine eigene Fassung machen (D-146). */
 export function VersionsView({
   projectId,
   title,

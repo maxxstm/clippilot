@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 
 import { startDemo } from './helpers';
 
-/** Eigene Fassung je Plattform (D-145) im Demo-Modus: Vorschlag, Anpassen, Export und Posten ohne Server. */
+/** Eigene Fassung je Plattform (D-146) im Demo-Modus: Vorschlag, Anpassen, Export und Posten ohne Server. */
 const fixture = (name: string) => path.join(__dirname, 'fixtures', name);
 
 test('Aus einem Schnitt entsteht je Plattform ein eigenes Video', async ({ page }) => {

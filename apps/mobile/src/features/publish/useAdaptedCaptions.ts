@@ -8,7 +8,7 @@ export type Captions = Partial<Record<CaptionPlatform, string>>;
 
 /** Caption je Plattform (D-085): die KI schlägt vor, der Nutzer ändert, gepostet wird genau dieser Text. */
 export function useAdaptedCaptions(initial: Captions = {}) {
-  // Captions der eigenen Fassungen (D-145) gelten, bis hier etwas geändert wird
+  // Captions der eigenen Fassungen (D-146) gelten, bis hier etwas geändert wird
   const [changed, setChanged] = useState<Captions | null>(null);
   const captions = changed ?? initial;
   const adapt = useMutation({

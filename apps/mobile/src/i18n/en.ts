@@ -921,6 +921,23 @@ export const en: Translations = {
     igBannerAction: 'Connect Instagram',
   },
   ideas: {
+    breakdown: {
+      heading: 'Example shot by shot',
+      title: 'How was this video made?',
+      of: 'Break down “{{title}}”',
+      link: 'Paste a YouTube link',
+      start: 'The opening',
+      run: 'Break down',
+      busy: 'The AI is watching the video. This can take a minute.',
+      remake: 'How to shoot your version',
+      errors: {
+        not_youtube: 'Please paste the link to a YouTube video or Short.',
+        no_ai: 'The Gemini key is missing (settings).',
+        limit_reached: 'You have used all breakdowns for today.',
+        ai_busy: 'The AI is busy right now. Try again in a moment.',
+        failed: 'The video could not be analysed. Is it public?',
+      },
+    },
     embedHint:
       'This reel comes straight from {{platform}}. Loading it tells {{platform}} things like your IP address and lets it set cookies. Your choice applies to all reels and can be changed in your profile.',
     embedLoad: 'Load reels',
@@ -1026,6 +1043,7 @@ export const en: Translations = {
     trimStart: 'Trim start',
     trimEnd: 'Trim end',
     tool: {
+      sfx: 'Sounds',
       split: 'Split',
       speed: 'Speed',
       volume: 'Volume',
@@ -1071,6 +1089,7 @@ export const en: Translations = {
       done: '{{count}} versions are ready',
     },
     panel: {
+      sfx: 'Sound effects',
       broll: 'B-roll',
       music: 'Music',
       speed: 'Speed',
@@ -1141,6 +1160,8 @@ export const en: Translations = {
     brollPoolClear: 'Remove extra clips',
     pexels: 'Stock videos by Pexels',
     tracks: { calm: 'Calm', warm: 'Warm', bright: 'Light', drive: 'Drive' },
+    sounds: { whoosh: 'Whoosh', pop: 'Pop', ding: 'Ding', riser: 'Riser', boom: 'Boom' },
+    soundHint: 'Tap an effect: it lands where the playhead is.',
     ownMusic: 'Own file',
     duck: 'Quieter while speaking',
     autoUndo: 'The left arrow undoes it.',

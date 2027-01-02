@@ -1,7 +1,7 @@
 // Edge Function: Helfer rund ums Posten (D-085).
 // { action: 'captions', caption, platforms, language } → Caption je Plattform
 // { action: 'hooks', ideaId } → drei andere Hooks zu einer eigenen Idee
-// { action: 'versions', projectId, platforms, seconds, title, caption, lines } → Fassung je Plattform (D-145)
+// { action: 'versions', projectId, platforms, seconds, title, caption, lines } → Fassung je Plattform (D-146)
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 

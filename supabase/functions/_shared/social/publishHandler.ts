@@ -85,7 +85,7 @@ export function coverMs(timeline: unknown): number | undefined {
   return at > 0 ? at : undefined;
 }
 
-/** Eigene Fassung der Plattform (D-145), sonst das gemeinsame Video. */
+/** Eigene Fassung der Plattform (D-146), sonst das gemeinsame Video. */
 const versionsSchema = z.object({
   versions: z.record(
     z.string(),

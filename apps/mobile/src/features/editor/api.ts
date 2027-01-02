@@ -131,7 +131,7 @@ export function useArchiveProject() {
 export type RenderStep = (RenderProgress | { phase: 'upload'; ratio: number }) & { part: number; parts: number };
 export type Rendered = { platforms: VersionPlatform[]; path: string; seconds: number; blob: Blob };
 
-/** Rendert im Browser, lädt die fertigen Videos hoch (je Fassung eins, D-145) und protokolliert den Job. */
+/** Rendert im Browser, lädt die fertigen Videos hoch (je Fassung eins, D-146) und protokolliert den Job. */
 export async function renderAndUpload(
   args: {
     userId: string;
@@ -203,7 +203,7 @@ export async function renderAndUpload(
   }
 }
 
-/** Vorschlag der KI für die eigene Fassung jeder Plattform (D-145). */
+/** Vorschlag der KI für die eigene Fassung jeder Plattform (D-146). */
 export async function proposeVersions(p: {
   projectId: string;
   platforms: VersionPlatform[];

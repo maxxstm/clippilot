@@ -63,7 +63,7 @@ export type VersionProposal = {
   caption: string;
 };
 
-/** Startwerte je Plattform (D-145), eigene Erfahrungswerte und keine Vorgaben der Plattformen */
+/** Startwerte je Plattform (D-146), eigene Erfahrungswerte und keine Vorgaben der Plattformen */
 const VERSION_RULES: Record<VersionPlatform, string> = {
   instagram: 'Hook: Ergebnis oder starke Aussage zuerst. Ziel 20 bis 60 Sekunden',
   tiktok: 'Hook: direkt und locker, wie im Gespräch. Ziel 20 bis 45 Sekunden',

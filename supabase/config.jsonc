@@ -557,5 +557,8 @@
     "post-assistant": {
       "verify_jwt": false,
     },
+    "analyze-video": {
+      "verify_jwt": false,
+    },
   },
 }

@@ -248,7 +248,7 @@ describe('Kontowahl', () => {
   });
 });
 
-describe('Eigene Fassung je Plattform (D-145)', () => {
+describe('Eigene Fassung je Plattform (D-146)', () => {
   const own = (path: string, on = true) => ({ versions: { instagram: { on, path, seconds: 6 } }, coverMs: 9000 });
   beforeEach(reset);
   it('postet die Fassung der Plattform', async () => {
