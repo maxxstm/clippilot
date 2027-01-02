@@ -6,7 +6,7 @@
  */
 import { ConnectError } from './connectError.ts';
 import { redactErrors } from '../redact.ts';
-import { count, NO_STATS, type PlatformVideo } from './insights.ts';
+import { count, NO_STATS, percent, type PlatformVideo } from './insights.ts';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -32,6 +32,7 @@ const DAY_MS = 86_400_000;
 /** So viele Beiträge schaut sich Insights an; je Video kommt ein weiterer Aufruf dazu */
 const MEDIA_LIMIT = 50;
 const PARALLEL = 10;
+const MEDIA_FIELDS = 'id,caption,media_type,permalink,thumbnail_url,timestamp,like_count,comments_count';
 const INSIGHT_METRICS = 'views,reach,shares,saved,ig_reels_avg_watch_time';
 
 type MetaError = { message?: string; error_user_msg?: string; code?: number };
@@ -242,7 +243,7 @@ export class InstagramClient {
   async createReelContainer(
     igUserId: string,
     token: string,
-    reel: { videoUrl: string; caption: string; aiGenerated: boolean; coverMs?: number },
+    reel: { videoUrl: string; caption: string; aiGenerated: boolean; trial?: boolean; coverMs?: number },
   ) {
     const r = await igJson<{ id: string }>(
       await this.fetchImpl(`${this.graph}/${encodeURIComponent(igUserId)}/media`, {
@@ -252,7 +253,8 @@ export class InstagramClient {
           media_type: 'REELS',
           video_url: reel.videoUrl,
           caption: reel.caption,
-          share_to_feed: true,
+          // Testreels sehen nur Nicht-Follower; für alle freigeben geht danach nur in der Instagram-App (D-148)
+          ...(reel.trial ? { trial_params: { graduation_strategy: 'MANUAL' } } : { share_to_feed: true }),
           // Stelle des Titelbilds in Millisekunden; ohne Angabe nimmt Instagram das erste Bild
           ...(reel.coverMs ? { thumb_offset: reel.coverMs } : {}),
           // Selbstauskunft gegenüber Instagram, nur setzen, wenn sie zutrifft
@@ -295,18 +297,36 @@ export class InstagramClient {
   /**
    * Videos des Kontos mit Zahlen. Likes und Kommentare stehen am Beitrag selbst; Aufrufe, Reichweite, Shares und
    * Gespeichert brauchen die Berechtigung „manage_insights“. Fehlt sie, kommen die Videos ohne diese Zahlen zurück.
+   * trialIds: Testreels aus ClipPilot. Ob Instagram sie in der Liste nennt, ist nicht dokumentiert, deshalb einzeln.
    */
-  async videos(igUserId: string, token: string): Promise<{ videos: PlatformVideo[]; incomplete: boolean }> {
+  async videos(
+    igUserId: string,
+    token: string,
+    trialIds: string[] = [],
+  ): Promise<{ videos: PlatformVideo[]; incomplete: boolean }> {
     const { data } = await this.get<{ data?: Media[] }>(
       `/${encodeURIComponent(igUserId)}/media`,
       {
-        fields: 'id,caption,media_type,permalink,thumbnail_url,timestamp,like_count,comments_count',
+        fields: MEDIA_FIELDS,
         limit: String(MEDIA_LIMIT),
         access_token: token,
       },
       'Beiträge',
     );
-    const media = (data ?? []).filter((m) => m.media_type === 'VIDEO');
+    const listed = (data ?? []).filter((m) => m.media_type === 'VIDEO');
+    const missing = trialIds.filter((id) => !listed.some((m) => m.id === id));
+    const extra = await Promise.all(
+      missing.map((id) =>
+        this.get<Media>(`/${encodeURIComponent(id)}`, { fields: MEDIA_FIELDS, access_token: token }, 'Testreel').catch(
+          (err) => {
+            if (err instanceof ConnectError && err.code === 'expired') throw err;
+            // z. B. in der Instagram-App gelöscht
+            return null;
+          },
+        ),
+      ),
+    );
+    const media = [...listed, ...extra.filter((m) => m !== null)];
     const videos: PlatformVideo[] = [];
     let denied = 0;
     for (let i = 0; i < media.length; i += PARALLEL) {
@@ -320,6 +340,15 @@ export class InstagramClient {
           if (err instanceof ConnectError && err.code === 'missing_permission') denied++;
           return {};
         });
+        const trial = trialIds.includes(m.id);
+        // Eigener Aufruf: Lehnt Instagram diese Zahl ab, bleiben die anderen erhalten
+        const skip = trial
+          ? await this.get<{ data?: Metric[] }>(
+              `/${encodeURIComponent(m.id)}/insights`,
+              { metric: 'reels_skip_rate', access_token: token },
+              'Insights',
+            ).catch(() => null)
+          : null;
         const value = (name: string) => count(metrics.data?.find((x) => x.name === name)?.values?.[0]?.value);
         return {
           externalId: m.id,
@@ -336,6 +365,8 @@ export class InstagramClient {
           saves: value('saved'),
           reach: value('reach'),
           avgWatchMs: value('ig_reels_avg_watch_time'),
+          skipRate: percent(skip?.data?.[0]?.values?.[0]?.value),
+          trial,
         };
       });
       videos.push(...(await Promise.all(batch)));

@@ -129,7 +129,7 @@ export function useArchiveProject() {
 }
 
 export type RenderStep = (RenderProgress | { phase: 'upload'; ratio: number }) & { part: number; parts: number };
-export type Rendered = { platforms: VersionPlatform[]; path: string; seconds: number; blob: Blob };
+export type Rendered = { platforms: VersionPlatform[]; test?: boolean; path: string; seconds: number; blob: Blob };
 
 /** Rendert im Browser, lädt die fertigen Videos hoch (je Fassung eins, D-146) und protokolliert den Job. */
 export async function renderAndUpload(
@@ -158,7 +158,7 @@ export async function renderAndUpload(
   const videos: Rendered[] = [];
   try {
     const outputs = outputsOf(args.timeline);
-    for (const [i, { platforms, timeline }] of outputs.entries()) {
+    for (const [i, { platforms, test, timeline }] of outputs.entries()) {
       const progress = (p: RenderProgress | { phase: 'upload'; ratio: number }) =>
         onProgress({ ...p, part: i + 1, parts: outputs.length });
       const blob = await new BrowserRenderEngine().render(timeline, args.files, progress);
@@ -167,7 +167,7 @@ export async function renderAndUpload(
       const path = `${args.userId}/${args.projectId}/${Date.now()}.mp4`;
       const { error: upError } = await db.storage.from('renders').upload(path, blob, { contentType: 'video/mp4' });
       if (upError) throw upError;
-      videos.push({ platforms, path, seconds: totalDuration(timeline), blob });
+      videos.push({ platforms, test, path, seconds: totalDuration(timeline), blob });
     }
     const timeline = { ...withPaths(args.timeline, videos), exported: true };
     // Das erste Video gilt zugleich für alles ohne eigene Fassung, z. B. Snapchat; ein weiteres würde nur Platz kosten

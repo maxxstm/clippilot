@@ -177,13 +177,14 @@ function PostRow({ post, time }: { post: Post; time: string | null }) {
   const { t } = useTranslation();
   const planned = post.status === 'planned';
   const id = post.project_id;
+  const variant = post.variant === 'a' || post.variant === 'b' ? t(`publish.test.${post.variant}`) : null;
   return (
     <ListRow
       testID="plan-post"
       icon={platformIcon(post.platform)}
       iconTone={planned ? 'highlight' : 'success'}
       title={post.projects?.title || post.caption.split('\n')[0] || t('editor.untitled')}
-      subtitle={`${time} · ${t(planned ? 'plan.autoPost' : 'plan.posted', { platform: t(`platforms.${post.platform as 'instagram'}`) })}`}
+      subtitle={`${time} · ${variant ? `${variant} · ` : ''}${t(planned ? 'plan.autoPost' : 'plan.posted', { platform: t(`platforms.${post.platform as 'instagram'}`) })}`}
       onPress={id ? () => router.push({ pathname: '/post/[id]', params: { id } }) : undefined}
     />
   );

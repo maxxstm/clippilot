@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button, IconButton } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -13,6 +14,8 @@ import { Segmented } from '@/components/Segmented';
 import { ListSkeleton } from '@/components/Skeleton';
 import { EmptyState, ErrorState } from '@/components/StateViews';
 import { useInsights, useSyncInsights, type Insights } from '@/features/insights/api';
+import { useTestResult } from '@/features/insights/HookTestCard';
+import { recentTests } from '@/features/insights/hookTest';
 import { LearningCard } from '@/features/insights/LearningCard';
 import { byAccount, inPeriod, sum, type Metric, type Period } from '@/features/insights/model';
 import { AccountBars, VideoTile } from '@/features/insights/parts';
@@ -59,6 +62,7 @@ export default function InsightsScreen() {
 
 function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boolean; syncFailed: boolean }) {
   const { t, i18n } = useTranslation();
+  const result = useTestResult();
   const [period, setPeriod] = useState<Period>('30');
   const [best, setBest] = useState(false);
   const { accounts, syncedAt } = data;
@@ -85,6 +89,8 @@ function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boole
 
   const tiles = inPeriod(data.tiles, period);
   const shown = best ? [...tiles].sort((a, b) => (b.views ?? -1) - (a.views ?? -1)) : tiles;
+  const tests = recentTests(data.tests);
+  const organic = data.videos.filter((v) => !v.trial);
   const views = sum(tiles.map((x) => x.views));
   const totals = byAccount(tiles);
   const videos = tiles.flatMap((x) => x.entries.flatMap((e) => e.video ?? []));
@@ -124,6 +130,20 @@ function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boole
       {syncFailed && connected ? <Notice text={t('insights.syncFailed')} /> : null}
 
       <WeekCard tiles={data.tiles} />
+
+      {tests.length ? (
+        <List title={t('insights.test.list')} testID="hook-tests">
+          {tests.map((test) => (
+            <ListRow
+              key={test.id}
+              icon="flask-outline"
+              title={test.title || t('editor.untitled')}
+              subtitle={result(test)}
+              onPress={() => router.push({ pathname: '/insight/[id]', params: { id: test.id } })}
+            />
+          ))}
+        </List>
+      ) : null}
 
       <Segmented
         value={period}
@@ -165,8 +185,8 @@ function Content({ data, syncing, syncFailed }: { data: Insights; syncing: boole
         </Card>
       )}
 
-      <BestTimeCard videos={data.videos} />
-      <LearningCard videos={data.videos} />
+      <BestTimeCard videos={organic} />
+      <LearningCard videos={organic} />
 
       {shown.length ? (
         <View style={styles.section}>

@@ -37,6 +37,7 @@ type VideoSeed = {
   watch: number;
 };
 
+const HOOK_TEST = { id: 'prompt', a: 'Dieser Prompt schreibt meine Mails', b: 'Ich tippe keine Mail mehr selbst' };
 const VIDEOS: VideoSeed[] = [
   {
     id: 'tools',
@@ -362,6 +363,9 @@ export function createDemoDb(now = new Date()): DemoDb {
     source: 'human',
     agent_id: null,
     ai_generated: false,
+    trial: false,
+    variant: null,
+    hook: null,
     caption: '',
     container_id: null,
     error: null,
@@ -431,11 +435,32 @@ export function createDemoDb(now = new Date()): DemoDb {
         saves: platform === 'instagram' ? Math.round(views * 0.021) : null,
         reach: platform === 'instagram' ? Math.round(views * 0.78) : null,
         avg_watch_ms: platform === 'instagram' ? v.watch * 1000 : null,
+        skip_rate: null,
+        trial: false,
         synced_at: at,
         created_at: published,
       };
     }),
   );
+  // Hook-Test (D-148): dasselbe Video mit zwei Einstiegen, der zweite hält die Leute besser
+  const tested = `demo-project-${HOOK_TEST.id}`;
+  const firstPost = posts.find((p) => p.project_id === tested && p.platform === 'instagram');
+  const firstVideo = videos.find((v) => v.post_id === firstPost?.id);
+  if (firstPost && firstVideo) {
+    Object.assign(firstPost, { trial: true, variant: 'a', hook: HOOK_TEST.a });
+    Object.assign(firstVideo, { trial: true, skip_rate: 46 });
+    posts.push({ ...firstPost, id: `${firstPost.id}-b`, variant: 'b', hook: HOOK_TEST.b });
+    const views = Math.round((firstVideo.views ?? 0) * 1.1);
+    videos.push({
+      ...firstVideo,
+      id: `${firstVideo.id}-b`,
+      post_id: `${firstPost.id}-b`,
+      external_id: `${firstVideo.external_id}-b`,
+      views,
+      skip_rate: 31,
+      avg_watch_ms: Math.round((firstVideo.avg_watch_ms ?? 0) * 1.3),
+    });
+  }
   const days = VIDEOS.flatMap((v) =>
     PLATFORMS.flatMap((platform) => {
       const last = grown(v.views[platform], v.ago);

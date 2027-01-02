@@ -438,3 +438,14 @@ Max, 2027-01-02: Distribution ist wichtiger als die Erstellung, jede Plattform s
 - **Posten:** `publish-post` nimmt je Plattform die eigene Datei (`videoFor`) und prüft den Ordner wie bisher. Plattformen ohne Fassung und Snapchat bekommen `output_path`, die zuerst erstellte Fassung. Geplante Beiträge ebenso.
 - **Kosten:** Alle Fassungen eines Exports zählen als ein Video im Limit. Jede ist aber eine eigene Datei im kostenlosen Speicher (bis zu dreimal so viel Platz), gleiche Fassungen werden nur einmal erstellt.
 - Serien im Autopilot haben noch keine eigenen Fassungen. Eine Zuordnung zum Abo ist noch nicht entschieden.
+
+## D-148: Hook-Test mit Instagram-Testreels
+
+Max, 2026-12-29: Testreels aus der App posten (PR 39, hier übernommen). Max, 2027-01-02: „Ja, Hook-Test bauen“, Stufe 2 nach D-146.
+
+- **Testreel:** `posts.trial`, gesendet als `trial_params.graduation_strategy = MANUAL`, sofort und geplant. Für alle freigeben geht laut Meta nur in der Instagram-App, deshalb führt ein Link dorthin.
+- **Hook-Test:** Die Instagram-Fassung bekommt einen zweiten Einstieg (`versions.instagram.test`), sonst ist das Video gleich. Es entsteht ein zweites fertiges Video, beide zählen im Limit als eins. Ein Test ist immer zwei Beiträge (`posts.variant` a und b) als Testreel, gleichzeitig gepostet, damit Uhrzeit und Alter gleich sind. Scheitert einer, postet der nächste Versuch nur den fehlenden.
+- **Ergebnis:** nach 48 Stunden, weil Instagram Zahlen so lange verspätet liefern kann. Es zählt, wie viele in den ersten 3 Sekunden weiterwischen (`reels_skip_rate`). Gewinner nur bei einem Abstand, der mit rund 90 % Sicherheit kein Zufall ist. Fehlt die Quote, zählt die Sehdauer ab 15 % Unterschied. Beide brauchen mindestens 100 Aufrufe. 100 und 15 % sind eigene Richtwerte.
+- **Abruf:** Ob Instagram Testreels in der Beitragsliste nennt, ist nicht dokumentiert. Fehlende holt `sync-insights` 30 Tage lang einzeln über ihre ID.
+- **Lernen:** Testreels zählen nicht bei „woraus die Ideen lernen“ und der besten Uhrzeit (`social_videos.trial`), sie erreichen ja nur Nicht-Follower. Das gilt auch nach dem Freigeben, denn das meldet Instagram nicht.
+- **Ungeklärt bis zum ersten echten Test:** ob Instagram zwei fast gleiche Testreels in der Reichweite bremst (die Hilfe warnt laut Drittseiten davor) und ob das Konto zugelassen ist (laut Drittseiten ab 200 Followern). Nur mit nachgebauten Antworten getestet.
