@@ -106,6 +106,7 @@ export function Tracks({
   const every = zoom >= 60 ? 1 : zoom >= 28 ? 2 : 5;
   const music = timeline.audio.filter((a) => a.kind === 'music');
   const voice = timeline.audio.filter((a) => a.kind === 'voice');
+  const sounds = timeline.audio.filter((a) => a.kind === 'sfx');
   const captions = timeline.subtitlesEnabled ? timeline.subtitles : [];
 
   return (
@@ -268,19 +269,19 @@ export function Tracks({
               ))}
             </Row>
           ) : null}
-          {[voice, music].map((items, row) =>
+          {[voice, sounds, music].map((items, row) =>
             items.length ? (
               <Row key={row}>
                 {items.map((a) => (
                   <Block
                     key={a.id}
                     testID={`track-${a.kind}`}
-                    icon={a.kind === 'music' ? 'musical-notes' : 'mic'}
-                    label={a.kind === 'music' ? a.name : t('editor.voice')}
+                    icon={a.kind === 'music' ? 'musical-notes' : a.kind === 'sfx' ? 'notifications' : 'mic'}
+                    label={a.kind === 'voice' ? t('editor.voice') : a.name}
                     start={a.at}
                     end={a.at + audioLength(timeline, a)}
                     zoom={zoom}
-                    color={a.kind === 'music' ? '#1F4A3D' : '#4A3A12'}
+                    color={a.kind === 'music' ? '#1F4A3D' : a.kind === 'sfx' ? '#23365C' : '#4A3A12'}
                     trimmable={false}
                     selected={isSelected(selection, { kind: 'audio', id: a.id })}
                     onSelect={() => onSelect({ kind: 'audio', id: a.id })}

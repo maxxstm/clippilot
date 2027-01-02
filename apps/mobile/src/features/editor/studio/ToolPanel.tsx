@@ -26,9 +26,10 @@ import {
   type Timeline,
 } from '../timeline';
 import { TRACKS, type TrackName } from '../music';
+import { SOUNDS, type SoundName } from '../sfx';
 import { Panel } from './Panel';
 
-export type PanelName = 'speed' | 'volume' | 'crop' | 'filter' | 'text' | 'captions' | 'broll' | 'music';
+export type PanelName = 'speed' | 'volume' | 'crop' | 'filter' | 'text' | 'captions' | 'broll' | 'music' | 'sfx';
 type Edit = (next: (t: Timeline) => Timeline, key?: string | null) => void;
 const CAPTION_SPOTS = { top: 0.2, middle: 0.5, bottom: 0.7 } as const;
 type Spot = keyof typeof CAPTION_SPOTS;
@@ -53,6 +54,7 @@ export function ToolPanel({
   onAddPool,
   onTrack,
   onOwnMusic,
+  onSound,
   onClose,
 }: {
   name: PanelName;
@@ -74,6 +76,7 @@ export function ToolPanel({
   onAddPool: () => void;
   onTrack: (track: TrackName) => void;
   onOwnMusic: () => void;
+  onSound: (sound: SoundName) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -233,6 +236,27 @@ export function ToolPanel({
           label={t('editor.pexels')}
           onPress={() => void Linking.openURL('https://www.pexels.com')}
         />
+      </Panel>
+    );
+
+  if (name === 'sfx')
+    return (
+      <Panel {...panel}>
+        <View style={styles.row}>
+          {SOUNDS.map((k) => (
+            <Button
+              key={k}
+              size="sm"
+              variant="secondary"
+              testID={`sfx-${k}`}
+              label={t(`editor.sounds.${k}`)}
+              onPress={() => onSound(k)}
+            />
+          ))}
+        </View>
+        <AppText variant="caption" tone="textMuted">
+          {t('editor.soundHint')}
+        </AppText>
       </Panel>
     );
 

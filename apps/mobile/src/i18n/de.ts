@@ -929,6 +929,23 @@ export const de = {
     igBannerAction: 'Instagram verbinden',
   },
   ideas: {
+    breakdown: {
+      heading: 'Vorbild Shot für Shot',
+      title: 'Wie ist das Video gemacht?',
+      of: '„{{title}}“ zerlegen',
+      link: 'YouTube-Link einfügen',
+      start: 'Der Einstieg',
+      run: 'Zerlegen',
+      busy: 'Die KI schaut sich das Video an. Das kann eine Minute dauern.',
+      remake: 'So drehst du das nach',
+      errors: {
+        not_youtube: 'Bitte füg den Link zu einem YouTube-Video oder Short ein.',
+        no_ai: 'Dafür fehlt noch der Gemini-Schlüssel (Einstellungen).',
+        limit_reached: 'Für heute sind alle Analysen verbraucht.',
+        ai_busy: 'Die KI ist gerade überlastet. Versuch es gleich noch einmal.',
+        failed: 'Das Video ließ sich nicht analysieren. Ist es öffentlich?',
+      },
+    },
     embedHint:
       'Das Reel kommt direkt von {{platform}}. Beim Laden erfährt {{platform}} zum Beispiel deine IP-Adresse und kann Cookies setzen. Die Wahl gilt für alle Reels und lässt sich im Profil ändern.',
     embedLoad: 'Reels laden',
@@ -1038,6 +1055,7 @@ export const de = {
     trimStart: 'Anfang kürzen',
     trimEnd: 'Ende kürzen',
     tool: {
+      sfx: 'Effekte',
       split: 'Teilen',
       speed: 'Tempo',
       volume: 'Lautstärke',
@@ -1058,6 +1076,7 @@ export const de = {
       working: 'Moment …',
     },
     panel: {
+      sfx: 'Soundeffekte',
       broll: 'B-Roll',
       music: 'Musik',
       speed: 'Tempo',
@@ -1128,6 +1147,8 @@ export const de = {
     brollPoolClear: 'Zusatzclips entfernen',
     pexels: 'Stockvideos von Pexels',
     tracks: { calm: 'Ruhig', warm: 'Warm', bright: 'Locker', drive: 'Antrieb' },
+    sounds: { whoosh: 'Wusch', pop: 'Plopp', ding: 'Pling', riser: 'Aufbau', boom: 'Bumm' },
+    soundHint: 'Tipp auf einen Effekt: Er landet an der Stelle unter dem Abspielkopf.',
     ownMusic: 'Eigene Datei',
     duck: 'Leiser beim Sprechen',
     autoUndo: 'Der Pfeil nach links nimmt es zurück.',
