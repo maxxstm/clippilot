@@ -158,6 +158,29 @@ describe('Zahlen der Plattformen', () => {
     expect(none.videos[0]).toMatchObject({ views: null, likes: 5 });
   });
 
+  it('Instagram: holt fehlende Testreels einzeln, mit Wegwisch-Quote', async () => {
+    const asked: string[] = [];
+    const { videos } = await new InstagramClient(
+      { appId: '', appSecret: '', configId: '', redirectUri: '' },
+      async (raw) => {
+        const url = new URL(raw);
+        const metric = url.searchParams.get('metric');
+        asked.push(`${url.pathname.split('/').slice(2).join('/')} ${metric ?? ''}`.trim());
+        const media = (id: string) => ({ id, media_type: 'VIDEO', timestamp: '2026-12-20T10:00:00+0000' });
+        if (url.pathname.endsWith('/media')) return reply({ data: [media('m1')] });
+        if (url.pathname.endsWith('/weg')) return reply({ error: { code: 100, message: 'gelöscht' } }, 400);
+        if (url.pathname.endsWith('/t1')) return reply(media('t1'));
+        if (metric === 'reels_skip_rate') return reply({ data: [{ name: metric, values: [{ value: 0.314 }] }] });
+        return reply({ data: [{ name: 'views', values: [{ value: 7 }] }] });
+      },
+    ).videos('ig', 'token', ['t1', 'weg']);
+    expect(videos).toMatchObject([
+      { externalId: 'm1', trial: false, skipRate: null },
+      { externalId: 't1', trial: true, skipRate: 31.4, views: 7 },
+    ]);
+    expect(asked.filter((a) => a.endsWith('reels_skip_rate'))).toEqual(['t1/insights reels_skip_rate']);
+  });
+
   it('TikTok: Beitrags-IDs verlieren keine Stellen', async () => {
     const client = new TikTokClient({ clientKey: '', clientSecret: '', redirectUri: '' }, async () =>
       reply(

@@ -73,7 +73,7 @@ describe('Testzeitraum', () => {
 describe('Treue-Münzen', () => {
   it('zeigt dieselbe Staffel, die die Datenbank gutschreibt', () => {
     const sql = readFileSync(
-      new URL('../../../../../supabase/migrations/20270102120000_loyalty_coins.sql', import.meta.url),
+      new URL('../../../../../supabase/migrations/20270102140000_loyalty_coins.sql', import.meta.url),
       'utf8',
     );
     expect(JSON.parse(/loyalty_coins jsonb not null default '([^']+)'/.exec(sql)![1]!)).toEqual(LOYALTY);

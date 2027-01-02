@@ -4,14 +4,21 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
+import { buildTests, type HookTest } from './hookTest';
 import { buildTiles, type Account, type Day, type InsightPost, type Tile, type Video } from './model';
 
 const VIDEO_FIELDS =
-  'id, post_id, group_id, social_account_id, platform, title, caption, permalink, cover_url, published_at, synced_at, views, likes, comments, shares, saves, reach, avg_watch_ms';
+  'id, post_id, group_id, social_account_id, platform, title, caption, permalink, cover_url, published_at, synced_at, views, likes, comments, shares, saves, reach, avg_watch_ms, skip_rate, trial';
 const POST_FIELDS =
-  'id, project_id, social_account_id, platform, status, caption, permalink, published_at, created_at, error, brands(is_demo), projects(title, cover:timeline_json->>cover)';
+  'id, project_id, social_account_id, platform, status, caption, permalink, published_at, created_at, error, variant, hook, brands(is_demo), projects(title, cover:timeline_json->>cover)';
 
-export type Insights = { tiles: Tile[]; videos: Video[]; accounts: Account[]; syncedAt: string | null };
+export type Insights = {
+  tiles: Tile[];
+  tests: HookTest[];
+  videos: Video[];
+  accounts: Account[];
+  syncedAt: string | null;
+};
 
 /** Alle Videos aller Nischen, denn die verbundenen Konten gehören dem Nutzer und nicht einer Nische. */
 export function useInsights() {
@@ -36,6 +43,7 @@ export function useInsights() {
       if (error) throw error;
       const own = (posts.data ?? []).filter((p) => !p.brands?.is_demo);
       return {
+        tests: buildTests((videos.data ?? []) as Video[], own as InsightPost[]),
         tiles: buildTiles((videos.data ?? []) as Video[], own as InsightPost[], accounts.data ?? []),
         videos: (videos.data ?? []) as Video[],
         accounts: accounts.data ?? [],

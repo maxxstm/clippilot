@@ -1100,6 +1100,7 @@ export type Database = {
           episode_variant_id: string | null;
           error: string | null;
           external_post_id: string | null;
+          hook: string | null;
           id: string;
           method: string;
           permalink: string | null;
@@ -1110,8 +1111,10 @@ export type Database = {
           social_account_id: string | null;
           source: string;
           status: string;
+          trial: boolean;
           updated_at: string;
           user_id: string;
+          variant: string | null;
           video_path: string | null;
         };
         ComputedFields: never;
@@ -1125,6 +1128,7 @@ export type Database = {
           episode_variant_id?: string | null;
           error?: string | null;
           external_post_id?: string | null;
+          hook?: string | null;
           id?: string;
           method?: string;
           permalink?: string | null;
@@ -1135,8 +1139,10 @@ export type Database = {
           social_account_id?: string | null;
           source?: string;
           status?: string;
+          trial?: boolean;
           updated_at?: string;
           user_id: string;
+          variant?: string | null;
           video_path?: string | null;
         };
         Update: {
@@ -1149,6 +1155,7 @@ export type Database = {
           episode_variant_id?: string | null;
           error?: string | null;
           external_post_id?: string | null;
+          hook?: string | null;
           id?: string;
           method?: string;
           permalink?: string | null;
@@ -1159,8 +1166,10 @@ export type Database = {
           social_account_id?: string | null;
           source?: string;
           status?: string;
+          trial?: boolean;
           updated_at?: string;
           user_id?: string;
+          variant?: string | null;
           video_path?: string | null;
         };
         Relationships: [
@@ -1752,9 +1761,11 @@ export type Database = {
           reach: number | null;
           saves: number | null;
           shares: number | null;
+          skip_rate: number | null;
           social_account_id: string;
           synced_at: string;
           title: string;
+          trial: boolean;
           user_id: string;
           views: number | null;
         };
@@ -1776,9 +1787,11 @@ export type Database = {
           reach?: number | null;
           saves?: number | null;
           shares?: number | null;
+          skip_rate: number | null;
           social_account_id: string;
           synced_at?: string;
           title?: string;
+          trial: boolean;
           user_id: string;
           views?: number | null;
         };
@@ -1799,9 +1812,11 @@ export type Database = {
           reach?: number | null;
           saves?: number | null;
           shares?: number | null;
+          skip_rate?: number | null;
           social_account_id?: string;
           synced_at?: string;
           title?: string;
+          trial?: boolean;
           user_id?: string;
           views?: number | null;
         };
@@ -2123,6 +2138,7 @@ export type Database = {
           episode_variant_id: string | null;
           error: string | null;
           external_post_id: string | null;
+          hook: string | null;
           id: string;
           method: string;
           permalink: string | null;
@@ -2133,8 +2149,10 @@ export type Database = {
           social_account_id: string | null;
           source: string;
           status: string;
+          trial: boolean;
           updated_at: string;
           user_id: string;
+          variant: string | null;
           video_path: string | null;
         }[];
         SetofOptions: {

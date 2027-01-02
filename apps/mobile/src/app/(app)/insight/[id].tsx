@@ -9,6 +9,7 @@ import { Icon, IconTile } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { useInsights, useVideoDays } from '@/features/insights/api';
+import { HookTestCard } from '@/features/insights/HookTestCard';
 import { METRICS, viewsPerDay, type Entry, type Metric } from '@/features/insights/model';
 import { Bar, DayChart } from '@/features/insights/parts';
 import { platformIcon } from '@/features/platformIcons';
@@ -21,6 +22,7 @@ export default function InsightScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insights = useInsights();
   const tile = insights.data?.tiles.find((x) => x.id === id);
+  const test = insights.data?.tests.find((x) => x.id === tile?.projectId);
   const videos = tile?.entries.flatMap((e) => e.video ?? []) ?? [];
   const history = useVideoDays(videos.map((v) => v.id));
 
@@ -30,8 +32,10 @@ export default function InsightScreen() {
 
   const max = Math.max(0, ...tile.entries.map((e) => e.views ?? 0));
   const known = tile.entries.filter((e) => e.views !== null);
+  const platforms = new Set(known.map((e) => e.platform)).size;
   const [first, second] = known;
-  const winner = first && second && (first.views ?? 0) > (second.views ?? 0) ? first : null;
+  const winner =
+    first && second && first.platform !== second.platform && (first.views ?? 0) > (second.views ?? 0) ? first : null;
   const days = viewsPerDay(videos, history.data ?? []);
   const { projectId } = tile;
 
@@ -56,13 +60,15 @@ export default function InsightScreen() {
             <AppText variant="muted">
               {tile.views === null
                 ? t('insights.noViews')
-                : known.length > 1
-                  ? t('insights.viewsOn', { count: known.length })
+                : platforms > 1
+                  ? t('insights.viewsOn', { count: platforms })
                   : t('insights.views')}
             </AppText>
           </View>
         </View>
       </View>
+
+      {test ? <HookTestCard test={test} /> : null}
 
       {winner ? (
         <AppText variant="quote" testID="insight-winner">
@@ -99,7 +105,8 @@ export default function InsightScreen() {
 function PlatformCard({ entry, max, projectId }: { entry: Entry; max: number; projectId: string | null }) {
   const { t, i18n } = useTranslation();
   const { video, status, missing, permalink } = entry;
-  const platform = t(`platforms.${entry.platform as 'instagram'}`);
+  const name = t(`platforms.${entry.platform as 'instagram'}`);
+  const variant = entry.variant === 'a' || entry.variant === 'b' ? t(`publish.test.${entry.variant}`) : null;
   const when = new Date(entry.at).toLocaleString(i18n.language, {
     day: 'numeric',
     month: 'short',
@@ -116,11 +123,11 @@ function PlatformCard({ entry, max, projectId }: { entry: Entry; max: number; pr
   const canConnect = missing === 'connect' || missing === 'expired' || missing === 'permission';
 
   return (
-    <Card testID={`insight-${entry.platform}`}>
+    <Card testID={`insight-${entry.platform}${entry.variant ? `-${entry.variant}` : ''}`}>
       <View style={styles.row}>
         <IconTile name={platformIcon(entry.platform)} />
         <View style={styles.flex}>
-          <AppText variant="label">{platform}</AppText>
+          <AppText variant="label">{[name, variant].filter(Boolean).join(' · ')}</AppText>
           <AppText variant="caption">{[entry.account, when].filter(Boolean).join(' · ')}</AppText>
         </View>
         {entry.views === null ? null : (
@@ -148,7 +155,7 @@ function PlatformCard({ entry, max, projectId }: { entry: Entry; max: number; pr
           {[t(`insights.status.${status}`), entry.error].filter(Boolean).join(': ')}
         </AppText>
       ) : missing ? (
-        <AppText variant="muted">{t(`insights.missing.${missing}`, { platform })}</AppText>
+        <AppText variant="muted">{t(`insights.missing.${missing}`, { platform: name })}</AppText>
       ) : null}
       {permalink || canConnect || (status === 'failed' && projectId) ? (
         <View style={styles.actions}>
@@ -165,7 +172,7 @@ function PlatformCard({ entry, max, projectId }: { entry: Entry; max: number; pr
             <Button
               size="sm"
               variant="secondary"
-              label={t(missing === 'connect' ? 'insights.connectOne' : 'insights.reconnect', { platform })}
+              label={t(missing === 'connect' ? 'insights.connectOne' : 'insights.reconnect', { platform: name })}
               onPress={() => router.push({ pathname: '/connect/[target]', params: { target: entry.platform } })}
             />
           ) : null}

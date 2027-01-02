@@ -134,7 +134,15 @@ export function buildVersion(t: Timeline, platform: VersionPlatform, v: Version)
 
 export const activeVersions = (t: Timeline): VersionPlatform[] => VERSION_PLATFORMS.filter((p) => t.versions?.[p]?.on);
 
-export type Output = { platforms: VersionPlatform[]; timeline: Timeline };
+/** Ein Test braucht zwei verschiedene Einstiege. */
+export const hasHookTest = (v: Version | undefined): boolean =>
+  !!v?.on && !!v.test?.on && !!v.test.hook.trim() && v.test.hook.trim() !== v.hook.trim();
+
+/** Die Fassung mit dem zweiten Einstieg, sonst unverändert. */
+export const secondHook = (v: Version): Version => ({ ...v, hook: v.test?.hook ?? v.hook });
+
+/** `test` = zweiter Einstieg des Hook-Tests, gehört immer zu Instagram */
+export type Output = { platforms: VersionPlatform[]; test?: boolean; timeline: Timeline };
 
 /** Was erstellt werden muss; gleiche Fassungen nur einmal. Ohne Fassungen der Schnitt selbst. */
 export function outputsOf(t: Timeline): Output[] {
@@ -146,13 +154,17 @@ export function outputsOf(t: Timeline): Output[] {
     if (same) same.platforms.push(platform);
     else outputs.set(key, { platforms: [platform], timeline });
   }
-  return outputs.size ? [...outputs.values()] : [{ platforms: [], timeline: t }];
+  const all: Output[] = outputs.size ? [...outputs.values()] : [{ platforms: [], timeline: t }];
+  const instagram = t.versions?.instagram;
+  if (instagram && hasHookTest(instagram))
+    all.push({ platforms: [], test: true, timeline: buildVersion(t, 'instagram', secondHook(instagram)) });
+  return all;
 }
 
 /** Fertige Dateien an den Fassungen vermerken; alte Verweise verschwinden. */
 export function withPaths(
   t: Timeline,
-  done: { platforms: VersionPlatform[]; path: string; seconds: number }[],
+  done: { platforms: VersionPlatform[]; test?: boolean; path: string; seconds: number }[],
 ): Timeline {
   if (!t.versions) return t;
   const versions: Versions = {};
@@ -160,14 +172,24 @@ export function withPaths(
     const v = t.versions[p];
     if (!v) continue;
     const made = done.find((d) => d.platforms.includes(p));
-    versions[p] = { ...v, path: made?.path, seconds: made?.seconds };
+    const second = p === 'instagram' ? done.find((d) => d.test) : undefined;
+    versions[p] = {
+      ...v,
+      path: made?.path,
+      seconds: made?.seconds,
+      ...(v.test ? { test: { ...v.test, path: second?.path, seconds: second?.seconds } } : {}),
+    };
   }
   return { ...t, versions };
 }
 
 /** Alle fertigen Dateien der Fassungen. */
 export const versionPaths = (t: Timeline): string[] => [
-  ...new Set(VERSION_PLATFORMS.flatMap((p) => t.versions?.[p]?.path ?? [])),
+  ...new Set(
+    VERSION_PLATFORMS.flatMap((p) =>
+      [t.versions?.[p]?.path, t.versions?.[p]?.test?.path].filter((x) => x !== undefined),
+    ),
+  ),
 ];
 
 /** Nach einer Änderung am Schnitt zeigen gemerkte Stellen ins Leere, Hook und Caption bleiben gültig. */
@@ -196,6 +218,7 @@ export function withoutStale(versions: Versions): Versions {
 /** Vorschlag der KI: Zeilennummern der Untertitel statt Sekunden, damit nie mitten im Wort geschnitten wird. */
 export type Proposal = {
   hook: string;
+  hookB?: string;
   opening: { from: number; to: number } | null;
   drop: number[];
   caption: string;
@@ -214,6 +237,7 @@ export function fromProposal(t: Timeline, p: Proposal): Version {
     opening: length >= 0.6 && length <= MAX_OPENING ? opening : null,
     keep: lengthOf(keep) >= MIN_SECONDS && lengthOf(keep) < total - 0.5 ? keep : [],
     caption: p.caption.slice(0, 2200),
+    ...(p.hookB ? { test: { on: false, hook: p.hookB.slice(0, 120) } } : {}),
   });
 }
 

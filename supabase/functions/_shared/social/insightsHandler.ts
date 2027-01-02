@@ -22,6 +22,7 @@ const POSTS = 500;
 const VIDEOS = 1000;
 /** So lange lohnt die Frage nach der Beitrags-ID, die TikTok erst nach seiner Prüfung nennt */
 const TIKTOK_ID_MS = 7 * 86_400_000;
+const TRIAL_MS = 30 * 86_400_000;
 const TOKEN_RESERVE_MS = 2 * 60_000;
 
 type Account = { id: string; user_id: string; platform: string; provider: string; external_profile_id: string };
@@ -50,8 +51,9 @@ type VideoRow = {
   caption: string;
   cover_url: string | null;
   published_at: string;
+  trial: boolean;
 } & Record<(typeof NUMBERS)[number], number | null>;
-const NUMBERS = ['views', 'likes', 'comments', 'shares', 'saves', 'reach', 'avg_watch_ms'] as const;
+const NUMBERS = ['views', 'likes', 'comments', 'shares', 'saves', 'reach', 'avg_watch_ms', 'skip_rate'] as const;
 
 type Deps = { admin: SupabaseClient; env: (key: string) => string | undefined; fetchImpl?: FetchLike };
 
@@ -137,7 +139,18 @@ async function load(account: Account, deps: AccessDeps): Promise<Loaded> {
     const ids = ((data ?? []) as { external_post_id: string }[]).map((p) => p.external_post_id);
     return { videos: await (await youtubeClient(deps)).videos(token, ids), incomplete: false };
   }
-  return instagramClient(account, deps).videos(account.external_profile_id, token);
+  // Nach einem Monat ist ein Test entschieden, danach zählt nur noch die normale Liste
+  const { data: trials } = await deps.admin
+    .from('posts')
+    .select('external_post_id')
+    .eq('social_account_id', account.id)
+    .eq('trial', true)
+    .not('external_post_id', 'is', null)
+    .gt('created_at', new Date(Date.now() - TRIAL_MS).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(20);
+  const ids = ((trials ?? []) as { external_post_id: string }[]).map((p) => p.external_post_id);
+  return instagramClient(account, deps).videos(account.external_profile_id, token, ids);
 }
 
 /** Aus dem TikTok-Posteingang gepostete Videos: Die Beitrags-ID gibt es erst, wenn TikTok das Video geprüft hat. */
@@ -178,7 +191,7 @@ async function store(account: Account, videos: PlatformVideo[], { admin, fetchIm
     admin
       .from('social_videos')
       .select(
-        `id, social_account_id, external_id, platform, post_id, group_id, title, caption, cover_url, published_at, ${NUMBERS.join(', ')}`,
+        `id, social_account_id, external_id, platform, post_id, group_id, title, caption, cover_url, published_at, trial, ${NUMBERS.join(', ')}`,
       )
       .eq('user_id', account.user_id)
       .order('published_at', { ascending: false })
@@ -235,6 +248,8 @@ async function store(account: Account, videos: PlatformVideo[], { admin, fetchIm
         saves: v.saves ?? old?.saves ?? null,
         reach: v.reach ?? old?.reach ?? null,
         avg_watch_ms: v.avgWatchMs ?? old?.avg_watch_ms ?? null,
+        skip_rate: v.skipRate ?? old?.skip_rate ?? null,
+        trial: v.trial || old?.trial || false,
         synced_at: now,
       };
     }),

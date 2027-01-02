@@ -13,6 +13,8 @@ export async function loadOwnVideos(admin: SupabaseClient, userId: string): Prom
     .select('group_id, platform, title, caption, published_at, views, likes, comments, shares, saves')
     .eq('user_id', userId)
     .not('views', 'is', null)
+    // Testreels erreichen nur Nicht-Follower und wären sonst immer die schwächsten (D-148)
+    .eq('trial', false)
     .order('published_at', { ascending: false })
     .limit(LEARNING_ROWS);
   const { best, weak } = learn(error ? [] : ((data ?? []) as LearningRow[]));

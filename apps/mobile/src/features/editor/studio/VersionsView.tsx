@@ -26,7 +26,17 @@ import {
   type VersionPlatform,
   type Versions,
 } from '../timeline';
-import { activeVersions, buildVersion, fromProposal, plainVersion, TIKTOK_PAID_FROM, withoutStale } from '../versions';
+import {
+  activeVersions,
+  buildVersion,
+  fromProposal,
+  hasHookTest,
+  outputsOf,
+  plainVersion,
+  secondHook,
+  TIKTOK_PAID_FROM,
+  withoutStale,
+} from '../versions';
 import { usePlayer, usePlayerTime, usePlaying } from './usePlayer';
 
 /** Aus einem Schnitt für jede Plattform eine eigene Fassung machen (D-146). */
@@ -75,7 +85,11 @@ export function VersionsView({
           ...Object.fromEntries(
             platforms.flatMap((p) => {
               const proposal = found[p];
-              return proposal ? [[p, { ...fromProposal(timeline, proposal), on: versions?.[p]?.on ?? true }]] : [];
+              if (!proposal) return [];
+              const next = fromProposal(timeline, proposal);
+              const before = versions?.[p];
+              const test = next.test && { ...next.test, on: before?.test?.on ?? false };
+              return [[p, { ...next, on: before?.on ?? true, test: test ?? before?.test }]];
             }),
           ),
         },
@@ -95,9 +109,12 @@ export function VersionsView({
     propose.mutate();
   }, [versions, propose]);
 
+  const testing = platform === 'instagram' && hasHookTest(version);
+  const [hook2, setHook2] = useState(false);
+  const second = testing && hook2;
   const shown = useMemo(
-    () => (version?.on ? buildVersion(timeline, platform, version) : timeline),
-    [timeline, platform, version],
+    () => (version?.on ? buildVersion(timeline, platform, second ? secondHook(version) : version) : timeline),
+    [timeline, platform, version, second],
   );
   const { player, canvasRef } = usePlayer(shown, files, 0);
   const playing = usePlaying(player);
@@ -110,6 +127,7 @@ export function VersionsView({
     version && onChange({ ...versions, [platform]: { ...version, ...patch } }, timeline);
   const busy = propose.isPending;
   const active = activeVersions(timeline);
+  const count = active.length ? outputsOf(timeline).length : 0;
   const stale = active.some((p) => versions?.[p]?.stale);
   const name = t(`platforms.${platform}`);
   const shortened = version?.keep.reduce((sum, r) => sum + r.end - r.start, 0) ?? 0;
@@ -125,8 +143,8 @@ export function VersionsView({
             label={
               stale
                 ? t('editor.versions.again')
-                : active.length
-                  ? t('editor.versions.export', { count: active.length })
+                : count
+                  ? t('editor.versions.export', { count })
                   : t('editor.versions.none')
             }
             loading={stale && busy}
@@ -154,6 +172,18 @@ export function VersionsView({
             player?.seek(0);
           }}
           options={platforms.map((p) => ({ value: p, label: t(`platforms.${p}`) }))}
+        />
+      ) : null}
+
+      {testing ? (
+        <Segmented
+          value={second ? 'b' : 'a'}
+          onChange={(v) => {
+            player?.pause();
+            setHook2(v === 'b');
+            player?.seek(0);
+          }}
+          options={(['a', 'b'] as const).map((value) => ({ value, label: t(`publish.test.${value}`) }))}
         />
       ) : null}
 
@@ -264,6 +294,32 @@ export function VersionsView({
                 onChangeText={(value) => change({ hook: value })}
                 maxLength={120}
               />
+              {platform === 'instagram' ? (
+                <List>
+                  <ListRow
+                    icon="flask-outline"
+                    title={t('editor.versions.test')}
+                    subtitle={t('editor.versions.testHint')}
+                    right={
+                      <Toggle
+                        testID="version-test"
+                        label={t('editor.versions.test')}
+                        value={!!version.test?.on}
+                        onChange={(on) => change({ test: { hook: '', ...version.test, on } })}
+                      />
+                    }
+                  />
+                </List>
+              ) : null}
+              {platform === 'instagram' && version.test?.on ? (
+                <TextField
+                  label={t('editor.versions.second')}
+                  hint={testing ? t('editor.versions.secondHint') : t('editor.versions.secondMissing')}
+                  value={version.test.hook}
+                  onChangeText={(value) => change({ test: { on: true, ...version.test, hook: value } })}
+                  maxLength={120}
+                />
+              ) : null}
               <TextField
                 label={t('editor.versions.caption', { platform: name })}
                 value={version.caption}

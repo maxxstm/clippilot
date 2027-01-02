@@ -269,8 +269,82 @@ describe('Eigene Fassung je Plattform (D-146)', () => {
   });
   it('begrenzt das Titelbild auf die Länge der Fassung', () => {
     const project = { title: 'T', output_path: 'u/1.mp4', timeline_json: own('u/2.mp4') };
-    expect(videoFor(project, 'instagram')).toEqual({ path: 'u/2.mp4', title: 'T', coverMs: 5900 });
+    expect(videoFor(project, 'instagram')).toEqual({ path: 'u/2.mp4', title: 'T', hook: '', coverMs: 5900 });
     expect(videoFor(project, 'youtube')).toMatchObject({ path: 'u/1.mp4' });
+  });
+});
+
+describe('Testreels und Hook-Test (D-148)', () => {
+  const A_PATH = `${USER}/a.mp4`;
+  const B_PATH = `${USER}/b.mp4`;
+  const withTest = (on = true) => ({
+    versions: {
+      instagram: {
+        on: true,
+        hook: 'Erster',
+        path: A_PATH,
+        seconds: 9,
+        test: { on, hook: 'Zweiter', path: B_PATH, seconds: 9 },
+      },
+    },
+  });
+  beforeEach(() => {
+    reset();
+    tables.projects[0]!.timeline_json = withTest();
+  });
+
+  it('postet ein einzelnes Testreel statt in den Feed', async () => {
+    await create(PROJECT_DE, { trial: true });
+    expect(uploads()[0]?.body).toMatchObject({ trial_params: { graduation_strategy: 'MANUAL' } });
+    expect(uploads()[0]?.body).not.toHaveProperty('share_to_feed');
+    expect(tables.posts[0]).toMatchObject({ trial: true, variant: null });
+    tables.posts = [];
+    await create(PROJECT_DE);
+    expect(uploads()[1]?.body).toMatchObject({ share_to_feed: true });
+    expect(uploads()[1]?.body).not.toHaveProperty('trial_params');
+  });
+
+  it('postet beide Einstiege mit eigener Datei als Testreel', async () => {
+    await create(PROJECT_DE, { variant: 'a' });
+    await create(PROJECT_DE, { variant: 'b' });
+    expect(tables.posts).toMatchObject([
+      { variant: 'a', trial: true, hook: 'Erster', video_path: A_PATH },
+      { variant: 'b', trial: true, hook: 'Zweiter', video_path: B_PATH },
+    ]);
+    expect(uploads().every((u) => !!u.body.trial_params)).toBe(true);
+  });
+
+  it('postet beim zweiten Versuch nur den Einstieg, der fehlt', async () => {
+    await create(PROJECT_DE, { variant: 'a' });
+    Object.assign(tables.posts[0]!, { status: 'published', permalink: 'https://www.instagram.com/reel/a/' });
+    expect((await create(PROJECT_DE, { variant: 'a' })).body).toMatchObject({ status: 'published' });
+    await create(PROJECT_DE, { variant: 'b' });
+    expect(uploads()).toHaveLength(2);
+  });
+
+  it('plant beide, ersetzt den normalen Termin und postet sie per Cron', async () => {
+    await plan(PROJECT_DE);
+    await plan(PROJECT_DE, { variant: 'a' });
+    await plan(PROJECT_DE, { variant: 'b' });
+    await plan(PROJECT_DE, { variant: 'b' });
+    expect(tables.posts.map((p) => p.variant)).toEqual(['a', 'b']);
+    for (const p of tables.posts) p.scheduled_at = new Date(Date.now() - 1000).toISOString();
+    await cron();
+    expect(uploads().map((u) => String(u.body.video_url).split('/').pop())).toEqual(['a.mp4', 'b.mp4']);
+    // Doch ein normaler Beitrag: der Test entfällt
+    tables.posts = [];
+    await plan(PROJECT_DE, { variant: 'a' });
+    await plan(PROJECT_DE, { variant: 'b' });
+    await plan(PROJECT_DE);
+    expect(tables.posts.map((p) => p.variant)).toEqual([null]);
+  });
+
+  it('lehnt einen Test ohne zweites Video und auf anderen Plattformen ab', async () => {
+    tables.projects[0]!.timeline_json = withTest(false);
+    expect((await create(PROJECT_DE, { variant: 'a' })).status).toBe(409);
+    expect((await create(PROJECT_DE, { variant: 'b' })).status).toBe(409);
+    expect((await create(PROJECT_DE, { platform: 'tiktok', trial: true })).status).toBe(400);
+    expect(uploads()).toHaveLength(0);
   });
 });
 
