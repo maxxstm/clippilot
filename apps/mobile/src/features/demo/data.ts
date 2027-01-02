@@ -140,7 +140,7 @@ const IDEAS = [
     caption: 'Welche Aufgabe gibst du als Erstes ab?',
     hashtags: ['#ki', '#produktivität', '#gründer', '#zeitsparen'],
     time: '17:30',
-    clip: 'studio',
+    clip: 'tools',
     reel: ['Drei Aufgaben, die ich nie wieder mache', 2_400_000, 91_000, 1_240, 18_300],
     why: 'Der Einstieg verspricht sofort einen Nutzen, und jede Aufgabe ist in fünf Sekunden erklärt.',
     status: 'new',
@@ -160,7 +160,7 @@ const IDEAS = [
     caption: 'Speicher dir die zehn Minuten für dein nächstes Video.',
     hashtags: ['#reelstipps', '#videoschnitt', '#contentcreator'],
     time: '12:15',
-    clip: 'cut',
+    clip: 'woche',
     reel: ['So schneide ich ein Reel in 10 Minuten', 1_100_000, 47_500, 830, 9_600],
     why: 'Der sichtbare Timer hält die Leute bis zum Ende dabei.',
     status: 'accepted',
@@ -180,7 +180,7 @@ const IDEAS = [
     caption: 'Welches Video traust du dich nicht zu posten?',
     hashtags: ['#creatorleben', '#mutzurlücke', '#gründerleben'],
     time: '19:00',
-    clip: 'post',
+    clip: 'hook',
     reel: ['Mein peinlichstes Video lief am besten', 3_800_000, 164_000, 2_900, 27_400],
     why: 'Ehrliche Geschichten werden öfter geteilt als perfekte Tipps.',
     status: 'new',
@@ -189,10 +189,10 @@ const IDEAS = [
 
 const TRENDS = [
   ['Ein Prompt, der jede Präsentation rettet', 'tools', 4_600_000, 212_000, 'KI'],
-  ['Mein Morgen als Gründer, ehrlich', 'studio', 3_900_000, 187_000, 'Alltag'],
+  ['Mein Morgen als Gründer, ehrlich', 'abend', 3_900_000, 187_000, 'Alltag'],
   ['Das kostet mich mein Business im Monat', 'abos', 2_700_000, 98_000, 'Geld'],
   ['Drei Tastenkürzel, die niemand kennt', 'tabelle', 2_200_000, 121_000, 'Tipps'],
-  ['Ich habe einen Tag lang nur KI arbeiten lassen', 'cut', 1_800_000, 76_000, 'KI'],
+  ['Ich habe einen Tag lang nur KI arbeiten lassen', 'woche', 1_800_000, 76_000, 'KI'],
   ['So antworte ich auf 100 Mails', 'prompt', 1_300_000, 58_000, 'Tipps'],
 ] as const;
 
@@ -207,11 +207,15 @@ const SUBTITLES = [
 
 export const demoSegments = () => SUBTITLES.map(([start, end, text]) => ({ start, end, text }));
 const image = (name: string) => webAppUrl(`/demo/${name}.jpg`);
-const loop = (name: string, type: 'mp4' | 'jpg') => webAppUrl(`/loops/${name}.${type}`);
-const LOOPS = ['studio', 'cut', 'post'];
+const clip = (name: string) => webAppUrl(`/demo/${name}.mp4`);
+/** Echte Aufnahmen in public/demo, je ein .mp4 mit Titelbild .jpg (D-147) */
+const CLIPS = ['abos', 'fehler', 'hook', 'prompt', 'setup', 'tabelle', 'tage30', 'tools', 'woche', 'abend'];
 
 /** Fertiges Video eines Demo-Projekts. */
-export const demoVideo = (path: string) => loop(LOOPS[path.length % LOOPS.length] as string, 'mp4');
+export const demoVideo = (path: string) => {
+  const name = /^demo\/(\w+)\./.exec(path)?.[1] ?? '';
+  return clip(CLIPS.includes(name) ? name : (CLIPS[path.length % CLIPS.length] as string));
+};
 
 /** Abo-Seite: aktives Abo mit Verbrauch und Münzen. Kaufen geht in der Demo nicht. */
 export function demoBilling(now: Date): Overview {
@@ -274,8 +278,8 @@ export function demoIdeas(brandId: string, now: Date): Pick<Required<DemoDb>, 'd
       hashtags: [...i.hashtags],
       platforms: [...PLATFORMS],
       best_time: i.time,
-      cover_image_url: loop(i.clip, 'jpg'),
-      cover_video_url: loop(i.clip, 'mp4'),
+      cover_image_url: image(i.clip),
+      cover_video_url: clip(i.clip),
       cover_credit: null,
       format_id: null,
       format_part: null,
@@ -298,8 +302,8 @@ export function demoIdeas(brandId: string, now: Date): Pick<Required<DemoDb>, 'd
       like_count: i.reel[2],
       comment_count: i.reel[3],
       share_count: i.reel[4],
-      video_url: loop(i.clip, 'mp4'),
-      thumbnail_url: loop(i.clip, 'jpg'),
+      video_url: clip(i.clip),
+      thumbnail_url: image(i.clip),
       created_at: at,
     })),
   };
@@ -308,7 +312,7 @@ export function demoIdeas(brandId: string, now: Date): Pick<Required<DemoDb>, 'd
 /** Schnitt eines Demo-Projekts: drei Clips, Hook, Untertitel und Musik, damit jede Spur im Studio gefüllt ist. */
 function demoTimeline(title: string, cover: string, exported: boolean): NonNullable<Json> {
   return timelineSchema.parse({
-    clips: DEMO_CLIPS.map((c, i) => ({ ...c, start: 0, end: c.duration, filter: i === 1 ? 'vivid' : 'none' })),
+    clips: DEMO_CLIPS.map(({ use, ...c }, i) => ({ ...c, start: 0, end: use, filter: i === 1 ? 'vivid' : 'none' })),
     subtitles: demoSegments(),
     captionStyle: 'word',
     texts: [{ id: 'demo-text', text: title, start: 0, end: 3, y: 0.2, size: 84, style: 'box' }],
@@ -376,14 +380,14 @@ export function createDemoDb(now = new Date()): DemoDb {
   });
 
   const projects: Row<'projects'>[] = [
-    project('entwurf', IDEAS[1].title, loop('cut', 'jpg'), {
+    project('entwurf', IDEAS[1].title, image('woche'), {
       idea_id: IDEAS[1].id,
       status: 'draft',
       output_path: null,
       rendered_at: null,
       caption: IDEAS[1].caption,
     }),
-    project('abend', 'Meine Abendroutine als Gründer', loop('studio', 'jpg'), {
+    project('abend', 'Meine Abendroutine als Gründer', image('abend'), {
       caption: 'Handy weg um neun. Meistens.',
       created_at: when(0, 9).toISOString(),
     }),
@@ -696,8 +700,8 @@ export function createDemoDb(now = new Date()): DemoDb {
         url: REELS,
         platform: 'instagram',
         creator_handle: ['demo-creator', 'demo-studio', 'demo-buero'][n % 3]!,
-        video_url: loop(LOOPS[n % LOOPS.length] as string, 'mp4'),
-        thumbnail_url: loop(LOOPS[n % LOOPS.length] as string, 'jpg'),
+        video_url: clip(TRENDS[n]![1]),
+        thumbnail_url: image(TRENDS[n]![1]),
         title: TRENDS[n]![0],
         view_count: TRENDS[n]![2],
         like_count: TRENDS[n]![3],
@@ -727,8 +731,8 @@ export function createDemoDb(now = new Date()): DemoDb {
       sound: i % 2 ? 'Ruhiger Beat' : 'Originalton',
       transcript: null,
       posted_at: new Date(now.getTime() - (i + 2) * DAY).toISOString(),
-      thumbnail_url: LOOPS.includes(cover) ? loop(cover, 'jpg') : image(cover),
-      video_url: loop(LOOPS.includes(cover) ? cover : (LOOPS[i % LOOPS.length] as string), 'mp4'),
+      thumbnail_url: image(cover),
+      video_url: clip(cover),
       created_at: at,
     })),
     brand_accounts: PLATFORMS.map((platform) => ({
