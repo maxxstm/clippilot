@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { chooseAccount } from './account.ts';
 import { fakeAdmin } from './fakeAdmin.ts';
-import { coverMs, handlePublish } from './publishHandler.ts';
+import { coverMs, handlePublish, videoFor } from './publishHandler.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const USER = uuid(1);
@@ -88,26 +88,28 @@ const plan = (projectId: string, more: object = {}) =>
 const cron = () => send({ action: 'due' }, { 'x-cron-secret': 'geheim' });
 const uploads = () => calls.filter((c) => c.path.endsWith('/media'));
 
+function reset() {
+  calls = [];
+  limitReached = false;
+  refunded = [];
+  tables = {
+    brands: [
+      { id: DE, user_id: USER, language: 'de' },
+      { id: EN, user_id: USER, language: 'en' },
+    ],
+    // A postet auf Deutsch, B auf Englisch
+    social_accounts: [account(A, 'de', '2026-12-01T00:00:00Z'), account(B, 'en', '2026-12-27T00:00:00Z')],
+    social_tokens: [
+      { social_account_id: A, access_token: 'token-a', expires_at: null },
+      { social_account_id: B, access_token: 'token-b', expires_at: null },
+    ],
+    projects: [project(PROJECT_DE, DE), project(PROJECT_EN, EN)],
+    posts: [],
+  };
+}
+
 describe('Posten mit zwei Instagram-Konten', () => {
-  beforeEach(() => {
-    calls = [];
-    limitReached = false;
-    refunded = [];
-    tables = {
-      brands: [
-        { id: DE, user_id: USER, language: 'de' },
-        { id: EN, user_id: USER, language: 'en' },
-      ],
-      // A postet auf Deutsch, B auf Englisch
-      social_accounts: [account(A, 'de', '2026-12-01T00:00:00Z'), account(B, 'en', '2026-12-27T00:00:00Z')],
-      social_tokens: [
-        { social_account_id: A, access_token: 'token-a', expires_at: null },
-        { social_account_id: B, access_token: 'token-b', expires_at: null },
-      ],
-      projects: [project(PROJECT_DE, DE), project(PROJECT_EN, EN)],
-      posts: [],
-    };
-  });
+  beforeEach(reset);
 
   it('ist das Kontingent leer, geht weder Posten noch Planen', async () => {
     limitReached = true;
@@ -243,6 +245,32 @@ describe('Kontowahl', () => {
     });
     expect(chooseAccount([row(A, null, 'expired'), row(B, null)], { language: 'de' })).toEqual(none);
     expect(chooseAccount([], { language: 'de' })).toEqual({ error: 'not_connected' });
+  });
+});
+
+describe('Eigene Fassung je Plattform (D-146)', () => {
+  const own = (path: string, on = true) => ({ versions: { instagram: { on, path, seconds: 6 } }, coverMs: 9000 });
+  beforeEach(reset);
+  it('postet die Fassung der Plattform', async () => {
+    const shared = tables.projects[0]!.output_path as string;
+    const path = shared.replace(/[^/]+$/, 'fassung.mp4');
+    tables.projects[0]!.timeline_json = own(path);
+    await create(PROJECT_DE);
+    expect(tables.posts[0]?.video_path).toBe(path);
+    tables.projects[0]!.timeline_json = own(path, false);
+    tables.posts = [];
+    await create(PROJECT_DE);
+    expect(tables.posts[0]?.video_path).toBe(shared);
+  });
+  it('lehnt eine Fassung aus einem fremden Ordner ab', async () => {
+    tables.projects[0]!.timeline_json = own('fremd/p/1.mp4');
+    expect(await create(PROJECT_DE)).toMatchObject({ status: 409 });
+    expect(uploads()).toHaveLength(0);
+  });
+  it('begrenzt das Titelbild auf die Länge der Fassung', () => {
+    const project = { title: 'T', output_path: 'u/1.mp4', timeline_json: own('u/2.mp4') };
+    expect(videoFor(project, 'instagram')).toEqual({ path: 'u/2.mp4', title: 'T', coverMs: 5900 });
+    expect(videoFor(project, 'youtube')).toMatchObject({ path: 'u/1.mp4' });
   });
 });
 

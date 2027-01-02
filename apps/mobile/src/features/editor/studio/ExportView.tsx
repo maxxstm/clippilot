@@ -7,12 +7,13 @@ import { Button } from '@/components/Button';
 import { Notice } from '@/components/Notice';
 import { ProgressBar } from '@/components/Progress';
 import { Screen } from '@/components/Screen';
+import { Segmented } from '@/components/Segmented';
 import { VideoPreview } from '@/components/VideoPreview';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { startExport, type LimitInfo } from '@/features/plans/billing';
 import { LimitReached } from '@/features/plans/LimitReached';
 
-import { renderAndUpload, type RenderStep } from '../api';
+import { renderAndUpload, type Rendered, type RenderStep } from '../api';
 import { RenderError } from '../renderEngine';
 import type { Timeline } from '../timeline';
 
@@ -23,7 +24,7 @@ export function ExportView({
   caption,
   timeline,
   files,
-  previousPath,
+  previousPaths,
   onDone,
   onBack,
   onPost,
@@ -33,15 +34,17 @@ export function ExportView({
   caption: string;
   timeline: Timeline;
   files: Map<string, File>;
-  previousPath: string | null;
-  onDone: (path: string) => void;
+  previousPaths: string[];
+  onDone: (path: string, timeline: Timeline) => void;
   onBack: () => void;
   onPost: () => void;
 }) {
   const { t } = useTranslation();
   const { session } = useAuth();
-  const [step, setStep] = useState<RenderStep>({ phase: 'audio', ratio: 0 });
-  const [url, setUrl] = useState<string | null>(null);
+  const [step, setStep] = useState<RenderStep>({ phase: 'audio', ratio: 0, part: 1, parts: 1 });
+  const [videos, setVideos] = useState<(Rendered & { url: string })[]>([]);
+  const [shown, setShown] = useState('0');
+  const url = videos[Number(shown)]?.url;
   const [error, setError] = useState<string | null>(null);
   const [limit, setLimit] = useState<LimitInfo | null>(null);
   const started = useRef(false);
@@ -54,10 +57,10 @@ export function ExportView({
     if (reached) return setLimit(reached);
     // Bildschirm anlassen: Im Hintergrund bremst der Browser das Erstellen aus
     const lock = navigator.wakeLock?.request('screen').catch(() => null);
-    renderAndUpload({ userId: session.user.id, projectId, title, caption, timeline, files, previousPath }, setStep)
-      .then(({ path, blob }) => {
-        setUrl(URL.createObjectURL(blob));
-        onDone(path);
+    renderAndUpload({ userId: session.user.id, projectId, title, caption, timeline, files, previousPaths }, setStep)
+      .then((done) => {
+        setVideos(done.videos.map((v) => ({ ...v, url: URL.createObjectURL(v.blob) })));
+        onDone(done.videos[0]?.path ?? '', done.timeline);
       })
       .catch((err: unknown) => {
         const code = err instanceof RenderError ? err.code : null;
@@ -79,6 +82,7 @@ export function ExportView({
     phase: t(`editor.renderPhase.${step.phase}`),
     pct: Math.round(step.ratio * 100),
   });
+  const many = videos.length > 1;
   return (
     <Screen
       kind="full"
@@ -99,10 +103,20 @@ export function ExportView({
         <View style={styles.done}>
           <View style={styles.text}>
             <AppText variant="title" center>
-              {t('editor.renderDone')}
+              {many ? t('editor.versions.done', { count: videos.length }) : t('editor.renderDone')}
             </AppText>
           </View>
-          <VideoPreview src={url} label={t('editor.preview')} />
+          {many ? (
+            <Segmented
+              value={shown}
+              onChange={setShown}
+              options={videos.map((v, i) => ({
+                value: String(i),
+                label: v.platforms.map((p) => t(`platforms.${p}`)).join(' + '),
+              }))}
+            />
+          ) : null}
+          <VideoPreview key={url} src={url} label={t('editor.preview')} />
         </View>
       ) : limit ? (
         <LimitReached info={limit} />
@@ -111,7 +125,9 @@ export function ExportView({
       ) : (
         <View style={styles.busy} testID="exporting">
           <AppText variant="title" center>
-            {t('editor.exporting')}
+            {step.parts > 1
+              ? t('editor.versions.exporting', { part: step.part, parts: step.parts })
+              : t('editor.exporting')}
           </AppText>
           <ProgressBar value={step.ratio} label={text} />
           <AppText variant="muted" center>

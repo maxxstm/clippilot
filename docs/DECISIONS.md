@@ -426,3 +426,15 @@ Max, 2027-01-02: nützliche GitHub-Tools aus einem Reel für die App nachbauen, 
 ## D-144: Produktfilm verschoben
 
 Max, 2027-01-02: Ein Produktfilm ergibt nur Sinn, wenn man auch eine Webadresse eingeben kann. Das braucht einen Server. Bis zur Veröffentlichung der App zurückgestellt, dann Feature und Server-Frage erneut vorlegen. Die Screenshot-Variante steht in der Git-Historie (`feat(productFilm)`).
+
+## D-146: Eigene Fassung je Plattform
+
+Max, 2027-01-02: Distribution ist wichtiger als die Erstellung, jede Plattform soll ein zugeschnittenes Video bekommen. Gewählt: „Eigene Fassung plus Hook-Test“. Dies ist Stufe 1, der Hook-Test folgt mit den Instagram-Testreels (PR 39).
+
+- **Ein Schnitt, mehrere Videos:** Gespeichert werden in `timeline_json.versions` nur die Abweichungen (Einstieg im Bild, vorangestellte Stelle, behaltene Abschnitte, Caption). `buildVersion` macht daraus die Zeitleiste für Vorschau und Export. Keine Migration.
+- **Vorschlag per KI:** `post-assistant`, Aktion `versions`, im selben Tageslimit wie die Captions. Die KI nennt nur Zeilen der Untertitel, geschnitten wird also nie mitten im Satz. Nie mehr als die Hälfte und nie unter 8 Sekunden. Ohne Untertitel oder KI bleibt der Einstieg von Hand.
+- **Randbereiche:** Texte rücken aus den Flächen, die Instagram, TikTok und YouTube mit eigenen Bedienelementen verdecken. Die Maße sind Richtwerte aus einem Leitfaden Dritter, keine Angaben der Plattformen.
+- **Ändert sich der Schnitt**, verfallen gemerkte Stellen, Einstieg und Caption bleiben. Der Export zeigt die Fassungen dann zuerst.
+- **Posten:** `publish-post` nimmt je Plattform die eigene Datei (`videoFor`) und prüft den Ordner wie bisher. Plattformen ohne Fassung und Snapchat bekommen `output_path`, die zuerst erstellte Fassung. Geplante Beiträge ebenso.
+- **Kosten:** Alle Fassungen eines Exports zählen als ein Video im Limit. Jede ist aber eine eigene Datei im kostenlosen Speicher (bis zu dreimal so viel Platz), gleiche Fassungen werden nur einmal erstellt.
+- Serien im Autopilot haben noch keine eigenen Fassungen. Eine Zuordnung zum Abo ist noch nicht entschieden.
