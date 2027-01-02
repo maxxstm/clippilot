@@ -58,6 +58,8 @@ export type VersionInput = {
 };
 export type VersionProposal = {
   hook: string;
+  /** Zweiter Einstieg für den Hook-Test, nur Instagram (D-148) */
+  hookB?: string;
   opening: { from: number; to: number } | null;
   drop: number[];
   caption: string;
@@ -73,6 +75,7 @@ const versionJsonSchema = {
   type: 'object',
   properties: {
     hook: { type: 'string' },
+    hookB: { type: 'string' },
     openingFrom: { type: 'integer' },
     openingTo: { type: 'integer' },
     drop: { type: 'array', items: { type: 'integer' } },
@@ -82,6 +85,7 @@ const versionJsonSchema = {
 };
 const versionSchema = z.object({
   hook: z.string().trim().min(2),
+  hookB: z.string().trim().catch(''),
   openingFrom: z.number().int().catch(-1),
   openingTo: z.number().int().catch(-1),
   drop: z.array(z.number().int()).catch([]),
@@ -166,6 +170,7 @@ ${quote(
 
 Je Plattform:
 - hook: Text, der in den ersten 3 Sekunden groß im Bild steht, höchstens 8 Wörter, in der Sprache der Zielgruppe. Nichts versprechen, was das Video nicht hält, keine erfundenen Zahlen. Jede Plattform bekommt einen anderen Hook.
+- hookB: nur bei instagram, sonst leer. Zweiter Text für einen Vergleich, gleiche Regeln wie hook, aber eine deutlich andere Mechanik (z. B. Frage statt Aussage, Fehler statt Ergebnis).
 - openingFrom, openingTo: erste und letzte Zeilennummer der stärksten Stelle (zusammen höchstens 4 Sekunden), die zusätzlich ganz vorn läuft und neugierig macht, ohne die Auflösung zu verraten. Nicht die erste Zeile. -1, wenn der Anfang schon stark ist oder keine Stelle allein verständlich ist.
 - drop: Nummern der Zeilen, die für die Ziellänge wegfallen. Nur ganze Gedanken streichen, der Rest muss flüssig und richtig bleiben, Anfang, Kernaussage und Schluss bleiben drin. Leer, wenn das Video schon passt.
 - caption: gleiche Aussage wie die Caption oben, nichts dazuerfinden.
@@ -187,6 +192,7 @@ Antworte ausschließlich mit JSON: ein Feld pro Plattform (${input.platforms.joi
         const known = (n: number) => n >= 0 && n < lines.length;
         out[p] = {
           hook: v.hook.slice(0, 120),
+          ...(p === 'instagram' && v.hookB ? { hookB: v.hookB.slice(0, 120) } : {}),
           opening:
             known(v.openingFrom) && known(v.openingTo) && v.openingFrom <= v.openingTo
               ? { from: v.openingFrom, to: v.openingTo }

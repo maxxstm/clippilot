@@ -4,6 +4,7 @@
  * Echt bleiben nur Anmeldung und Erinnerungen, denn sie gehören zu Konto und Gerät. Dazu wird gelesen, ob der Autopilot
  * für dieses Konto freigeschaltet ist (`format_templates` mit Hörprobe), damit die Demo nichts zeigt, was es nicht gibt.
  */
+import { parseTimeline } from '@/features/editor/timeline';
 import { createDemoDb, demoBilling, demoIdeas, demoSegments, demoVideo, type DemoDb, type DemoTable } from './data';
 import { isDemoOn } from './state';
 
@@ -61,7 +62,15 @@ const DEFAULTS: Partial<Record<DemoTable, AnyRow>> = {
   brands: { is_demo: false, trend_tags: [], language: 'de' },
   content_plan: { note: '', planned_on: null, planned_time: null, done_at: null, idea_id: null, reel_url: null },
   projects: { status: 'draft', timeline_json: {}, output_path: null, asset_ids: [], rendered_at: null },
-  posts: { error: null, permalink: null, scheduled_at: null, social_account_id: null },
+  posts: {
+    trial: false,
+    variant: null,
+    hook: null,
+    error: null,
+    permalink: null,
+    scheduled_at: null,
+    social_account_id: null,
+  },
   brand_formats: { active: true, next_part: 1 },
   viral_references: { notes: null, creator_handle: null },
 };
@@ -311,6 +320,7 @@ function callFunction(name: string, body: AnyRow) {
               p,
               {
                 hook: hooks[p],
+                hookB: p === 'instagram' ? 'Diesen Fehler machen fast alle' : undefined,
                 opening: p === 'tiktok' && lines.length > 2 ? { from: 2, to: 2 } : null,
                 drop: p === 'tiktok' && lines.length > 3 ? [1] : [],
                 caption: String(body.caption) || String(body.title),
@@ -406,10 +416,20 @@ function publish(body: AnyRow) {
   }
   const planned = body.action === 'plan';
   const inbox = body.platform === 'tiktok';
+  const instagram =
+    body.platform === 'instagram'
+      ? parseTimeline(rows('projects').find((p) => p.id === body.projectId)?.timeline_json).versions?.instagram
+      : undefined;
   const id = `demo-${crypto.randomUUID()}`;
   // Ein neuer Beitrag ersetzt den Termin für dieselbe Plattform
   (store() as Record<string, AnyRow[]>).posts = rows('posts').filter(
-    (p) => !(p.status === 'planned' && p.project_id === body.projectId && p.platform === body.platform),
+    (p) =>
+      !(
+        p.status === 'planned' &&
+        p.project_id === body.projectId &&
+        p.platform === body.platform &&
+        (!p.variant || !body.variant || p.variant === body.variant)
+      ),
   );
   rows('posts').push({
     ...DEFAULTS.posts,
@@ -420,6 +440,9 @@ function publish(body: AnyRow) {
     platform: body.platform,
     caption: body.caption,
     ai_generated: body.aiGenerated,
+    trial: !!body.trial || !!body.variant,
+    variant: body.variant ?? null,
+    hook: (body.variant === 'b' ? instagram?.test?.hook : instagram?.hook) ?? null,
     method: 'api',
     source: 'human',
     status: planned ? 'planned' : inbox ? 'draft' : 'published',

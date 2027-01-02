@@ -113,6 +113,15 @@ export const versionSchema = z.object({
   caption: z.string().max(2200).default(''),
   /** Der Schnitt hat sich seitdem geändert, `opening` und `keep` passen nicht mehr */
   stale: z.boolean().default(false),
+  /** Zweiter Einstieg für den Hook-Test mit Instagram-Testreels (D-148) */
+  test: z
+    .object({
+      on: z.boolean().default(false),
+      hook: z.string().max(120).default(''),
+      path: z.string().max(500).optional(),
+      seconds: z.number().min(0).optional(),
+    })
+    .optional(),
   /** Fertiges Video dieser Fassung und seine Länge in Sekunden */
   path: z.string().max(500).optional(),
   seconds: z.number().min(0).optional(),

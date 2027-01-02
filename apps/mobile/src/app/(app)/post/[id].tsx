@@ -22,6 +22,7 @@ import { defaultAccount } from '@/features/connect/accounts';
 import { LINKS, POST_PLATFORMS, type PostPlatform } from '@/features/connect/steps';
 import { signedVideoUrl, useProject, useSaveProject } from '@/features/editor/api';
 import { parseTimeline } from '@/features/editor/timeline';
+import { hasHookTest } from '@/features/editor/versions';
 import { CopyButton } from '@/features/ideas/CopyButton';
 import { localDay, localTime, toInstant } from '@/features/plan/model';
 import { PlanSheet } from '@/features/plan/PlanSheet';
@@ -64,6 +65,8 @@ export default function PostScreen() {
   const [picked, setPicked] = useState<Partial<Record<PostPlatform, string>>>({});
   const [progress, setProgress] = useState<Partial<Record<PostPlatform, Progress>>>({});
   const [aiGenerated, setAiGenerated] = useState(false);
+  const [trial, setTrial] = useState(false);
+  const [testWanted, setTestWanted] = useState(true);
   const [planning, setPlanning] = useState(false);
   const planPosts = usePlanPosts();
   const cancel = useCancelPost();
@@ -85,7 +88,13 @@ export default function PostScreen() {
   /** Eigene Fassung der Plattform, sonst das gemeinsame Video; der Server wählt genauso (D-146) */
   const pathFor = (platform: SharePlatform) =>
     (platform !== 'snapchat' && versions?.[platform]?.on && versions[platform].path) || outputPath;
-  const allPaths = outputPath && [...new Set([outputPath, ...POST_PLATFORMS.map(pathFor)])].join('|');
+  const instagram = versions?.instagram;
+  /** Zweiter Einstieg für den Hook-Test mit Testreels (D-148) */
+  const secondPath = instagram?.path && hasHookTest(instagram) ? instagram.test?.path : undefined;
+  const testing = !!secondPath && testWanted;
+  const allPaths =
+    outputPath &&
+    [...new Set([outputPath, ...POST_PLATFORMS.map(pathFor), ...(secondPath ? [secondPath] : [])])].join('|');
   useEffect(() => {
     let alive = true;
     for (const path of allPaths ? allPaths.split('|') : [])
@@ -107,9 +116,12 @@ export default function PostScreen() {
   /** Je Fassung ein Eintrag, damit man vor dem Posten jede ansehen kann */
   const videos = (allPaths ?? '').split('|').map((path) => ({
     value: path,
-    label: POST_PLATFORMS.filter((x) => pathFor(x) === path)
-      .map((x) => t(`platforms.${x}`))
-      .join(' + '),
+    label:
+      path === secondPath
+        ? t('publish.test.b')
+        : POST_PLATFORMS.filter((x) => pathFor(x) === path)
+            .map((x) => t(`platforms.${x}`))
+            .join(' + '),
   }));
   const url = urls[shown ?? p.output_path] ?? null;
   const text = caption ?? p.caption;
@@ -126,12 +138,20 @@ export default function PostScreen() {
   const direct = POST_PLATFORMS.filter(isConnected);
   const share: SharePlatform[] = [...POST_PLATFORMS.filter((x) => !isConnected(x)), 'snapchat'];
   /** Frühere Veröffentlichung oder laufender Upload dieses Videos, damit nichts doppelt gepostet wird */
-  const earlier = (platform: PostPlatform) =>
-    posts.data?.find(
+  const earlier = (platform: PostPlatform) => {
+    const sent = (posts.data ?? []).filter(
       (x) => x.project_id === p.id && x.platform === platform && !['failed', 'planned'].includes(x.status),
     );
-  const plannedPost = (platform: PostPlatform) =>
-    posts.data?.find((x) => x.project_id === p.id && x.platform === platform && x.status === 'planned');
+    // Kam beim Hook-Test nur ein Einstieg durch, ist Instagram noch offen
+    const half = platform === 'instagram' && testing && sent.length > 0 && sent.every((x) => x.variant);
+    return half && new Set(sent.map((x) => x.variant)).size < 2 ? undefined : sent[0];
+  };
+  const plannedPosts = (platform: PostPlatform) =>
+    (posts.data ?? []).filter((x) => x.project_id === p.id && x.platform === platform && x.status === 'planned');
+  const plannedPost = (platform: PostPlatform) => plannedPosts(platform)[0];
+  /** Was für eine Plattform rausgeht: beim Hook-Test zwei Testreels, sonst ein Beitrag */
+  const partsFor = (platform: PostPlatform): { trial?: boolean; variant?: 'a' | 'b' }[] =>
+    platform !== 'instagram' ? [{}] : testing ? [{ variant: 'a' }, { variant: 'b' }] : [{ trial }];
   const isSettled = (platform: PostPlatform) => {
     const s = progress[platform];
     return s ? s === 'busy' || s.status !== 'failed' : !!earlier(platform);
@@ -150,21 +170,27 @@ export default function PostScreen() {
     const accountId = accountOf(platform)?.id;
     if (!accountId) return;
     setProgress((s) => ({ ...s, [platform]: 'busy' }));
-    const result = await publishToPlatform({
-      projectId: p.id,
-      platform,
-      caption: textFor(platform),
-      accountId,
-      aiGenerated,
-    }).catch((err: Error): PublishResult => ({
-      status: 'failed',
-      message:
-        err instanceof FunctionError && err.code === 'account_not_assigned'
-          ? t('publish.direct.notAssigned')
-          : isPlanLimit(err)
-            ? t('billing.postLimit')
-            : err.message,
-    }));
+    const send = (part: { trial?: boolean; variant?: 'a' | 'b' }) =>
+      publishToPlatform({
+        projectId: p.id,
+        platform,
+        caption: textFor(platform),
+        accountId,
+        aiGenerated,
+        ...part,
+      }).catch((err: Error): PublishResult => ({
+        status: 'failed',
+        message:
+          err instanceof FunctionError && err.code === 'account_not_assigned'
+            ? t('publish.direct.notAssigned')
+            : isPlanLimit(err)
+              ? t('billing.postLimit')
+              : err.message,
+      }));
+    const results = await Promise.all(partsFor(platform).map(send));
+    // Gilt erst als gepostet, wenn beide Einstiege durch sind
+    const result =
+      results.find((r) => r.status === 'failed') ?? results.find((r) => r.status === 'timeout') ?? results[0];
     setProgress((s) => ({ ...s, [platform]: result }));
   };
   const onPost = async () => {
@@ -217,6 +243,7 @@ export default function PostScreen() {
     return (s && s !== 'busy' ? s.permalink : null) ?? earlier(platform)?.permalink;
   };
 
+  const tested = (posts.data ?? []).some((x) => x.project_id === p.id && x.variant && x.status !== 'planned');
   const open = direct.some((x) => !isSettled(x));
   // Nur für Plattformen, auf die dieses Video noch geht
   const adaptable: CaptionPlatform[] = [...direct.filter((x) => !isSettled(x)), ...share];
@@ -413,6 +440,17 @@ export default function PostScreen() {
                       onChange={(id) => setPicked((c) => ({ ...c, [platform]: id }))}
                     />
                   ) : null}
+                  {platform === 'instagram' && done && tested ? (
+                    <View style={styles.actions}>
+                      <Button
+                        testID="to-hook-test"
+                        size="sm"
+                        variant="secondary"
+                        label={t('publish.test.result')}
+                        onPress={() => router.push({ pathname: '/insight/[id]', params: { id: p.id } })}
+                      />
+                    </View>
+                  ) : null}
                   {link || inInbox(platform) || (waiting && !s) ? (
                     <View style={styles.actions}>
                       {link ? (
@@ -432,7 +470,7 @@ export default function PostScreen() {
                           icon="close"
                           label={t('publish.plan.cancel')}
                           loading={cancel.isPending}
-                          onPress={() => cancel.mutate(waiting.id)}
+                          onPress={() => cancel.mutate(plannedPosts(platform).map((x) => x.id))}
                         />
                       ) : null}
                       {inInbox(platform) ? (
@@ -474,7 +512,42 @@ export default function PostScreen() {
                   />
                 }
               />
+              {chosen.includes('instagram') && secondPath ? (
+                <ListRow
+                  icon="flask-outline"
+                  title={t('publish.test.label')}
+                  subtitle={t('publish.test.hint')}
+                  right={
+                    <Toggle
+                      testID="hook-test-on"
+                      label={t('publish.test.label')}
+                      value={testWanted}
+                      disabled={busy}
+                      onChange={setTestWanted}
+                    />
+                  }
+                />
+              ) : null}
+              {chosen.includes('instagram') && !testing ? (
+                <ListRow
+                  icon="eye-off-outline"
+                  title={t('publish.trial.label')}
+                  subtitle={t('publish.trial.hint')}
+                  right={
+                    <Toggle
+                      testID="trial-reel"
+                      label={t('publish.trial.label')}
+                      value={trial}
+                      disabled={busy}
+                      onChange={setTrial}
+                    />
+                  }
+                />
+              ) : null}
             </List>
+          ) : null}
+          {chosen.includes('instagram') && testing ? (
+            <AppText variant="caption">{t('publish.test.rules')}</AppText>
           ) : null}
           {busy ? (
             <Notice text={t('publish.direct.keepOpen')} />
@@ -539,7 +612,13 @@ export default function PostScreen() {
                 projectId: p.id,
                 targets: chosen.flatMap((platform) => {
                   const accountId = accountOf(platform)?.id;
-                  return accountId ? [{ platform, accountId, caption: textFor(platform) }] : [];
+                  if (!accountId) return [];
+                  return partsFor(platform).map((part) => ({
+                    platform,
+                    accountId,
+                    caption: textFor(platform),
+                    ...part,
+                  }));
                 }),
                 caption: text,
                 aiGenerated,

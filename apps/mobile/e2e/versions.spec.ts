@@ -26,6 +26,12 @@ test('Aus einem Schnitt entsteht je Plattform ein eigenes Video', async ({ page 
   await expect(page.getByLabel('Einstieg im Bild')).toHaveValue('Das spart dir jeden Tag 10 Minuten');
   await page.waitForTimeout(500);
   await page.screenshot({ path: test.info().outputPath('1-instagram.png') });
+  // Hook-Test: zweiter Einstieg ist vorgeschlagen und in der Vorschau umschaltbar
+  await page.getByTestId('version-test').click();
+  await expect(page.getByLabel('Zweiter Einstieg')).toHaveValue('Diesen Fehler machen fast alle');
+  await page.getByRole('tab', { name: 'Einstieg B' }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: test.info().outputPath('1b-zweiter-einstieg.png') });
   await page.getByRole('tab', { name: 'TikTok' }).click();
   await expect(page.getByLabel('Einstieg im Bild')).toHaveValue('Warum macht das keiner?');
   await expect(page.getByTestId('version-opening')).toBeVisible();
@@ -60,7 +66,7 @@ test('Aus einem Schnitt entsteht je Plattform ein eigenes Video', async ({ page 
   await expect(page.getByLabel('Einstieg im Bild')).toHaveValue('Mein eigener Einstieg');
 
   await page.getByTestId('versions-export').click();
-  await expect(page.getByText('3 Fassungen sind fertig')).toBeVisible({ timeout: 200_000 });
+  await expect(page.getByText('4 Fassungen sind fertig')).toBeVisible({ timeout: 200_000 });
   const src = () => page.locator('video[controls]').getAttribute('src');
   const first = await src();
   await page.getByRole('tab', { name: 'TikTok' }).click();
@@ -72,4 +78,24 @@ test('Aus einem Schnitt entsteht je Plattform ein eigenes Video', async ({ page 
   await page.getByRole('tab', { name: 'TikTok' }).click();
   await page.waitForTimeout(800);
   await page.screenshot({ path: test.info().outputPath('4-posten.png'), fullPage: true });
+
+  // Beide Einstiege gehen als Testreel raus, danach steht der Test in den Insights
+  await expect(page.getByRole('switch', { name: 'Hook-Test starten' })).toBeChecked();
+  await page.getByTestId('hook-test-on').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath('5-hook-test.png') });
+  await page.getByTestId('post-all').click();
+  await page.getByTestId('to-hook-test').click();
+  await expect(page.getByTestId('hook-test-result')).toContainText('Läuft noch');
+  await expect(page.getByTestId('hook-test-B')).toContainText('Diesen Fehler machen fast alle');
+});
+
+test('Insights nennen den Gewinner eines Hook-Tests', async ({ page }) => {
+  await startDemo(page);
+  await page.getByRole('tab', { name: 'Insights' }).click();
+  await page.getByTestId('hook-tests').getByText('Einstieg B gewinnt').click();
+  await expect(page.getByTestId('hook-test-result')).toHaveText('Einstieg B gewinnt.');
+  await expect(page.getByTestId('hook-test-B')).toContainText('31 %');
+  await expect(page.getByTestId('insight-instagram-a')).toBeVisible();
+  await expect(page.getByText('Aufrufe auf 3 Plattformen')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('6-ergebnis.png') });
 });

@@ -9,6 +9,8 @@ export type Stats = {
   saves: number | null;
   reach: number | null;
   avgWatchMs: number | null;
+  /** Prozent, die in den ersten 3 Sekunden weiterwischen; nur bei Instagram-Testreels abgefragt (D-148) */
+  skipRate: number | null;
 };
 export type PlatformVideo = Stats & {
   externalId: string;
@@ -17,6 +19,8 @@ export type PlatformVideo = Stats & {
   permalink: string | null;
   coverUrl: string | null;
   publishedAt: string;
+  /** Testreel: nur Nicht-Follower sehen es */
+  trial?: boolean;
 };
 export const NO_STATS: Stats = {
   views: null,
@@ -26,11 +30,19 @@ export const NO_STATS: Stats = {
   saves: null,
   reach: null,
   avgWatchMs: null,
+  skipRate: null,
 };
 
 export function count(value: unknown): number | null {
   const n = typeof value === 'string' && value !== '' ? Number(value) : value;
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+}
+
+/** Instagram nennt die Einheit nicht: Werte bis 1 gelten als Anteil, darüber als Prozent. */
+export function percent(value: unknown): number | null {
+  const n = Number(value);
+  if (value === null || value === undefined || value === '' || !Number.isFinite(n) || n < 0 || n > 100) return null;
+  return Math.round((n <= 1 ? n * 100 : n) * 100) / 100;
 }
 
 /** Zwei Texte unter dieser Länge sagen zu wenig, um Videos daran wiederzuerkennen. */
