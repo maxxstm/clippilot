@@ -18,7 +18,7 @@ export function usePosts() {
       const { data, error } = await requireSupabase()
         .from('posts')
         .select(
-          'id, platform, status, method, caption, permalink, published_at, scheduled_at, created_at, error, project_id, projects(title)',
+          'id, platform, status, method, caption, permalink, published_at, scheduled_at, created_at, error, project_id, trial, variant, projects(title)',
         )
         .eq('brand_id', brandId as string)
         .order('created_at', { ascending: false })
@@ -82,6 +82,8 @@ export async function publishToPlatform(p: {
   caption: string;
   accountId: string;
   aiGenerated: boolean;
+  trial?: boolean;
+  variant?: 'a' | 'b';
 }): Promise<PublishResult> {
   let r = await invokeFunction<PublishResponse>('publish-post', { action: 'create', ...p });
   const postId = r.postId;
@@ -103,7 +105,13 @@ export function usePlanPosts() {
   return useMutation({
     mutationFn: async (p: {
       projectId: string;
-      targets: { platform: PostPlatform; accountId: string; caption?: string }[];
+      targets: {
+        platform: PostPlatform;
+        accountId: string;
+        caption?: string;
+        trial?: boolean;
+        variant?: 'a' | 'b';
+      }[];
       caption: string;
       aiGenerated: boolean;
       at: Date;
@@ -125,7 +133,8 @@ export function usePlanPosts() {
 export function useCancelPost() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (postId: string) => invokeFunction('publish-post', { action: 'cancel', postId }),
+    mutationFn: (postIds: string[]) =>
+      Promise.all(postIds.map((postId) => invokeFunction('publish-post', { action: 'cancel', postId }))),
     onSettled: () => qc.invalidateQueries({ queryKey: ['posts'] }),
   });
 }

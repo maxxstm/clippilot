@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(328);
+select plan(331);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -292,6 +292,17 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok($$select * from public.claim_due_posts(5)$$, '42501', null, 'Clients können keine Beiträge auslösen');
 reset role;
+
+-- Hook-Test (D-148): zwei Einstiege dürfen zugleich geplant sein, derselbe nicht doppelt
+insert into public.projects (id, user_id, title) values ('70000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000b', 'Test');
+select lives_ok($$insert into public.posts (user_id, project_id, platform, status, method, scheduled_at, trial, variant) values
+  ('00000000-0000-0000-0000-00000000000b', '70000000-0000-0000-0000-0000000000f1', 'instagram', 'planned', 'api', now() + interval '1 day', true, 'a'),
+  ('00000000-0000-0000-0000-00000000000b', '70000000-0000-0000-0000-0000000000f1', 'instagram', 'planned', 'api', now() + interval '1 day', true, 'b')$$, 'beide Einstiege lassen sich planen');
+select throws_ok($$insert into public.posts (user_id, project_id, platform, status, method, scheduled_at, trial, variant) values
+  ('00000000-0000-0000-0000-00000000000b', '70000000-0000-0000-0000-0000000000f1', 'instagram', 'planned', 'api', now() + interval '1 day', true, 'b')$$, '23505', null, 'derselbe Einstieg nicht doppelt');
+select throws_ok($$insert into public.posts (user_id, platform, trial) values ('00000000-0000-0000-0000-00000000000b', 'youtube', true)$$, '23514', null, 'Testreels nur bei Instagram');
+delete from public.posts where project_id = '70000000-0000-0000-0000-0000000000f1';
+delete from public.projects where id = '70000000-0000-0000-0000-0000000000f1';
 
 -- Vertonte Dialoge (D-074): nur eigene sichtbar, Schreiben nur der Server
 insert into storage.objects (bucket_id, name) values

@@ -1,6 +1,7 @@
 /**
  * Fertiges Video auf einer verbundenen Plattform veröffentlichen (D-055); Aufruf über die Edge Function publish-post.
  * {action:'create', projectId, platform, caption, accountId?, aiGenerated?} → Eintrag anlegen und hochladen
+ * trial = Testreel (nur Instagram), variant 'a'/'b' = Einstieg eines Hook-Tests, immer als Testreel (D-148)
  * {action:'plan', …, at}      → Beitrag für später vormerken (D-065)
  * {action:'cancel', postId}   → geplanten Beitrag streichen
  * {action:'check', postId}    → Verarbeitung prüfen und Status fortschreiben
@@ -22,6 +23,8 @@ const target = {
   caption: z.string().max(2200),
   accountId: z.uuid().optional(),
   aiGenerated: z.boolean().default(false),
+  trial: z.boolean().default(false),
+  variant: z.enum(['a', 'b']).optional(),
 };
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('create'), ...target }),
@@ -42,11 +45,14 @@ type Account = {
   status: string;
 };
 const ACCOUNT_FIELDS = 'id, provider, external_profile_id, language, status';
+type Variant = 'a' | 'b';
 type Post = {
   id: string;
   user_id: string;
   social_account_id: string | null;
   ai_generated: boolean;
+  trial: boolean;
+  variant: Variant | null;
   project_id: string | null;
   platform: string;
   status: string;
@@ -58,8 +64,8 @@ type Post = {
   updated_at: string;
 };
 const POST_FIELDS =
-  'id, user_id, social_account_id, ai_generated, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
-type Video = { url: string; title: string; caption: string; aiGenerated: boolean; coverMs?: number };
+  'id, user_id, social_account_id, ai_generated, trial, variant, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
+type Video = { url: string; title: string; caption: string; aiGenerated: boolean; trial: boolean; coverMs?: number };
 type Outcome = {
   postId: string;
   status: PublishState['status'] | 'planned';
@@ -89,20 +95,42 @@ export function coverMs(timeline: unknown): number | undefined {
 const versionsSchema = z.object({
   versions: z.record(
     z.string(),
-    z.object({ on: z.boolean(), path: z.string().optional(), seconds: z.number().optional() }).optional(),
+    z
+      .object({
+        on: z.boolean(),
+        hook: z.string().default(''),
+        path: z.string().optional(),
+        seconds: z.number().optional(),
+        test: z
+          .object({
+            on: z.boolean(),
+            hook: z.string(),
+            path: z.string().optional(),
+            seconds: z.number().optional(),
+          })
+          .optional(),
+      })
+      .optional(),
   ),
 });
 type Project = { title: string; output_path: string | null; timeline_json: unknown };
-export function videoFor(project: Project, platform: string): { path: string | null; title: string; coverMs?: number } {
+export function videoFor(
+  project: Project,
+  platform: string,
+  variant?: Variant | null,
+): { path: string | null; title: string; hook?: string; coverMs?: number } {
   const parsed = versionsSchema.safeParse(project.timeline_json);
-  const own = parsed.success ? parsed.data.versions[platform] : undefined;
+  const version = parsed.success ? parsed.data.versions[platform] : undefined;
   const { title } = project;
+  // Ohne fertigen zweiten Einstieg kein Test: Sonst ginge zweimal dasselbe Video raus
+  if (variant && !(version?.on && version.path && version.test?.on && version.test.path)) return { path: null, title };
+  const own = variant === 'b' && version?.test ? { ...version.test, on: true } : version;
   // Ohne fertiges gemeinsames Video gilt das Projekt als nicht erstellt, auch wenn noch ein alter Verweis da ist
   if (!own?.on || !own.path || !project.output_path)
     return { path: project.output_path, title, coverMs: coverMs(project.timeline_json) };
   const chosen = z.object({ coverMs: z.number().int().positive() }).safeParse(project.timeline_json);
   const at = chosen.success ? Math.min(chosen.data.coverMs, Math.floor((own.seconds ?? 0) * 1000) - 100) : 0;
-  return { path: own.path, title, coverMs: at > 0 ? at : undefined };
+  return { path: own.path, title, hook: own.hook.slice(0, 120), coverMs: at > 0 ? at : undefined };
 }
 
 /** Der Server gibt für das Video einen Link heraus, deshalb nur aus dem eigenen Ordner (D-100). */
@@ -169,6 +197,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
           videoUrl: v.url,
           caption: v.caption,
           aiGenerated: v.aiGenerated,
+          trial: v.trial,
           coverMs: v.coverMs,
         }),
         state: { status: 'processing' },
@@ -227,6 +256,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
         title: video.title,
         caption: post.caption,
         aiGenerated: post.ai_generated,
+        trial: post.trial,
         coverMs: video.coverMs,
       });
       if (containerId) {
@@ -238,7 +268,10 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       console.error(err);
       if (err instanceof ConnectError && err.code === 'expired')
         await admin.from('social_accounts').update({ status: 'expired' }).eq('id', account.id);
-      return settle(post.id, { status: 'failed', message: String((err as Error).message ?? err) });
+      const message = String((err as Error).message ?? err);
+      // Instagram nennt den Grund nicht immer, die Bedingungen stehen nur in seiner Hilfe
+      const hint = post.trial ? ' (Testreels gehen nur mit öffentlichem Profikonto und genug Followern)' : '';
+      return settle(post.id, { status: 'failed', message: message + hint });
     }
   };
 
@@ -292,7 +325,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     const started = await Promise.all(
       ((due ?? []) as Post[]).map(async (post) => {
         const project = await findProject(post.user_id, post.project_id);
-        const video = project ? videoFor(project, post.platform) : null;
+        const video = project ? videoFor(project, post.platform, post.variant) : null;
         const path = video?.path ?? post.video_path;
         const account = await postAccount(post);
         if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
@@ -338,8 +371,10 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
   }
 
   if (body.action === 'create' || body.action === 'plan') {
+    if (body.platform !== 'instagram' && (body.trial || body.variant)) return json({ error: 'invalid_body' }, 400);
+    const variant = body.variant ?? null;
     const project = await findProject(userId, body.projectId);
-    const video = project && videoFor(project, body.platform);
+    const video = project && videoFor(project, body.platform, variant);
     if (!project || !video?.path || !isOwnFile(userId, video.path)) return json({ error: 'no_video' }, 409);
     const { data: accounts, error: accountsError } = await admin
       .from('social_accounts')
@@ -360,19 +395,36 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
     if ('error' in choice) return json({ error: choice.error }, 412);
     const { account } = choice;
     const posts = () =>
-      admin.from('posts').select('id').eq('user_id', userId).eq('project_id', project.id).eq('platform', body.platform);
+      admin
+        .from('posts')
+        .select('id, variant, status, video_path, permalink, updated_at')
+        .eq('user_id', userId)
+        .eq('project_id', project.id)
+        .eq('platform', body.platform);
     const values = {
       user_id: userId,
       brand_id: project.brand_id,
       project_id: project.id,
       social_account_id: account.id,
       ai_generated: body.aiGenerated,
+      trial: body.trial || !!variant,
+      variant,
+      hook: video.hook ?? null,
       platform: body.platform,
       method: 'api',
       caption: body.caption,
       video_path: video.path,
     };
-    const { data: planned } = await posts().eq('status', 'planned').maybeSingle();
+    const { data: waiting } = await posts().eq('status', 'planned');
+    const plannedPosts = (waiting ?? []) as { id: string; variant: Variant | null }[];
+    const planned = plannedPosts.find((p) => (p.variant ?? null) === variant);
+    /** Ein Hook-Test ersetzt den normalen Termin und umgekehrt, sonst ginge das Video zusätzlich raus */
+    const replaced = plannedPosts.filter((p) => !p.variant !== !variant).map((p) => p.id);
+    const dropPlanned = async (ids: string[]) => {
+      if (!ids.length) return true;
+      const { error } = await admin.from('posts').delete().in('id', ids).eq('status', 'planned');
+      return !error;
+    };
 
     // Ein Video zählt einmal, egal auf wie vielen Plattformen (D-084)
     const withinLimit = async () => {
@@ -385,6 +437,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       const at = new Date(body.at).getTime();
       if (at < Date.now() || at > Date.now() + MAX_PLAN_MS) return json({ error: 'invalid_time' }, 400);
       if (!(await withinLimit())) return json({ error: 'plan_limit' }, 402);
+      if (!(await dropPlanned(replaced))) return json({ error: 'not_saved' }, 500);
       const next = { ...values, status: 'planned', scheduled_at: new Date(at).toISOString() };
       // Schon geplant: denselben Eintrag verschieben
       const { data, error } = await (
@@ -397,19 +450,28 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       return error || !data ? json({ error: 'not_saved' }, 500) : json({ postId: data.id, status: 'planned' });
     }
 
-    const { data: running } = await posts()
+    const { data: uploading } = await posts()
       .eq('method', 'api')
       .eq('status', 'scheduled')
-      .gt('updated_at', new Date(Date.now() - UPLOAD_WINDOW_MS).toISOString())
-      .limit(1)
-      .maybeSingle();
+      .gt('updated_at', new Date(Date.now() - UPLOAD_WINDOW_MS).toISOString());
+    // Die beiden Einstiege eines Tests laufen nebeneinander, alles andere schließt sich aus
+    const running = ((uploading ?? []) as { id: string; variant: Variant | null }[]).find(
+      (p) => !p.variant || !variant || p.variant === variant,
+    );
     if (running) return json({ postId: running.id, status: 'processing' });
+    if (variant) {
+      // Zweiter Versuch, wenn nur ein Einstieg durchkam: der andere geht nicht noch einmal raus
+      const { data: done } = await posts()
+        .eq('variant', variant)
+        .eq('video_path', video.path)
+        .eq('status', 'published')
+        .limit(1)
+        .maybeSingle();
+      if (done) return json({ postId: done.id, status: 'published', permalink: done.permalink });
+    }
     if (!(await withinLimit())) return json({ error: 'plan_limit' }, 402);
     // Doch sofort posten: der geplante Termin entfällt, sonst ginge das Video doppelt raus
-    if (planned) {
-      const { error } = await admin.from('posts').delete().eq('id', planned.id).eq('status', 'planned');
-      if (error) return json({ error: 'not_saved' }, 500);
-    }
+    if (!(await dropPlanned([...replaced, ...(planned ? [planned.id] : [])]))) return json({ error: 'not_saved' }, 500);
     const { data: post, error } = await admin
       .from('posts')
       .insert({ ...values, status: 'scheduled' })

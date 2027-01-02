@@ -16,6 +16,9 @@ export type Video = {
   published_at: string;
   synced_at: string;
   views: number | null;
+  /** Anteil in Prozent, der in den ersten 3 Sekunden weiterwischt */
+  skip_rate?: number | null;
+  trial?: boolean;
 } & Record<Metric, number | null>;
 export type InsightPost = {
   id: string;
@@ -28,6 +31,9 @@ export type InsightPost = {
   published_at: string | null;
   created_at: string;
   error: string | null;
+  /** Einstieg eines Hook-Tests (D-148) */
+  variant?: string | null;
+  hook?: string | null;
   projects: { title: string; cover: string | null } | null;
 };
 export type Account = {
@@ -52,6 +58,7 @@ export type Entry = {
   error: string | null;
   video: Video | null;
   views: number | null;
+  variant?: string | null;
   missing: Missing | null;
 };
 export type Tile = {
@@ -124,6 +131,7 @@ export function buildTiles(videos: Video[], posts: InsightPost[], accounts: Acco
       error: null,
       video: v,
       views: v.views,
+      variant: postById.get(v.post_id ?? '')?.variant ?? null,
       missing: v.views === null ? (missingFor(v.platform, v.social_account_id, accounts, v) ?? 'pending') : null,
     }));
     // Beiträge ohne Zahlen, je Plattform und Konto nur der letzte Stand
@@ -132,8 +140,11 @@ export function buildTiles(videos: Video[], posts: InsightPost[], accounts: Acco
       const same = (accountId: string | null) =>
         !p.social_account_id || !accountId || accountId === p.social_account_id;
       const newer = rest.slice(0, rest.indexOf(p));
-      if (g.videos.some((v) => v.platform === p.platform && same(v.social_account_id))) continue;
-      if (newer.some((n) => n.platform === p.platform && same(n.social_account_id))) continue;
+      // Beim Hook-Test laufen zwei Beiträge auf demselben Konto
+      const variant = p.variant ?? null;
+      const other = (id: string | null) => variant !== null && (postById.get(id ?? '')?.variant ?? null) !== variant;
+      if (g.videos.some((v) => v.platform === p.platform && same(v.social_account_id) && !other(v.post_id))) continue;
+      if (newer.some((n) => n.platform === p.platform && same(n.social_account_id) && !other(n.id))) continue;
       const status = STATUS[p.status] as EntryStatus;
       entries.push({
         key: p.id,
@@ -145,6 +156,7 @@ export function buildTiles(videos: Video[], posts: InsightPost[], accounts: Acco
         error: p.error,
         video: null,
         views: null,
+        variant: p.variant ?? null,
         missing: status === 'published' ? missingFor(p.platform, p.social_account_id, accounts, null) : null,
       });
     }

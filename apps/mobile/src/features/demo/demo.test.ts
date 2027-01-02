@@ -179,7 +179,7 @@ describe('Demo-Daten', () => {
     const db = createDemoDb(now);
     const posts = (db.posts ?? []).map((p) => ({ ...p, projects: null })) as InsightPost[];
     const tiles = buildTiles((db.social_videos ?? []) as Video[], posts, db.social_accounts ?? []);
-    expect(tiles.filter((t) => t.entries.length === 3 && t.views)).toHaveLength(9);
+    expect(tiles.filter((t) => t.entries.length >= 3 && t.views)).toHaveLength(9);
     const published = (db.posts ?? []).flatMap((p) => p.published_at ?? []);
     expect(published.every((p) => Date.parse(p) <= now.getTime())).toBe(true);
     expect(postingStats(published, now).streak).toBeGreaterThanOrEqual(3);

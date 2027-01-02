@@ -127,6 +127,25 @@ describe('Fertige Fassungen', () => {
     });
   });
 
+  it('erstellt für den Hook-Test ein zweites Video, nur mit zwei verschiedenen Einstiegen', () => {
+    const withTest = (hook: string, on = true) => ({
+      ...cut(),
+      versions: { instagram: version({ hook: 'Eins', test: { on, hook } }) },
+    });
+    const outputs = outputsOf(withTest('Zwei'));
+    expect(outputs.map((o) => [!!o.test, o.timeline.texts[0]?.text])).toEqual([
+      [false, 'Eins'],
+      [true, 'Zwei'],
+    ]);
+    for (const t of [withTest('Eins '), withTest(''), withTest('Zwei', false)]) expect(outputsOf(t)).toHaveLength(1);
+    const done = withPaths(withTest('Zwei'), [
+      { platforms: ['instagram'], path: '1.mp4', seconds: 5 },
+      { platforms: [], test: true, path: '2.mp4', seconds: 5 },
+    ]);
+    expect(versionPaths(done)).toEqual(['1.mp4', '2.mp4']);
+    expect(versionPaths(withPaths(done, []))).toEqual([]);
+  });
+
   it('merkt, wenn der Schnitt nicht mehr passt', () => {
     const t = { ...cut(), versions: { tiktok: version({ hook: 'H', keep: [{ start: 0, end: 10 }] }) } };
     const filtered = { ...t, clips: t.clips.map((c) => ({ ...c, filter: 'warm' as const })) };

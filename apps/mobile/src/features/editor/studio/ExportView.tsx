@@ -112,7 +112,7 @@ export function ExportView({
               onChange={setShown}
               options={videos.map((v, i) => ({
                 value: String(i),
-                label: v.platforms.map((p) => t(`platforms.${p}`)).join(' + '),
+                label: v.test ? t('editor.versions.second') : v.platforms.map((p) => t(`platforms.${p}`)).join(' + '),
               }))}
             />
           ) : null}
