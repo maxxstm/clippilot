@@ -171,7 +171,7 @@ Format: ID – Entscheidung – Begründung. Neue Einträge unten anhängen.
   - `posts.ai_generated` geht als `is_ai_generated` an Instagram und als `containsSyntheticMedia` an YouTube. TikTok-Entwürfe kennen das nicht, die App erinnert daran.
   - Die Logik von `publish-post` liegt in `_shared/social/publishHandler.ts`, damit sie mit einer Datenbank im Speicher testbar ist. Offen: nur mit nachgebauten Antworten von Meta und Google geprüft.
 - **D-073 Startanimation und Auswahl der Vorlage** (Max, 2026-12-27). Reihenfolge beim ersten Öffnen: Startanimation, Auswahl, Anmeldung, Setup. „Neue Nische“ öffnet dieselbe Auswahl als Fenster.
-  - Aufbau nach Max: zwei Vorlagen oben, „Individuell“ mittig darunter, jede Kachel mit einem Bild der Zielgruppe. Die Bilder sind eigene Zeichnungen (`apps/mobile/assets/formats`, Quelle als SVG).
+  - Aufbau nach Max: zwei Vorlagen oben, „Individuell“ mittig darunter, jede Kachel mit einem Bild der Zielgruppe. Die Bilder sind seit D-147 echte Aufnahmen (`apps/mobile/assets/formats`).
   - Eine Vorlage bringt die Antworten fürs Setup mit (`features/formats/formats.ts`, verkürzt seit D-076). Sie produziert noch keine Videos.
   - Vorlagen (Max, 2026-12-27): „Follow the Money“ und „AI-Hack des Tages“, beide ohne Gesicht und später vollautomatisch gegen Aufpreis. Mit Gesicht nur „Individuell“.
   - Die Auswahl liegt bis zum fertigen Setup auf dem Gerät (AsyncStorage) und übersteht so den Login-Link. Wird der Link in einem anderen Browser geöffnet, fragt das Setup noch einmal.
@@ -438,6 +438,16 @@ Max, 2027-01-02: Distribution ist wichtiger als die Erstellung, jede Plattform s
 - **Posten:** `publish-post` nimmt je Plattform die eigene Datei (`videoFor`) und prüft den Ordner wie bisher. Plattformen ohne Fassung und Snapchat bekommen `output_path`, die zuerst erstellte Fassung. Geplante Beiträge ebenso.
 - **Kosten:** Alle Fassungen eines Exports zählen als ein Video im Limit. Jede ist aber eine eigene Datei im kostenlosen Speicher (bis zu dreimal so viel Platz), gleiche Fassungen werden nur einmal erstellt.
 - Serien im Autopilot haben noch keine eigenen Fassungen. Eine Zuordnung zum Abo ist noch nicht entschieden.
+
+## D-147: Demo-Modus zeigt echte Aufnahmen
+
+Wunsch Max: keine gezeichneten Personen, Striche und Kreise mehr in der Demo.
+
+- `public/demo` enthält zehn Hochkant-Clips (540×960, 5 s, ohne Ton) mit je einem Titelbild. Sie ersetzen die gezeichneten Titelbilder und in der Demo auch die 3D-Loops.
+- Quelle ist Mixkit, alle unter der „Stock Video Free License“ (kommerziell nutzbar, ohne Namensnennung). Clip-Nummern: abos 42136, fehler 43269, hook 34487, prompt 41183, setup 42316, tabelle 44789, tage30 42323, tools 39851, woche 41289, abend 43395.
+- Eigene Reels von Max können dieselben Dateinamen ersetzen. Dann in `features/demo/files.ts` die Dateigrößen anpassen.
+- Die 3D-Loops bleiben auf der Anmeldeseite und bei den Trend-Themen außerhalb der Demo.
+- Auch die drei Bilder der Vorlagen-Auswahl sind jetzt Standbilder aus diesen Clips statt Zeichnungen. Sie gelten für die ganze App, nicht nur die Demo.
 
 ## D-148: Hook-Test mit Instagram-Testreels
 

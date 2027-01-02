@@ -7,6 +7,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-n
 import { AppText } from '@/components/AppText';
 import { Appear } from '@/components/Appear';
 import { Icon } from '@/components/Icon';
+import { isDemoOn } from '@/features/demo/state';
 import { ReelBackground } from '@/features/ideas/ReelBackground';
 import { BASE_PATH } from '@/lib/basePath';
 import { glass, lightFor, primaryGradient } from '@/theme/colors';
@@ -32,6 +33,8 @@ export function TopicTile({ topic, max, index }: { topic: Topic; max: number; in
   const top = topic.rank <= 3;
   const lead = topic.rank === 1;
   const videos = t('trends.topicVideos', { count: topic.reels.length });
+  /** In der Demo echte Aufnahmen statt der gezeichneten Loops (D-147) */
+  const demo = isDemoOn() ? topic.reels[0] : undefined;
   const label = [
     top ? `#${topic.rank}` : null,
     topic.title,
@@ -83,8 +86,8 @@ export function TopicTile({ topic, max, index }: { topic: Topic; max: number; in
             <LinearGradient colors={lightFor(topic.rank).scene} style={StyleSheet.absoluteFill} />
             {Platform.OS === 'web' ? (
               <ReelBackground
-                video={`${BASE_PATH}/loops/${LOOPS[topic.rank - 1]}.mp4`}
-                poster={`${BASE_PATH}/loops/${LOOPS[topic.rank - 1]}.jpg`}
+                video={demo?.video_url ?? `${BASE_PATH}/loops/${LOOPS[topic.rank - 1]}.mp4`}
+                poster={demo?.thumbnail_url ?? `${BASE_PATH}/loops/${LOOPS[topic.rank - 1]}.jpg`}
               />
             ) : null}
             <LinearGradient colors={SHADES[topic.rank - 1]!} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
