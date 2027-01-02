@@ -141,6 +141,8 @@ export const timelineSchema = z.object({
   brollPool: z.array(brollSourceSchema).default([]),
   /** Das fertige Video entspricht genau diesem Stand */
   exported: z.boolean().default(false),
+  /** Bezahltes Video: „Werbung“ steht im Bild und in der Caption (D-150) */
+  adLabel: z.boolean().default(false),
   /** Kleines Standbild für die Übersicht */
   cover: z.string().max(60_000).optional(),
   /** Stelle im fertigen Video, die auf Instagram das Titelbild wird (D-088) */

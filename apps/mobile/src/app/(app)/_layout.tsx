@@ -23,6 +23,10 @@ export default function AppLayout() {
       <Stack.Screen name="trends/index" options={{ title: t('trends.title') }} />
       <Stack.Screen name="trends/topic/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="trends/[id]" options={{ title: t('trends.reel') }} />
+      <Stack.Screen name="earn/index" options={{ title: t('earn.title') }} />
+      <Stack.Screen name="earn/program/[id]" options={{ title: t('earn.title') }} />
+      <Stack.Screen name="earn/form" options={{ title: t('earn.form.title') }} />
+      <Stack.Screen name="earn/campaign/[id]" options={{ title: t('earn.title') }} />
       <Stack.Screen name="series/index" options={{ title: t('series.template') }} />
       <Stack.Screen name="series/setup" options={{ title: t('series.setup') }} />
       <Stack.Screen name="series/topics" options={{ title: t('series.topics') }} />

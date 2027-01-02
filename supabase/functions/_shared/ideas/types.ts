@@ -1,3 +1,4 @@
+import type { Campaign } from './campaign.ts';
 import { z } from 'zod';
 
 export const PLATFORMS = ['instagram', 'tiktok', 'youtube', 'snapchat', 'facebook', 'linkedin', 'x'] as const;
@@ -114,6 +115,8 @@ export interface IdeaGenerator {
     references: ViralReference[];
     /** Eigenes Thema des Nutzers ("Eigene Idee"); ohne = Tagesideen */
     topic?: string;
+    /** Bezahlte Kampagne, für die das Video entsteht (D-150) */
+    campaign?: Campaign;
     /** Idee 1 wird der nächste Part dieses Formats (Plan: 1 von 3 Tagesideen) */
     format?: SeriesFormat;
   }): Promise<GeneratedIdea[]>;

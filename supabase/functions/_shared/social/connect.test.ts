@@ -155,6 +155,7 @@ describe('YouTubeClient', () => {
       title: 'Titel',
       caption: 'Text',
       aiGenerated: true,
+      ad: true,
     });
     expect(r).toEqual({ id: 'vid1', permalink: 'https://www.youtube.com/shorts/vid1' });
     expect(f.calls.filter((c) => c.init?.method === 'PUT').map((c) => header(c, 'Content-Range'))).toEqual([
@@ -166,6 +167,11 @@ describe('YouTubeClient', () => {
     expect(JSON.parse(String(start?.init?.body)).status).toMatchObject({
       privacyStatus: 'public',
       containsSyntheticMedia: true,
+    });
+    // Bezahltes Video (D-150): YouTube nimmt das Feld nur, wenn es auch in `part` steht
+    expect(start?.url).toContain('paidProductPlacementDetails');
+    expect(JSON.parse(String(start?.init?.body)).paidProductPlacementDetails).toEqual({
+      hasPaidProductPlacement: true,
     });
   });
 

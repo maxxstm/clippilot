@@ -1,7 +1,7 @@
 -- RLS-Tests (pgTAP). Ausführen: npm run db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(331);
+select plan(344);
 
 -- Zwei Testnutzer anlegen (Trigger erzeugt Profile)
 insert into auth.users (id, email) values
@@ -914,6 +914,41 @@ select throws_ok($$update public.profiles set main_account_id = '70000000-0000-0
 reset role;
 delete from public.social_accounts where id = '70000000-0000-0000-0000-0000000000c2';
 select is((select main_account_id from public.profiles where user_id = '00000000-0000-0000-0000-0000000000c1'), '70000000-0000-0000-0000-0000000000c1'::uuid, 'bleibt eins übrig, wird es Main-Account');
+
+-- Kampagnen (D-150)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select lives_ok(
+  $$insert into public.campaigns (id, user_id, brand_id, program, name, per_thousand) values ('80000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-00000000000b', 'other', 'Kampagne B', 1.5)$$,
+  'B trägt eine Kampagne ein');
+select lives_ok(
+  $$insert into public.projects (id, user_id, title, campaign_id) values ('81000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'Video', '80000000-0000-0000-0000-00000000000b')$$,
+  'B ordnet ein Projekt zu');
+select lives_ok(
+  $$insert into public.posts (id, user_id, project_id, platform, status, method) values ('82000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', '81000000-0000-0000-0000-00000000000b', 'snapchat', 'published', 'share')$$,
+  'B merkt sich den Beitrag');
+select lives_ok(
+  $$insert into public.campaign_entries (post_id, user_id, submitted_at, paid) values ('82000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', now(), 12.5)$$,
+  'B hält die Einnahmen fest');
+select throws_ok($$update public.campaigns set url = 'javascript:alert(1)'$$, '23514', null, 'nur https-Links');
+select throws_ok($$update public.campaigns set per_thousand = -1$$, '23514', null, 'keine negativen Sätze');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is((select count(*)::int from public.campaigns), 0, 'A sieht die Kampagne von B nicht');
+select is((select count(*)::int from public.campaign_entries), 0, 'A sieht die Einnahmen von B nicht');
+select throws_ok(
+  $$insert into public.campaigns (user_id, brand_id, program, name) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000b', 'other', 'x')$$,
+  '23503', null, 'A nutzt keine fremde Nische');
+select throws_ok(
+  $$insert into public.projects (user_id, title, campaign_id) values ('00000000-0000-0000-0000-00000000000a', 'x', '80000000-0000-0000-0000-00000000000b')$$,
+  '23503', null, 'A hängt kein Projekt an die Kampagne von B');
+select throws_ok(
+  $$insert into public.campaign_entries (post_id, user_id) values ('82000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000a')$$,
+  null, null, 'A trägt nichts zu Beiträgen von B ein');
+set local role anon;
+select throws_ok($$select * from public.campaigns$$, '42501', null, 'ohne Anmeldung nichts');
+reset role;
+delete from public.campaigns where id = '80000000-0000-0000-0000-00000000000b';
+select is((select user_id from public.projects where id = '81000000-0000-0000-0000-00000000000b' and campaign_id is null), '00000000-0000-0000-0000-00000000000b'::uuid, 'Kampagne löschen behält das Projekt');
 
 select * from finish();
 rollback;

@@ -18,6 +18,7 @@ type Row<T extends DemoTable> = Tables[T]['Row'];
 
 const USER = 'demo-user';
 export const DEMO_BRAND = 'demo-brand';
+const DEMO_CAMPAIGN = 'demo-campaign';
 const DEMO_SERIES = 'demo-series';
 const DAY = 86_400_000;
 const REELS = 'https://www.instagram.com/reels/';
@@ -282,6 +283,7 @@ export function demoIdeas(brandId: string, now: Date): Pick<Required<DemoDb>, 'd
       cover_image_url: image(i.clip),
       cover_video_url: clip(i.clip),
       cover_credit: null,
+      campaign_id: null,
       format_id: null,
       format_part: null,
       prompt: null,
@@ -345,6 +347,7 @@ export function createDemoDb(now = new Date()): DemoDb {
     user_id: USER,
     brand_id: DEMO_BRAND,
     idea_id: null,
+    campaign_id: null,
     asset_ids: [],
     title,
     caption: '',
@@ -396,7 +399,11 @@ export function createDemoDb(now = new Date()): DemoDb {
       created_at: when(0, 9).toISOString(),
     }),
     ...VIDEOS.map((v) =>
-      project(v.id, v.title, image(v.cover), { caption: v.caption, created_at: when(-v.ago - 1, 15).toISOString() }),
+      project(v.id, v.title, image(v.cover), {
+        campaign_id: v.id === 'tools' ? DEMO_CAMPAIGN : null,
+        caption: v.caption,
+        created_at: when(-v.ago - 1, 15).toISOString(),
+      }),
     ),
   ];
 
@@ -518,6 +525,30 @@ export function createDemoDb(now = new Date()): DemoDb {
   }));
 
   return {
+    campaigns: [
+      {
+        id: DEMO_CAMPAIGN,
+        user_id: USER,
+        brand_id: DEMO_BRAND,
+        program: 'ugcvz',
+        name: 'Beispiel-App für Notizen',
+        url: 'https://example.com/kampagne',
+        brief:
+          'Zeig die App in den ersten 5 Sekunden. 20 bis 40 Sekunden lang. Nenne eine Situation aus deinem Alltag. Keine Vergleiche mit anderen Apps.',
+        tags: '#notizen @beispielapp',
+        currency: 'EUR',
+        per_thousand: 1.5,
+        per_video: null,
+        max_per_video: 60,
+        ends_on: day(20),
+        archived_at: null,
+        ...stamps,
+      },
+    ],
+    campaign_entries: [
+      { post_id: 'demo-post-tools-instagram', user_id: USER, submitted_at: at, paid: 27.6, updated_at: at },
+      { post_id: 'demo-post-tools-tiktok', user_id: USER, submitted_at: at, paid: null, updated_at: at },
+    ],
     series: [
       {
         id: DEMO_SERIES,

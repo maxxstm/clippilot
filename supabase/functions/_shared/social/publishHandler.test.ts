@@ -360,3 +360,15 @@ describe('Titelbild', () => {
     expect(coverMs(null)).toBeUndefined();
   });
 });
+
+describe('Bezahlte Videos (D-150)', () => {
+  it('gehen sofort und geplant nie ohne „Werbung“ am Anfang raus', async () => {
+    reset();
+    tables.projects[0]!.timeline_json = { adLabel: true };
+    await create(PROJECT_DE);
+    await plan(PROJECT_DE);
+    await create(PROJECT_EN);
+    expect(tables.posts.map((p) => p.caption)).toEqual(['Werbung | Text', 'Werbung | Text', 'Text']);
+    expect(uploads()[0]?.body.caption).toBe('Werbung | Text');
+  });
+});

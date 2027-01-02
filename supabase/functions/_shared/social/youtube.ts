@@ -228,11 +228,13 @@ export class YouTubeClient {
     title: string;
     caption: string;
     aiGenerated: boolean;
+    /** Bezahlte Werbung: YouTube zeigt dann selbst einen Hinweis (D-150) */
+    ad?: boolean;
   }): Promise<{ id: string; permalink: string }> {
     const video = new RemoteVideo(p.videoUrl, this.fetchImpl);
     const total = await video.size();
     const start = await this.fetchImpl(
-      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet%2Cstatus',
+      `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet%2Cstatus${p.ad ? '%2CpaidProductPlacementDetails' : ''}`,
       {
         method: 'POST',
         headers: {
@@ -244,6 +246,7 @@ export class YouTubeClient {
         body: JSON.stringify({
           snippet: { ...youtubeMeta(p.title, p.caption), categoryId: '22' },
           status: { privacyStatus: 'public', selfDeclaredMadeForKids: false, containsSyntheticMedia: p.aiGenerated },
+          ...(p.ad ? { paidProductPlacementDetails: { hasPaidProductPlacement: true } } : {}),
         }),
       },
     );

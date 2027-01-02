@@ -31,7 +31,7 @@ export default function EditorScreen() {
   const create = useCreateProject();
 
   const newVideo = () =>
-    create.mutate(undefined, { onSuccess: (id) => router.push({ pathname: '/project/[id]', params: { id } }) });
+    create.mutate({}, { onSuccess: (id) => router.push({ pathname: '/project/[id]', params: { id } }) });
 
   return (
     <Screen kind="tab" glow={lightFor(2).scene[0]}>

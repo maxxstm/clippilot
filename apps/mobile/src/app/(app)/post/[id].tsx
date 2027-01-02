@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, type Href, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -38,6 +38,7 @@ import {
   type PublishResult,
   type SharePlatform,
 } from '@/features/publish/api';
+import { withAdLabel } from '@/features/publish/adLabel';
 import { CoverPicker } from '@/features/publish/CoverPicker';
 import { countHashtags, HASHTAG_LIMIT, LIMITED_PLATFORMS, limitHashtags } from '@/features/publish/hashtags';
 import { useBrands } from '@/features/profile/brands';
@@ -125,11 +126,14 @@ export default function PostScreen() {
   }));
   const url = urls[shown ?? p.output_path] ?? null;
   const text = caption ?? p.caption;
+  const ad = parseTimeline(p.timeline_json).adLabel;
+  /** Bezahlte Videos beginnen mit „Werbung“ (D-150) */
+  const labeled = (value: string) => (ad ? withAdLabel(value) : value);
   const language = brands.data?.find((b) => b.id === p.brand_id)?.language ?? null;
   const connectedTo = (platform: PostPlatform) =>
     (accounts.data ?? []).filter((a) => a.platform === platform && a.status === 'connected');
   /** Was auf dieser Plattform wirklich gepostet wird */
-  const textFor = (platform: CaptionPlatform) => adapted.captions[platform]?.trim() || text;
+  const textFor = (platform: CaptionPlatform) => labeled(adapted.captions[platform]?.trim() || text);
   /** Selbst gewähltes Konto, sonst das in der Sprache des Videos; undefined = erst wählen (D-072) */
   const accountOf = (platform: PostPlatform) =>
     connectedTo(platform).find((a) => a.id === picked[platform]) ??
@@ -244,6 +248,7 @@ export default function PostScreen() {
   };
 
   const tested = (posts.data ?? []).some((x) => x.project_id === p.id && x.variant && x.status !== 'planned');
+  const posted = (posts.data ?? []).some((x) => x.project_id === p.id && ['published', 'draft'].includes(x.status));
   const open = direct.some((x) => !isSettled(x));
   // Nur für Plattformen, auf die dieses Video noch geht
   const adaptable: CaptionPlatform[] = [...direct.filter((x) => !isSettled(x)), ...share];
@@ -327,8 +332,13 @@ export default function PostScreen() {
           maxLength={2200}
         />
         <View style={styles.start}>
-          <CopyButton size="sm" variant="ghost" text={text} label={t('publish.copyCaption')} />
+          <CopyButton size="sm" variant="ghost" text={labeled(text)} label={t('publish.copyCaption')} />
         </View>
+        {ad ? (
+          <View testID="ad-note">
+            <Notice icon="pricetag-outline" text={t('earn.label.post')} />
+          </View>
+        ) : null}
         {hashtags > HASHTAG_LIMIT ? (
           <View style={styles.section} testID="hashtag-limit">
             <Notice text={t('publish.hashtags.warn', { count: hashtags, max: HASHTAG_LIMIT })} />
@@ -394,6 +404,21 @@ export default function PostScreen() {
           )
         ) : null}
       </View>
+
+      {p.campaign_id && posted ? (
+        <View testID="campaign-submit">
+          <Notice icon="cash-outline" text={t('earn.submitNote')}>
+            <View style={styles.actions}>
+              <Button
+                size="sm"
+                variant="secondary"
+                label={t('earn.toCampaign')}
+                onPress={() => router.push(`/earn/campaign/${p.campaign_id}` as Href)}
+              />
+            </View>
+          </Notice>
+        </View>
+      ) : null}
 
       {direct.length ? (
         <View style={styles.section}>

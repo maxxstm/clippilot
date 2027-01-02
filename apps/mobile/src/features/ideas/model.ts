@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Tables } from '@/lib/database.types';
+import { withAdLabel } from '../publish/adLabel';
 import { limitHashtags } from '../publish/hashtags';
 
 export const shotSchema = z.object({
@@ -38,9 +39,12 @@ export function parseShotList(value: unknown): Shot[] {
   });
 }
 
-export function captionWithHashtags(idea: Pick<Idea, 'caption' | 'hashtags'>): string {
+export function captionWithHashtags(
+  idea: Pick<Idea, 'caption' | 'hashtags'> & { campaign_id?: string | null },
+): string {
   // Instagram und TikTok erlauben nur 5 Hashtags, auch bei Ideen von früher (D-088)
-  return limitHashtags(idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption);
+  const text = limitHashtags(idea.hashtags.length ? `${idea.caption}\n\n${idea.hashtags.join(' ')}` : idea.caption);
+  return idea.campaign_id ? withAdLabel(text) : text;
 }
 
 /** Beispiel-Ideen, weil die KI überlastet war; der Server ersetzt sie von selbst (D-080). */

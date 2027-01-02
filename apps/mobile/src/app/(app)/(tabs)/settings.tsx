@@ -15,6 +15,7 @@ import { signOut } from '@/features/auth/authApi';
 import { DemoToggle } from '@/features/demo/DemoToggle';
 import { useDemo } from '@/features/demo/useDemo';
 import { openLegal } from '@/features/account/legal';
+import { useCampaigns } from '@/features/earn/api';
 import { MainAccountPrompt } from '@/features/connect/MainAccountPrompt';
 import { setEmbedConsent, useEmbedConsent } from '@/features/ideas/useEmbedConsent';
 import { useBilling } from '@/features/plans/billing';
@@ -43,6 +44,7 @@ export default function SettingsScreen() {
   const formats = useBrandFormats(brand?.id);
   const reels = useModelReels(brand?.id);
   const trends = useTrends();
+  const campaigns = useCampaigns();
   const social = useSocialAccounts();
   const profile = useProfile();
   const billing = useBilling();
@@ -52,6 +54,7 @@ export default function SettingsScreen() {
   const series = useSeries();
   const episodes = useEpisodes(series.data?.id);
 
+  const running = (campaigns.data ?? []).filter((c) => !c.ended).length;
   const go = (href: Href) => () => router.push(href);
   const activeFormats = (formats.data ?? []).filter((f) => f.active).length;
   const hasAccount = Boolean(billing.data?.subscription || billing.data?.coins);
@@ -155,6 +158,13 @@ export default function SettingsScreen() {
                 testID="menu-series"
               />
             ) : null}
+            <MenuTile
+              icon="cash-outline"
+              title={t('earn.title')}
+              subtitle={running ? t('earn.menuCount', { count: running }) : t('earn.menuEmpty')}
+              onPress={go('/earn' as Href)}
+              testID="menu-earn"
+            />
             <MenuTile
               icon="repeat-outline"
               title={t('menu.formats')}

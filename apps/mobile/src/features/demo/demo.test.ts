@@ -76,6 +76,22 @@ describe('Demo-Modus', () => {
     expect((await db.from('projects').select('*').in('id', ['demo-project-tools', 'x'])).data).toHaveLength(1);
   });
 
+  it('legt zu einer Kampagne ein Skript an (D-150)', async () => {
+    const db = client();
+    const { data } = await db.functions.invoke<{ id: string }>('create-custom-idea', {
+      body: { campaignId: 'demo-campaign' },
+    });
+    const idea = await db
+      .from('daily_ideas')
+      .select('campaign_id')
+      .eq('id', data?.id as string)
+      .single();
+    expect(idea.data?.campaign_id).toBe('demo-campaign');
+    const entry = { user_id: 'u', post_id: 'demo-post-tools-youtube', paid: 3, submitted_at: null };
+    await db.from('campaign_entries').upsert(entry, { onConflict: 'post_id' });
+    expect((await db.from('campaign_entries').select('*').eq('post_id', entry.post_id)).data).toHaveLength(1);
+  });
+
   it('beginnt nach dem Einschalten wieder frisch', async () => {
     const db = client();
     await db.from('projects').delete().eq('brand_id', DEMO_BRAND);

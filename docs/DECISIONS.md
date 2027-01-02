@@ -459,3 +459,14 @@ Max, 2026-12-29: Testreels aus der App posten (PR 39, hier übernommen). Max, 20
 - **Abruf:** Ob Instagram Testreels in der Beitragsliste nennt, ist nicht dokumentiert. Fehlende holt `sync-insights` 30 Tage lang einzeln über ihre ID.
 - **Lernen:** Testreels zählen nicht bei „woraus die Ideen lernen“ und der besten Uhrzeit (`social_videos.trial`), sie erreichen ja nur Nicht-Follower. Das gilt auch nach dem Freigeben, denn das meldet Instagram nicht.
 - **Ungeklärt bis zum ersten echten Test:** ob Instagram zwei fast gleiche Testreels in der Reichweite bremst (die Hilfe warnt laut Drittseiten davor) und ob das Konto zugelassen ist (laut Drittseiten ab 200 Followern). Nur mit nachgebauten Antworten getestet.
+
+## D-150: Geld verdienen mit bezahlten Kampagnen
+
+Max, 2027-01-02: „Erst Liste, später Marktplatz“, dann „Jetzt bauen“. Stufe 3 nach D-146 und D-148.
+
+- **Liste fremder Programme** (`features/earn/programs.ts`, Texte in i18n), fest in der App statt in der Datenbank: Keiner der Anbieter bietet eine offene Schnittstelle für seine Kampagnen, die wir gefunden haben. Jede Angabe trägt das Prüfdatum `CHECKED_ON`; wer sie ändert, prüft beim Anbieter und setzt das Datum neu. Geld, Verträge und Auszahlung laufen nur dort, ClipPilot bekommt nichts und verspricht nichts.
+- Nicht aufgenommen: Vyro (offizielle Angaben nicht prüfbar), TikTok Shop (widersprüchliche Angaben). Bei Influee und Speekly liefert man nur ab, deshalb kann man dort keine Kampagne übernehmen.
+- **Kampagne übernehmen:** von Hand, weil es keinen Abruf gibt (`campaigns`). `create-custom-idea` mit `campaignId` schreibt das Skript nach den Vorgaben und zählt im selben Kontingent wie „Eigene Idee“. Produktfunktionen, Preise und Erfahrungen darf die KI nicht erfinden. Pflicht-Hashtags ergänzt der Server.
+- **Einnahmen:** Schätzung aus den eingetragenen Sätzen und den Aufrufen der Insights, immer als geschätzt bezeichnet. Eingereicht und ausgezahlt trägt der Nutzer ein. Das steht in `campaign_entries`, weil Clients gepostete Beiträge nicht ändern dürfen.
+- **Kennzeichnung:** Projekte einer Kampagne haben `timeline_json.adLabel`. „Werbung“ steht dann im ganzen Video und als erstes Wort der Caption (Leitfaden der Medienanstalten), auch beim geplanten Posten; `publish-post` setzt es notfalls selbst. YouTube bekommt `hasPaidProductPlacement`. Für Instagram braucht die Kennzeichnung per Schnittstelle den Facebook-Login und TikTok bekommt nur Entwürfe, dort schaltet der Nutzer sie selbst ein. Im Studio lässt sich der Schalter für jedes Video setzen. Ersetzt keine Rechtsberatung.
+- **Offen:** eigener Marktplatz, Zuordnung zum Abo, Mindestalter. YouTubes Feld und das KI-Skript sind nur mit nachgebauten Antworten getestet.

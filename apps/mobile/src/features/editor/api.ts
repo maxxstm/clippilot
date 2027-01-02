@@ -5,8 +5,9 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { demoVideoUrl } from '@/features/demo/backend';
 import { isDemoOn } from '@/features/demo/state';
 import { captionWithHashtags } from '@/features/ideas/model';
+import { withAdLabel } from '@/features/publish/adLabel';
 import { useActiveBrandId } from '@/features/profile/api';
-import type { Json } from '@/lib/database.types';
+import type { Json, Tables } from '@/lib/database.types';
 import { invokeFunction } from '@/lib/functions';
 import { requireSupabase } from '@/lib/supabase';
 
@@ -53,19 +54,21 @@ export function useCreateProject() {
   const brandId = useActiveBrandId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (ideaId?: string) => {
+    mutationFn: async ({ ideaId, campaign }: { ideaId?: string; campaign?: Tables<'campaigns'> } = {}) => {
       const db = requireSupabase();
-      let title = '';
-      let caption = '';
+      let title = campaign?.name ?? '';
+      let caption = campaign ? withAdLabel(campaign.tags) : '';
+      let campaignId = campaign?.id ?? null;
       if (ideaId) {
         const { data: idea } = await db
           .from('daily_ideas')
-          .select('title, caption, hashtags')
+          .select('title, caption, hashtags, campaign_id')
           .eq('id', ideaId)
           .maybeSingle();
         if (idea) {
           title = idea.title;
           caption = captionWithHashtags(idea);
+          campaignId = idea.campaign_id;
         }
       }
       const { data, error } = await db
@@ -74,6 +77,9 @@ export function useCreateProject() {
           user_id: session?.user.id as string,
           brand_id: brandId ?? null,
           idea_id: ideaId ?? null,
+          campaign_id: campaignId,
+          // Bezahlte Videos sind von Anfang an gekennzeichnet (D-150)
+          timeline_json: campaignId ? { adLabel: true } : {},
           title,
           caption,
         })
@@ -82,7 +88,10 @@ export function useCreateProject() {
       if (error) throw error;
       return data.id;
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['projects'] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['campaigns'] });
+      return qc.invalidateQueries({ queryKey: ['projects'] });
+    },
   });
 }
 

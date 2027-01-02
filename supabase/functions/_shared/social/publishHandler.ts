@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import { bearer, corsHeaders, json } from '../http.ts';
 import { accessToken, instagramClient, tiktokClient, youtubeClient } from './access.ts';
+import { isAd, withAdLabel } from './adLabel.ts';
 import { chooseAccount } from './account.ts';
 import { ConnectError } from './connectError.ts';
 import type { PublishState } from './publishState.ts';
@@ -65,7 +66,15 @@ type Post = {
 };
 const POST_FIELDS =
   'id, user_id, social_account_id, ai_generated, trial, variant, project_id, platform, status, caption, video_path, container_id, permalink, error, updated_at';
-type Video = { url: string; title: string; caption: string; aiGenerated: boolean; trial: boolean; coverMs?: number };
+type Video = {
+  url: string;
+  title: string;
+  caption: string;
+  aiGenerated: boolean;
+  trial: boolean;
+  ad: boolean;
+  coverMs?: number;
+};
 type Outcome = {
   postId: string;
   status: PublishState['status'] | 'planned';
@@ -182,6 +191,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
             title: v.title,
             caption: v.caption,
             aiGenerated: v.aiGenerated,
+            ad: v.ad,
           });
           return { state: { status: 'published', externalId: r.id, permalink: r.permalink } };
         },
@@ -242,7 +252,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
   /** Video zur Plattform schicken. Der Post-Eintrag existiert schon und steht auf „scheduled“. */
   const upload = async (
     post: Post,
-    video: { path: string; title: string; coverMs?: number },
+    video: { path: string; title: string; ad: boolean; coverMs?: number },
     account: Account,
   ): Promise<Outcome> => {
     try {
@@ -257,6 +267,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
         caption: post.caption,
         aiGenerated: post.ai_generated,
         trial: post.trial,
+        ad: video.ad,
         coverMs: video.coverMs,
       });
       if (containerId) {
@@ -330,7 +341,11 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
         const account = await postAccount(post);
         if (!account) return settle(post.id, { status: 'failed', message: 'Das Konto ist nicht mehr verbunden' });
         if (!path) return settle(post.id, { status: 'failed', message: 'Das fertige Video wurde nicht gefunden' });
-        return upload(post, { path, title: video?.title ?? '', coverMs: video?.coverMs }, account);
+        return upload(
+          post,
+          { path, title: video?.title ?? '', ad: isAd(project?.timeline_json), coverMs: video?.coverMs },
+          account,
+        );
       }),
     );
     return json({ checked: checked.length, started: started.length });
@@ -412,7 +427,8 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       hook: video.hook ?? null,
       platform: body.platform,
       method: 'api',
-      caption: body.caption,
+      // Bezahlte Videos gehen nie ohne Kennzeichnung raus, auch wenn die KI die Caption umgeschrieben hat (D-150)
+      caption: isAd(project.timeline_json) ? withAdLabel(body.caption) : body.caption,
       video_path: video.path,
     };
     const { data: waiting } = await posts().eq('status', 'planned');
@@ -478,7 +494,7 @@ export async function handlePublish(req: Request, { admin, env, fetchImpl = fetc
       .select(POST_FIELDS)
       .single();
     if (error || !post) return json({ error: 'not_saved' }, 500);
-    return json(await upload(post as Post, { ...video, path: video.path }, account));
+    return json(await upload(post as Post, { ...video, path: video.path, ad: isAd(project.timeline_json) }, account));
   }
 
   const { data: post } = await admin
