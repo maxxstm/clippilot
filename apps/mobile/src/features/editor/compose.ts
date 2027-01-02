@@ -8,6 +8,8 @@ import {
   type Timeline,
 } from './timeline';
 
+import { AD_LABEL } from '../publish/adLabel';
+
 /**
  * Zeichnet ein Bild des fertigen Videos. Vorschau und Export nutzen dieselbe Funktion,
  * deshalb sieht das fertige Video immer genauso aus wie im Studio (D-069).
@@ -144,6 +146,22 @@ function drawText(
   return { x: cx - w / 2 - padX, y: top - padY, w: w + padX * 2, h: h + padY * 2 };
 }
 
+/** Kennzeichnung bezahlter Videos (D-150): die ganze Zeit gut lesbar, unten links über den Knöpfen der Plattformen. */
+function drawAdLabel(ctx: Ctx) {
+  const size = 40;
+  const h = 64;
+  const y = SAFE.bottom - h;
+  ctx.font = `700 ${size}px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(7, 7, 8, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(SAFE.left, y, ctx.measureText(AD_LABEL).width + 44, h, 14);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(AD_LABEL, SAFE.left + 22, y + h / 2);
+}
+
 const CAPTION_LOOK: Record<CaptionStyle, TextStyle> = {
   outline: 'outline',
   word: 'outline',
@@ -196,5 +214,6 @@ export function drawFrame(
       style: CAPTION_LOOK[t.captionStyle],
       activeWord: t.captionStyle === 'word' ? wordAt(sub.text, (time - sub.start) / (sub.end - sub.start)) : undefined,
     });
+  if (t.adLabel) drawAdLabel(ctx);
   return boxes;
 }

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { bearer, corsHeaders, json } from '../_shared/http.ts';
+import type { Campaign } from '../_shared/ideas/campaign.ts';
 import { berlinDate } from '../_shared/ideas/date.ts';
 import { createIdeaGenerator } from '../_shared/ideas/factory.ts';
 import { loadOwnVideos } from '../_shared/ideas/ownVideos.ts';
@@ -21,6 +22,8 @@ const bodySchema = z.union([
   z.object({ topic: z.string().trim().min(3).max(500), coins }),
   // Aus einem Reel der Trends-Seite (D-061)
   z.object({ trendId: z.uuid(), coins }),
+  // Für eine bezahlte Kampagne (D-150)
+  z.object({ campaignId: z.uuid(), coins }),
 ]);
 
 Deno.serve(async (req) => {
@@ -56,6 +59,7 @@ Deno.serve(async (req) => {
 
   let topic: string;
   let source: ViralReference | undefined;
+  let campaign: Campaign | undefined;
   if ('trendId' in parsed.data) {
     const { data: trend } = await admin
       .from('trend_reels')
@@ -69,6 +73,17 @@ Deno.serve(async (req) => {
     // Mindestlänge der Spalte prompt: Reels ohne Caption brauchen einen eigenen Text
     const about = source.title ?? (source.creatorHandle ? `Reel von @${source.creatorHandle}` : 'Reel aus den Trends');
     topic = `Trend: ${about}`.slice(0, 500);
+  } else if ('campaignId' in parsed.data) {
+    const { data } = await admin
+      .from('campaigns')
+      .select('id, name, brief, tags')
+      .eq('id', parsed.data.campaignId)
+      .eq('user_id', userId)
+      .eq('brand_id', brand.id)
+      .maybeSingle();
+    if (!data) return json({ error: 'campaign_not_found' }, 404);
+    campaign = data as Campaign;
+    topic = `Kampagne: ${campaign.name}`;
   } else topic = parsed.data.topic;
 
   const { data: withinDay, error: quotaError } = await admin.rpc('consume_ai_quota', {
@@ -125,7 +140,14 @@ Deno.serve(async (req) => {
     own_videos: await loadOwnVideos(admin, userId),
   };
   try {
-    const result = await generateCustomIdea({ repo, generator, viral, log: console.warn }, row, date, topic, source);
+    const result = await generateCustomIdea(
+      { repo, generator, viral, log: console.warn },
+      row,
+      date,
+      topic,
+      source,
+      campaign,
+    );
     if (!result) {
       await refund();
       return json({ error: 'incomplete_profile' }, 409);

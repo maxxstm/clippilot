@@ -189,7 +189,9 @@ export class CustomIdeaError extends Error {
 export function useCreateCustomIdea() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: string | { topic: string; coins: true } | { trendId: string }): Promise<string> => {
+    mutationFn: async (
+      input: string | { topic: string; coins: true } | { trendId: string } | { campaignId: string },
+    ): Promise<string> => {
       const { data, error } = await requireSupabase().functions.invoke<{ id: string }>('create-custom-idea', {
         body: typeof input === 'string' ? { topic: input } : input,
       });
@@ -204,6 +206,7 @@ export function useCreateCustomIdea() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['billing'] });
+      void queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       return queryClient.invalidateQueries({ queryKey: ['ideas'] });
     },
   });

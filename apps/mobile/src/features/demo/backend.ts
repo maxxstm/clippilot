@@ -61,7 +61,15 @@ const RESERVED = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'
 const DEFAULTS: Partial<Record<DemoTable, AnyRow>> = {
   brands: { is_demo: false, trend_tags: [], language: 'de' },
   content_plan: { note: '', planned_on: null, planned_time: null, done_at: null, idea_id: null, reel_url: null },
-  projects: { status: 'draft', timeline_json: {}, output_path: null, asset_ids: [], rendered_at: null },
+  campaigns: { archived_at: null },
+  projects: {
+    campaign_id: null,
+    status: 'draft',
+    timeline_json: {},
+    output_path: null,
+    asset_ids: [],
+    rendered_at: null,
+  },
   posts: {
     trial: false,
     variant: null,
@@ -289,9 +297,22 @@ function callFunction(name: string, body: AnyRow) {
       const id = `demo-${crypto.randomUUID()}`;
       const [idea, ref] = [ideas[0], refs[0]];
       if (!idea || !ref) return json({ error: 'failed' }, 500);
-      const title = String(trend?.title ?? body.topic ?? idea.title);
+      const campaign = rows('campaigns').find((c) => c.id === body.campaignId);
+      const title = String(
+        campaign ? `Skript für ${String(campaign.name)}` : (trend?.title ?? body.topic ?? idea.title),
+      );
       addIdeas({
-        daily_ideas: [{ ...idea, id, title, source: 'custom', position: null, status: 'new' }],
+        daily_ideas: [
+          {
+            ...idea,
+            id,
+            title,
+            campaign_id: (campaign?.id as string) ?? null,
+            source: 'custom',
+            position: null,
+            status: 'new',
+          },
+        ],
         idea_references: [{ ...ref, id: `${id}-ref`, idea_id: id }],
       });
       return json({ id });

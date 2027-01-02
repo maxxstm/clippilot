@@ -1,3 +1,4 @@
+import { withCampaignTags, type Campaign } from './campaign.ts';
 import { generateWithFallback } from './factory.ts';
 import { mirrorReelMedia, type MediaStore, type MirroredMedia } from './reelMedia.ts';
 import type { VisualSource } from './nicheVisual.ts';
@@ -38,6 +39,7 @@ export type IdeaInsert = {
   brand_id: string;
   source: 'daily' | 'custom';
   prompt?: string;
+  campaign_id?: string;
   idea_date: string;
   position: number | null;
   title: string;
@@ -306,21 +308,27 @@ export async function generateCustomIdea(
   topic: string,
   /** Reel, aus dem die Idee entstehen soll (Trends-Seite, D-061) */
   source?: ViralReference,
+  /** Bezahlte Kampagne (D-150) */
+  campaign?: Campaign,
 ): Promise<{ id: string; generator: string } | null> {
   const profile = toCreatorProfile(row);
   if (!profile) return null;
   const references = source ? [source] : await deps.viral.findForNiche(profile.niche, profile.platforms, 3);
-  const { generator, ideas } = await generateWithFallback(deps.generator, { profile, date, references, topic }, (err) =>
-    deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen (eigene Idee): ${String(err)}`),
+  const { generator, ideas } = await generateWithFallback(
+    deps.generator,
+    { profile, date, references, topic, campaign },
+    (err) => deps.log?.(`Generator ${deps.generator.id} fehlgeschlagen (eigene Idee): ${String(err)}`),
   );
-  const idea = ideas[0];
-  if (!idea) return null;
+  const [first] = ideas;
+  if (!first) return null;
+  const idea = campaign ? withCampaignTags(first, campaign.tags) : first;
   const [inserted] = await deps.repo.insertIdeas([
     {
       user_id: row.user_id,
       brand_id: row.brand_id,
       source: 'custom',
       prompt: topic,
+      ...(campaign ? { campaign_id: campaign.id } : {}),
       idea_date: date,
       position: null,
       title: idea.title,

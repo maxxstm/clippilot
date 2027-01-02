@@ -8,6 +8,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Disclosure } from '@/components/Disclosure';
 import { Icon } from '@/components/Icon';
+import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { ErrorState, LoadingState } from '@/components/StateViews';
 import { StepNumber } from '@/components/StepNumber';
@@ -80,18 +81,22 @@ function IdeaFlow({ idea, project }: { idea: Idea; project: IdeaProject | undefi
   const openProject = (id: string, camera?: boolean) =>
     router.push({ pathname: '/project/[id]', params: camera ? { id, camera: '1' } : { id } });
   const startProject = (camera?: boolean) =>
-    createProject.mutate(idea.id, {
-      onSuccess: (projectId) => {
-        if (status === 'new') setStatus.mutate({ id: idea.id, status: 'accepted' });
-        openProject(projectId, camera);
+    createProject.mutate(
+      { ideaId: idea.id },
+      {
+        onSuccess: (projectId) => {
+          if (status === 'new') setStatus.mutate({ id: idea.id, status: 'accepted' });
+          openProject(projectId, camera);
+        },
       },
-    });
+    );
   const references = [...idea.idea_references].sort((a, b) => Number(b.is_source) - Number(a.is_source));
   const light = lightFor(idea.source === 'custom' ? 1 : (idea.position ?? 1));
 
   const stepBody: Record<IdeaStep, ReactNode> = {
     prepare: (
       <>
+        {idea.campaign_id ? <Notice icon="cash-outline" text={t('earn.ideaNote')} /> : null}
         {idea.prompt ? (
           <View style={styles.section}>
             <AppText variant="caption">{t('ideas.customTopic')}</AppText>

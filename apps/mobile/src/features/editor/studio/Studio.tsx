@@ -9,9 +9,11 @@ import { AppText } from '@/components/AppText';
 import { Button, IconButton } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Icon } from '@/components/Icon';
+import { List, ListRow } from '@/components/List';
 import { Notice } from '@/components/Notice';
 import { Sheet } from '@/components/Sheet';
 import { TextField } from '@/components/TextField';
+import { Toggle } from '@/components/Toggle';
 import { useIdea } from '@/features/ideas/api';
 import { parseShotList } from '@/features/ideas/model';
 import { useActiveBrand } from '@/features/profile/brands';
@@ -866,6 +868,21 @@ export function Studio({ project, startCamera }: { project: Project; startCamera
         >
           <TextField label={t('editor.projectTitle')} value={title} onChangeText={setTitle} maxLength={200} />
           <TextField label={t('editor.caption')} value={caption} onChangeText={setCaption} multiline maxLength={2200} />
+          <List>
+            <ListRow
+              icon="pricetag-outline"
+              title={t('earn.label.title')}
+              subtitle={t('earn.label.hint')}
+              right={
+                <Toggle
+                  testID="ad-label"
+                  label={t('earn.label.title')}
+                  value={timeline.adLabel}
+                  onChange={(adLabel) => edit((tl) => ({ ...tl, adLabel }))}
+                />
+              }
+            />
+          </List>
           {outputPath && !canPost ? (
             <Button variant="ghost" size="sm" label={t('editor.postOld')} onPress={toPost} />
           ) : null}

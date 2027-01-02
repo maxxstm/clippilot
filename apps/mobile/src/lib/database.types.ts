@@ -374,6 +374,105 @@ export type Database = {
         };
         Relationships: [];
       };
+      campaign_entries: {
+        Row: {
+          paid: number | null;
+          post_id: string;
+          submitted_at: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          paid?: number | null;
+          post_id: string;
+          submitted_at?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          paid?: number | null;
+          post_id?: string;
+          submitted_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'campaign_entries_post_id_user_id_fkey';
+            columns: ['post_id', 'user_id'];
+            isOneToOne: true;
+            referencedRelation: 'posts';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+      campaigns: {
+        Row: {
+          archived_at: string | null;
+          brand_id: string;
+          brief: string;
+          created_at: string;
+          currency: string;
+          ends_on: string | null;
+          id: string;
+          max_per_video: number | null;
+          name: string;
+          per_thousand: number | null;
+          per_video: number | null;
+          program: string;
+          tags: string;
+          updated_at: string;
+          url: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          brand_id: string;
+          brief?: string;
+          created_at?: string;
+          currency?: string;
+          ends_on?: string | null;
+          id?: string;
+          max_per_video?: number | null;
+          name: string;
+          per_thousand?: number | null;
+          per_video?: number | null;
+          program: string;
+          tags?: string;
+          updated_at?: string;
+          url?: string | null;
+          user_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          brand_id?: string;
+          brief?: string;
+          created_at?: string;
+          currency?: string;
+          ends_on?: string | null;
+          id?: string;
+          max_per_video?: number | null;
+          name?: string;
+          per_thousand?: number | null;
+          per_video?: number | null;
+          program?: string;
+          tags?: string;
+          updated_at?: string;
+          url?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'campaigns_brand_id_user_id_fkey';
+            columns: ['brand_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'brands';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
       coin_ledger: {
         Row: {
           created_at: string;
@@ -618,6 +717,7 @@ export type Database = {
         Row: {
           best_time: string | null;
           brand_id: string | null;
+          campaign_id: string | null;
           caption: string;
           cover_credit: string | null;
           cover_image_url: string | null;
@@ -647,6 +747,7 @@ export type Database = {
         Insert: {
           best_time?: string | null;
           brand_id?: string | null;
+          campaign_id?: string | null;
           caption?: string;
           cover_credit?: string | null;
           cover_image_url?: string | null;
@@ -675,6 +776,7 @@ export type Database = {
         Update: {
           best_time?: string | null;
           brand_id?: string | null;
+          campaign_id?: string | null;
           caption?: string;
           cover_credit?: string | null;
           cover_image_url?: string | null;
@@ -701,6 +803,13 @@ export type Database = {
           visual_query?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'daily_ideas_campaign_fk';
+            columns: ['campaign_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'campaigns';
+            referencedColumns: ['id', 'user_id'];
+          },
           {
             foreignKeyName: 'daily_ideas_brand_fk';
             columns: ['brand_id', 'user_id'];
@@ -1272,6 +1381,7 @@ export type Database = {
         Row: {
           asset_ids: string[];
           brand_id: string | null;
+          campaign_id: string | null;
           caption: string;
           created_at: string;
           id: string;
@@ -1288,6 +1398,7 @@ export type Database = {
         Insert: {
           asset_ids?: string[];
           brand_id?: string | null;
+          campaign_id?: string | null;
           caption?: string;
           created_at?: string;
           id?: string;
@@ -1303,6 +1414,7 @@ export type Database = {
         Update: {
           asset_ids?: string[];
           brand_id?: string | null;
+          campaign_id?: string | null;
           caption?: string;
           created_at?: string;
           id?: string;
@@ -1316,6 +1428,13 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'projects_campaign_fk';
+            columns: ['campaign_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'campaigns';
+            referencedColumns: ['id', 'user_id'];
+          },
           {
             foreignKeyName: 'projects_brand_fk';
             columns: ['brand_id', 'user_id'];

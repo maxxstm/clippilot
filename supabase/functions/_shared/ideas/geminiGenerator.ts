@@ -78,6 +78,7 @@ export class GeminiIdeaGenerator implements IdeaGenerator {
     references,
     topic,
     format,
+    campaign,
   }: Parameters<IdeaGenerator['generate']>[0]): Promise<GeneratedIdea[]> {
     if (this.down) throw this.down;
     try {
@@ -87,7 +88,9 @@ export class GeminiIdeaGenerator implements IdeaGenerator {
         model: this.model,
         fetchImpl: this.fetchImpl,
         request: {
-          contents: [{ role: 'user', parts: [{ text: buildIdeaPrompt(profile, date, references, topic, format) }] }],
+          contents: [
+            { role: 'user', parts: [{ text: buildIdeaPrompt(profile, date, references, topic, format, campaign) }] },
+          ],
           generationConfig: {
             temperature: 0.9,
             responseMimeType: 'application/json',
